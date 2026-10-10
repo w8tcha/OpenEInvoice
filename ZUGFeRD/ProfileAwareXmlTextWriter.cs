@@ -129,11 +129,11 @@ namespace s2industries.ZUGFeRD
     /// </summary>
     internal class ProfileAwareXmlTextWriter
     {
-        private XmlWriter TextWriter;
-        private Stack<StackInfo> XmlStack = new Stack<StackInfo>();
-        private Profile CurrentProfile = Profile.Unknown;
+        private readonly XmlWriter TextWriter;
+        private readonly Stack<StackInfo> XmlStack = new Stack<StackInfo>();
+        private readonly Profile CurrentProfile = Profile.Unknown;
         private Dictionary<string, string> Namespaces = new Dictionary<string, string>();
-        private bool _AutomaticallyCleanInvalidXmlCharacters = false;
+        private readonly bool _AutomaticallyCleanInvalidXmlCharacters = false;
 
         /// <summary>
         /// In case we are writing raw values, the automatic indention of end elements might get broken.
@@ -176,7 +176,7 @@ namespace s2industries.ZUGFeRD
 
         public void WriteStartElement(string prefix, string localName, Profile profile = Profile.Unknown)
         {
-            Profile safeProfile = profile;
+            var safeProfile = profile;
             if (profile == Profile.Unknown)
             {
                 safeProfile = this.CurrentProfile;
@@ -195,7 +195,7 @@ namespace s2industries.ZUGFeRD
 
         public void WriteEndElement()
         {
-            StackInfo infoForCurrentXmlLevel = this.XmlStack.Pop();
+            var infoForCurrentXmlLevel = this.XmlStack.Pop();
             if (infoForCurrentXmlLevel.IsWritten)
             {
                 if (_NeedToIndentEndElement)
@@ -210,7 +210,7 @@ namespace s2industries.ZUGFeRD
 
         public void WriteOptionalElementString(string prefix, string tagName, string value, Profile profile = Profile.Unknown)
         {
-            if (String.IsNullOrWhiteSpace(value))
+            if (string.IsNullOrWhiteSpace(value))
             {
                 return;
             }
@@ -244,7 +244,7 @@ namespace s2industries.ZUGFeRD
                 }
             }
 
-            Profile safeProfile = profile;
+            var safeProfile = profile;
             if (profile == Profile.Unknown)
             {
                 safeProfile = this.CurrentProfile;
@@ -258,11 +258,11 @@ namespace s2industries.ZUGFeRD
             _FlushPendingStartElements();
 
             // write value
-            if (!String.IsNullOrWhiteSpace(prefix))
+            if (!string.IsNullOrWhiteSpace(prefix))
             {
                 this.TextWriter.WriteElementString(prefix, localName, ns, value);
             }
-            else if (!String.IsNullOrWhiteSpace(ns))
+            else if (!string.IsNullOrWhiteSpace(ns))
             {
                 this.TextWriter.WriteElementString(localName, ns, value);
             }
@@ -289,7 +289,7 @@ namespace s2industries.ZUGFeRD
 
         public void WriteAttributeString(string prefix, string localName, string value, Profile profile = Profile.Unknown)
         {
-            StackInfo infoForCurrentNode = this.XmlStack.First();
+            var infoForCurrentNode = this.XmlStack.First();
             if (!infoForCurrentNode.IsVisible)
             {
                 return;
@@ -297,7 +297,7 @@ namespace s2industries.ZUGFeRD
 
             if (profile != Profile.Unknown)
             {
-                Profile bitmask = profile & this.CurrentProfile;
+                var bitmask = profile & this.CurrentProfile;
                 if (bitmask != this.CurrentProfile)
                 {
                     return;
@@ -307,7 +307,7 @@ namespace s2industries.ZUGFeRD
             _FlushPendingStartElements();
 
             // write value
-            if (!String.IsNullOrWhiteSpace(prefix))
+            if (!string.IsNullOrWhiteSpace(prefix))
             {
                 this.TextWriter?.WriteAttributeString(prefix, localName, null, value);
             }
@@ -331,7 +331,7 @@ namespace s2industries.ZUGFeRD
                 }
             }
 
-            StackInfo infoForCurrentNode = this.XmlStack.First();
+            var infoForCurrentNode = this.XmlStack.First();
             if (!infoForCurrentNode.IsVisible)
             {
                 return;
@@ -357,7 +357,7 @@ namespace s2industries.ZUGFeRD
                 }
             }
 
-            StackInfo infoForCurrentNode = this.XmlStack.FirstOrDefault();
+            var infoForCurrentNode = this.XmlStack.FirstOrDefault();
             if ((infoForCurrentNode != null) && !infoForCurrentNode.IsVisible)
             {
                 return;
@@ -383,7 +383,7 @@ namespace s2industries.ZUGFeRD
                 }
             }
 
-            StackInfo infoForCurrentNode = this.XmlStack.First();
+            var infoForCurrentNode = this.XmlStack.First();
             if (!infoForCurrentNode.IsVisible)
             {
                 return;
@@ -406,7 +406,7 @@ namespace s2industries.ZUGFeRD
                 return;
             }
 
-            StackInfo infoForCurrentNode = this.XmlStack.First();
+            var infoForCurrentNode = this.XmlStack.First();
             if (!infoForCurrentNode.IsVisible)
             {
                 return;
@@ -416,7 +416,7 @@ namespace s2industries.ZUGFeRD
             _NeedToIndentEndElement = true;
 
             // write value
-            for (int i = 0; i < this.XmlStack.Count; i++)
+            for (var i = 0; i < this.XmlStack.Count; i++)
             {
                 this.TextWriter?.WriteString(this.TextWriter.Settings.IndentChars);
             }
@@ -434,7 +434,7 @@ namespace s2industries.ZUGFeRD
             var items = this.XmlStack.ToArray();
             // items[0] = top (current), items[Length-1] = bottom (root)
             // iterate from root to current so start elements are written in document order
-            for (int i = items.Length - 1; i >= 0; i--)
+            for (var i = items.Length - 1; i >= 0; i--)
             {
                 var info = items[i];
                 if (!info.IsVisible)
@@ -447,13 +447,13 @@ namespace s2industries.ZUGFeRD
                     continue;
                 }
 
-                string ns = Namespaces.ContainsKey(info.Prefix) ? Namespaces[info.Prefix] : null;
+                var ns = Namespaces.ContainsKey(info.Prefix) ? Namespaces[info.Prefix] : null;
 
-                if (!String.IsNullOrWhiteSpace(info.Prefix))
+                if (!string.IsNullOrWhiteSpace(info.Prefix))
                 {
                     this.TextWriter.WriteStartElement(info.Prefix, info.LocalName, ns);
                 }
-                else if (!String.IsNullOrWhiteSpace(ns))
+                else if (!string.IsNullOrWhiteSpace(ns))
                 {
                     this.TextWriter.WriteStartElement(info.LocalName, ns);
                 }
@@ -471,7 +471,7 @@ namespace s2industries.ZUGFeRD
         {
             if (profile != Profile.Unknown)
             {
-                Profile maskedProfile = (profile & this.CurrentProfile);
+                var maskedProfile = (profile & this.CurrentProfile);
                 if (maskedProfile != this.CurrentProfile)
                 {
                     return false;
@@ -483,7 +483,7 @@ namespace s2industries.ZUGFeRD
 
         private bool _IsNodeVisible()
         {
-            foreach (StackInfo stackInfo in this.XmlStack)
+            foreach (var stackInfo in this.XmlStack)
             {
                 if (!stackInfo.IsVisible)
                 {
@@ -520,12 +520,12 @@ namespace s2industries.ZUGFeRD
             if (string.IsNullOrEmpty(input))
                 return true;
 
-            StringBuilder sb = cleanInvalidCharacters ? new StringBuilder(input.Length) : null;
+            var sb = cleanInvalidCharacters ? new StringBuilder(input.Length) : null;
 
-            int len = input.Length;
-            for (int i = 0; i < len; i++)
+            var len = input.Length;
+            for (var i = 0; i < len; i++)
             {
-                char current = input[i];
+                var current = input[i];
 
                 // 1) Normal BMP XML char
                 if (XmlConvert.IsXmlChar(current))
@@ -537,7 +537,7 @@ namespace s2industries.ZUGFeRD
                 // 2) Surrogate pair (supplementary plane)
                 if (char.IsHighSurrogate(current) && i + 1 < len)
                 {
-                    char next = input[i + 1];
+                    var next = input[i + 1];
                     if (char.IsLowSurrogate(next) && XmlConvert.IsXmlSurrogatePair(next, current))
                     {
                         sb?.Append(current);

@@ -39,7 +39,7 @@ namespace s2industries.ZUGFeRD
         /// <summary>
         /// In der Vorauszahlung enthaltene Steuern. Mindestens ein Eintrag ist erforderlich.
         /// </summary>
-        public List<Tax> IncludedTradeTaxes { get; internal set; } = new List<Tax>();
+        public List<Tax> IncludedTradeTaxes { get; internal set; } = [];
 
         /// <summary>
         /// Referenz auf die zugehörige Vorauszahlungsrechnung.

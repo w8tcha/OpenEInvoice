@@ -35,7 +35,7 @@ namespace s2industries.ZUGFeRD
             }
 
             // eventually use attribute value
-            FieldInfo field = value.GetType().GetField(value.ToString());
+            var field = value.GetType().GetField(value.ToString());
             if (field != null)
             {
                 // Prüft, ob das EnumStringValueAttribute gesetzt ist
@@ -59,7 +59,7 @@ namespace s2industries.ZUGFeRD
 
             if (!value.HasValue)
             {
-                return String.Empty;
+                return string.Empty;
             }
 
             return EnumToString(value.Value);
@@ -80,7 +80,7 @@ namespace s2industries.ZUGFeRD
 
         internal static T StringToEnum<T>(this string value) where T : struct, Enum
         {
-            T? result = StringToNullableEnum<T>(value);
+            var result = StringToNullableEnum<T>(value);
             if (result.HasValue)
             {
                 return result.Value;

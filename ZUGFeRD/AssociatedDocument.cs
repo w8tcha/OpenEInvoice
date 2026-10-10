@@ -32,7 +32,7 @@ namespace s2industries.ZUGFeRD
         /// <summary>
         ///  Detailed information in free text form
         /// </summary>
-        public List<Note> Notes { get; set; } = new List<Note>();
+        public List<Note> Notes { get; set; } = [];
 
         /// <summary>
         /// identifier of the invoice line item

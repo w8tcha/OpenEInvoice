@@ -30,10 +30,10 @@ namespace s2industries.ZUGFeRD.Excel
 {
     public class ExcelCell
     {
-        private ExcelWorksheet _worksheet;
-        private string _cell;
+        private readonly ExcelWorksheet _worksheet;
+        private readonly string _cell;
         private string _column;
-        private int _row;
+        private readonly int _row;
 
 
         public ExcelCell(ExcelWorksheet worksheet, string column, int row)
@@ -41,15 +41,15 @@ namespace s2industries.ZUGFeRD.Excel
             this._worksheet = worksheet;
             this._column = column;
             this._row = row;
-            this._cell = String.Format("{0}{1}", column, row);
+            this._cell = string.Format("{0}{1}", column, row);
         }
 
 
         public ExcelCell(ExcelWorksheet worksheet, string cell)
         {
             this._worksheet = worksheet;
-            string rowValue = Regex.Match(cell, @"\d+").Value;
-            this._row = Int32.Parse(rowValue);
+            var rowValue = Regex.Match(cell, @"\d+").Value;
+            this._row = int.Parse(rowValue);
             this._column = cell.Replace(rowValue, "");
             this._cell = cell;
         }
@@ -75,7 +75,7 @@ namespace s2industries.ZUGFeRD.Excel
             else
             {
                 int i;
-                if (Int32.TryParse(text, out i))
+                if (int.TryParse(text, out i))
                 {
                     this._worksheet.Cells[this._cell].Value = i;
                     return this;
@@ -105,12 +105,12 @@ namespace s2industries.ZUGFeRD.Excel
         {
             if (!value.HasValue)
             {
-                ExcelCell retval = this.setText("");
+                var retval = this.setText("");
                 return retval;
             }
             else
             {
-                ExcelCell retval = this.setText(value.Value.ToString(formatString));
+                var retval = this.setText(value.Value.ToString(formatString));
                 if (formatString.Contains(".#") || formatString.Contains(".0"))
                 {
                     retval.formatWithDecimals();
@@ -205,7 +205,7 @@ namespace s2industries.ZUGFeRD.Excel
 
         public string getCellAddress()
         {
-            return String.Format("{0}!{1}", this._worksheet.Name, this._worksheet.Cells[this._cell].Address);
+            return string.Format("{0}!{1}", this._worksheet.Name, this._worksheet.Cells[this._cell].Address);
         } // !getCellAddress()
 
 
@@ -226,7 +226,7 @@ namespace s2industries.ZUGFeRD.Excel
 
         public ExcelCell joinColumns(string untilColumn)
         {
-            this._worksheet.Cells[this._cell + ":" + String.Format("{0}{1}", untilColumn, this._row)].Merge = true;
+            this._worksheet.Cells[$"{this._cell}:{string.Format("{0}{1}", untilColumn, this._row)}"].Merge = true;
             return this;
         } // !joinColumns()
 

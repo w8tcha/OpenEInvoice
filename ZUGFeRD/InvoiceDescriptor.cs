@@ -47,7 +47,7 @@ namespace s2industries.ZUGFeRD
         ///
         /// BT-83
         /// </summary>
-        public string PaymentReference { get; set; } = String.Empty;
+        public string PaymentReference { get; set; } = string.Empty;
 
         /// <summary>
         /// Order Id
@@ -66,7 +66,7 @@ namespace s2industries.ZUGFeRD
         ///
         /// A new reference document is added by AddAdditionalReferenceDocument()
         /// </summary>
-        public List<AdditionalReferencedDocument> AdditionalReferencedDocuments { get; internal set; } = new List<AdditionalReferencedDocument>();
+        public List<AdditionalReferencedDocument> AdditionalReferencedDocuments { get; internal set; } = [];
 
         /// <summary>
         /// Detailed information about the corresponding despatch advice
@@ -154,7 +154,7 @@ namespace s2industries.ZUGFeRD
         ///
         /// BT-48
         /// </summary>        
-        public List<TaxRegistration> BuyerTaxRegistration { get; internal set; } = new List<TaxRegistration>();
+        public List<TaxRegistration> BuyerTaxRegistration { get; internal set; } = [];
 
         /// <summary>
         /// Buyer electronic address
@@ -179,7 +179,7 @@ namespace s2industries.ZUGFeRD
         ///
         /// BT-31
         /// </summary>        
-        public List<TaxRegistration> SellerTaxRegistration { get; internal set; } = new List<TaxRegistration>();
+        public List<TaxRegistration> SellerTaxRegistration { get; internal set; } = [];
 
         /// <summary>
         /// Seller electronic address
@@ -192,7 +192,7 @@ namespace s2industries.ZUGFeRD
         ///
         /// This field seems not to be used in common scenarios.
         /// </summary>
-        public string SellerReferenceNo { get; set; } = String.Empty;
+        public string SellerReferenceNo { get; set; } = string.Empty;
 
         /// <summary>
         /// A group of business terms providing information about the Seller's tax representative.
@@ -205,7 +205,7 @@ namespace s2industries.ZUGFeRD
         ///
         /// BT-63
         /// </summary>        
-        public List<TaxRegistration> SellerTaxRepresentativeTaxRegistration { get; internal set; } = new List<TaxRegistration>();
+        public List<TaxRegistration> SellerTaxRepresentativeTaxRegistration { get; internal set; } = [];
 
         /// <summary>
         /// This party is optional and only relevant for Extended profile
@@ -217,7 +217,7 @@ namespace s2industries.ZUGFeRD
         ///     
         ///     BT-X-242-00
         /// </summary>
-        private List<TaxRegistration> _InvoiceeTaxRegistration = new List<TaxRegistration>();
+        private readonly List<TaxRegistration> _InvoiceeTaxRegistration = [];
 
         /// <summary>
         /// This party is optional and only relevant for Extended profile.
@@ -244,7 +244,7 @@ namespace s2industries.ZUGFeRD
         ///     
         ///     BT-X-66-00
         /// </summary>
-        private List<TaxRegistration> _ShipToTaxRegistration = new List<TaxRegistration>();
+        private readonly List<TaxRegistration> _ShipToTaxRegistration = [];
 
         /// <summary>
         /// Detailed contact information of the recipient
@@ -278,7 +278,7 @@ namespace s2industries.ZUGFeRD
         ///
         /// BG-1
         /// </summary>        
-        public List<Note> Notes { get; internal set; } = new List<Note>();
+        public List<Note> Notes { get; internal set; } = [];
 
         /// <summary>
         /// Description: Identifies the context of a business process where the transaction is taking place,
@@ -330,7 +330,7 @@ namespace s2industries.ZUGFeRD
         ///
         /// BG-31
         /// </summary>        
-        public List<TradeLineItem> TradeLineItems { get; internal set; } = new List<TradeLineItem>();
+        public List<TradeLineItem> TradeLineItems { get; internal set; } = [];
 
         /// <summary>
         /// Sum of all invoice line net amounts (BT-131) in the invoice
@@ -424,34 +424,34 @@ namespace s2industries.ZUGFeRD
         ///
         /// BG-23
         /// </summary>        
-        public List<Tax> Taxes { get; internal set; } = new List<Tax>();
+        public List<Tax> Taxes { get; internal set; } = [];
 
 
         /// <summary>
         /// Transport and packaging costs
         /// </summary>        
-        public List<ServiceCharge> ServiceCharges { get; internal set; } = new List<ServiceCharge>();
+        public List<ServiceCharge> ServiceCharges { get; internal set; } = [];
 
         /// <summary>
         /// Detailed information on discounts and charges.        
         ///
         /// BG-21
         /// </summary>
-        public List<AbstractTradeAllowanceCharge> TradeAllowanceCharges { get; internal set; } = new List<AbstractTradeAllowanceCharge>();
+        public List<AbstractTradeAllowanceCharge> TradeAllowanceCharges { get; internal set; } = [];
 
         /// <summary>
         /// Detailed information about payment terms
         ///
         /// BT-20
         /// </summary>
-        public List<PaymentTerms> PaymentTerms { get; internal set; } = new List<PaymentTerms>();
+        public List<PaymentTerms> PaymentTerms { get; internal set; } = [];
 
         /// <summary>
         /// Detailangaben zu Vorauszahlungen im Extended-Profil.
         ///
         /// BG-X-45
         /// </summary>
-        public List<AdvancePayment> AdvancePayments { get; internal set; } = new List<AdvancePayment>();
+        public List<AdvancePayment> AdvancePayments { get; internal set; } = [];
 
         /// <summary>
         /// A group of business terms providing information about a preceding invoices.
@@ -463,14 +463,15 @@ namespace s2industries.ZUGFeRD
         ///
         /// BG-3
         /// </summary>
-        public List<InvoiceReferencedDocument> _InvoiceReferencedDocuments { get; internal set; } = new List<InvoiceReferencedDocument>();
+        public List<InvoiceReferencedDocument> _InvoiceReferencedDocuments { get; internal set; } = [];
 
         /// <summary>
         /// Detailed information about the accounting reference
         ///
         /// BT-19
         /// </summary>        
-        public List<ReceivableSpecifiedTradeAccountingAccount> _ReceivableSpecifiedTradeAccountingAccounts { get; internal set; } = new List<ReceivableSpecifiedTradeAccountingAccount>();
+        public List<ReceivableSpecifiedTradeAccountingAccount> _ReceivableSpecifiedTradeAccountingAccounts { get; internal set; } =
+            [];
 
         /// <summary>
         /// Credit Transfer
@@ -479,14 +480,14 @@ namespace s2industries.ZUGFeRD
         ///
         /// BG-17
         /// </summary>        
-        public List<BankAccount> CreditorBankAccounts { get; internal set; } = new List<BankAccount>();
+        public List<BankAccount> CreditorBankAccounts { get; internal set; } = [];
 
         /// <summary>
         /// Buyer bank information
         ///
         /// BG-16
         /// </summary>        
-        public List<BankAccount> DebitorBankAccounts { get; internal set; } = new List<BankAccount>();
+        public List<BankAccount> DebitorBankAccounts { get; internal set; } = [];
 
         /// <summary>
         /// Payment instructions
@@ -565,7 +566,7 @@ namespace s2industries.ZUGFeRD
                 return ZUGFeRDVersion.Version20;
             }
 
-            throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this file '" + filename + "'!");
+            throw new UnsupportedException($"No ZUGFeRD invoice reader was able to parse this file '{filename}'!");
 
             // return null;
         } // !GetVersion()
@@ -683,7 +684,7 @@ namespace s2industries.ZUGFeRD
                 return reader.Load(filename);
             }
 
-            throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this file '" + filename + "'!");
+            throw new UnsupportedException($"No ZUGFeRD invoice reader was able to parse this file '{filename}'!");
 
             // return null;
         } // !Load()
@@ -699,7 +700,7 @@ namespace s2industries.ZUGFeRD
         /// <returns></returns>
         public static InvoiceDescriptor CreateInvoice(string invoiceNo, DateTime invoiceDate, CurrencyCodes currency, string invoiceNoAsReference = "")
         {
-            InvoiceDescriptor retval = new InvoiceDescriptor
+            var retval = new InvoiceDescriptor
             {
                 InvoiceDate = invoiceDate,
                 InvoiceNo = invoiceNo,
@@ -1316,7 +1317,11 @@ namespace s2industries.ZUGFeRD
         /// </summary>
         public IList<TradeAllowance> GetTradeAllowances()
         {
-            return this.TradeAllowanceCharges.Where(t => t is TradeAllowance charge && charge.ChargeIndicator == false).Select(t => t as TradeAllowance).ToList();
+            return
+            [
+                .. this.TradeAllowanceCharges.Where(t => t is TradeAllowance charge && charge.ChargeIndicator == false)
+                    .Select(t => t as TradeAllowance)
+            ];
         } // !GetTradeAllowances()
 
 
@@ -1327,7 +1332,11 @@ namespace s2industries.ZUGFeRD
         /// </summary>
         public IList<TradeCharge> GetTradeCharges()
         {
-            return this.TradeAllowanceCharges.Where(t => t is TradeCharge charge && charge.ChargeIndicator == true).Select(t => t as TradeCharge).ToList();
+            return
+            [
+                .. this.TradeAllowanceCharges.Where(t => t is TradeCharge charge && charge.ChargeIndicator == true)
+                    .Select(t => t as TradeCharge)
+            ];
         } // !GetTradeCharges()
 
 
@@ -1426,7 +1435,7 @@ namespace s2industries.ZUGFeRD
         /// <returns>Hinzugefügte Vorauszahlung</returns>
         public AdvancePayment AddAdvancePayment(decimal paidAmount, DateTime? receivedDateTime = null)
         {
-            AdvancePayment advancePayment = new AdvancePayment
+            var advancePayment = new AdvancePayment
             {
                 PaidAmount = paidAmount,
                 FormattedReceivedDateTime = receivedDateTime
@@ -1518,7 +1527,7 @@ namespace s2industries.ZUGFeRD
             string exemptionReason = null,
             decimal? lineTotalBasisAmount = null)
         {
-            Tax tax = new Tax()
+            var tax = new Tax()
             {
                 BasisAmount = basisAmount,
                 TaxAmount = taxAmount,
@@ -1576,7 +1585,7 @@ namespace s2industries.ZUGFeRD
                 case ZUGFeRDVersion.Version23:
                     return new InvoiceDescriptor23Writer();
                 default:
-                    throw new UnsupportedException("New ZUGFeRDVersion '" + version + "' defined but not implemented!");
+                    throw new UnsupportedException($"New ZUGFeRDVersion '{version}' defined but not implemented!");
             }
         } // !_SelectInvoiceDescriptorWriter()
 
@@ -1595,7 +1604,7 @@ namespace s2industries.ZUGFeRD
         public void Save(Stream stream, ZUGFeRDVersion version = ZUGFeRDVersion.Version23, Profile profile = Profile.Basic, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
         {
             this.Profile = profile;
-            IInvoiceDescriptorWriter writer = _SelectInvoiceDescriptorWriter(version);
+            var writer = _SelectInvoiceDescriptorWriter(version);
             writer.Save(this, stream, format, options);
         } // !Save()
 
@@ -1611,7 +1620,7 @@ namespace s2industries.ZUGFeRD
         public void Save(string filename, ZUGFeRDVersion version = ZUGFeRDVersion.Version23, Profile profile = Profile.Basic, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
         {
             this.Profile = profile;
-            IInvoiceDescriptorWriter writer = _SelectInvoiceDescriptorWriter(version);
+            var writer = _SelectInvoiceDescriptorWriter(version);
             writer.Save(this, filename, format, options);
         } // !Save()
 
@@ -1642,7 +1651,7 @@ namespace s2industries.ZUGFeRD
         /// <param name="sellerAssignedID">ID of the comment, same as item no for regular invoice lines. Could e.g. bei TEXT or COMMENT</param>
         public TradeLineItem AddTradeLineCommentItem(string lineID, string comment, string name = "", string sellerAssignedID = "")
         {
-            if (String.IsNullOrWhiteSpace(lineID))
+            if (string.IsNullOrWhiteSpace(lineID))
             {
                 throw new ArgumentException("LineID cannot be Null or Empty");
             }
@@ -1654,7 +1663,7 @@ namespace s2industries.ZUGFeRD
                 }
             }
 
-            TradeLineItem item = new TradeLineItem(lineID)
+            var item = new TradeLineItem(lineID)
             {
                 GrossUnitPrice = 0m,
                 NetUnitPrice = 0m,
@@ -1854,7 +1863,7 @@ namespace s2industries.ZUGFeRD
                                     DateTime? billingPeriodStart = null, DateTime? billingPeriodEnd = null
                                     )
         {
-            if (String.IsNullOrWhiteSpace(lineID))
+            if (string.IsNullOrWhiteSpace(lineID))
             {
                 throw new ArgumentException("LineID cannot be Null or Empty");
             }
@@ -1866,7 +1875,7 @@ namespace s2industries.ZUGFeRD
                 }
             }
 
-            TradeLineItem newItem = new TradeLineItem(lineID)
+            var newItem = new TradeLineItem(lineID)
             {
                 GlobalID = id,
                 SellerAssignedID = sellerAssignedID,
@@ -1886,17 +1895,17 @@ namespace s2industries.ZUGFeRD
                 BillingPeriodEnd = billingPeriodEnd
             };
 
-            if (!String.IsNullOrWhiteSpace(comment))
+            if (!string.IsNullOrWhiteSpace(comment))
             {
                 newItem.AssociatedDocument.Notes.Add(new Note(comment));
             }
 
-            if (!String.IsNullOrWhiteSpace(deliveryNoteID) || deliveryNoteDate.HasValue)
+            if (!string.IsNullOrWhiteSpace(deliveryNoteID) || deliveryNoteDate.HasValue)
             {
                 newItem.SetDeliveryNoteReferencedDocument(deliveryNoteID, deliveryNoteDate);
             }
 
-            if (!String.IsNullOrWhiteSpace(buyerOrderLineID) || buyerOrderDate.HasValue || !String.IsNullOrWhiteSpace(buyerOrderID))
+            if (!string.IsNullOrWhiteSpace(buyerOrderLineID) || buyerOrderDate.HasValue || !string.IsNullOrWhiteSpace(buyerOrderID))
             {
                 newItem.SetOrderReferencedDocument(buyerOrderID, buyerOrderDate, buyerOrderLineID);
             }
@@ -2263,7 +2272,7 @@ namespace s2industries.ZUGFeRD
         {
             int? highestLineId = this.GetTradeLineItems()?.Select(i =>
             {
-                if (Int32.TryParse(i.AssociatedDocument?.LineID, out int id) == true)
+                if (int.TryParse(i.AssociatedDocument?.LineID, out var id) == true)
                     return id;
                 else return 0;
             }

@@ -27,7 +27,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
         [TestMethod]
         public async Task BasicLoadExampleFile()
         {
-            string path = @"..\..\..\..\documentation\zugferd23en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\EXTENDED_Warenrechnung.pdf";
+            var path = @"..\..\..\..\documentation\zugferd23en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\EXTENDED_Warenrechnung.pdf";
             path = _makeSurePathIsCrossPlatformCompatible(path);
             InvoiceDescriptor desc = await InvoicePdfProcessor.LoadFromPdfAsync(path);
 
@@ -39,7 +39,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
         [TestMethod]
         public async Task BasicLoadNonExistingFile()
         {
-            string path = @"doesnotexist.pdf";
+            var path = @"doesnotexist.pdf";
             path = _makeSurePathIsCrossPlatformCompatible(path);
             await Assert.ThrowsExactlyAsync<FileNotFoundException>(() => InvoicePdfProcessor.LoadFromPdfAsync(path));
         } // !BasicLoadNonExistingFile()
@@ -48,7 +48,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
         [TestMethod]
         public async Task BasicLoadFileWithNonLowerXMLName()
         {
-            string path = @"..\..\..\..\documentation\zugferd10\Beispiele\ZUGFeRD_1p0_BASIC_Einfach.pdf";
+            var path = @"..\..\..\..\documentation\zugferd10\Beispiele\ZUGFeRD_1p0_BASIC_Einfach.pdf";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             InvoiceDescriptor? desc = await InvoicePdfProcessor.LoadFromPdfAsync(path);
@@ -61,7 +61,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
         [TestMethod]
         public async Task BasicLoadPdfFileWithPassword()
         {
-            string path = @"..\..\..\..\ZUGFeRD.PDF.Test\PDFWithPassword.pdf";
+            var path = @"..\..\..\..\ZUGFeRD.PDF.Test\PDFWithPassword.pdf";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             var ex = await Assert.ThrowsExactlyAsync<Exception>(async () => await InvoicePdfProcessor.LoadFromPdfAsync(path));

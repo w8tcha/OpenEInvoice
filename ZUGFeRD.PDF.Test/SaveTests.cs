@@ -36,13 +36,13 @@ namespace s2industries.ZUGFeRD.PDF.Test
         [TestMethod]
         public async Task BasicSaveExampleFile()
         {
-            string sourcePath = @"..\..\..\dummy.pdf";
+            var sourcePath = @"..\..\..\dummy.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
 
-            string targetPath = @"output.pdf";
+            var targetPath = @"output.pdf";
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
             
-            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = new InvoiceProvider().CreateInvoice();
             await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
 
             /* how to test? */
@@ -52,26 +52,26 @@ namespace s2industries.ZUGFeRD.PDF.Test
         [TestMethod]
         public async Task BasicSaveFileAndEmbedFonts()
         {
-            string sourcePath = @"..\..\..\not-embedded.pdf";
+            var sourcePath = @"..\..\..\not-embedded.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
 
-            string targetPath = @"output-embedded.pdf";
+            var targetPath = @"output-embedded.pdf";
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
-            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = new InvoiceProvider().CreateInvoice();
             await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
             await InvoicePdfProcessor.SaveToPdfAsync("e:\\out.pdf", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
 
             // very basic test
-            string result = System.IO.File.ReadAllText(targetPath);
+            var result = System.IO.File.ReadAllText(targetPath);
             Assert.IsTrue(result.Contains("/FontFile") || result.Contains("/FontFile2") || result.Contains("/FontFile3"));
 
             // load fonts using PDFsharp
             // every font should have its font file embedded
-            Dictionary<string, int> fontAppeareanceCount = new Dictionary<string, int>();
-            Dictionary<string, bool> fontFileOccurs = new Dictionary<string, bool>();
-            PdfDocument document = PdfReader.Open(targetPath);
-            Assert.IsTrue(document.Pages.Count > 0);
+            var fontAppeareanceCount = new Dictionary<string, int>();
+            var fontFileOccurs = new Dictionary<string, bool>();
+            var document = PdfReader.Open(targetPath);
+            Assert.IsGreaterThan(0, document.Pages.Count);
 
             var resources = document.Pages[0].Elements.GetDictionary("/Resources");
             Assert.IsNotNull(resources);
@@ -88,7 +88,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
                 var fontDescriptor = font.Elements.GetDictionary("/FontDescriptor");
                 Assert.IsNotNull(fontDescriptor);
 
-                string fontName = fontDescriptor.Elements.GetString("/FontName");
+                var fontName = fontDescriptor.Elements.GetString("/FontName");
                 fontName = fontName.Substring(1);
                 if (fontName.Contains("+"))
                 {
@@ -107,18 +107,18 @@ namespace s2industries.ZUGFeRD.PDF.Test
 
                 if (fontDescriptor.Elements.ContainsKey("/FontFile2"))
                 {
-                    PdfReference fontFileRef = fontDescriptor.Elements["/FontFile2"] as PdfReference;
+                    var fontFileRef = fontDescriptor.Elements["/FontFile2"] as PdfReference;
                     Assert.IsNotNull(fontFileRef);
 
-                    int fontObjectNumber = fontFileRef.ObjectNumber;
-                    PdfObject fontFileObj = document.Internals.GetObject(new PdfObjectID(fontObjectNumber));
+                    var fontObjectNumber = fontFileRef.ObjectNumber;
+                    var fontFileObj = document.Internals.GetObject(new PdfObjectID(fontObjectNumber));
 
                     Assert.IsInstanceOfType(fontFileObj, typeof(PdfDictionary));
                     fontFileOccurs[fontName] = true;                        
                 }
             }
 
-            Assert.AreEqual(fontFileOccurs.Count, fontAppeareanceCount.Count);
+            Assert.HasCount(fontFileOccurs.Count, fontAppeareanceCount);
             Assert.IsTrue(fontFileOccurs.Values.All(x => x));
             Assert.IsTrue(fontAppeareanceCount.Values.All(x => x >= 1));
         } // !BasicSaveFileAndEmbedFonts()
@@ -128,13 +128,13 @@ namespace s2industries.ZUGFeRD.PDF.Test
         public async Task VeraPdfLikeFontEmbeddingTest()
         {
             // --- Arrange ---
-            string sourcePath = @"..\..\..\not-embedded.pdf";
+            var sourcePath = @"..\..\..\not-embedded.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
 
-            string targetPath = @"output-embedded.pdf";
+            var targetPath = @"output-embedded.pdf";
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
-            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = new InvoiceProvider().CreateInvoice();
 
             // --- Act ---
             await InvoicePdfProcessor.SaveToPdfAsync(
@@ -149,11 +149,11 @@ namespace s2industries.ZUGFeRD.PDF.Test
             Assert.IsTrue(File.Exists(targetPath), "Output PDF was not created.");
 
             // --- Assert: open pdf and analyse ---
-            PdfDocument document = PdfReader.Open(targetPath);
-            Assert.IsTrue(document.Pages.Count > 0);
+            var document = PdfReader.Open(targetPath);
+            Assert.IsGreaterThan(0, document.Pages.Count);
 
-            HashSet<string> usedFonts = new HashSet<string>();
-            Dictionary<string, bool> embeddedStatus = new Dictionary<string, bool>();
+            var usedFonts = new HashSet<string>();
+            var embeddedStatus = new Dictionary<string, bool>();
 
             foreach (var page in document.Pages.Cast<PdfPage>())
             {
@@ -174,10 +174,10 @@ namespace s2industries.ZUGFeRD.PDF.Test
                     var fontDescriptor = fontDict.Elements.GetDictionary("/FontDescriptor");
                     Assert.IsNotNull(fontDescriptor, $"FontDescriptor missing for {entry.Key}.");
 
-                    string fontName = fontDescriptor.Elements.GetString("/FontName")?.TrimStart('/');
+                    var fontName = fontDescriptor.Elements.GetString("/FontName")?.TrimStart('/');
                     usedFonts.Add(fontName);
 
-                    bool embedded =
+                    var embedded =
                         fontDescriptor.Elements.ContainsKey("/FontFile") ||
                         fontDescriptor.Elements.ContainsKey("/FontFile2") ||
                         fontDescriptor.Elements.ContainsKey("/FontFile3");
@@ -189,28 +189,26 @@ namespace s2industries.ZUGFeRD.PDF.Test
             // not embedded fonts
             var notEmbedded = embeddedStatus.Where(x => !x.Value).Select(x => x.Key).ToList();
 
-            Assert.IsFalse(
-                notEmbedded.Any(),
-                "These fonts that are not embedded in PDF: " + string.Join(", ", notEmbedded));
+            Assert.IsEmpty(
+                notEmbedded,
+                $"These fonts that are not embedded in PDF: {string.Join(", ", notEmbedded)}");
         } // !VeraPdfLikeFontEmbeddingTest()
 
 
         [TestMethod]
         public async Task BasicSaveExampleAsStream()
         {
-            string sourcePath = @"..\..\..\dummy.pdf";
+            var sourcePath = @"..\..\..\dummy.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);                        
 
-            string targetPath = @"output.pdf";
+            var targetPath = @"output.pdf";
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
             
-            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = new InvoiceProvider().CreateInvoice();
 
-            MemoryStream targetStream = new MemoryStream();
-            using (FileStream sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
-            {                
-                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
-            }
+            var targetStream = new MemoryStream();
+            using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read);
+            await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
 
             /* how to test? */
         } // !BasicSaveExampleAsStream()
@@ -219,13 +217,13 @@ namespace s2industries.ZUGFeRD.PDF.Test
         [TestMethod]
         public async Task BasicSaveFromNonExistingPdfFile()
         {
-            string sourcePath = @"doesnotexist.pdf";
+            var sourcePath = @"doesnotexist.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
 
-            string targetPath = @"output.pdf";            
+            var targetPath = @"output.pdf";            
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
-            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = new InvoiceProvider().CreateInvoice();
             await Assert.ThrowsExactlyAsync<FileNotFoundException>(() => InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor));
         } // !BasicSaveFromNonExistingPdfFile()
 
@@ -233,13 +231,13 @@ namespace s2industries.ZUGFeRD.PDF.Test
         [TestMethod]
         public async Task TestFileWithPassword()
         {
-            string sourcePath = @"..\..\..\PDFWithPassword.pdf";
+            var sourcePath = @"..\..\..\PDFWithPassword.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
 
-            string targetPath = @"output.pdf";
+            var targetPath = @"output.pdf";
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
-            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = new InvoiceProvider().CreateInvoice();
             await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor, password: "SecretPassw.rd");
         } // !TestFileWithPassword()
 
@@ -247,107 +245,105 @@ namespace s2industries.ZUGFeRD.PDF.Test
         [TestMethod]
         public async Task TestSaveFilenameVersion1()
         {
-            string sourcePath = @"..\..\..\dummy.pdf";
+            var sourcePath = @"..\..\..\dummy.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
             
-            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
-            MemoryStream targetStream = new MemoryStream();
-            using (FileStream sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
+            var descriptor = new InvoiceProvider().CreateInvoice();
+            var targetStream = new MemoryStream();
+            using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
                 await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version1, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
             }            
 
-            string pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
+            var pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
 
-            string designatedFilename = "ZUGFeRD-invoice.xml";
-            Assert.IsTrue(pdfRawString.Contains($"/F({designatedFilename})"));
-            Assert.IsTrue(pdfRawString.Contains($"/UF({designatedFilename})"));
-            Assert.IsTrue(pdfRawString.Contains($"<zf:DocumentFileName>{designatedFilename}</zf:DocumentFileName>"));
-            Assert.IsTrue(pdfRawString.Contains($"<zf:Version>1.0</zf:Version>"));
+            var designatedFilename = "ZUGFeRD-invoice.xml";
+            Assert.Contains($"/F({designatedFilename})", pdfRawString);
+            Assert.Contains($"/UF({designatedFilename})", pdfRawString);
+            Assert.Contains($"<zf:DocumentFileName>{designatedFilename}</zf:DocumentFileName>", pdfRawString);
+            Assert.Contains($"<zf:Version>1.0</zf:Version>", pdfRawString);
         } // !TestFileWithPassword()
 
 
         [TestMethod]
         public async Task TestSaveFilenameVersion20()
         {
-            string sourcePath = @"..\..\..\dummy.pdf";
+            var sourcePath = @"..\..\..\dummy.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
             
-            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
-            MemoryStream targetStream = new MemoryStream();
-            using (FileStream sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
+            var descriptor = new InvoiceProvider().CreateInvoice();
+            var targetStream = new MemoryStream();
+            using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
                 await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version20, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
             }            
 
-            string pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
+            var pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
 
-            string designatedFilename = "zugferd-invoice.xml";
-            Assert.IsTrue(pdfRawString.Contains($"/F({designatedFilename})"));
-            Assert.IsTrue(pdfRawString.Contains($"/UF({designatedFilename})"));
-            Assert.IsTrue(pdfRawString.Contains($"<zf:DocumentFileName>{designatedFilename}</zf:DocumentFileName>"));
-            Assert.IsTrue(pdfRawString.Contains($"<zf:Version>2p0</zf:Version>"));
+            var designatedFilename = "zugferd-invoice.xml";
+            Assert.Contains($"/F({designatedFilename})", pdfRawString);
+            Assert.Contains($"/UF({designatedFilename})", pdfRawString);
+            Assert.Contains($"<zf:DocumentFileName>{designatedFilename}</zf:DocumentFileName>", pdfRawString);
+            Assert.Contains($"<zf:Version>2p0</zf:Version>", pdfRawString);
         } // !TestFileWithPassword()
 
 
         [TestMethod]
         public async Task TestSaveFilenameVersion23()
         {
-            string sourcePath = @"..\..\..\dummy.pdf";
+            var sourcePath = @"..\..\..\dummy.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
             
-            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
-            MemoryStream targetStream = new MemoryStream();
-            using (FileStream sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
+            var descriptor = new InvoiceProvider().CreateInvoice();
+            var targetStream = new MemoryStream();
+            using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
                 await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
             }            
 
-            string pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
+            var pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
 
-            string designatedFilename = "factur-x.xml";
-            Assert.IsTrue(pdfRawString.Contains($"/F({designatedFilename})"));
-            Assert.IsTrue(pdfRawString.Contains($"/UF({designatedFilename})"));
-            Assert.IsTrue(pdfRawString.Contains($"<fx:DocumentFileName>{designatedFilename}</fx:DocumentFileName>"));
-            Assert.IsTrue(pdfRawString.Contains($"<fx:Version>1.0</fx:Version>"));
+            var designatedFilename = "factur-x.xml";
+            Assert.Contains($"/F({designatedFilename})", pdfRawString);
+            Assert.Contains($"/UF({designatedFilename})", pdfRawString);
+            Assert.Contains($"<fx:DocumentFileName>{designatedFilename}</fx:DocumentFileName>", pdfRawString);
+            Assert.Contains($"<fx:Version>1.0</fx:Version>", pdfRawString);
         } // !TestSaveFilenameVersion23()
 
 
         [TestMethod]
         public async Task TestSaveFilenameVersion23XRechnung()
         {
-            string sourcePath = @"..\..\..\dummy.pdf";
+            var sourcePath = @"..\..\..\dummy.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
             
-            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
-            MemoryStream targetStream = new MemoryStream();
-            using (FileStream sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
+            var descriptor = new InvoiceProvider().CreateInvoice();
+            var targetStream = new MemoryStream();
+            using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
                 await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.CII, sourceStream, descriptor);
             }            
 
-            string pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
+            var pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
 
-            string designatedFilename = "xrechnung.xml";
-            Assert.IsTrue(pdfRawString.Contains($"/F({designatedFilename})"));
-            Assert.IsTrue(pdfRawString.Contains($"/UF({designatedFilename})"));
-            Assert.IsTrue(pdfRawString.Contains($"<fx:DocumentFileName>{designatedFilename}</fx:DocumentFileName>"));
-            Assert.IsTrue(pdfRawString.Contains($"<fx:Version>3.0</fx:Version>"));
+            var designatedFilename = "xrechnung.xml";
+            Assert.Contains($"/F({designatedFilename})", pdfRawString);
+            Assert.Contains($"/UF({designatedFilename})", pdfRawString);
+            Assert.Contains($"<fx:DocumentFileName>{designatedFilename}</fx:DocumentFileName>", pdfRawString);
+            Assert.Contains($"<fx:Version>3.0</fx:Version>", pdfRawString);
         } // !TestFileWithPassword()
 
 
         [TestMethod]
         public async Task TestWithoutBasefont()
         {
-            string sourcePath = @"..\..\..\PDF-without-basefont.pdf";
+            var sourcePath = @"..\..\..\PDF-without-basefont.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
             
-            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
-            MemoryStream targetStream = new MemoryStream();
-            using (FileStream sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
-            {
-                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Extended, ZUGFeRDFormats.CII, sourceStream, descriptor);
-            }
+            var descriptor = new InvoiceProvider().CreateInvoice();
+            var targetStream = new MemoryStream();
+            using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read);
+            await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Extended, ZUGFeRDFormats.CII, sourceStream, descriptor);
 
             // no exception shall be thrown here, even if the source PDF is missing the BaseFont entry in its font definitions. The save process should be able to handle this gracefully and embed the necessary fonts as needed.
         } // !TestWithoutBasefont()

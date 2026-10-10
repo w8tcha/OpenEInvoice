@@ -34,7 +34,7 @@ namespace s2industries.ZUGFeRD.PDF
     {
         internal static Task<InvoiceDescriptor> LoadAsync(Stream pdfStream)
         {
-            InvoiceDescriptor result = _Load(pdfStream);
+            var result = _Load(pdfStream);
             return Task.FromResult(result);
         } // !LoadAsync()
 
@@ -46,26 +46,22 @@ namespace s2industries.ZUGFeRD.PDF
                 throw new FileNotFoundException("File not found", pdfPath);
             }
 
-            using (var pdfStream = File.OpenRead(pdfPath))
-            {                
-                InvoiceDescriptor result = _Load(pdfStream);
-                return Task.FromResult(result);
-            }
+            using var pdfStream = File.OpenRead(pdfPath);
+            var result = _Load(pdfStream);
+            return Task.FromResult(result);
         } // !LoadAsync()
 
 
         private static InvoiceDescriptor _Load(Stream pdfStream)
         {
-            using (var pdfDocument = PdfReader.Open(pdfStream, PdfDocumentOpenMode.Import))
-            {                
-                return _LoadXml(pdfDocument);
-            }
+            using var pdfDocument = PdfReader.Open(pdfStream, PdfDocumentOpenMode.Import);
+            return _LoadXml(pdfDocument);
         } // !_Load()
 
 
         private static InvoiceDescriptor _LoadXml(PdfDocument document)
         {
-            PdfStream stream = _GetEmbeddedXmlStream(document);
+            var stream = _GetEmbeddedXmlStream(document);
             if (stream == null)
             {
                 return null;
@@ -78,7 +74,7 @@ namespace s2industries.ZUGFeRD.PDF
             }
             else
             {
-                PdfSharp.Pdf.Filters.FlateDecode flate = new PdfSharp.Pdf.Filters.FlateDecode();
+                var flate = new PdfSharp.Pdf.Filters.FlateDecode();
                 bytes = flate.Decode(stream.Value, new PdfSharp.Pdf.Filters.FilterParms(null));
             }
 
@@ -88,23 +84,23 @@ namespace s2industries.ZUGFeRD.PDF
                 bytes[1] == 0xBB &&
                 bytes[2] == 0xBF)
             {
-                byte[] trimmed = new byte[bytes.Length - 3];
+                var trimmed = new byte[bytes.Length - 3];
                 Buffer.BlockCopy(bytes, 3, trimmed, 0, trimmed.Length);
                 bytes = trimmed;
             }
 
-            MemoryStream ms = new MemoryStream(bytes, writable: false);
+            var ms = new MemoryStream(bytes, writable: false);
             return InvoiceDescriptor.Load(ms);
         } // !_LoadXml()
 
 
         private static PdfStream _GetEmbeddedXmlStream(PdfDocument document, string xmlFileName = null)
         {
-            List<string> potentialFilenames = new List<string>() { "zugferd.xml", "zugferd-invoice.xml", "factur-x.xml", "xrechnung.xml" };
-            if (!String.IsNullOrWhiteSpace(xmlFileName))
+            var potentialFilenames = new List<string>() { "zugferd.xml", "zugferd-invoice.xml", "factur-x.xml", "xrechnung.xml" };
+            if (!string.IsNullOrWhiteSpace(xmlFileName))
             {
                 potentialFilenames.Add(xmlFileName);
-                potentialFilenames = potentialFilenames.Distinct().ToList();
+                potentialFilenames = [.. potentialFilenames.Distinct()];
             }
 
             if (!document.Internals.Catalog.Elements.ContainsKey("/AF"))
@@ -116,12 +112,12 @@ namespace s2industries.ZUGFeRD.PDF
 
             if (element is PdfReference)
             {
-                PdfReference objectReferece = element as PdfReference;
+                var objectReferece = element as PdfReference;
                 element = objectReferece.Value;
             }
 
 
-            PdfArray xObject = element as PdfArray;
+            var xObject = element as PdfArray;
             if (xObject != null)
             {
                 foreach (var pdfElement in xObject.Elements)
@@ -131,7 +127,7 @@ namespace s2industries.ZUGFeRD.PDF
                         continue;
                     }
 
-                    PdfReference reference = (PdfReference)pdfElement;
+                    var reference = (PdfReference)pdfElement;
                     if (!(reference.Value is PdfDictionary))
                     {
                         continue;
@@ -148,7 +144,7 @@ namespace s2industries.ZUGFeRD.PDF
                         }
 
 
-                        PdfItem efElement = dict.Elements["/EF"];
+                        var efElement = dict.Elements["/EF"];
 
                         // the element might not be present directly, but be a reference only.
                         // Thus we have to iterate the references

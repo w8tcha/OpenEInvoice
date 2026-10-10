@@ -30,7 +30,7 @@ namespace s2industries.ZUGFeRD
     /// </summary>
     internal class MimeTypeMapper
     {
-        private static Dictionary<string, string> _MimeTypes = new Dictionary<string, string>()
+        private static readonly Dictionary<string, string> _MimeTypes = new Dictionary<string, string>()
         {
             { ".pdf", "application/pdf" },
             { ".png", "image/png" },
@@ -45,10 +45,10 @@ namespace s2industries.ZUGFeRD
 
         internal static string GetMimeType(string filename)
         {
-            if (!String.IsNullOrWhiteSpace(filename))
+            if (!string.IsNullOrWhiteSpace(filename))
             {
-                string extension = System.IO.Path.GetExtension(filename);
-                if (!String.IsNullOrWhiteSpace(extension) && _MimeTypes.TryGetValue(extension.ToLower(), out string mimeType))
+                var extension = System.IO.Path.GetExtension(filename);
+                if (!string.IsNullOrWhiteSpace(extension) && _MimeTypes.TryGetValue(extension.ToLower(), out var mimeType))
                 {
                     return mimeType;
                 }

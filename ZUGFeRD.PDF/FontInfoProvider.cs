@@ -49,10 +49,10 @@ namespace s2industries.ZUGFeRD.PDF
 
         internal static List<InstalledFont> GetInstalledFonts()
         {
-            IEnumerable<string> fontDirectories = GetDefaultFontDirectories()
+            var fontDirectories = GetDefaultFontDirectories()
                 .Where(Directory.Exists);
 
-            List<string> fontPaths = fontDirectories
+            var fontPaths = fontDirectories
                 .AsParallel()
                 .SelectMany(directory =>
                     Directory.EnumerateFiles(directory, "*.*", SearchOption.AllDirectories)
@@ -62,12 +62,12 @@ namespace s2industries.ZUGFeRD.PDF
                 .Distinct()
                 .ToList();
 
-            ConcurrentBag<InstalledFont> installedFonts =
+            var installedFonts =
                 new ConcurrentBag<InstalledFont>();
 
             Parallel.ForEach(fontPaths, fontPath =>
             {
-                string fontName = TryGetFullFontName(fontPath);
+                var fontName = TryGetFullFontName(fontPath);
 
                 if (!string.IsNullOrEmpty(fontName))
                 {
@@ -79,14 +79,14 @@ namespace s2industries.ZUGFeRD.PDF
                 }
             });
 
-            return installedFonts.ToList();
+            return [.. installedFonts];
         }
 
         internal static IEnumerable<string> GetDefaultFontDirectories()
         {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
-                string fontDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
+                var fontDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
 
                 if (!string.IsNullOrEmpty(fontDirectory))
                 {
@@ -98,7 +98,7 @@ namespace s2industries.ZUGFeRD.PDF
                 yield return "/System/Library/Fonts";
                 yield return "/Library/Fonts";
 
-                string fontDirectory = Path.Combine(
+                var fontDirectory = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                     "Library", "Fonts");
 
@@ -109,7 +109,7 @@ namespace s2industries.ZUGFeRD.PDF
                 yield return "/usr/share/fonts";
                 yield return "/usr/local/share/fonts";
 
-                string fontDirectory = Path.Combine(
+                var fontDirectory = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.Personal),
                     ".fonts");
 
@@ -136,14 +136,14 @@ namespace s2industries.ZUGFeRD.PDF
 
         private static ushort ReadUInt16BigEndian(BinaryReader reader)
         {
-            byte[] b = reader.ReadBytes(2);
+            var b = reader.ReadBytes(2);
 
             return (ushort) ((b[0] << 8) | b[1]);
         }
 
         private static uint ReadUInt32BigEndian(BinaryReader reader)
         {
-            byte[] b = reader.ReadBytes(4);
+            var b = reader.ReadBytes(4);
 
             return (uint) ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]);
         }
@@ -157,127 +157,125 @@ namespace s2industries.ZUGFeRD.PDF
 
             try
             {
-                using (FileStream fileStream = new FileStream(path, FileMode.Open, FileAccess.Read))
-                using (BinaryReader binaryReader = new BinaryReader(fileStream))
+                using var fileStream = new FileStream(path, FileMode.Open, FileAccess.Read);
+                using var binaryReader = new BinaryReader(fileStream);
+                //	Header
+                //	------
+                //	Bytes: 
+                //  0-3: sfntVersion
+                //  4-5: numberOfTables
+                //  6-7: searchRange
+                //  8-9: entrySelector
+                //  10-11: rangeShift
+                //
+                //	TableRecords
+                //	------------
+                //	Bytes:
+                //	12-n: tableRecord n (16 Bytes)
+                //
+
+                const int numberOfTablesOffset = 4;
+                const int tableRecordsOffset = 12;
+                const int tableRecordEntryLength = 4;
+                const string nameTag = "name";
+
+                if (fileStream.Length < 12)
                 {
-                    //	Header
-                    //	------
-                    //	Bytes: 
-                    //  0-3: sfntVersion
-                    //  4-5: numberOfTables
-                    //  6-7: searchRange
-                    //  8-9: entrySelector
-                    //  10-11: rangeShift
-                    //
-                    //	TableRecords
-                    //	------------
+                    return string.Empty;
+                }
+
+                fileStream.Seek(numberOfTablesOffset, SeekOrigin.Begin);
+
+                var numberOfTables = ReadUInt16BigEndian(binaryReader);
+
+                fileStream.Seek(tableRecordsOffset, SeekOrigin.Begin);
+                var nameTableRecordOffset = -1;
+                var nameTableRecordLength = 0;
+
+                for (var i = 0; i < numberOfTables; i++)
+                {
+                    //	TableRecord
+                    //	-----------
                     //	Bytes:
-                    //	12-n: tableRecord n (16 Bytes)
-                    //
+                    //  0-3: tag
+                    //	4-7: checksum
+                    //	8-11: offset
+                    //	12-15: length
 
-                    const int numberOfTablesOffset = 4;
-                    const int tableRecordsOffset = 12;
-                    const int tableRecordEntryLength = 4;
-                    const string nameTag = "name";
+                    var tag = Encoding.ASCII.GetString(binaryReader.ReadBytes(tableRecordEntryLength));
+                    binaryReader.ReadUInt32(); // checksum
+                    var offset = ReadUInt32BigEndian(binaryReader);
+                    var length = ReadUInt32BigEndian(binaryReader);
 
-                    if (fileStream.Length < 12)
+                    if (tag != nameTag)
                     {
-                        return string.Empty;
+                        continue;
                     }
 
-                    fileStream.Seek(numberOfTablesOffset, SeekOrigin.Begin);
+                    nameTableRecordOffset = (int) offset;
+                    nameTableRecordLength = (int) length;
 
-                    ushort numberOfTables = ReadUInt16BigEndian(binaryReader);
+                    break;
+                }
 
-                    fileStream.Seek(tableRecordsOffset, SeekOrigin.Begin);
-                    int nameTableRecordOffset = -1;
-                    int nameTableRecordLength = 0;
+                if (nameTableRecordOffset < 0 || nameTableRecordLength <= 0)
+                {
+                    return string.Empty;
+                }
 
-                    for (int i = 0; i < numberOfTables; i++)
+                //	NameTableRecord
+                //	---------------
+                //	Bytes:
+                //	0-1: format
+                //	2-3: count
+                //	4-5: stringOffset
+                //	6-n: count * NameRecord
+                //
+                //	NameRecord
+                //	----------
+                //	0-1: platformId
+                //	2-3: encodingId
+                //	4-5: languageId
+                //	6-7: nameId
+                //	8-9: length
+                //	10-11: offset
+
+                const int nameTableRecordCountOffset = 2;
+
+                fileStream.Seek(nameTableRecordOffset + nameTableRecordCountOffset, SeekOrigin.Begin);
+
+                var count = ReadUInt16BigEndian(binaryReader);
+                var stringOffset = ReadUInt16BigEndian(binaryReader);
+
+                for (var i = 0; i < count; i++)
+                {
+                    const int fullFontNameId = 4;
+
+                    var platformId = ReadUInt16BigEndian(binaryReader);
+                    var encodingId = ReadUInt16BigEndian(binaryReader);
+                    binaryReader.BaseStream.Seek(2, SeekOrigin.Current); // languageId
+                    var nameId = ReadUInt16BigEndian(binaryReader);
+                    var length = ReadUInt16BigEndian(binaryReader);
+                    var offset = ReadUInt16BigEndian(binaryReader);
+
+                    if (nameId != fullFontNameId)
                     {
-                        //	TableRecord
-                        //	-----------
-                        //	Bytes:
-                        //  0-3: tag
-                        //	4-7: checksum
-                        //	8-11: offset
-                        //	12-15: length
-
-                        string tag = Encoding.ASCII.GetString(binaryReader.ReadBytes(tableRecordEntryLength));
-                        binaryReader.ReadUInt32(); // checksum
-                        uint offset = ReadUInt32BigEndian(binaryReader);
-                        uint length = ReadUInt32BigEndian(binaryReader);
-
-                        if (tag != nameTag)
-                        {
-                            continue;
-                        }
-
-                        nameTableRecordOffset = (int) offset;
-                        nameTableRecordLength = (int) length;
-
-                        break;
+                        continue;
                     }
 
-                    if (nameTableRecordOffset < 0 || nameTableRecordLength <= 0)
+                    long absolutePos = nameTableRecordOffset + stringOffset + offset;
+
+                    if (absolutePos + length > fileStream.Length)
                     {
-                        return string.Empty;
+                        continue;
                     }
 
-                    //	NameTableRecord
-                    //	---------------
-                    //	Bytes:
-                    //	0-1: format
-                    //	2-3: count
-                    //	4-5: stringOffset
-                    //	6-n: count * NameRecord
-                    //
-                    //	NameRecord
-                    //	----------
-                    //	0-1: platformId
-                    //	2-3: encodingId
-                    //	4-5: languageId
-                    //	6-7: nameId
-                    //	8-9: length
-                    //	10-11: offset
+                    fileStream.Seek(absolutePos, SeekOrigin.Begin);
+                    var bytes = binaryReader.ReadBytes(length);
 
-                    const int nameTableRecordCountOffset = 2;
+                    var encoding = GetEncoding(platformId, encodingId);
 
-                    fileStream.Seek(nameTableRecordOffset + nameTableRecordCountOffset, SeekOrigin.Begin);
-
-                    ushort count = ReadUInt16BigEndian(binaryReader);
-                    ushort stringOffset = ReadUInt16BigEndian(binaryReader);
-
-                    for (int i = 0; i < count; i++)
-                    {
-                        const int fullFontNameId = 4;
-
-                        ushort platformId = ReadUInt16BigEndian(binaryReader);
-                        ushort encodingId = ReadUInt16BigEndian(binaryReader);
-                        binaryReader.BaseStream.Seek(2, SeekOrigin.Current); // languageId
-                        ushort nameId = ReadUInt16BigEndian(binaryReader);
-                        ushort length = ReadUInt16BigEndian(binaryReader);
-                        ushort offset = ReadUInt16BigEndian(binaryReader);
-
-                        if (nameId != fullFontNameId)
-                        {
-                            continue;
-                        }
-
-                        long absolutePos = nameTableRecordOffset + stringOffset + offset;
-
-                        if (absolutePos + length > fileStream.Length)
-                        {
-                            continue;
-                        }
-
-                        fileStream.Seek(absolutePos, SeekOrigin.Begin);
-                        byte[] bytes = binaryReader.ReadBytes(length);
-
-                        Encoding encoding = GetEncoding(platformId, encodingId);
-
-                        return encoding.GetString(bytes);
-                    }
+                    return encoding.GetString(bytes);
                 }
             }
             catch (Exception)

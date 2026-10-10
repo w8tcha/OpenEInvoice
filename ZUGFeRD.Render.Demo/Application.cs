@@ -30,9 +30,9 @@ namespace s2industries.ZUGFeRD.Render.Demo
     {
         internal async Task RunAsync()
         {
-            InvoiceDescriptor desc = InvoiceDescriptor.Load("../../../../demodata/zugferd22/zugferd_2p2_EXTENDED_Fremdwaehrung-factur-x.xml");
+            var desc = InvoiceDescriptor.Load("../../../../demodata/zugferd22/zugferd_2p2_EXTENDED_Fremdwaehrung-factur-x.xml");
             desc.GetTradeLineItems().First().AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.ZZZ, "Version Id", "Class Code", "Class Name");
-            string html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
+            var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
             System.IO.File.WriteAllText("output.html", html);
         } // !RunAsync()
     }

@@ -283,14 +283,14 @@ namespace s2industries.ZUGFeRD
         ///
         /// Marked as internal so it can be accessed by the readers and writers
         /// </summary>
-        public List<AdditionalReferencedDocument> AdditionalReferencedDocuments { get; internal set; } = new List<AdditionalReferencedDocument>();
+        public List<AdditionalReferencedDocument> AdditionalReferencedDocuments { get; internal set; } = [];
 
         /// <summary>
         /// A group of business terms providing information about the applicable surcharges or discounts on the total amount of the invoice
         ///
         /// Now private. Please use GetTradeAllowanceCharges() instead
         /// </summary>
-        public List<AbstractTradeAllowanceCharge> TradeAllowanceCharges { get; internal set; } = new List<AbstractTradeAllowanceCharge>();
+        public List<AbstractTradeAllowanceCharge> TradeAllowanceCharges { get; internal set; } = [];
 
         /// <summary>
         /// A group of business terms providing information about the applicable surcharges or discounts on the total amount of the invoice item
@@ -299,28 +299,29 @@ namespace s2industries.ZUGFeRD
         ///
         /// BG-27 / BG-28
         /// </summary>
-        public List<AbstractTradeAllowanceCharge> SpecifiedTradeAllowanceCharges { get; internal set; } = new List<AbstractTradeAllowanceCharge>();
+        public List<AbstractTradeAllowanceCharge> SpecifiedTradeAllowanceCharges { get; internal set; } = [];
 
         /// <summary>
         /// Detailed information on the accounting reference
         ///
         /// BT-19-00
         /// </summary>
-        public List<ReceivableSpecifiedTradeAccountingAccount> ReceivableSpecifiedTradeAccountingAccounts { get; set; } = new List<ReceivableSpecifiedTradeAccountingAccount>();
+        public List<ReceivableSpecifiedTradeAccountingAccount> ReceivableSpecifiedTradeAccountingAccounts { get; set; } =
+            [];
 
         /// <summary>
         /// Included Items referenced from this trade product.
         ///
         /// BG-X-1
         /// </summary>
-        public List<IncludedReferencedProduct> IncludedReferencedProducts { get; internal set; } = new List<IncludedReferencedProduct>();
+        public List<IncludedReferencedProduct> IncludedReferencedProducts { get; internal set; } = [];
 
         /// <summary>
         /// Additional product information
         ///
         /// BG-32
         /// </summary>
-        public List<ApplicableProductCharacteristic> ApplicableProductCharacteristics { get; internal set; } = new List<ApplicableProductCharacteristic>();
+        public List<ApplicableProductCharacteristic> ApplicableProductCharacteristics { get; internal set; } = [];
 
 
         /// <summary>
@@ -328,7 +329,7 @@ namespace s2industries.ZUGFeRD
         ///
         /// BG-158
         /// </summary>
-        public List<DesignatedProductClassification> DesignatedProductClassifications { get; internal set; } = new List<DesignatedProductClassification>();
+        public List<DesignatedProductClassification> DesignatedProductClassifications { get; internal set; } = [];
 
         /// <summary>
         /// Detailed information on the item origin country
@@ -478,13 +479,13 @@ namespace s2industries.ZUGFeRD
 
         public IList<TradeAllowance> GetTradeAllowances()
         {
-            return this.TradeAllowanceCharges.Where(s => s is TradeAllowance).Select(s => s as TradeAllowance).ToList();
+            return [.. this.TradeAllowanceCharges.Where(s => s is TradeAllowance).Select(s => s as TradeAllowance)];
         } // !GetTradeAllowances()
 
 
         public IList<TradeCharge> GetTradeCharges()
         {
-            return this.TradeAllowanceCharges.Where(s => s is TradeCharge).Select(s => s as TradeCharge).ToList();
+            return [.. this.TradeAllowanceCharges.Where(s => s is TradeCharge).Select(s => s as TradeCharge)];
         } // !GetTradeCharges()
 
 
@@ -594,7 +595,10 @@ namespace s2industries.ZUGFeRD
         /// <returns></returns>
         public IList<TradeAllowance> GetSpecifiedTradeAllowances()
         {
-            return this.SpecifiedTradeAllowanceCharges.Where(s => s is TradeAllowance).Select(s => s as TradeAllowance).ToList();
+            return
+            [
+                .. this.SpecifiedTradeAllowanceCharges.Where(s => s is TradeAllowance).Select(s => s as TradeAllowance)
+            ];
         } // !GetSpecifiedTradeAllowances()
 
 
@@ -604,7 +608,7 @@ namespace s2industries.ZUGFeRD
         /// <returns></returns>
         public IList<TradeCharge> GetSpecifiedTradeCharges()
         {
-            return this.SpecifiedTradeAllowanceCharges.Where(s => s is TradeCharge).Select(s => s as TradeCharge).ToList();
+            return [.. this.SpecifiedTradeAllowanceCharges.Where(s => s is TradeCharge).Select(s => s as TradeCharge)];
         } // !GetSpecifiedTradeAllowanceCharges()
 
 
@@ -830,7 +834,7 @@ namespace s2industries.ZUGFeRD
         /// <returns></returns>
         public List<DesignatedProductClassification> GetDesignatedProductClassificationsByClassCode(string classCode)
         {
-            return this.DesignatedProductClassifications.Where(c => c.ClassCode.Equals(classCode)).ToList();
+            return [.. this.DesignatedProductClassifications.Where(c => c.ClassCode.Equals(classCode))];
         } // !GetDesignatedProductClassificationsByClassCode()
 
 

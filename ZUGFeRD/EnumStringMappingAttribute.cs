@@ -31,7 +31,7 @@ namespace s2industries.ZUGFeRD
         public EnumStringValueAttribute(string value, params string[] legacyValues)
         {
             Value = value;
-            LegacyValues = legacyValues ?? Array.Empty<string>();
+            LegacyValues = legacyValues ?? [];
         }
     }
 }

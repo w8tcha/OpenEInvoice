@@ -41,7 +41,7 @@ namespace s2industries.ZUGFeRD
             }
 
             Stream fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
-            InvoiceDescriptor retval = Load(fs);
+            var retval = Load(fs);
             fs.Close();
             return retval;
         } // !Load()
@@ -55,7 +55,7 @@ namespace s2industries.ZUGFeRD
             }
 
             Stream fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
-            bool retval = IsReadableByThisReaderVersion(fs);
+            var retval = IsReadableByThisReaderVersion(fs);
             fs.Close();
             return retval;
         } // !IsReadableByThisReaderVersion()
@@ -128,7 +128,7 @@ namespace s2industries.ZUGFeRD
         private void _AddNamespaceIfExists(XmlNamespaceManager mgr, Dictionary<string, string> declared, string prefix, string expectedUri)
         {
             // Prüfen, ob dieser Namespace im Dokument vorkommt
-            bool exists = declared.Values.Contains(expectedUri);
+            var exists = declared.Values.Contains(expectedUri);
 
             if (exists)
             {
@@ -139,14 +139,14 @@ namespace s2industries.ZUGFeRD
 
         protected bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
         {
-            long oldStreamPosition = stream.Position;
+            var oldStreamPosition = stream.Position;
             stream.Position = 0;
-            using (StreamReader reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
+            using (var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
             {
-                string data = reader.ReadToEnd().Replace(" ", String.Empty);
-                foreach (string validURI in validURIs)
+                var data = reader.ReadToEnd().Replace(" ", string.Empty);
+                foreach (var validURI in validURIs)
                 {
-                    if (data.IndexOf(String.Format(">{0}<", validURI), StringComparison.OrdinalIgnoreCase) >= 0)
+                    if (data.IndexOf(string.Format(">{0}<", validURI), StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         stream.Position = oldStreamPosition;
                         return true;

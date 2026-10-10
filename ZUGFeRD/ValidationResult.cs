@@ -25,6 +25,6 @@ namespace s2industries.ZUGFeRD
     public class ValidationResult
     {
         public bool IsValid { get; set; } = false;
-        public List<string> Messages { get; set; } = new List<string>();
+        public List<string> Messages { get; set; } = [];
     }
 }

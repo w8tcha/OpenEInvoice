@@ -31,7 +31,7 @@ namespace s2industries.ZUGFeRD
         public LegalOrganization()
         {
             ID = null;
-            TradingBusinessName = String.Empty;
+            TradingBusinessName = string.Empty;
         }
         /// <summary>
         /// Create a new LegalOrganization instance

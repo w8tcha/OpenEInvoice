@@ -33,7 +33,7 @@ namespace s2industries.ZUGFeRD
         {
             try
             {
-                XmlNode selectedNode = node.SelectSingleNode(xpath, nsmgr);
+                var selectedNode = node.SelectSingleNode(xpath, nsmgr);
                 if (selectedNode == null)
                 {
                     return defaultValue;

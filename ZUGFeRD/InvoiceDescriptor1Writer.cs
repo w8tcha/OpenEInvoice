@@ -71,7 +71,7 @@ namespace s2industries.ZUGFeRD
             }
 
             // write data
-            long streamPosition = stream.Position;
+            var streamPosition = stream.Position;
 
             this._Descriptor = descriptor;
             this._Writer = new ProfileAwareXmlTextWriter(stream, descriptor.Profile, options?.AutomaticallyCleanInvalidCharacters ?? false);
@@ -93,7 +93,7 @@ namespace s2industries.ZUGFeRD
             _Writer.WriteElementString("udt", "Indicator", this._Descriptor.IsTest ? "true" : "false");
             _Writer.WriteEndElement(); // !ram:TestIndicator
 
-            if (!String.IsNullOrWhiteSpace(this._Descriptor.BusinessProcess))
+            if (!string.IsNullOrWhiteSpace(this._Descriptor.BusinessProcess))
             {
                 _Writer.WriteStartElement("ram", "BusinessProcessSpecifiedDocumentContextParameter", Profile.Extended);
                 _Writer.WriteElementString("ram", "ID", this._Descriptor.BusinessProcess, Profile.Extended);
@@ -108,7 +108,7 @@ namespace s2industries.ZUGFeRD
             _Writer.WriteStartElement("rsm", "HeaderExchangedDocument");
             _Writer.WriteElementString("ram", "ID", this._Descriptor.InvoiceNo);
             _Writer.WriteElementString("ram", "Name", this._Descriptor.Name);
-            _Writer.WriteElementString("ram", "TypeCode", String.Format("{0}", EnumExtensions.EnumToString<InvoiceType>(this._Descriptor.Type))); //Code für den Rechnungstyp
+            _Writer.WriteElementString("ram", "TypeCode", string.Format("{0}", EnumExtensions.EnumToString<InvoiceType>(this._Descriptor.Type))); //Code für den Rechnungstyp
 
             if (this._Descriptor.InvoiceDate.HasValue)
             {
@@ -128,7 +128,7 @@ namespace s2industries.ZUGFeRD
 
             _WriteComment(_Writer, options, InvoiceCommentConstants.ApplicableHeaderTradeAgreementComment);
             _Writer.WriteStartElement("ram", "ApplicableSupplyChainTradeAgreement");
-            if (!String.IsNullOrWhiteSpace(this._Descriptor.ReferenceOrderNo))
+            if (!string.IsNullOrWhiteSpace(this._Descriptor.ReferenceOrderNo))
             {
                 _WriteComment(_Writer, options, InvoiceCommentConstants.BuyerReferenceComment);
                 _Writer.WriteElementString("ram", "BuyerReference", this._Descriptor.ReferenceOrderNo);
@@ -139,7 +139,7 @@ namespace s2industries.ZUGFeRD
             _WriteComment(_Writer, options, InvoiceCommentConstants.BuyerTradePartyComment);
             _writeOptionalParty(_Writer, "ram", "BuyerTradeParty", this._Descriptor.Buyer, this._Descriptor.BuyerContact, TaxRegistrations: this._Descriptor.BuyerTaxRegistration);
 
-            if (!String.IsNullOrWhiteSpace(this._Descriptor.OrderNo))
+            if (!string.IsNullOrWhiteSpace(this._Descriptor.OrderNo))
             {
                 _WriteComment(_Writer, options, InvoiceCommentConstants.BuyerOrderReferencedDocumentComment);
                 _Writer.WriteStartElement("ram", "BuyerOrderReferencedDocument");
@@ -158,7 +158,7 @@ namespace s2industries.ZUGFeRD
             }
 
 
-            foreach (AdditionalReferencedDocument document in this._Descriptor.AdditionalReferencedDocuments)
+            foreach (var document in this._Descriptor.AdditionalReferencedDocuments)
             {
                 _Writer.WriteStartElement("ram", "AdditionalReferencedDocument");
                 if (document.IssueDateTime.HasValue)
@@ -257,12 +257,12 @@ namespace s2industries.ZUGFeRD
                     _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementPaymentMeansComment);
                     _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementPaymentMeans");
 
-                    if ((this._Descriptor.PaymentMeans != null) && this._Descriptor.PaymentMeans.TypeCode.HasValue)
+                    if (this._Descriptor.PaymentMeans?.TypeCode != null)
                     {
                         _Writer.WriteElementString("ram", "TypeCode", this._Descriptor.PaymentMeans.TypeCode.EnumToString());
                         _Writer.WriteOptionalElementString("ram", "Information", this._Descriptor.PaymentMeans.Information);
 
-                        if (!String.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans.SEPACreditorIdentifier) && !String.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans.SEPAMandateReference))
+                        if (!string.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans.SEPACreditorIdentifier) && !string.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans.SEPAMandateReference))
                         {
                             _Writer.WriteStartElement("ram", "ID");
                             _Writer.WriteAttributeString("schemeAgencyID", this._Descriptor.PaymentMeans.SEPACreditorIdentifier);
@@ -275,17 +275,17 @@ namespace s2industries.ZUGFeRD
             }
             else
             {
-                foreach (BankAccount creditorBankAccount in this._Descriptor.GetCreditorFinancialAccounts())
+                foreach (var creditorBankAccount in this._Descriptor.GetCreditorFinancialAccounts())
                 {
                     _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementPaymentMeansComment);
                     _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementPaymentMeans");
 
-                    if ((this._Descriptor.PaymentMeans != null) && this._Descriptor.PaymentMeans.TypeCode.HasValue)
+                    if (this._Descriptor.PaymentMeans?.TypeCode != null)
                     {
                         _Writer.WriteElementString("ram", "TypeCode", this._Descriptor.PaymentMeans.TypeCode.EnumToString());
                         _Writer.WriteOptionalElementString("ram", "Information", this._Descriptor.PaymentMeans.Information);
 
-                        if (!String.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans.SEPACreditorIdentifier) && !String.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans.SEPAMandateReference))
+                        if (!string.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans.SEPACreditorIdentifier) && !string.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans.SEPAMandateReference))
                         {
                             _Writer.WriteStartElement("ram", "ID");
                             _Writer.WriteAttributeString("schemeAgencyID", this._Descriptor.PaymentMeans.SEPACreditorIdentifier);
@@ -296,7 +296,7 @@ namespace s2industries.ZUGFeRD
 
                     _Writer.WriteStartElement("ram", "PayeePartyCreditorFinancialAccount");
                     _Writer.WriteElementString("ram", "IBANID", creditorBankAccount.IBAN);
-                    if (!String.IsNullOrWhiteSpace(creditorBankAccount.Name))
+                    if (!string.IsNullOrWhiteSpace(creditorBankAccount.Name))
                     {
                         _Writer.WriteOptionalElementString("ram", "AccountName", creditorBankAccount.Name);
                     }
@@ -311,16 +311,16 @@ namespace s2industries.ZUGFeRD
                     _Writer.WriteEndElement(); // !SpecifiedTradeSettlementPaymentMeans
                 }
 
-                foreach (BankAccount debitorBankAccount in this._Descriptor.GetDebitorFinancialAccounts())
+                foreach (var debitorBankAccount in this._Descriptor.GetDebitorFinancialAccounts())
                 {
                     _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementPaymentMeans");
 
-                    if ((this._Descriptor.PaymentMeans != null) && this._Descriptor.PaymentMeans.TypeCode.HasValue)
+                    if (this._Descriptor.PaymentMeans?.TypeCode != null)
                     {
                         _Writer.WriteElementString("ram", "TypeCode", this._Descriptor.PaymentMeans.TypeCode.EnumToString());
                         _Writer.WriteOptionalElementString("ram", "Information", this._Descriptor.PaymentMeans.Information);
 
-                        if (!String.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans.SEPACreditorIdentifier) && !String.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans.SEPAMandateReference))
+                        if (!string.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans.SEPACreditorIdentifier) && !string.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans.SEPAMandateReference))
                         {
                             _Writer.WriteStartElement("ram", "ID");
                             _Writer.WriteAttributeString("schemeAgencyID", this._Descriptor.PaymentMeans.SEPACreditorIdentifier);
@@ -345,17 +345,17 @@ namespace s2industries.ZUGFeRD
 
             _writeOptionalTaxes(_Writer, options);
 
-            foreach (TradeAllowance tradeAllowance in this._Descriptor.GetTradeAllowances())
+            foreach (var tradeAllowance in this._Descriptor.GetTradeAllowances())
             {
                 _WriteDocumentLevelSpecifiedTradeAllowanceCharge(_Writer, tradeAllowance);
             }
 
-            foreach (TradeCharge tradeCharge in this._Descriptor.GetTradeCharges())
+            foreach (var tradeCharge in this._Descriptor.GetTradeCharges())
             {
                 _WriteDocumentLevelSpecifiedTradeAllowanceCharge(_Writer, tradeCharge);
             }
 
-            foreach (ServiceCharge serviceCharge in this._Descriptor.GetLogisticsServiceCharges())
+            foreach (var serviceCharge in this._Descriptor.GetLogisticsServiceCharges())
             {
                 _Writer.WriteStartElement("ram", "SpecifiedLogisticsServiceCharge");
                 _Writer.WriteOptionalElementString("ram", "Description", serviceCharge.Description, Profile.Comfort | Profile.Extended);
@@ -387,7 +387,7 @@ namespace s2industries.ZUGFeRD
                 case Profile.Minimum:
                     break;
                 case Profile.Extended:
-                    foreach (PaymentTerms paymentTerms in this._Descriptor.GetTradePaymentTerms())
+                    foreach (var paymentTerms in this._Descriptor.GetTradePaymentTerms())
                     {
                         _Writer.WriteStartElement("ram", "SpecifiedTradePaymentTerms");
                         _Writer.WriteOptionalElementString("ram", "Description", paymentTerms.Description);
@@ -432,7 +432,7 @@ namespace s2industries.ZUGFeRD
                         _Writer.WriteStartElement("ram", "SpecifiedTradePaymentTerms");
                         var sbPaymentNotes = new StringBuilder();
                         DateTime? dueDate = null;
-                        foreach (PaymentTerms paymentTerms in this._Descriptor.GetTradePaymentTerms())
+                        foreach (var paymentTerms in this._Descriptor.GetTradePaymentTerms())
                         {
                             sbPaymentNotes.AppendLine(paymentTerms.Description);
                             dueDate = dueDate ?? paymentTerms.DueDate;
@@ -463,7 +463,7 @@ namespace s2industries.ZUGFeRD
 
             _Writer.WriteEndElement(); // !ram:ApplicableSupplyChainTradeSettlement
 
-            foreach (TradeLineItem tradeLineItem in this._Descriptor.GetTradeLineItems())
+            foreach (var tradeLineItem in this._Descriptor.GetTradeLineItems())
             {
                 _WriteComment(_Writer, options, InvoiceCommentConstants.IncludedSupplyChainTradeLineItemComment);
                 _Writer.WriteStartElement("ram", "IncludedSupplyChainTradeLineItem");
@@ -477,7 +477,7 @@ namespace s2industries.ZUGFeRD
                 }
 
                 // handelt es sich um einen Kommentar?
-                if ((tradeLineItem.AssociatedDocument?.Notes.Count > 0) && (tradeLineItem.BilledQuantity == 0) && (String.IsNullOrWhiteSpace(tradeLineItem.Description)))
+                if ((tradeLineItem.AssociatedDocument?.Notes.Count > 0) && (tradeLineItem.BilledQuantity == 0) && (string.IsNullOrWhiteSpace(tradeLineItem.Description)))
                 {
                     _Writer.WriteEndElement(); // !ram:IncludedSupplyChainTradeLineItemComment
                     continue;
@@ -517,7 +517,7 @@ namespace s2industries.ZUGFeRD
 
                     if (tradeLineItem.AdditionalReferencedDocuments != null)
                     {
-                        foreach (AdditionalReferencedDocument document in tradeLineItem.AdditionalReferencedDocuments)
+                        foreach (var document in tradeLineItem.AdditionalReferencedDocuments)
                         {
                             _Writer.WriteStartElement("ram", "AdditionalReferencedDocument");
                             if (document.IssueDateTime.HasValue)
@@ -527,7 +527,7 @@ namespace s2industries.ZUGFeRD
                                 _Writer.WriteEndElement(); // !ram:IssueDateTime
                             }
 
-                            _Writer.WriteElementString("ram", "LineID", String.Format("{0}", tradeLineItem.AssociatedDocument?.LineID));
+                            _Writer.WriteElementString("ram", "LineID", string.Format("{0}", tradeLineItem.AssociatedDocument?.LineID));
                             _Writer.WriteOptionalElementString("ram", "ID", document.ID);
 
                             if (document.ReferenceTypeCode.HasValue)
@@ -546,7 +546,7 @@ namespace s2industries.ZUGFeRD
                         _writeElementWithAttribute(_Writer, "ram", "BasisQuantity", "unitCode", tradeLineItem.UnitCode.EnumToString(), _formatDecimal(tradeLineItem.GrossQuantity.Value, 4));
                     }
 
-                    foreach (AbstractTradeAllowanceCharge tradeAllowanceCharge in tradeLineItem.GetTradeAllowanceCharges())
+                    foreach (var tradeAllowanceCharge in tradeLineItem.GetTradeAllowanceCharges())
                     {
                         _Writer.WriteStartElement("ram", "AppliedTradeAllowanceCharge");
 
@@ -672,7 +672,7 @@ namespace s2industries.ZUGFeRD
                 _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementLineMonetarySummationComment);
                 _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementMonetarySummation");
 
-                decimal total = 0m;
+                var total = 0m;
 
                 if (tradeLineItem.LineTotalAmount.HasValue)
                 {
@@ -692,7 +692,7 @@ namespace s2industries.ZUGFeRD
                 _Writer.WriteEndElement(); // !ram:SpecifiedSupplyChainTradeSettlement
 
                 _Writer.WriteStartElement("ram", "SpecifiedTradeProduct");
-                if ((tradeLineItem.GlobalID != null) && (tradeLineItem.GlobalID.SchemeID.HasValue) && !String.IsNullOrWhiteSpace(tradeLineItem.GlobalID.ID))
+                if (tradeLineItem.GlobalID?.SchemeID != null && !string.IsNullOrWhiteSpace(tradeLineItem.GlobalID.ID))
                 {
                     _writeElementWithAttribute(_Writer, "ram", "GlobalID", "schemeID", tradeLineItem.GlobalID.SchemeID.Value.EnumToString(), tradeLineItem.GlobalID.ID);
                 }
@@ -823,7 +823,7 @@ namespace s2industries.ZUGFeRD
                 writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
             }
 
-            decimal rounded = Math.Round(value.Value, numDecimals, MidpointRounding.AwayFromZero);
+            var rounded = Math.Round(value.Value, numDecimals, MidpointRounding.AwayFromZero);
             if (value == rounded)
             {
                 writer.WriteValue(_formatDecimal(value.Value, numDecimals));
@@ -848,7 +848,7 @@ namespace s2industries.ZUGFeRD
 
         private void _writeOptionalTaxes(ProfileAwareXmlTextWriter writer, InvoiceFormatOptions options)
         {
-            foreach (Tax tax in this._Descriptor.GetApplicableTradeTaxes())
+            foreach (var tax in this._Descriptor.GetApplicableTradeTaxes())
             {
                 _WriteComment(_Writer, options, InvoiceCommentConstants.ApplicableTradeTaxComment);
                 writer.WriteStartElement("ram", "ApplicableTradeTax");
@@ -897,7 +897,7 @@ namespace s2industries.ZUGFeRD
         {
             if (notes.Count > 0)
             {
-                foreach (Note note in notes)
+                foreach (var note in notes)
                 {
                     writer.WriteStartElement("ram", "IncludedNote");
                     if (note.ContentCode.HasValue)
@@ -924,9 +924,9 @@ namespace s2industries.ZUGFeRD
 
             writer.WriteStartElement(prefix, PartyTag);
 
-            if ((Party.ID != null) && !String.IsNullOrWhiteSpace(Party.ID.ID))
+            if ((Party.ID != null) && !string.IsNullOrWhiteSpace(Party.ID.ID))
             {
-                if ((Party.ID.SchemeID.HasValue) && Party.ID.SchemeID.HasValue)
+                if (Party.ID.SchemeID.HasValue)
                 {
                     writer.WriteStartElement("ram", "ID");
                     writer.WriteAttributeString("schemeID", Party.ID.SchemeID.Value.EnumToString());
@@ -939,7 +939,7 @@ namespace s2industries.ZUGFeRD
                 }
             }
 
-            if ((Party.GlobalID != null) && !String.IsNullOrWhiteSpace(Party.GlobalID.ID) && (Party.GlobalID.SchemeID.HasValue) )
+            if ((Party.GlobalID != null) && !string.IsNullOrWhiteSpace(Party.GlobalID.ID) && (Party.GlobalID.SchemeID.HasValue) )
             {
                 writer.WriteStartElement("ram", "GlobalID");
                 writer.WriteAttributeString("schemeID", Party.GlobalID.SchemeID.Value.EnumToString());
@@ -952,8 +952,8 @@ namespace s2industries.ZUGFeRD
             _writeOptionalContact(writer, "ram", "DefinedTradeContact", Contact);
             writer.WriteStartElement("ram", "PostalTradeAddress");
             writer.WriteOptionalElementString("ram", "PostcodeCode", Party.Postcode);
-            string lineOneValue = !string.IsNullOrWhiteSpace(Party.Street2) ? Party.Street2 : (!string.IsNullOrWhiteSpace(Party.ContactName) ? Party.ContactName : Party.Street);
-            string lineTwoValue = (!string.IsNullOrWhiteSpace(Party.Street2) || !string.IsNullOrWhiteSpace(Party.ContactName)) ? Party.Street : null;
+            var lineOneValue = !string.IsNullOrWhiteSpace(Party.Street2) ? Party.Street2 : (!string.IsNullOrWhiteSpace(Party.ContactName) ? Party.ContactName : Party.Street);
+            var lineTwoValue = (!string.IsNullOrWhiteSpace(Party.Street2) || !string.IsNullOrWhiteSpace(Party.ContactName)) ? Party.Street : null;
             writer.WriteOptionalElementString("ram", "LineOne", lineOneValue);
             writer.WriteOptionalElementString("ram", "LineTwo", lineTwoValue);
             writer.WriteOptionalElementString("ram", "CityName", Party.City);
@@ -967,9 +967,9 @@ namespace s2industries.ZUGFeRD
 
             if (TaxRegistrations != null)
             {
-                foreach (TaxRegistration taxRegistration in TaxRegistrations)
+                foreach (var taxRegistration in TaxRegistrations)
                 {
-                    if (!String.IsNullOrWhiteSpace(taxRegistration.No))
+                    if (!string.IsNullOrWhiteSpace(taxRegistration.No))
                     {
                         writer.WriteStartElement("ram", "SpecifiedTaxRegistration");
                         writer.WriteStartElement("ram", "ID");
@@ -993,21 +993,21 @@ namespace s2industries.ZUGFeRD
                 writer.WriteOptionalElementString("ram", "PersonName", contact.Name);
                 writer.WriteOptionalElementString("ram", "DepartmentName", contact.OrgUnit);
 
-                if (!String.IsNullOrWhiteSpace(contact.PhoneNo))
+                if (!string.IsNullOrWhiteSpace(contact.PhoneNo))
                 {
                     writer.WriteStartElement("ram", "TelephoneUniversalCommunication");
                     writer.WriteElementString("ram", "CompleteNumber", contact.PhoneNo);
                     writer.WriteEndElement();
                 }
 
-                if (!String.IsNullOrWhiteSpace(contact.FaxNo))
+                if (!string.IsNullOrWhiteSpace(contact.FaxNo))
                 {
                     writer.WriteStartElement("ram", "FaxUniversalCommunication", Profile.Extended);
                     writer.WriteElementString("ram", "CompleteNumber", contact.FaxNo);
                     writer.WriteEndElement();
                 }
 
-                if (!String.IsNullOrWhiteSpace(contact.EmailAddress))
+                if (!string.IsNullOrWhiteSpace(contact.EmailAddress))
                 {
                     writer.WriteStartElement("ram", "EmailURIUniversalCommunication");
                     writer.WriteElementString("ram", "URIID", contact.EmailAddress);
@@ -1027,9 +1027,9 @@ namespace s2industries.ZUGFeRD
                 case InvoiceType.Correction: return "KORREKTURRECHNUNG";
                 case InvoiceType.CreditNote: return "GUTSCHRIFT";
                 case InvoiceType.DebitnoteRelatedToFinancialAdjustments: return "WERTBELASTUNG";
-                case InvoiceType.DebitNote: return String.Empty;
-                case InvoiceType.SelfBilledInvoice: return String.Empty;
-                default: return String.Empty;
+                case InvoiceType.DebitNote:
+                case InvoiceType.SelfBilledInvoice:
+                default: return string.Empty;
             }
         } // !_translateInvoiceType()
 

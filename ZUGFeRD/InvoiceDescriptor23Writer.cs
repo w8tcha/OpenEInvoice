@@ -94,17 +94,17 @@ namespace s2industries.ZUGFeRD
                     }
                     else
                     {
-                        if (String.IsNullOrWhiteSpace(descriptor.SellerContact.EmailAddress))
+                        if (string.IsNullOrWhiteSpace(descriptor.SellerContact.EmailAddress))
                         {
                             if (throwExceptions) { throw new MissingDataException("Seller contact email address (BT-43) is required (BR-DE-7)."); }
                             return false;
                         }
-                        if (String.IsNullOrWhiteSpace(descriptor.SellerContact.PhoneNo))
+                        if (string.IsNullOrWhiteSpace(descriptor.SellerContact.PhoneNo))
                         {
                             if (throwExceptions) { throw new MissingDataException("Seller contact phone no (BT-42) is required (BR-DE-6)."); }
                             return false;
                         }
-                        if (String.IsNullOrWhiteSpace(descriptor.SellerContact.Name) && String.IsNullOrWhiteSpace(descriptor.SellerContact.OrgUnit))
+                        if (string.IsNullOrWhiteSpace(descriptor.SellerContact.Name) && string.IsNullOrWhiteSpace(descriptor.SellerContact.OrgUnit))
                         {
                             if (throwExceptions) { throw new MissingDataException("Seller contact point (name or org unit) no (BT-41) is required (BR-DE-5)."); }
                             return false;

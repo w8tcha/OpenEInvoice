@@ -34,9 +34,9 @@ namespace s2industries.ZUGFeRD.PDF
 
         internal SystemFontResolver()
         {
-            List<InstalledFont> installedFonts = FontInfoProvider.GetInstalledFonts();
+            var installedFonts = FontInfoProvider.GetInstalledFonts();
             _fontsByName = new Dictionary<string, InstalledFont>(StringComparer.OrdinalIgnoreCase);
-            foreach (InstalledFont font in installedFonts)
+            foreach (var font in installedFonts)
             {
                 // first entry wins for duplicate family names
                 if (!_fontsByName.ContainsKey(font.FamilyName))
@@ -49,18 +49,18 @@ namespace s2industries.ZUGFeRD.PDF
         public FontResolverInfo ResolveTypeface(string familyName, bool isBold, bool isItalic)
         {
             // Try exact match first, then build style-specific candidates
-            string[] candidates = _BuildCandidates(familyName, isBold, isItalic);
+            var candidates = _BuildCandidates(familyName, isBold, isItalic);
 
-            foreach (string candidate in candidates)
+            foreach (var candidate in candidates)
             {
-                if (_fontsByName.TryGetValue(candidate, out InstalledFont font))
+                if (_fontsByName.TryGetValue(candidate, out var font))
                 {
                     return new FontResolverInfo(font.FilePath, isBold, isItalic);
                 }
             }
 
             // fallback: return the base family without style suffix
-            if (_fontsByName.TryGetValue(familyName, out InstalledFont fallback))
+            if (_fontsByName.TryGetValue(familyName, out var fallback))
             {
                 return new FontResolverInfo(fallback.FilePath, isBold, isItalic);
             }
@@ -83,36 +83,36 @@ namespace s2industries.ZUGFeRD.PDF
         {
             if (isBold && isItalic)
             {
-                return new[]
-                {
-                    familyName + " Bold Italic",
-                    familyName + " Bold Oblique",
-                    familyName + " BoldItalic",
-                    familyName + " Bold",
+                return
+                [
+                    $"{familyName} Bold Italic",
+                    $"{familyName} Bold Oblique",
+                    $"{familyName} BoldItalic",
+                    $"{familyName} Bold",
                     familyName
-                };
+                ];
             }
 
             if (isBold)
             {
-                return new[]
-                {
-                    familyName + " Bold",
+                return
+                [
+                    $"{familyName} Bold",
                     familyName
-                };
+                ];
             }
 
             if (isItalic)
             {
-                return new[]
-                {
-                    familyName + " Italic",
-                    familyName + " Oblique",
+                return
+                [
+                    $"{familyName} Italic",
+                    $"{familyName} Oblique",
                     familyName
-                };
+                ];
             }
 
-            return new[] { familyName };
+            return [familyName];
         }
     }
 }

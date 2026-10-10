@@ -31,14 +31,14 @@ namespace s2industries.ZUGFeRD.Render
     {
         public static async Task<string> RenderAsync(InvoiceDescriptor invoice)
         {
-            string templateContent = _LoadEmbeddedResource("Simple.scriban");
+            var templateContent = _LoadEmbeddedResource("Simple.scriban");
             var template = Template.Parse(templateContent);
             var model = new
             {
                 Invoice = invoice
             };
 
-            string result = await template.RenderAsync(model, memberRenamer: member => member.Name);
+            var result = await template.RenderAsync(model, memberRenamer: member => member.Name);
             return result;
         } // !RenderAsync()
 

@@ -29,7 +29,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
 	{
 		internal InvoiceDescriptor CreateInvoice()
 		{
-			InvoiceDescriptor desc = InvoiceDescriptor.CreateInvoice("471102", new DateTime(2018, 03, 05), CurrencyCodes.EUR);
+			var desc = InvoiceDescriptor.CreateInvoice("471102", new DateTime(2018, 03, 05), CurrencyCodes.EUR);
 			desc.BusinessProcess = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
             desc.Name = "WARENRECHNUNG";
 			desc.AddNote("Rechnung gemäß Bestellung vom 01.03.2018.");
@@ -67,7 +67,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
 						   city: "München",
 						   street: "Lieferantenstraße 20",
 						   country: CountryCodes.DE,
-						   id: String.Empty,
+						   id: string.Empty,
 						   globalID: new GlobalID(GlobalIDSchemeIdentifiers.GLN, "4000001123452"),
 						   legalOrganization: new LegalOrganization(GlobalIDSchemeIdentifiers.GLN, "4000001123452", "Lieferant GmbH")
 						   );

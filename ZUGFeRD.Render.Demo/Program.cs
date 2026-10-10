@@ -22,7 +22,7 @@ namespace s2industries.ZUGFeRD.Render.Demo
     {
         internal static async Task Main(string[] args)
         {
-            Application app = new Application();
+            var app = new Application();
             await app.RunAsync();
         }
     }

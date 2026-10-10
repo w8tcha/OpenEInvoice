@@ -29,7 +29,7 @@ namespace s2industries.ZUGFeRD.Excel.Test
     {
         public static void Main(string[] args)
         {
-            Options options = new Options();
+            var options = new Options();
 
             OptionSet set = null;
             try
@@ -64,7 +64,7 @@ namespace s2industries.ZUGFeRD.Excel.Test
                 Environment.Exit(0);
             }
 
-            Application app = new Application();
+            var app = new Application();
             app.Run(options);
         }
     }

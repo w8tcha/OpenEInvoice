@@ -35,7 +35,7 @@ namespace s2industries.ZUGFeRD
         {
             if (Validate(descriptor, true))
             {
-                FileStream fs = new FileStream(filename, FileMode.Create, FileAccess.Write);
+                var fs = new FileStream(filename, FileMode.Create, FileAccess.Write);
                 Save(descriptor, fs, format, options);
                 fs.Flush();
                 fs.Close();
@@ -58,9 +58,9 @@ namespace s2industries.ZUGFeRD
                 return;
             }
 
-            foreach (string comment in options.XmlHeaderComments)
+            foreach (var comment in options.XmlHeaderComments)
             {
-                if (!String.IsNullOrEmpty(comment))
+                if (!string.IsNullOrEmpty(comment))
                 {
                     writer.WriteComment(comment);
                 }
@@ -70,7 +70,7 @@ namespace s2industries.ZUGFeRD
 
         protected void _WriteComment(ProfileAwareXmlTextWriter writer, InvoiceFormatOptions options, string comment)
         {
-            if ((writer == null) || (options == null) || String.IsNullOrEmpty(comment))
+            if ((writer == null) || (options == null) || string.IsNullOrEmpty(comment))
             {
                 return;
             }
@@ -88,7 +88,7 @@ namespace s2industries.ZUGFeRD
         {
             if (value == null)
             {
-                return String.Empty;
+                return string.Empty;
             }
 
             return Math.Round(value.Value, numDecimals, MidpointRounding.AwayFromZero).ToString($"F{numDecimals}", CultureInfo.InvariantCulture);

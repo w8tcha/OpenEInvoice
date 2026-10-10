@@ -24,7 +24,7 @@ namespace s2industries.ZUGFeRD
 {
     public sealed class InvoiceFormatOptions
     {
-        public List<string> XmlHeaderComments { get; set; } = new List<string>();
+        public List<string> XmlHeaderComments { get; set; } = [];
         public bool IncludeXmlComments { get; internal set; } = false;
         public bool AutomaticallyCleanInvalidCharacters { get; internal set; } = false;
 
@@ -33,7 +33,7 @@ namespace s2industries.ZUGFeRD
         {
             return new InvoiceFormatOptions
             {
-                XmlHeaderComments = new List<string>(this.XmlHeaderComments),
+                XmlHeaderComments = [.. this.XmlHeaderComments],
                 IncludeXmlComments = this.IncludeXmlComments,
                 AutomaticallyCleanInvalidCharacters = this.AutomaticallyCleanInvalidCharacters
             };

@@ -54,7 +54,7 @@ namespace s2industries.ZUGFeRD
 
         public GlobalID()
         {
-            this.ID = String.Empty;
+            this.ID = string.Empty;
             this.SchemeID = null;
         } // !GlobalID()
 

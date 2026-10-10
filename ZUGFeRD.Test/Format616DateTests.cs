@@ -25,7 +25,7 @@ namespace s2industries.ZUGFeRD.Test
     {
         private static InvoiceDescriptor LoadWeek(string coded)
         {
-            string xml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+            var xml = $@"<?xml version=""1.0"" encoding=""utf-8""?>
 <rsm:CrossIndustryInvoice xmlns:rsm=""urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"" xmlns:ram=""urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"" xmlns:udt=""urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100"">
   <rsm:ExchangedDocumentContext>
     <ram:GuidelineSpecifiedDocumentContextParameter>
@@ -34,18 +34,18 @@ namespace s2industries.ZUGFeRD.Test
   </rsm:ExchangedDocumentContext>
   <rsm:ExchangedDocument>
     <ram:IssueDateTime>
-      <udt:DateTimeString format=""616"">" + coded + @"</udt:DateTimeString>
+      <udt:DateTimeString format=""616"">{coded}</udt:DateTimeString>
     </ram:IssueDateTime>
   </rsm:ExchangedDocument>
 </rsm:CrossIndustryInvoice>";
-            using MemoryStream stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
             return InvoiceDescriptor.Load(stream);
         }
 
         [TestMethod]
         public void Format616Week1Of2024IsTheMonday()
         {
-            DateTime? invoiceDate = LoadWeek("202401").InvoiceDate;
+            var invoiceDate = LoadWeek("202401").InvoiceDate;
             Assert.AreEqual(new DateTime(2024, 1, 1), invoiceDate);
             Assert.AreEqual(DateTimeKind.Unspecified, invoiceDate.Value.Kind);
         }

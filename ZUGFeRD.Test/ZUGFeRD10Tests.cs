@@ -23,17 +23,17 @@ namespace s2industries.ZUGFeRD.Test
     [TestClass]
     public class ZUGFeRD10Tests : TestBase
     {
-        private InvoiceProvider _InvoiceProvider = new InvoiceProvider();
+        private readonly InvoiceProvider _InvoiceProvider = new InvoiceProvider();
 
         [TestMethod]
         public void TestReferenceComfortInvoice()
         {
-            string path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_COMFORT_Einfach.xml";
+            var path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_COMFORT_Einfach.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
+            var desc = InvoiceDescriptor.Load(path);
 
-            Assert.AreEqual(desc.Profile, Profile.Comfort);
-            Assert.AreEqual(desc.Type, InvoiceType.Invoice);
+            Assert.AreEqual(Profile.Comfort, desc.Profile);
+            Assert.AreEqual(InvoiceType.Invoice, desc.Type);
             Assert.IsTrue(desc.IsTest);
         } // !TestReferenceComfortInvoice()
 
@@ -41,27 +41,27 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestReferenceComfortInvoiceRabattiert()
         {
-            string path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_COMFORT_Rabatte.xml";
+            var path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_COMFORT_Rabatte.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
+            var desc = InvoiceDescriptor.Load(path);
 
             desc.Save("test.xml", ZUGFeRDVersion.Version1, Profile.Comfort);
 
-            Assert.AreEqual(desc.Profile, Profile.Comfort);
-            Assert.AreEqual(desc.Type, InvoiceType.Invoice);
-            Assert.AreEqual(desc.CreditorBankAccounts[0].BankName, "Hausbank München");
+            Assert.AreEqual(Profile.Comfort, desc.Profile);
+            Assert.AreEqual(InvoiceType.Invoice, desc.Type);
+            Assert.AreEqual("Hausbank München", desc.CreditorBankAccounts[0].BankName);
         } // !TestReferenceComfortInvoiceRabattiert()
 
 
         [TestMethod]
         public void TestStoringInvoiceViaFile()
         {
-            string path = "output.xml";
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var path = "output.xml";
+            var desc = this._InvoiceProvider.CreateInvoice();
             desc.Save(path, ZUGFeRDVersion.Version1, Profile.Comfort);
 
-            InvoiceDescriptor desc2 = InvoiceDescriptor.Load(path);
+            var desc2 = InvoiceDescriptor.Load(path);
             // TODO: Add more asserts
         } // !TestStoringInvoiceViaFile()
 
@@ -69,27 +69,27 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestStoringInvoiceViaStreams()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
 
-            string path = "output_stream.xml";
-            FileStream saveStream = new FileStream(path, FileMode.Create);
+            var path = "output_stream.xml";
+            var saveStream = new FileStream(path, FileMode.Create);
             desc.Save(saveStream, ZUGFeRDVersion.Version1, Profile.Comfort);
             saveStream.Close();
 
-            FileStream loadStream = new FileStream(path, FileMode.Open);
-            InvoiceDescriptor desc2 = InvoiceDescriptor.Load(loadStream);
+            var loadStream = new FileStream(path, FileMode.Open);
+            var desc2 = InvoiceDescriptor.Load(loadStream);
             loadStream.Close();
 
-            Assert.AreEqual(desc2.Profile, Profile.Comfort);
-            Assert.AreEqual(desc2.Type, InvoiceType.Invoice);
+            Assert.AreEqual(Profile.Comfort, desc2.Profile);
+            Assert.AreEqual(InvoiceType.Invoice, desc2.Type);
 
 
             // try again with a memory stream
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version1, Profile.Comfort);
 
-            byte[] data = ms.ToArray();
-            string s = System.Text.Encoding.Default.GetString(data);
+            var data = ms.ToArray();
+            var s = System.Text.Encoding.Default.GetString(data);
             // TODO: Add more asserts
         } // !TestStoringInvoiceViaStream()
 
@@ -100,38 +100,38 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestBICIDForDebitorFinancialInstitution()
         {
-            DateTime issueDateTime = DateTime.Today;
+            var issueDateTime = DateTime.Today;
 
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
             //PayerSpecifiedDebtorFinancialInstitution
             desc.AddDebitorFinancialAccount("DE02120300000000202051", "MYBIC");
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version1, Profile.Comfort);
 
             ms.Seek(0, SeekOrigin.Begin);
-            StreamReader reader = new StreamReader(ms);
-            string text = reader.ReadToEnd();
+            var reader = new StreamReader(ms);
+            var text = reader.ReadToEnd();
 
             ms.Seek(0, SeekOrigin.Begin);
-            XmlDocument doc = new XmlDocument();
+            var doc = new XmlDocument();
             doc.Load(ms);
-            XmlNamespaceManager nsmgr = new XmlNamespaceManager(doc.DocumentElement.OwnerDocument.NameTable);            
+            var nsmgr = new XmlNamespaceManager(doc.DocumentElement.OwnerDocument.NameTable);            
             nsmgr.AddNamespace("rsm", "urn:ferd:CrossIndustryDocument:invoice:1p0");
             nsmgr.AddNamespace("ram", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:12");
             nsmgr.AddNamespace("udt", "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:15");
 
             // no financial instituation shall be present for the debitor            
-            XmlNodeList debitorFinancialInstitutions = doc.SelectNodes("//ram:ApplicableSupplyChainTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerSpecifiedDebtorFinancialInstitution", nsmgr);
-            Assert.AreEqual(debitorFinancialInstitutions.Count, 1);
-            Assert.AreEqual(debitorFinancialInstitutions[0].SelectSingleNode("./ram:BICID", nsmgr).InnerText, "MYBIC");
+            var debitorFinancialInstitutions = doc.SelectNodes("//ram:ApplicableSupplyChainTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerSpecifiedDebtorFinancialInstitution", nsmgr);
+            Assert.HasCount(1, debitorFinancialInstitutions);
+            Assert.AreEqual("MYBIC", debitorFinancialInstitutions[0].SelectSingleNode("./ram:BICID", nsmgr).InnerText);
         } // !TestBICIDForDebitorFinancialInstitution()
 
 
         [TestMethod]
         public void TestMissingPropertiesAreNull()
         {
-            string path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_COMFORT_Einfach.xml";
+            var path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_COMFORT_Einfach.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             var invoiceDescriptor = InvoiceDescriptor.Load(path);
@@ -144,10 +144,10 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestSpecifiedTradePaymentTermsDescription()
         {
-            string path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_EXTENDED_Warenrechnung.xml";
+            var path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_EXTENDED_Warenrechnung.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
+            var desc = InvoiceDescriptor.Load(path);
             Assert.IsNotNull(desc.GetTradePaymentTerms().First().Description);
             Assert.AreEqual("Bei Zahlung innerhalb 14 Tagen gewähren wir 2,0% Skonto.", desc.GetTradePaymentTerms().First().Description);
         } // !TestSpecifiedTradePaymentTermsDescription()
@@ -156,10 +156,10 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestSpecifiedTradePaymentTermsCalculationPercent()
         {
-            string path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_EXTENDED_Warenrechnung.xml";
+            var path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_EXTENDED_Warenrechnung.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
+            var desc = InvoiceDescriptor.Load(path);
 
             var x = desc.GetTradePaymentTerms();
 

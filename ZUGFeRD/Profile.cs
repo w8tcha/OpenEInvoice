@@ -124,7 +124,7 @@ namespace s2industries.ZUGFeRD
                 { "urn.cpro.gouv.fr:1p0:ereporting", Profile.EReporting }
             };
 
-            if (profileMap.TryGetValue(s, out Profile profile))
+            if (profileMap.TryGetValue(s, out var profile))
             {
                 return profile;
             }
@@ -182,7 +182,7 @@ namespace s2industries.ZUGFeRD
                     }
                 default:
                     // return "";
-                    throw new UnsupportedException("New ZUGFeRDVersion '" + version + "' defined but not implemented!");
+                    throw new UnsupportedException($"New ZUGFeRDVersion '{version}' defined but not implemented!");
             }
         } // !EnumToString()
 

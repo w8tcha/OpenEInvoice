@@ -29,18 +29,18 @@ namespace s2industries.ZUGFeRD.Test
     [TestClass]
     public class XRechnungUBLTests : TestBase
     {
-        private InvoiceProvider _InvoiceProvider = new InvoiceProvider();
-        private ZUGFeRDVersion _Version = ZUGFeRDVersion.Version23;
+        private readonly InvoiceProvider _InvoiceProvider = new InvoiceProvider();
+        private readonly ZUGFeRDVersion _Version = ZUGFeRDVersion.Version23;
 
         
         [TestMethod]
         public void TestParentLineId()
         {
-            string path = @"..\..\..\..\demodata\xRechnung\xRechnung UBL.xml";
+            var path = @"..\..\..\..\demodata\xRechnung\xRechnung UBL.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(s);
+            var desc = InvoiceDescriptor.Load(s);
             s.Close();
 
             desc.TradeLineItems.Clear();
@@ -67,7 +67,7 @@ namespace s2industries.ZUGFeRD.Test
                 taxPercent: 0m,
                 taxType: TaxTypes.VAT);
 
-            TradeLineItem subTradeLineItem1 = desc.AddTradeLineItem(
+            var subTradeLineItem1 = desc.AddTradeLineItem(
                 lineID: "2.1",
                 name: "Abschlagsrechnung vom 01.01.2024",
                 billedQuantity: -1m,
@@ -78,7 +78,7 @@ namespace s2industries.ZUGFeRD.Test
                 taxType: TaxTypes.VAT);
             subTradeLineItem1.SetParentLineId("2");
 
-            TradeLineItem subTradeLineItem2 = desc.AddTradeLineItem(
+            var subTradeLineItem2 = desc.AddTradeLineItem(
                 lineID: "2.2",
                 name: "Abschlagsrechnung vom 20.01.2024",
                 billedQuantity: -1m,
@@ -89,7 +89,7 @@ namespace s2industries.ZUGFeRD.Test
                 taxType: TaxTypes.VAT);
             subTradeLineItem2.SetParentLineId("2");
 
-            TradeLineItem subTradeLineItem3 = desc.AddTradeLineItem(
+            var subTradeLineItem3 = desc.AddTradeLineItem(
                 lineID: "2.2.1",
                 name: "Abschlagsrechnung vom 10.01.2024",
                 billedQuantity: -1m,
@@ -111,26 +111,26 @@ namespace s2industries.ZUGFeRD.Test
                 taxPercent: 7.0m,
                 taxType: TaxTypes.VAT);
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
 
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
-            Assert.AreEqual(loadedInvoice.TradeLineItems.Count, 6);
-            Assert.AreEqual(loadedInvoice.TradeLineItems[0].AssociatedDocument.ParentLineID, null);
-            Assert.AreEqual(loadedInvoice.TradeLineItems[1].AssociatedDocument.ParentLineID, null);
-            Assert.AreEqual(loadedInvoice.TradeLineItems[2].AssociatedDocument.ParentLineID, "2");
-            Assert.AreEqual(loadedInvoice.TradeLineItems[3].AssociatedDocument.ParentLineID, "2");
-            Assert.AreEqual(loadedInvoice.TradeLineItems[4].AssociatedDocument.ParentLineID, "2.2");
-            Assert.AreEqual(loadedInvoice.TradeLineItems[5].AssociatedDocument.ParentLineID, null);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
+            Assert.HasCount(6, loadedInvoice.TradeLineItems);
+            Assert.IsNull(loadedInvoice.TradeLineItems[0].AssociatedDocument.ParentLineID);
+            Assert.IsNull(loadedInvoice.TradeLineItems[1].AssociatedDocument.ParentLineID);
+            Assert.AreEqual("2", loadedInvoice.TradeLineItems[2].AssociatedDocument.ParentLineID);
+            Assert.AreEqual("2", loadedInvoice.TradeLineItems[3].AssociatedDocument.ParentLineID);
+            Assert.AreEqual("2.2", loadedInvoice.TradeLineItems[4].AssociatedDocument.ParentLineID);
+            Assert.IsNull(loadedInvoice.TradeLineItems[5].AssociatedDocument.ParentLineID);
         }
 
 
         [TestMethod]
         public void TestTaxRepresentativePartyNoNestedPartyElement()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
             desc.SellerTaxRepresentative = new Party()
             {
                 Name = "Tax Rep GmbH",
@@ -140,18 +140,18 @@ namespace s2industries.ZUGFeRD.Test
             };
             desc.AddSellerTaxRepresentativeTaxRegistration("DE999999999", TaxRegistrationSchemeID.VA);
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             // Verify XML structure: TaxRepresentativeParty must NOT contain nested cac:Party
-            string content = Encoding.UTF8.GetString(ms.ToArray());
-            Assert.IsTrue(content.Contains("<cac:TaxRepresentativeParty>"), "TaxRepresentativeParty element should exist");
+            var content = Encoding.UTF8.GetString(ms.ToArray());
+            Assert.Contains("<cac:TaxRepresentativeParty>", content, "TaxRepresentativeParty element should exist");
             Assert.IsFalse(Regex.IsMatch(content, @"<cac:TaxRepresentativeParty>\s*<cac:Party>"),
                 "TaxRepresentativeParty must not contain nested cac:Party element (UBL schema)");
 
             // Verify roundtrip
             ms.Seek(0, SeekOrigin.Begin);
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
             Assert.IsNotNull(loadedInvoice.SellerTaxRepresentative);
             Assert.AreEqual("Tax Rep GmbH", loadedInvoice.SellerTaxRepresentative.Name);
         }
@@ -160,18 +160,18 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestInvoiceCreation()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
-            MemoryStream ms = new MemoryStream();
+            var desc = this._InvoiceProvider.CreateInvoice();
+            var ms = new MemoryStream();
 
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-            Assert.AreEqual(loadedInvoice.Invoicee, null);
-            Assert.AreNotEqual(loadedInvoice.Seller, null);
-            Assert.AreEqual(loadedInvoice.Taxes.Count, 2);
-            Assert.AreEqual(loadedInvoice.SellerContact.Name, "Max Mustermann");
+            Assert.IsNull(loadedInvoice.Invoicee);
+            Assert.IsNotNull(loadedInvoice.Seller);
+            Assert.HasCount(2, loadedInvoice.Taxes);
+            Assert.AreEqual("Max Mustermann", loadedInvoice.SellerContact.Name);
             Assert.IsNull(loadedInvoice.BuyerContact);
         } // !TestInvoiceCreation()
 
@@ -179,69 +179,69 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestTradelineitemProductCharacterstics()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
 
             desc.TradeLineItems[0].AddApplicableProductCharacteristic("Test Description", "1.5 kg");
             desc.TradeLineItems[0].AddApplicableProductCharacteristic("UBL Characterstics 2", "3 kg");
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
 
             desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
             Assert.IsNotNull(loadedInvoice.TradeLineItems);
-            Assert.AreEqual(loadedInvoice.TradeLineItems[0].ApplicableProductCharacteristics.Count, 2);
-            Assert.AreEqual(loadedInvoice.TradeLineItems[0].ApplicableProductCharacteristics[0].Description, "Test Description");
-            Assert.AreEqual(loadedInvoice.TradeLineItems[0].ApplicableProductCharacteristics[1].Value, "3 kg");
+            Assert.HasCount(2, loadedInvoice.TradeLineItems[0].ApplicableProductCharacteristics);
+            Assert.AreEqual("Test Description", loadedInvoice.TradeLineItems[0].ApplicableProductCharacteristics[0].Description);
+            Assert.AreEqual("3 kg", loadedInvoice.TradeLineItems[0].ApplicableProductCharacteristics[1].Value);
         } // !TestTradelineitemProductCharacterstics()
 
         [TestMethod]
         public void TestSpecialUnitCodes()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
 
             desc.TradeLineItems[0].UnitCode = QuantityCodes._4G;
             desc.TradeLineItems[1].UnitCode = QuantityCodes.H87;
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
 
             desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
             // test the raw xml file
-            string content = Encoding.UTF8.GetString(ms.ToArray());
+            var content = Encoding.UTF8.GetString(ms.ToArray());
             Assert.IsTrue(content.Contains("unitCode=\"H87\"", StringComparison.OrdinalIgnoreCase));
             Assert.IsTrue(content.Contains("unitCode=\"4G\"", StringComparison.OrdinalIgnoreCase));
 
             Assert.IsNotNull(loadedInvoice.TradeLineItems);
-            Assert.AreEqual(loadedInvoice.TradeLineItems[0].UnitCode, QuantityCodes._4G);
-            Assert.AreEqual(loadedInvoice.TradeLineItems[1].UnitCode, QuantityCodes.H87);
+            Assert.AreEqual(QuantityCodes._4G, loadedInvoice.TradeLineItems[0].UnitCode);
+            Assert.AreEqual(QuantityCodes.H87, loadedInvoice.TradeLineItems[1].UnitCode);
         } // !TestSpecialUnitCodes()
 
 
         [TestMethod]
         public void TestTradelineitemAdditionalDocuments()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
 
             desc.TradeLineItems[0].AddAdditionalReferencedDocument("testid", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, referenceTypeCode: ReferenceTypeCodes.ON);
             desc.TradeLineItems[0].AddAdditionalReferencedDocument("testid2", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, referenceTypeCode: ReferenceTypeCodes.ON);
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
 
             desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
             Assert.IsNotNull(loadedInvoice.TradeLineItems);
-            Assert.AreEqual(loadedInvoice.TradeLineItems[0].GetAdditionalReferencedDocuments().Count, 2);
-            Assert.AreEqual(loadedInvoice.TradeLineItems[0].GetAdditionalReferencedDocuments()[0].ID, "testid");
-            Assert.AreEqual(loadedInvoice.TradeLineItems[0].GetAdditionalReferencedDocuments()[1].ID, "testid2");
+            Assert.HasCount(2, loadedInvoice.TradeLineItems[0].GetAdditionalReferencedDocuments());
+            Assert.AreEqual("testid", loadedInvoice.TradeLineItems[0].GetAdditionalReferencedDocuments()[0].ID);
+            Assert.AreEqual("testid2", loadedInvoice.TradeLineItems[0].GetAdditionalReferencedDocuments()[1].ID);
         } // !TestTradelineitemAdditionalDocuments()
 
 
@@ -252,20 +252,20 @@ namespace s2industries.ZUGFeRD.Test
         public void TestSkippingOfAllowanceChargeBasisAmount()
         {
             // actual values do not matter
-            decimal basisAmount = 123.0m;
-            decimal percent = 11.0m;
-            decimal allowanceChargeBasisAmount = 121.0m;
+            var basisAmount = 123.0m;
+            var percent = 11.0m;
+            var allowanceChargeBasisAmount = 121.0m;
 
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
             desc.AddApplicableTradeTax(basisAmount, percent, basisAmount / 100m * percent, TaxTypes.LOC, TaxCategoryCodes.K, allowanceChargeBasisAmount);
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
 
             desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-            Tax? tax = loadedInvoice.Taxes.FirstOrDefault(t => t.TypeCode == TaxTypes.LOC);
+            var tax = loadedInvoice.Taxes.FirstOrDefault(t => t.TypeCode == TaxTypes.LOC);
             Assert.IsNotNull(tax);
             Assert.AreEqual(basisAmount, tax.BasisAmount);
             Assert.AreEqual(percent, tax.Percent);
@@ -276,31 +276,31 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestAllowanceChargeOnDocumentLevel()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
 
             // Test Values            
             decimal? basisAmount = 123.45m;
-            CurrencyCodes currency = CurrencyCodes.EUR;
-            decimal actualAmount = 12.34m;
-            string reason = "Besondere Vereinbarung";
-            AllowanceReasonCodes reasonCode = AllowanceReasonCodes.SpecialAgreement;
-            TaxTypes taxTypeCode = TaxTypes.VAT;
-            TaxCategoryCodes taxCategoryCode = TaxCategoryCodes.AA;
-            decimal taxPercent = 19.0m;
+            var currency = CurrencyCodes.EUR;
+            var actualAmount = 12.34m;
+            var reason = "Besondere Vereinbarung";
+            var reasonCode = AllowanceReasonCodes.SpecialAgreement;
+            var taxTypeCode = TaxTypes.VAT;
+            var taxCategoryCode = TaxCategoryCodes.AA;
+            var taxPercent = 19.0m;
 
             desc.AddTradeAllowance(basisAmount, currency, actualAmount, reason, taxTypeCode, taxCategoryCode, taxPercent, reasonCode);
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
 
             desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-            TradeAllowance tradeAllowance = loadedInvoice.GetTradeAllowances().FirstOrDefault();
+            var tradeAllowance = loadedInvoice.GetTradeAllowances().FirstOrDefault();
 
             Assert.IsNotNull(tradeAllowance);
-            Assert.AreEqual(tradeAllowance.ChargeIndicator, false, message: "isDiscount");
+            Assert.IsFalse(tradeAllowance.ChargeIndicator, message: "isDiscount");
             Assert.AreEqual(tradeAllowance.BasisAmount, basisAmount, message: "basisAmount");
             Assert.AreEqual(tradeAllowance.Currency, currency, message: "currency");
             Assert.AreEqual(tradeAllowance.Amount, actualAmount, message: "actualAmount");
@@ -314,10 +314,10 @@ namespace s2industries.ZUGFeRD.Test
 
 
 
-            TradeAllowance loadedAllowance = loadedInvoice.GetTradeAllowances().FirstOrDefault();
+            var loadedAllowance = loadedInvoice.GetTradeAllowances().FirstOrDefault();
 
             Assert.IsNotNull(loadedAllowance);
-            Assert.AreEqual(loadedAllowance.ChargeIndicator, false, message: "isDiscount");
+            Assert.IsFalse(loadedAllowance.ChargeIndicator, message: "isDiscount");
             Assert.AreEqual(loadedAllowance.BasisAmount, basisAmount, message: "basisAmount");
             Assert.AreEqual(loadedAllowance.Currency, currency, message: "currency");
             Assert.AreEqual(loadedAllowance.Amount, actualAmount, message: "actualAmount");
@@ -333,33 +333,33 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestAllowanceChargePercentageOnDocumentLevel()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
 
             // Test Values
             decimal? basisAmount = 123.45m;
-            CurrencyCodes currency = CurrencyCodes.EUR;
-            decimal actualAmount = 12.34m;
-            decimal chargePercentage = 10.0m;
-            string reason = "Besondere Vereinbarung";
-            AllowanceReasonCodes reasonCode = AllowanceReasonCodes.SpecialAgreement;
-            TaxTypes taxTypeCode = TaxTypes.VAT;
-            TaxCategoryCodes taxCategoryCode = TaxCategoryCodes.AA;
-            decimal taxPercent = 19.0m;
+            var currency = CurrencyCodes.EUR;
+            var actualAmount = 12.34m;
+            var chargePercentage = 10.0m;
+            var reason = "Besondere Vereinbarung";
+            var reasonCode = AllowanceReasonCodes.SpecialAgreement;
+            var taxTypeCode = TaxTypes.VAT;
+            var taxCategoryCode = TaxCategoryCodes.AA;
+            var taxPercent = 19.0m;
 
             desc.AddTradeAllowance(basisAmount, currency, actualAmount, chargePercentage, reason, taxTypeCode, taxCategoryCode, taxPercent, reasonCode);
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
 
             desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-            TradeAllowance loadedAllowance = loadedInvoice.GetTradeAllowances().FirstOrDefault();
+            var loadedAllowance = loadedInvoice.GetTradeAllowances().FirstOrDefault();
 
             Assert.IsNotNull(loadedAllowance);
             Assert.AreEqual(basisAmount, loadedAllowance.BasisAmount, message: "basisAmount");
-            Assert.AreEqual(actualAmount, loadedAllowance.Amount, message: "actualAmount");
+            Assert.AreEqual(loadedAllowance.Amount, actualAmount, message: "actualAmount");
             Assert.AreEqual(chargePercentage, loadedAllowance.ChargePercentage, message: "chargePercentage"); // BT-94
             Assert.AreEqual(reason, loadedAllowance.Reason, message: "reason");
         } // !TestAllowanceChargePercentageOnDocumentLevel
@@ -371,19 +371,19 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestSpecifiedTradeAllowanceOnLineLevel()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.Clear();
 
             // Test Values
-            CurrencyCodes currency = CurrencyCodes.EUR;
-            decimal netUnitPrice = 1950.0m;
+            var currency = CurrencyCodes.EUR;
+            var netUnitPrice = 1950.0m;
             decimal? basisAmount = 1950.0m;
-            decimal actualAmount = 780.0m;
-            decimal chargePercentage = 40.0m;
-            string reason = "Nachlass";
-            AllowanceReasonCodes reasonCode = AllowanceReasonCodes.Discount;
+            var actualAmount = 780.0m;
+            var chargePercentage = 40.0m;
+            var reason = "Nachlass";
+            var reasonCode = AllowanceReasonCodes.Discount;
 
-            TradeLineItem item = desc.AddTradeLineItem(
+            var item = desc.AddTradeLineItem(
                 lineID: "1",
                 name: "Ultraschallprüfung",
                 billedQuantity: 1m,
@@ -395,26 +395,26 @@ namespace s2industries.ZUGFeRD.Test
 
             item.AddSpecifiedTradeAllowance(currency, basisAmount, actualAmount, chargePercentage, reason, reasonCode);
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
 
             desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-            TradeLineItem loadedItem = loadedInvoice.GetTradeLineItems().First();
-            TradeAllowance loadedAllowance = loadedItem.GetSpecifiedTradeAllowances().FirstOrDefault();
+            var loadedItem = loadedInvoice.GetTradeLineItems().First();
+            var loadedAllowance = loadedItem.GetSpecifiedTradeAllowances().FirstOrDefault();
 
             Assert.IsNotNull(loadedAllowance);
-            Assert.AreEqual(false, loadedAllowance.ChargeIndicator, message: "isDiscount");
+            Assert.IsFalse(loadedAllowance.ChargeIndicator, message: "isDiscount");
             Assert.AreEqual(basisAmount, loadedAllowance.BasisAmount, message: "basisAmount"); // BT-137
-            Assert.AreEqual(actualAmount, loadedAllowance.ActualAmount, message: "actualAmount"); // BT-136
+            Assert.AreEqual(loadedAllowance.ActualAmount, actualAmount, message: "actualAmount"); // BT-136
             Assert.AreEqual(chargePercentage, loadedAllowance.ChargePercentage, message: "chargePercentage"); // BT-138
             Assert.AreEqual(reason, loadedAllowance.Reason, message: "reason");
             Assert.AreEqual(reasonCode, loadedAllowance.ReasonCode, message: "reasonCode");
 
             // an allowance of the invoice line says nothing about the price of the item
-            Assert.HasCount(0, loadedItem.GetTradeAllowanceCharges());
+            Assert.IsEmpty(loadedItem.GetTradeAllowanceCharges());
             Assert.AreEqual(netUnitPrice, loadedItem.NetUnitPrice, message: "netUnitPrice");
             Assert.IsNull(loadedItem.GrossUnitPrice, message: "grossUnitPrice");
         } // !TestSpecifiedTradeAllowanceOnLineLevel
@@ -426,17 +426,17 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestPriceDiscountOnLineLevel()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.Clear();
 
             // Test Values
-            CurrencyCodes currency = CurrencyCodes.EUR;
-            decimal netUnitPrice = 9.9m;
-            decimal grossUnitPrice = 11.0m;
-            decimal actualAmount = 1.1m;
-            string reason = "Rabatt";
+            var currency = CurrencyCodes.EUR;
+            var netUnitPrice = 9.9m;
+            var grossUnitPrice = 11.0m;
+            var actualAmount = 1.1m;
+            var reason = "Rabatt";
 
-            TradeLineItem item = desc.AddTradeLineItem(
+            var item = desc.AddTradeLineItem(
                 lineID: "1",
                 name: "Trennblätter A4",
                 billedQuantity: 20m,
@@ -449,35 +449,35 @@ namespace s2industries.ZUGFeRD.Test
 
             item.AddTradeAllowance(currency, grossUnitPrice, actualAmount, reason, AllowanceReasonCodes.Discount);
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
 
             desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-            TradeLineItem loadedItem = loadedInvoice.GetTradeLineItems().First();
+            var loadedItem = loadedInvoice.GetTradeLineItems().First();
 
             Assert.AreEqual(netUnitPrice, loadedItem.NetUnitPrice, message: "netUnitPrice"); // BT-146
             Assert.AreEqual(grossUnitPrice, loadedItem.GrossUnitPrice, message: "grossUnitPrice"); // BT-148
 
-            TradeAllowance loadedAllowance = loadedItem.GetTradeAllowances().FirstOrDefault();
+            var loadedAllowance = loadedItem.GetTradeAllowances().FirstOrDefault();
 
             Assert.IsNotNull(loadedAllowance);
-            Assert.AreEqual(actualAmount, loadedAllowance.ActualAmount, message: "actualAmount"); // BT-147
+            Assert.AreEqual(loadedAllowance.ActualAmount, actualAmount, message: "actualAmount"); // BT-147
             Assert.AreEqual(grossUnitPrice, loadedAllowance.BasisAmount, message: "basisAmount");
 
             // the discount of the price is not an allowance of the invoice line
-            Assert.HasCount(0, loadedItem.GetSpecifiedTradeAllowances());
+            Assert.IsEmpty(loadedItem.GetSpecifiedTradeAllowances());
         } // !TestPriceDiscountOnLineLevel
 
 
         [TestMethod]
         public void TestInvoiceWithAttachment()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
-            string filename = "myrandomdata.bin";
-            byte[] data = new byte[32768];
+            var desc = this._InvoiceProvider.CreateInvoice();
+            var filename = "myrandomdata.bin";
+            var data = new byte[32768];
             new Random().NextBytes(data);
 
             desc.AddAdditionalReferencedDocument(
@@ -487,20 +487,20 @@ namespace s2industries.ZUGFeRD.Test
                 attachmentBinaryObject: data,
                 filename: filename);
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
 
             desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-            Assert.AreEqual(loadedInvoice.AdditionalReferencedDocuments.Count, 1);
+            Assert.HasCount(1, loadedInvoice.AdditionalReferencedDocuments);
 
-            foreach (AdditionalReferencedDocument document in loadedInvoice.AdditionalReferencedDocuments)
+            foreach (var document in loadedInvoice.AdditionalReferencedDocuments)
             {
                 if (document.ID == "My-File")
                 {
-                    CollectionAssert.AreEqual(document.AttachmentBinaryObject, data);
+                    Assert.AreSequenceEqual(document.AttachmentBinaryObject, data);
                     Assert.AreEqual(document.Filename, filename);
                     break;
                 }
@@ -511,16 +511,16 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestActualDeliveryDateWithoutDeliveryAddress()
         {
-            DateTime timestamp = new DateTime(2024, 08, 11);
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
-            MemoryStream ms = new MemoryStream();
+            var timestamp = new DateTime(2024, 08, 11);
+            var desc = this._InvoiceProvider.CreateInvoice();
+            var ms = new MemoryStream();
 
             desc.ActualDeliveryDate = timestamp;
 
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
             // test the ActualDeliveryDate
             Assert.AreEqual(timestamp, loadedInvoice.ActualDeliveryDate);
@@ -531,15 +531,15 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestActualDeliveryDateWithDeliveryAddress()
         {
-            DateTime timestamp = new DateTime(2024, 08, 11);
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
-            MemoryStream ms = new MemoryStream();
+            var timestamp = new DateTime(2024, 08, 11);
+            var desc = this._InvoiceProvider.CreateInvoice();
+            var ms = new MemoryStream();
 
             desc.ActualDeliveryDate = timestamp;
 
-            string shipToID = "1234";
-            string shipToName = "Test ShipTo Name";
-            CountryCodes shipToCountry = CountryCodes.DE;
+            var shipToID = "1234";
+            var shipToName = "Test ShipTo Name";
+            var shipToCountry = CountryCodes.DE;
 
             desc.ShipTo = new Party()
             {
@@ -554,7 +554,7 @@ namespace s2industries.ZUGFeRD.Test
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
             // test the ActualDeliveryDate
             Assert.AreEqual(timestamp, loadedInvoice.ActualDeliveryDate);
@@ -569,15 +569,15 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestActualDeliveryAddressWithoutDeliveryDate()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
-            MemoryStream ms = new MemoryStream();
+            var desc = this._InvoiceProvider.CreateInvoice();
+            var ms = new MemoryStream();
 
             // ActualDeliveryDate is set by the _InvoiceProvider, we are resetting it to the default value
             desc.ActualDeliveryDate = null;
 
-            string shipToID = "1234";
-            string shipToName = "Test ShipTo Name";
-            CountryCodes shipToCountry = CountryCodes.DE;
+            var shipToID = "1234";
+            var shipToName = "Test ShipTo Name";
+            var shipToCountry = CountryCodes.DE;
 
             desc.ShipTo = new Party()
             {
@@ -592,7 +592,7 @@ namespace s2industries.ZUGFeRD.Test
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
             // test the ActualDeliveryDate
             Assert.IsNull(loadedInvoice.ActualDeliveryDate);
@@ -607,20 +607,20 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestTaxTypes()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
-            MemoryStream ms = new MemoryStream();
+            var desc = this._InvoiceProvider.CreateInvoice();
+            var ms = new MemoryStream();
 
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
             // test writing and parsing
-            Assert.AreEqual(loadedInvoice.Taxes.Count, 2);
+            Assert.HasCount(2, loadedInvoice.Taxes);
             Assert.IsTrue(loadedInvoice.Taxes.All(t => t.TypeCode == TaxTypes.VAT));
 
             // test the raw xml file
-            string content = Encoding.UTF8.GetString(ms.ToArray());
+            var content = Encoding.UTF8.GetString(ms.ToArray());
             Assert.IsFalse(content.Contains("<cbc:ID>VA</cbc:ID>", StringComparison.OrdinalIgnoreCase));
             Assert.IsTrue(content.Contains("<cbc:ID>VAT</cbc:ID>", StringComparison.OrdinalIgnoreCase));
 
@@ -645,14 +645,14 @@ namespace s2industries.ZUGFeRD.Test
             desc.ClearTradePaymentTerms();
             desc.AddTradePaymentTerms("#SKONTO#TAGE#14#PROZENT=0.00#BASISBETRAG=123.45#");
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
-            var lines = new StreamReader(ms).ReadToEnd().Split(new[] { System.Environment.NewLine }, StringSplitOptions.None).ToList();
+            var lines = new StreamReader(ms).ReadToEnd().Split([System.Environment.NewLine], StringSplitOptions.None).ToList();
 
-            bool insidePaymentTerms = false;
-            bool insideCbcNote = false;
-            int noteIndentation = -1;
+            var insidePaymentTerms = false;
+            var insideCbcNote = false;
+            var noteIndentation = -1;
 
             foreach (var line in lines)
             {
@@ -681,7 +681,7 @@ namespace s2industries.ZUGFeRD.Test
                 // Check if we found the closing </cbc:Note>
                 if (insideCbcNote && trimmedLine.StartsWith("</cbc:Note>", StringComparison.OrdinalIgnoreCase))
                 {
-                    int endNoteIndentation = line.TakeWhile(char.IsWhiteSpace).Count();
+                    var endNoteIndentation = line.TakeWhile(char.IsWhiteSpace).Count();
                     Assert.AreEqual(noteIndentation, endNoteIndentation); // Ensure closing tag matches indentation
                     insideCbcNote = false;
                     break;
@@ -690,7 +690,7 @@ namespace s2industries.ZUGFeRD.Test
                 // After finding <cbc:Note>, check for indentation of the next line
                 if (insideCbcNote)
                 {
-                    int indention = line.TakeWhile(char.IsWhiteSpace).Count();
+                    var indention = line.TakeWhile(char.IsWhiteSpace).Count();
                     Assert.AreEqual(noteIndentation + 2, indention); // Ensure next line is indented one more
                     continue;
                 }
@@ -719,14 +719,14 @@ namespace s2industries.ZUGFeRD.Test
             desc.AddTradePaymentTerms("#SKONTO#TAGE#14#PROZENT=5.00#BASISBETRAG=123.45#");
             desc.AddTradePaymentTerms("#SKONTO#TAGE#21#PROZENT=1.00#BASISBETRAG=123.45#");
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
-            var lines = new StreamReader(ms).ReadToEnd().Split(new[] { System.Environment.NewLine }, StringSplitOptions.None).ToList();
+            var lines = new StreamReader(ms).ReadToEnd().Split([System.Environment.NewLine], StringSplitOptions.None).ToList();
 
-            bool insidePaymentTerms = false;
-            bool insideCbcNote = false;
-            int noteIndentation = -1;
+            var insidePaymentTerms = false;
+            var insideCbcNote = false;
+            var noteIndentation = -1;
 
             foreach (var line in lines)
             {
@@ -755,7 +755,7 @@ namespace s2industries.ZUGFeRD.Test
                 // Check if we found the closing </cbc:Note>
                 if (insideCbcNote && trimmedLine.StartsWith("</cbc:Note>", StringComparison.OrdinalIgnoreCase))
                 {
-                    int endNoteIndentation = line.TakeWhile(char.IsWhiteSpace).Count();
+                    var endNoteIndentation = line.TakeWhile(char.IsWhiteSpace).Count();
                     Assert.AreEqual(noteIndentation, endNoteIndentation); // Ensure closing tag matches indentation
                     insideCbcNote = false;
                     break;
@@ -764,7 +764,7 @@ namespace s2industries.ZUGFeRD.Test
                 // After finding <cbc:Note>, check for indentation of the next line
                 if (insideCbcNote)
                 {
-                    int indention = line.TakeWhile(char.IsWhiteSpace).Count();
+                    var indention = line.TakeWhile(char.IsWhiteSpace).Count();
                     Assert.AreEqual(noteIndentation + 2, indention); // Ensure next line is indented one more
                     continue;
                 }
@@ -777,26 +777,26 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestBuyerOrderReferenceLineId()
         {
-            string path = @"..\..\..\..\demodata\xRechnung\xRechnung with LineId.xml";
+            var path = @"..\..\..\..\demodata\xRechnung\xRechnung with LineId.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(s);
+            var desc = InvoiceDescriptor.Load(s);
             s.Close();
 
-            Assert.AreEqual(desc.TradeLineItems[0].BuyerOrderReferencedDocument.LineID, "6171175.1");
+            Assert.AreEqual("6171175.1", desc.TradeLineItems[0].BuyerOrderReferencedDocument.LineID);
         }
 
         [TestMethod]
         public void TestMultipleCreditorBankAccounts()
         {
-            string iban1 = "DE901213213312311231";
-            string iban2 = "DE911213213312311231";
-            string bic1 = "BIC-Test";
-            string bic2 = "BIC-Test2";
+            var iban1 = "DE901213213312311231";
+            var iban2 = "DE911213213312311231";
+            var bic1 = "BIC-Test";
+            var bic2 = "BIC-Test2";
 
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
-            MemoryStream ms = new MemoryStream();
+            var desc = this._InvoiceProvider.CreateInvoice();
+            var ms = new MemoryStream();
 
             desc.CreditorBankAccounts.Clear();
 
@@ -814,7 +814,7 @@ namespace s2industries.ZUGFeRD.Test
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
             // test the BankAccounts
             Assert.AreEqual(iban1, loadedInvoice.CreditorBankAccounts[0].IBAN);
@@ -826,11 +826,13 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestBuyerPartyIdwithoutGloablID()
         {
-            var d = new InvoiceDescriptor();
-            d.Type = InvoiceType.Invoice;
-            d.InvoiceNo = "471102";
-            d.Currency = CurrencyCodes.EUR;
-            d.InvoiceDate = new DateTime(2018, 3, 5);
+            var d = new InvoiceDescriptor
+            {
+                Type = InvoiceType.Invoice,
+                InvoiceNo = "471102",
+                Currency = CurrencyCodes.EUR,
+                InvoiceDate = new DateTime(2018, 3, 5)
+            };
             d.SetBuyer(
                 id: "GE2020211",
                 globalID: null,
@@ -840,82 +842,82 @@ namespace s2industries.ZUGFeRD.Test
                 street: "Kundenstraße 15",
                 country: CountryCodes.DE);
 
-            using (var stream = new MemoryStream())
-            {
-                d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
-                stream.Seek(0, SeekOrigin.Begin);
-                InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(stream);
+            using var stream = new MemoryStream();
+            d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+            stream.Seek(0, SeekOrigin.Begin);
+            var loadedInvoice = InvoiceDescriptor.Load(stream);
 
-                Assert.AreEqual(loadedInvoice.Buyer.ID.ID, "GE2020211");
-            }
+            Assert.AreEqual("GE2020211", loadedInvoice.Buyer.ID.ID);
         } // !TestInDebitInvoiceTheFinancialAccountNameShouldNotExist()
 
 
         [TestMethod]
         public void TestPartyIdentificationForSeller()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
-            MemoryStream ms = new MemoryStream();
+            var desc = this._InvoiceProvider.CreateInvoice();
+            var ms = new MemoryStream();
 
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
             loadedInvoice.SetPaymentMeans(PaymentMeansTypeCodes.SEPACreditTransfer, "Hier sind Informationen", "DE75512108001245126199", "[Mandate reference identifier]");
-            MemoryStream resultStream = new MemoryStream();
+            var resultStream = new MemoryStream();
             loadedInvoice.Save(resultStream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             // test the raw xml file
-            XmlDocument doc = new XmlDocument();
+            var doc = new XmlDocument();
             doc.Load(resultStream);
-            XmlNamespaceManager nsmgr = new XmlNamespaceManager(doc.NameTable);
+            var nsmgr = new XmlNamespaceManager(doc.NameTable);
             nsmgr.AddNamespace("ubl", "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2");
             nsmgr.AddNamespace("cac", "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2");
             nsmgr.AddNamespace("cbc", "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2");
 
             // PartyIdentification may only exist once
-            Assert.AreEqual(doc.SelectNodes("//cac:AccountingSupplierParty//cac:PartyIdentification", nsmgr).Count, 1);
+            Assert.HasCount(1, doc.SelectNodes("//cac:AccountingSupplierParty//cac:PartyIdentification", nsmgr));
 
             // PartyIdentification may only exist once
-            Assert.AreEqual(doc.SelectNodes("//cac:AccountingCustomerParty//cac:PartyIdentification", nsmgr).Count, 1);
+            Assert.HasCount(1, doc.SelectNodes("//cac:AccountingCustomerParty//cac:PartyIdentification", nsmgr));
         } // !TestPartyIdentificationForSeller()
 
 
         [TestMethod]
         public void TestPartyIdentificationShouldExistOneTime()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
-            MemoryStream ms = new MemoryStream();
+            var desc = this._InvoiceProvider.CreateInvoice();
+            var ms = new MemoryStream();
 
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-            MemoryStream resultStream = new MemoryStream();
+            var resultStream = new MemoryStream();
             loadedInvoice.Save(resultStream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             // test the raw xml file
-            XmlDocument doc = new XmlDocument();
+            var doc = new XmlDocument();
             doc.Load(resultStream);
-            XmlNamespaceManager nsmgr = new XmlNamespaceManager(doc.NameTable);
+            var nsmgr = new XmlNamespaceManager(doc.NameTable);
             nsmgr.AddNamespace("ubl", "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2");
             nsmgr.AddNamespace("cac", "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2");
             nsmgr.AddNamespace("cbc", "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2");
 
-            Assert.AreEqual(doc.SelectNodes("//cac:PartyIdentification", nsmgr).Count, 1);
+            Assert.HasCount(1, doc.SelectNodes("//cac:PartyIdentification", nsmgr));
         } // !TestPartyIdentificationShouldNotExist()
 
 
         [TestMethod]
         public void TestInDebitInvoiceTheFinancialAccountNameAndFinancialInstitutionBranchShouldNotExist()
         {
-            var d = new InvoiceDescriptor();
-            d.Type = InvoiceType.Invoice;
-            d.InvoiceNo = "471102";
-            d.Currency = CurrencyCodes.EUR;
-            d.InvoiceDate = new DateTime(2018, 3, 5);
+            var d = new InvoiceDescriptor
+            {
+                Type = InvoiceType.Invoice,
+                InvoiceNo = "471102",
+                Currency = CurrencyCodes.EUR,
+                InvoiceDate = new DateTime(2018, 3, 5)
+            };
             d.AddTradeLineItem(
                 lineID: "1",
                 id: new GlobalID(GlobalIDSchemeIdentifiers.EAN, "4012345001235"),
@@ -981,27 +983,27 @@ namespace s2industries.ZUGFeRD.Test
                 TaxTypes.VAT,
                 TaxCategoryCodes.S);
 
-            using (var stream = new MemoryStream())
-            {
-                d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
-                stream.Seek(0, SeekOrigin.Begin);
+            using var stream = new MemoryStream();
+            d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+            stream.Seek(0, SeekOrigin.Begin);
 
-                // test the raw xml file
-                string content = Encoding.UTF8.GetString(stream.ToArray());
+            // test the raw xml file
+            var content = Encoding.UTF8.GetString(stream.ToArray());
 
-                Assert.IsFalse(Regex.IsMatch(content, @"<cac:PaymentMandate.*>.*<cbc:Name.*>.*</cac:PaymentMandate>", RegexOptions.Singleline));
-                Assert.IsFalse(Regex.IsMatch(content, "<cac:PaymentMandate.*>.*<cac:FinancialInstitutionBranch.*></cac:PaymentMandate>", RegexOptions.Singleline));
-            }
+            Assert.IsFalse(Regex.IsMatch(content, @"<cac:PaymentMandate.*>.*<cbc:Name.*>.*</cac:PaymentMandate>", RegexOptions.Singleline));
+            Assert.IsFalse(Regex.IsMatch(content, "<cac:PaymentMandate.*>.*<cac:FinancialInstitutionBranch.*></cac:PaymentMandate>", RegexOptions.Singleline));
         } // !TestInDebitInvoiceTheFinancialAccountNameShouldNotExist()
 
         [TestMethod]
         public void TestInDebitInvoiceThePaymentMandateIdShouldExist()
         {
-            var d = new InvoiceDescriptor();
-            d.Type = InvoiceType.Invoice;
-            d.InvoiceNo = "471102";
-            d.Currency = CurrencyCodes.EUR;
-            d.InvoiceDate = new DateTime(2018, 3, 5);
+            var d = new InvoiceDescriptor
+            {
+                Type = InvoiceType.Invoice,
+                InvoiceNo = "471102",
+                Currency = CurrencyCodes.EUR,
+                InvoiceDate = new DateTime(2018, 3, 5)
+            };
             d.AddTradeLineItem(
                 lineID: "1",
                 id: new GlobalID(GlobalIDSchemeIdentifiers.EAN, "4012345001235"),
@@ -1067,26 +1069,26 @@ namespace s2industries.ZUGFeRD.Test
                 TaxTypes.VAT,
                 TaxCategoryCodes.S);
 
-            using (var stream = new MemoryStream())
-            {
-                d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
-                stream.Seek(0, SeekOrigin.Begin);
+            using var stream = new MemoryStream();
+            d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+            stream.Seek(0, SeekOrigin.Begin);
 
-                // test the raw xml file
-                string content = Encoding.UTF8.GetString(stream.ToArray());
+            // test the raw xml file
+            var content = Encoding.UTF8.GetString(stream.ToArray());
 
-                Assert.IsTrue(Regex.IsMatch(content, @"<cac:PaymentMeans.*>.*<cac:PaymentMandate.*>.*<cbc:ID.*>REF A-123</cbc:ID.*>.*</cac:PaymentMandate>", RegexOptions.Singleline));
-            }
+            Assert.IsTrue(Regex.IsMatch(content, @"<cac:PaymentMeans.*>.*<cac:PaymentMandate.*>.*<cbc:ID.*>REF A-123</cbc:ID.*>.*</cac:PaymentMandate>", RegexOptions.Singleline));
         } // !TestInDebitInvoiceThePaymentMandateIdShouldExist()
 
         [TestMethod]
         public void TestInvoiceWithoutOrderReferenceShouldNotWriteEmptyOrderReferenceElement()
         {
-            var d = new InvoiceDescriptor();
-            d.Type = InvoiceType.Invoice;
-            d.InvoiceNo = "471102";
-            d.Currency = CurrencyCodes.EUR;
-            d.InvoiceDate = new DateTime(2018, 3, 5);
+            var d = new InvoiceDescriptor
+            {
+                Type = InvoiceType.Invoice,
+                InvoiceNo = "471102",
+                Currency = CurrencyCodes.EUR,
+                InvoiceDate = new DateTime(2018, 3, 5)
+            };
             d.AddTradeLineItem(
                 lineID: "1",
                 id: new GlobalID(GlobalIDSchemeIdentifiers.EAN, "4012345001235"),
@@ -1152,54 +1154,52 @@ namespace s2industries.ZUGFeRD.Test
                 TaxTypes.VAT,
                 TaxCategoryCodes.S);
 
-            using (var stream = new MemoryStream())
-            {
-                d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
-                stream.Seek(0, SeekOrigin.Begin);
+            using var stream = new MemoryStream();
+            d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+            stream.Seek(0, SeekOrigin.Begin);
 
-                // test the raw xml file
-                string content = Encoding.UTF8.GetString(stream.ToArray());
+            // test the raw xml file
+            var content = Encoding.UTF8.GetString(stream.ToArray());
 
-                Assert.IsFalse(content.Contains("OrderReference"));
-            }
+            Assert.DoesNotContain("OrderReference", content);
         } // !TestInvoiceWithoutOrderReferenceShouldNotWriteEmptyOrderReferenceElement()
 
 
         [TestMethod]
         public void TestApplicableTradeTaxWithExemption()
         {
-            InvoiceDescriptor descriptor = _InvoiceProvider.CreateInvoice();
-            int taxCount = descriptor.Taxes.Count;
+            var descriptor = _InvoiceProvider.CreateInvoice();
+            var taxCount = descriptor.Taxes.Count;
             descriptor.AddApplicableTradeTax(123.00m, 0m, 0m, TaxTypes.VAT, TaxCategoryCodes.E, exemptionReasonCode: TaxExemptionReasonCodes.VATEX_EU_132, exemptionReason: "Tax exemption reason");
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
             descriptor.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             ms.Seek(0, SeekOrigin.Begin);
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
             Assert.IsNotNull(loadedInvoice);
 
             Assert.AreEqual(loadedInvoice.Taxes.Count, taxCount + 1);
-            Assert.AreEqual(loadedInvoice.Taxes.Last().ExemptionReason, "Tax exemption reason");
-            Assert.AreEqual(loadedInvoice.Taxes.Last().ExemptionReasonCode, TaxExemptionReasonCodes.VATEX_EU_132);
+            Assert.AreEqual("Tax exemption reason", loadedInvoice.Taxes.Last().ExemptionReason);
+            Assert.AreEqual(TaxExemptionReasonCodes.VATEX_EU_132, loadedInvoice.Taxes.Last().ExemptionReasonCode);
         } // !TestApplicableTradeTaxWithExemption()
 
 
         [TestMethod]
         public void TestNote()
         {
-            InvoiceDescriptor descriptor = _InvoiceProvider.CreateInvoice();
-            String note = System.Guid.NewGuid().ToString();
+            var descriptor = _InvoiceProvider.CreateInvoice();
+            var note = System.Guid.NewGuid().ToString();
             descriptor.AddNote(note);
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
             descriptor.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             ms.Seek(0, SeekOrigin.Begin);
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
             Assert.IsNotNull(loadedInvoice);
 
-            Assert.AreEqual(loadedInvoice.Notes.Count, 3); // 2 notes are already added by the _InvoiceProvider
+            Assert.HasCount(3, loadedInvoice.Notes); // 2 notes are already added by the _InvoiceProvider
             Assert.AreEqual(loadedInvoice.Notes.Last().Content, note);
         } // !TestNote()
 
@@ -1207,17 +1207,17 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestDespatchDocumentReference()
         {
-            String reference = System.Guid.NewGuid().ToString();
-            DateTime adviseDate = DateTime.Today;
+            var reference = System.Guid.NewGuid().ToString();
+            var adviseDate = DateTime.Today;
 
-            InvoiceDescriptor descriptor = _InvoiceProvider.CreateInvoice();
+            var descriptor = _InvoiceProvider.CreateInvoice();
             descriptor.SetDespatchAdviceReferencedDocument(reference, adviseDate);
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
             descriptor.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             ms.Seek(0, SeekOrigin.Begin);
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
             Assert.IsNotNull(loadedInvoice);
 
             Assert.IsNotNull(loadedInvoice.DespatchAdviceReferencedDocument);
@@ -1229,17 +1229,17 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestReceivingAdviceReferencedDocumentRoundtrip()
         {
-            string reference = Guid.NewGuid().ToString();
-            InvoiceDescriptor descriptor = _InvoiceProvider.CreateInvoice();
+            var reference = Guid.NewGuid().ToString();
+            var descriptor = _InvoiceProvider.CreateInvoice();
             descriptor.SetReceivingAdviceReferencedDocument(reference, DateTime.Today);
 
-            using MemoryStream stream = new MemoryStream();
+            using var stream = new MemoryStream();
             descriptor.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             stream.Position = 0;
 
-            XmlDocument document = new XmlDocument();
+            var document = new XmlDocument();
             document.Load(stream);
-            XmlNamespaceManager namespaceManager = new XmlNamespaceManager(document.NameTable);
+            var namespaceManager = new XmlNamespaceManager(document.NameTable);
             Assert.IsNotNull(document.DocumentElement);
             namespaceManager.AddNamespace("cac", document.DocumentElement.GetNamespaceOfPrefix("cac"));
             namespaceManager.AddNamespace("cbc", document.DocumentElement.GetNamespaceOfPrefix("cbc"));
@@ -1247,7 +1247,7 @@ namespace s2industries.ZUGFeRD.Test
             Assert.IsNull(document.SelectSingleNode("/*/cac:ReceiptDocumentReference/cbc:IssueDate", namespaceManager));
 
             stream.Position = 0;
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(stream);
+            var loadedInvoice = InvoiceDescriptor.Load(stream);
             Assert.IsNotNull(loadedInvoice.ReceivingAdviceReferencedDocument);
             Assert.AreEqual(reference, loadedInvoice.ReceivingAdviceReferencedDocument.ID);
             Assert.IsNull(loadedInvoice.ReceivingAdviceReferencedDocument.IssueDateTime);
@@ -1257,138 +1257,138 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestSampleCreditNote326()
         {
-            string path = @"..\..\..\..\demodata\xRechnung\ubl-cn-br-de-17-test-557-code-326.xml";
+            var path = @"..\..\..\..\demodata\xRechnung\ubl-cn-br-de-17-test-557-code-326.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(s);
+            var desc = InvoiceDescriptor.Load(s);
             s.Close();
 
-            Assert.AreEqual(desc.Type, InvoiceType.PartialInvoice);
-            Assert.AreEqual(desc.Notes.Count, 1);
-            Assert.AreEqual(desc.Notes.First().Content, "Invoice Note Description");
-            Assert.AreEqual(desc.TradeLineItems.Count, 2);
-            Assert.AreEqual(desc.TradeLineItems.First().Name, "Beratung");
-            Assert.AreEqual(desc.TradeLineItems.First().Description, "Anforderungmanagament");
-            Assert.AreEqual(desc.TradeLineItems.Last().Name, "Beratung");
-            Assert.AreEqual(desc.TradeLineItems.Last().Description, String.Empty);
+            Assert.AreEqual(InvoiceType.PartialInvoice, desc.Type);
+            Assert.HasCount(1, desc.Notes);
+            Assert.AreEqual("Invoice Note Description", desc.Notes.First().Content);
+            Assert.HasCount(2, desc.TradeLineItems);
+            Assert.AreEqual("Beratung", desc.TradeLineItems.First().Name);
+            Assert.AreEqual("Anforderungmanagament", desc.TradeLineItems.First().Description);
+            Assert.AreEqual("Beratung", desc.TradeLineItems.Last().Name);
+            Assert.AreEqual(desc.TradeLineItems.Last().Description, string.Empty);
         } // !TestSampleCreditNote326()
         
 
         [TestMethod]
         public void TestSampleCreditNote384()
         {
-            string path = @"..\..\..\..\demodata\xRechnung\ubl-cn-br-de-17-test-559-code-384.xml";
+            var path = @"..\..\..\..\demodata\xRechnung\ubl-cn-br-de-17-test-559-code-384.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(s);
+            var desc = InvoiceDescriptor.Load(s);
             s.Close();
 
-            Assert.AreEqual(desc.Type, InvoiceType.Correction);
-            Assert.AreEqual(desc.Notes.Count, 1);
-            Assert.AreEqual(desc.Notes.First().Content, "Invoice Note Description");
-            Assert.AreEqual(desc.TradeLineItems.Count, 2);
-            Assert.AreEqual(desc.TradeLineItems.First().Name, "Beratung");
-            Assert.AreEqual(desc.TradeLineItems.First().Description, "Anforderungmanagament");
-            Assert.AreEqual(desc.TradeLineItems.Last().Name, "Beratung");
-            Assert.AreEqual(desc.TradeLineItems.Last().Description, String.Empty);
+            Assert.AreEqual(InvoiceType.Correction, desc.Type);
+            Assert.HasCount(1, desc.Notes);
+            Assert.AreEqual("Invoice Note Description", desc.Notes.First().Content);
+            Assert.HasCount(2, desc.TradeLineItems);
+            Assert.AreEqual("Beratung", desc.TradeLineItems.First().Name);
+            Assert.AreEqual("Anforderungmanagament", desc.TradeLineItems.First().Description);
+            Assert.AreEqual("Beratung", desc.TradeLineItems.Last().Name);
+            Assert.AreEqual(desc.TradeLineItems.Last().Description, string.Empty);
         } // !TestSampleCreditNote326()
 
 
         [TestMethod]
         public void TestReferenceXRechnung21UBL()
         {
-            string path = @"..\..\..\..\demodata\xRechnung\xRechnung UBL.xml";
+            var path = @"..\..\..\..\demodata\xRechnung\xRechnung UBL.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
+            var desc = InvoiceDescriptor.Load(path);
 
-            Assert.AreEqual(desc.Profile, Profile.XRechnung);
-            Assert.AreEqual(desc.Type, InvoiceType.Invoice);
+            Assert.AreEqual(Profile.XRechnung, desc.Profile);
+            Assert.AreEqual(InvoiceType.Invoice, desc.Type);
 
-            Assert.AreEqual(desc.InvoiceNo, "0815-99-1-a");
+            Assert.AreEqual("0815-99-1-a", desc.InvoiceNo);
             Assert.AreEqual(desc.InvoiceDate, new DateTime(2020, 6, 21));
-            Assert.AreEqual(desc.PaymentReference, "0815-99-1-a");
-            Assert.AreEqual(desc.OrderNo, "0815-99-1");
-            Assert.AreEqual(desc.Currency, CurrencyCodes.EUR);
+            Assert.AreEqual("0815-99-1-a", desc.PaymentReference);
+            Assert.AreEqual("0815-99-1", desc.OrderNo);
+            Assert.AreEqual(CurrencyCodes.EUR, desc.Currency);
 
-            Assert.AreEqual(desc.Buyer.Name, "Rechnungs Roulette GmbH & Co KG");
-            Assert.AreEqual(desc.Buyer.City, "Klein Schlappstadt a.d. Lusche");
-            Assert.AreEqual(desc.Buyer.Postcode, "12345");
-            Assert.AreEqual(desc.Buyer.Country, CountryCodes.DE);
-            Assert.AreEqual(desc.Buyer.Street, "Beispielgasse 17b");
+            Assert.AreEqual("Rechnungs Roulette GmbH & Co KG", desc.Buyer.Name);
+            Assert.AreEqual("Klein Schlappstadt a.d. Lusche", desc.Buyer.City);
+            Assert.AreEqual("12345", desc.Buyer.Postcode);
+            Assert.AreEqual(CountryCodes.DE, desc.Buyer.Country);
+            Assert.AreEqual("Beispielgasse 17b", desc.Buyer.Street);
             Assert.IsEmpty(desc.Buyer.SpecifiedLegalOrganization.TradingBusinessName);
 
-            Assert.AreEqual(desc.BuyerContact.Name, "Manfred Mustermann");
-            Assert.AreEqual(desc.BuyerContact.EmailAddress, "manfred.mustermann@rr.de");
-            Assert.AreEqual(desc.BuyerContact.PhoneNo, "012345 98 765 - 44");
+            Assert.AreEqual("Manfred Mustermann", desc.BuyerContact.Name);
+            Assert.AreEqual("manfred.mustermann@rr.de", desc.BuyerContact.EmailAddress);
+            Assert.AreEqual("012345 98 765 - 44", desc.BuyerContact.PhoneNo);
 
-            Assert.AreEqual(desc.Seller.Name, "Harry Hirsch Holz- und Trockenbau");
-            Assert.AreEqual(desc.Seller.City, "Klein Schlappstadt a.d. Lusche");
-            Assert.AreEqual(desc.Seller.Postcode, "12345");
-            Assert.AreEqual(desc.Seller.Country, CountryCodes.DE);
-            Assert.AreEqual(desc.Seller.Street, "Beispielgasse 17a");
+            Assert.AreEqual("Harry Hirsch Holz- und Trockenbau", desc.Seller.Name);
+            Assert.AreEqual("Klein Schlappstadt a.d. Lusche", desc.Seller.City);
+            Assert.AreEqual("12345", desc.Seller.Postcode);
+            Assert.AreEqual(CountryCodes.DE, desc.Seller.Country);
+            Assert.AreEqual("Beispielgasse 17a", desc.Seller.Street);
             Assert.IsEmpty(desc.Seller.SpecifiedLegalOrganization.TradingBusinessName);
 
-            Assert.AreEqual(desc.SellerContact.Name, "Harry Hirsch");
-            Assert.AreEqual(desc.SellerContact.EmailAddress, "harry.hirsch@hhhtb.de");
-            Assert.AreEqual(desc.SellerContact.PhoneNo, "012345 78 657 - 8");
+            Assert.AreEqual("Harry Hirsch", desc.SellerContact.Name);
+            Assert.AreEqual("harry.hirsch@hhhtb.de", desc.SellerContact.EmailAddress);
+            Assert.AreEqual("012345 78 657 - 8", desc.SellerContact.PhoneNo);
 
-            Assert.AreEqual(desc.TradeLineItems.Count, 2);
+            Assert.HasCount(2, desc.TradeLineItems);
 
-            Assert.AreEqual(desc.TradeLineItems[0].SellerAssignedID, "0815");
-            Assert.AreEqual(desc.TradeLineItems[0].Name, "Leimbinder");
-            Assert.AreEqual(desc.TradeLineItems[0].Description, "Leimbinder 2x18m; Birke");
-            Assert.AreEqual(desc.TradeLineItems[0].BilledQuantity, 1);
-            Assert.AreEqual(desc.TradeLineItems[0].LineTotalAmount, 1245.98m);
-            Assert.AreEqual(desc.TradeLineItems[0].TaxPercent, 19);
+            Assert.AreEqual("0815", desc.TradeLineItems[0].SellerAssignedID);
+            Assert.AreEqual("Leimbinder", desc.TradeLineItems[0].Name);
+            Assert.AreEqual("Leimbinder 2x18m; Birke", desc.TradeLineItems[0].Description);
+            Assert.AreEqual(1, desc.TradeLineItems[0].BilledQuantity);
+            Assert.AreEqual(1245.98m, desc.TradeLineItems[0].LineTotalAmount);
+            Assert.AreEqual(19, desc.TradeLineItems[0].TaxPercent);
 
-            Assert.AreEqual(desc.TradeLineItems[1].SellerAssignedID, "MON");
-            Assert.AreEqual(desc.TradeLineItems[1].Name, "Montage");
-            Assert.AreEqual(desc.TradeLineItems[1].Description, "Montage durch Fachpersonal");
-            Assert.AreEqual(desc.TradeLineItems[1].BilledQuantity, 1);
-            Assert.AreEqual(desc.TradeLineItems[1].LineTotalAmount, 200.00m);
-            Assert.AreEqual(desc.TradeLineItems[1].TaxPercent, 7);
+            Assert.AreEqual("MON", desc.TradeLineItems[1].SellerAssignedID);
+            Assert.AreEqual("Montage", desc.TradeLineItems[1].Name);
+            Assert.AreEqual("Montage durch Fachpersonal", desc.TradeLineItems[1].Description);
+            Assert.AreEqual(1, desc.TradeLineItems[1].BilledQuantity);
+            Assert.AreEqual(200.00m, desc.TradeLineItems[1].LineTotalAmount);
+            Assert.AreEqual(7, desc.TradeLineItems[1].TaxPercent);
 
-            Assert.AreEqual(desc.LineTotalAmount, 1445.98m);
-            Assert.AreEqual(desc.TaxTotalAmount, 250.74m);
-            Assert.AreEqual(desc.GrandTotalAmount, 1696.72m);
-            Assert.AreEqual(desc.DuePayableAmount, 1696.72m);
+            Assert.AreEqual(1445.98m, desc.LineTotalAmount);
+            Assert.AreEqual(250.74m, desc.TaxTotalAmount);
+            Assert.AreEqual(1696.72m, desc.GrandTotalAmount);
+            Assert.AreEqual(1696.72m, desc.DuePayableAmount);
 
-            Assert.AreEqual(desc.Taxes[0].TaxAmount, 236.74m);
-            Assert.AreEqual(desc.Taxes[0].BasisAmount, 1245.98m);
-            Assert.AreEqual(desc.Taxes[0].Percent, 19);
-            Assert.AreEqual(desc.Taxes[0].TypeCode, TaxTypes.VAT);
-            Assert.AreEqual(desc.Taxes[0].CategoryCode, TaxCategoryCodes.S);
+            Assert.AreEqual(236.74m, desc.Taxes[0].TaxAmount);
+            Assert.AreEqual(1245.98m, desc.Taxes[0].BasisAmount);
+            Assert.AreEqual(19, desc.Taxes[0].Percent);
+            Assert.AreEqual(TaxTypes.VAT, desc.Taxes[0].TypeCode);
+            Assert.AreEqual(TaxCategoryCodes.S, desc.Taxes[0].CategoryCode);
 
-            Assert.AreEqual(desc.Taxes[1].TaxAmount, 14.0000m);
-            Assert.AreEqual(desc.Taxes[1].BasisAmount, 200.00m);
-            Assert.AreEqual(desc.Taxes[1].Percent, 7);
-            Assert.AreEqual(desc.Taxes[1].TypeCode, TaxTypes.VAT);
-            Assert.AreEqual(desc.Taxes[1].CategoryCode, TaxCategoryCodes.S);
+            Assert.AreEqual(14.0000m, desc.Taxes[1].TaxAmount);
+            Assert.AreEqual(200.00m, desc.Taxes[1].BasisAmount);
+            Assert.AreEqual(7, desc.Taxes[1].Percent);
+            Assert.AreEqual(TaxTypes.VAT, desc.Taxes[1].TypeCode);
+            Assert.AreEqual(TaxCategoryCodes.S, desc.Taxes[1].CategoryCode);
 
             Assert.AreEqual(desc.GetTradePaymentTerms().FirstOrDefault().DueDate, new DateTime(2020, 6, 21));
 
-            Assert.AreEqual(desc.CreditorBankAccounts[0].IBAN, "DE12500105170648489890");
-            Assert.AreEqual(desc.CreditorBankAccounts[0].BIC, "INGDDEFFXXX");
-            Assert.AreEqual(desc.CreditorBankAccounts[0].Name, "Harry Hirsch");
+            Assert.AreEqual("DE12500105170648489890", desc.CreditorBankAccounts[0].IBAN);
+            Assert.AreEqual("INGDDEFFXXX", desc.CreditorBankAccounts[0].BIC);
+            Assert.AreEqual("Harry Hirsch", desc.CreditorBankAccounts[0].Name);
 
-            Assert.AreEqual(desc.PaymentMeans.TypeCode, PaymentMeansTypeCodes.CreditTransferNonSEPA);
+            Assert.AreEqual(PaymentMeansTypeCodes.CreditTransferNonSEPA, desc.PaymentMeans.TypeCode);
         } // !TestReferenceXRechnung21UBL()
 
 
         [TestMethod]
         public void TestDecimals()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.Clear();
 
-            decimal netUnitPrice = 9.123456789m;
-            decimal lineTotalTotalAmount = 123.456789m;
-            decimal taxBasisAmount = 123.456789m;
-            decimal grandTotalAmount = 123.456789m;
-            decimal duePayableAmount = 123.456789m;
+            var netUnitPrice = 9.123456789m;
+            var lineTotalTotalAmount = 123.456789m;
+            var taxBasisAmount = 123.456789m;
+            var grandTotalAmount = 123.456789m;
+            var duePayableAmount = 123.456789m;
 
             desc.LineTotalAmount = lineTotalTotalAmount;
             desc.TaxBasisAmount = taxBasisAmount;
@@ -1408,12 +1408,12 @@ namespace s2industries.ZUGFeRD.Test
                 taxPercent: 19m,
                 taxType: TaxTypes.VAT);
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
             desc = InvoiceDescriptor.Load(ms);
 
-            string invoiceAsString = Encoding.UTF8.GetString(ms.ToArray());
+            var invoiceAsString = Encoding.UTF8.GetString(ms.ToArray());
 
             // PriceAmount might have 4 decimals
             Assert.DoesNotContain($">{Math.Round(netUnitPrice, 2, MidpointRounding.AwayFromZero).ToString("F2", CultureInfo.InvariantCulture)}<", invoiceAsString);
@@ -1442,36 +1442,36 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestDesignatedProductClassificationWithFullClassification()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.First().AddDesignatedProductClassification(
                 DesignatedProductClassificationClassCodes.HS,
                 "List Version ID Value",
                 "Class Code",
                 "Class Name");
 
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
 
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
-            string tempPath = Path.Combine(Path.GetTempPath(), "output.xml");
+            var tempPath = Path.Combine(Path.GetTempPath(), "output.xml");
             Console.WriteLine($"Saving testfile for {nameof(TestDesignatedProductClassificationWithFullClassification)} to \"{tempPath}\"");
             desc.Save(tempPath, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             
             // string comparison
             ms.Seek(0, SeekOrigin.Begin);
-            StreamReader reader = new StreamReader(ms);
-            string content = reader.ReadToEnd();
+            var reader = new StreamReader(ms);
+            var content = reader.ReadToEnd();
             Assert.Contains("<cac:CommodityClassification>", content);
             Assert.Contains("<cbc:ItemClassificationCode listID=\"HS\" listVersionID=\"List Version ID Value\">Class Code</cbc:ItemClassificationCode>", content);
             Assert.Contains("</cac:CommodityClassification>", content);
 
             // structure comparison
             ms.Seek(0, SeekOrigin.Begin);
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
 
             Assert.AreEqual(DesignatedProductClassificationClassCodes.HS, loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ListID);
             Assert.AreEqual("List Version ID Value", loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ListVersionID);
             Assert.AreEqual("Class Code", loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassCode);
-            Assert.AreEqual(String.Empty, loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassName);
+            Assert.AreEqual(string.Empty, loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassName);
         } // !TestDesignatedProductClassificationWithFullClassification()
 
 
@@ -1481,16 +1481,16 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestBasicCreditNote()
         {
-            string path = @"..\..\..\..\demodata\xRechnung\ubl-cn-br-de-17-test-559-code-384.xml";
+            var path = @"..\..\..\..\demodata\xRechnung\ubl-cn-br-de-17-test-559-code-384.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
             
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
-            Assert.AreEqual(desc.Type, InvoiceType.Correction);
-            Assert.AreEqual(desc.GetTradeLineItems().Count, 2);
-            Assert.AreEqual(desc.GetTradeLineItems().First().BilledQuantity, 33);
-            Assert.AreEqual(desc.GetTradeLineItems().First().UnitCode, QuantityCodes.XPP);
-            Assert.AreEqual(desc.GetTradeLineItems().Last().BilledQuantity, 42);
-            Assert.AreEqual(desc.GetTradeLineItems().Last().UnitCode, QuantityCodes.XPP);
+            var desc = InvoiceDescriptor.Load(path);
+            Assert.AreEqual(InvoiceType.Correction, desc.Type);
+            Assert.HasCount(2, desc.GetTradeLineItems());
+            Assert.AreEqual(33, desc.GetTradeLineItems().First().BilledQuantity);
+            Assert.AreEqual(QuantityCodes.XPP, desc.GetTradeLineItems().First().UnitCode);
+            Assert.AreEqual(42, desc.GetTradeLineItems().Last().BilledQuantity);
+            Assert.AreEqual(QuantityCodes.XPP, desc.GetTradeLineItems().Last().UnitCode);
         } // !TestBasicCreditNote()
 
 
@@ -1500,13 +1500,13 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestCreaditNoteTagNS0()
         {
-            string path = @"..\..\..\..\demodata\xRechnung\maxRechnung_creditnote.xml";
+            var path = @"..\..\..\..\demodata\xRechnung\maxRechnung_creditnote.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
+            var desc = InvoiceDescriptor.Load(path);
 
-            Assert.AreEqual(desc.Profile, Profile.XRechnung);
-            Assert.AreEqual(desc.InvoiceNo, "1234567890");
+            Assert.AreEqual(Profile.XRechnung, desc.Profile);
+            Assert.AreEqual("1234567890", desc.InvoiceNo);
             Assert.AreEqual(desc.InvoiceDate, new DateTime(2018, 10, 15));
         }
 
@@ -1516,10 +1516,10 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestNonStandardDateTimeFormat()
         {
-            string path = @"..\..\..\..\demodata\xRechnung\01.01a-INVOICE_ubl.xml";
+            var path = @"..\..\..\..\demodata\xRechnung\01.01a-INVOICE_ubl.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
+            var desc = InvoiceDescriptor.Load(path);
 
             Assert.AreEqual(desc.InvoiceDate, new DateTime(2016, 04, 04));
         } // !TestNonStandardDateTimeFormat()
@@ -1531,10 +1531,10 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestDontMixInvoicePeriodWithTradeLineItem()
         {
-            string path = @"..\..\..\..\demodata\xRechnung\01.01a-INVOICE_ubl.xml";
+            var path = @"..\..\..\..\demodata\xRechnung\01.01a-INVOICE_ubl.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
+            var desc = InvoiceDescriptor.Load(path);
 
             Assert.IsNull(desc.BillingPeriodStart);
             Assert.IsNull(desc.BillingPeriodEnd);
@@ -1543,19 +1543,19 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestSellerPartyDescription()
         {
-            string path = @"..\..\..\..\demodata\xRechnung\maxRechnung_creditnote.xml";
+            var path = @"..\..\..\..\demodata\xRechnung\maxRechnung_creditnote.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
-            InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
+            var desc = InvoiceDescriptor.Load(path);
 
-            Assert.AreEqual(desc.Seller.Description, $"Weitere rechtliche" + Environment.NewLine + "\t\t\t\t\tInformationen");
+            Assert.AreEqual(desc.Seller.Description, $"Weitere rechtliche{Environment.NewLine}\t\t\t\t\tInformationen");
         } // !TestSellerPartyDescription()
 
 
         [TestMethod]
         public void TestBuyerSellerSchemeIds()
         {
-            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            var desc = this._InvoiceProvider.CreateInvoice();
             desc.Buyer.ID = new GlobalID(GlobalIDSchemeIdentifiers.DUNS, "123456789");
             desc.Seller.ID = new GlobalID(GlobalIDSchemeIdentifiers.AbnScheme, "987654321");
             desc.Buyer.SpecifiedLegalOrganization = new LegalOrganization(
@@ -1566,20 +1566,20 @@ namespace s2industries.ZUGFeRD.Test
                 GlobalIDSchemeIdentifiers.AbnScheme,
                 "987654321",
                 "Seller Company Ltd.");
-            MemoryStream ms = new MemoryStream();
+            var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+            var loadedInvoice = InvoiceDescriptor.Load(ms);
             
-            Assert.AreEqual(loadedInvoice.Buyer.ID.SchemeID, GlobalIDSchemeIdentifiers.DUNS);
-            Assert.AreEqual(loadedInvoice.Buyer.ID.ID, "123456789");            
-            Assert.AreEqual(loadedInvoice.Seller.ID.SchemeID, GlobalIDSchemeIdentifiers.AbnScheme);
-            Assert.AreEqual(loadedInvoice.Seller.ID.ID, "987654321");
+            Assert.AreEqual(GlobalIDSchemeIdentifiers.DUNS, loadedInvoice.Buyer.ID.SchemeID);
+            Assert.AreEqual("123456789", loadedInvoice.Buyer.ID.ID);            
+            Assert.AreEqual(GlobalIDSchemeIdentifiers.AbnScheme, loadedInvoice.Seller.ID.SchemeID);
+            Assert.AreEqual("987654321", loadedInvoice.Seller.ID.ID);
             
-            Assert.AreEqual(loadedInvoice.Buyer.SpecifiedLegalOrganization.ID.SchemeID, GlobalIDSchemeIdentifiers.DUNS);
-            Assert.AreEqual(loadedInvoice.Buyer.SpecifiedLegalOrganization.ID.ID, "123456789");
-            Assert.AreEqual(loadedInvoice.Seller.SpecifiedLegalOrganization.ID.SchemeID, GlobalIDSchemeIdentifiers.AbnScheme);
-            Assert.AreEqual(loadedInvoice.Seller.SpecifiedLegalOrganization.ID.ID, "987654321");
+            Assert.AreEqual(GlobalIDSchemeIdentifiers.DUNS, loadedInvoice.Buyer.SpecifiedLegalOrganization.ID.SchemeID);
+            Assert.AreEqual("123456789", loadedInvoice.Buyer.SpecifiedLegalOrganization.ID.ID);
+            Assert.AreEqual(GlobalIDSchemeIdentifiers.AbnScheme, loadedInvoice.Seller.SpecifiedLegalOrganization.ID.SchemeID);
+            Assert.AreEqual("987654321", loadedInvoice.Seller.SpecifiedLegalOrganization.ID.ID);
         } // !TestBuyerSellerSchemeId()
     }
 }
