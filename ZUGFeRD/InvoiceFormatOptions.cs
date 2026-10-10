@@ -22,10 +22,22 @@ using System.Text;
 
 namespace s2industries.ZUGFeRD
 {
+    /// <summary>
+    /// Options controlling how an invoice is written
+    /// </summary>
     public sealed class InvoiceFormatOptions
     {
+        /// <summary>
+        /// Comments that are written at the beginning of the XML document
+        /// </summary>
         public List<string> XmlHeaderComments { get; set; } = [];
+        /// <summary>
+        /// Write descriptive XML comments into the invoice
+        /// </summary>
         public bool IncludeXmlComments { get; internal set; } = false;
+        /// <summary>
+        /// Remove characters that are not allowed in XML before writing
+        /// </summary>
         public bool AutomaticallyCleanInvalidCharacters { get; internal set; } = false;
 
 

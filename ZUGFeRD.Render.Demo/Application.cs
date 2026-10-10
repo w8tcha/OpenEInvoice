@@ -16,19 +16,19 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using s2industries.ZUGFeRD;
-using s2industries.ZUGFeRD.Render;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using s2industries.ZUGFeRD;
+using s2industries.ZUGFeRD.Render;
 
 namespace s2industries.ZUGFeRD.Render.Demo
 {
     internal class Application
     {
-        internal async Task RunAsync()
+        internal static async Task RunAsync()
         {
             var desc = InvoiceDescriptor.Load("../../../../demodata/zugferd22/zugferd_2p2_EXTENDED_Fremdwaehrung-factur-x.xml");
             desc.GetTradeLineItems().First().AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.ZZZ, "Version Id", "Class Code", "Class Name");

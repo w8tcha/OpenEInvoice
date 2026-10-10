@@ -26,15 +26,11 @@ namespace s2industries.ZUGFeRD
     /// In case that the values that should be written into the xml document contains any
     /// illegal character according to the xml 1.0 specifiction, this exception is thrown
     /// </summary>
-    public class IllegalCharacterException : Exception
+    /// <remarks>
+    /// Initializes a new IllegalStreamException object
+    /// </remarks>
+    /// <param name="message"></param>
+    public class IllegalCharacterException(string message = "") : Exception(message)
     {
-        /// <summary>
-        /// Initializes a new IllegalStreamException object
-        /// </summary>
-        /// <param name="message"></param>
-        public IllegalCharacterException(string message = "")
-            : base(message)
-        {
-        }
     }
 }

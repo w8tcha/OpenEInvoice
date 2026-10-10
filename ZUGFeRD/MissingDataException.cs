@@ -25,15 +25,11 @@ namespace s2industries.ZUGFeRD
     /// <summary>
     /// This exception is thrown when data is missing that is mandatory for a certain ZUGFeRD version or profile.
     /// </summary>
-    public class MissingDataException : Exception
+    /// <remarks>
+    /// Initializes a new MissingDataException object
+    /// </remarks>
+    /// <param name="message">Cleartext message of the exception containing clear text information about the reason for the exception</param>
+    public class MissingDataException(string message) : Exception(message)
     {
-        /// <summary>
-        /// Initializes a new MissingDataException object
-        /// </summary>
-        /// <param name="message">Cleartext message of the exception containing clear text information about the reason for the exception</param>
-        public MissingDataException(string message)
-            : base(message)
-        {
-        } // !MissingDataException()
     }
 }

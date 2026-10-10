@@ -23,7 +23,6 @@ namespace s2industries.ZUGFeRD.Test
     [TestClass]
     public class ZUGFeRD10Tests : TestBase
     {
-        private readonly InvoiceProvider _InvoiceProvider = new InvoiceProvider();
 
         [TestMethod]
         public void TestReferenceComfortInvoice()
@@ -58,10 +57,10 @@ namespace s2industries.ZUGFeRD.Test
         public void TestStoringInvoiceViaFile()
         {
             var path = "output.xml";
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.Save(path, ZUGFeRDVersion.Version1, Profile.Comfort);
 
-            var desc2 = InvoiceDescriptor.Load(path);
+            _ = InvoiceDescriptor.Load(path);
             // TODO: Add more asserts
         } // !TestStoringInvoiceViaFile()
 
@@ -69,7 +68,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestStoringInvoiceViaStreams()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             var path = "output_stream.xml";
             var saveStream = new FileStream(path, FileMode.Create);
@@ -88,8 +87,6 @@ namespace s2industries.ZUGFeRD.Test
             var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version1, Profile.Comfort);
 
-            var data = ms.ToArray();
-            var s = System.Text.Encoding.Default.GetString(data);
             // TODO: Add more asserts
         } // !TestStoringInvoiceViaStream()
 
@@ -100,9 +97,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestBICIDForDebitorFinancialInstitution()
         {
-            var issueDateTime = DateTime.Today;
-
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             //PayerSpecifiedDebtorFinancialInstitution
             desc.AddDebitorFinancialAccount("DE02120300000000202051", "MYBIC");
 
@@ -110,21 +105,17 @@ namespace s2industries.ZUGFeRD.Test
             desc.Save(ms, ZUGFeRDVersion.Version1, Profile.Comfort);
 
             ms.Seek(0, SeekOrigin.Begin);
-            var reader = new StreamReader(ms);
-            var text = reader.ReadToEnd();
-
-            ms.Seek(0, SeekOrigin.Begin);
             var doc = new XmlDocument();
             doc.Load(ms);
-            var nsmgr = new XmlNamespaceManager(doc.DocumentElement.OwnerDocument.NameTable);            
+            var nsmgr = new XmlNamespaceManager(doc.NameTable);            
             nsmgr.AddNamespace("rsm", "urn:ferd:CrossIndustryDocument:invoice:1p0");
             nsmgr.AddNamespace("ram", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:12");
             nsmgr.AddNamespace("udt", "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:15");
 
             // no financial instituation shall be present for the debitor            
-            var debitorFinancialInstitutions = doc.SelectNodes("//ram:ApplicableSupplyChainTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerSpecifiedDebtorFinancialInstitution", nsmgr);
+            var debitorFinancialInstitutions = doc.SelectNodes("//ram:ApplicableSupplyChainTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerSpecifiedDebtorFinancialInstitution", nsmgr)!;
             Assert.HasCount(1, debitorFinancialInstitutions);
-            Assert.AreEqual("MYBIC", debitorFinancialInstitutions[0].SelectSingleNode("./ram:BICID", nsmgr).InnerText);
+            Assert.AreEqual("MYBIC", debitorFinancialInstitutions[0]?.SelectSingleNode("./ram:BICID", nsmgr)?.InnerText);
         } // !TestBICIDForDebitorFinancialInstitution()
 
 
@@ -160,8 +151,6 @@ namespace s2industries.ZUGFeRD.Test
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             var desc = InvoiceDescriptor.Load(path);
-
-            var x = desc.GetTradePaymentTerms();
 
             Assert.IsNotNull(desc.GetTradePaymentTerms().First().Percentage);
             Assert.AreEqual(2m, desc.GetTradePaymentTerms().First().Percentage);

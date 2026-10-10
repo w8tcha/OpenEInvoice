@@ -20,10 +20,9 @@ namespace s2industries.ZUGFeRD.Render.Demo
 {
     internal class Program
     {
-        internal static async Task Main(string[] args)
+        internal static async Task Main()
         {
-            var app = new Application();
-            await app.RunAsync();
+            await Application.RunAsync();
         }
     }
 }

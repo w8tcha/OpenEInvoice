@@ -26,8 +26,8 @@ namespace s2industries.ZUGFeRD.Excel.Test
 {
     public class Options
     {
-        public string InputFile { get; set; }
-        public string OutputFile { get; set; }
+        public string InputFile { get; set; } = string.Empty;
+        public string? OutputFile { get; set; }
         public bool Help { get; set; }
         public bool Recursive { get; set; }
     }

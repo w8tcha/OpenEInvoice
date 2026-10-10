@@ -22,6 +22,9 @@ using System.Text;
 
 namespace s2industries.ZUGFeRD
 {
+    /// <summary>
+    /// Syntax of the invoice XML
+    /// </summary>
     public enum ZUGFeRDFormats
     {
         /// <summary>

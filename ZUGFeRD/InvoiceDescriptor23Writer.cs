@@ -55,11 +55,11 @@ namespace s2industries.ZUGFeRD
             }
             if ((format == ZUGFeRDFormats.UBL) && (descriptor.Profile != Profile.XRechnung) && writer == null)
             {
-                throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL.ToString()} is only allowed with Profile {Profile.XRechnung.ToString()}");
+                throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL} is only allowed with Profile {Profile.XRechnung}");
             }
             if (writer == null)
             {                
-                throw new UnsupportedException($"Profile {descriptor.Profile.ToString()} and format {format.EnumToString()} is not supported.");
+                throw new UnsupportedException($"Profile {descriptor.Profile} and format {format.EnumToString()} is not supported.");
             }
 
             writer.Save(descriptor, stream, format, options);

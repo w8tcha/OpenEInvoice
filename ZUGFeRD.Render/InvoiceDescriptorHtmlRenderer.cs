@@ -47,18 +47,10 @@ namespace s2industries.ZUGFeRD.Render
         {
             var assembly = Assembly.GetExecutingAssembly();
             var resourcePath = assembly.GetManifestResourceNames()
-                                       .FirstOrDefault(r => r.EndsWith(resourceName, StringComparison.OrdinalIgnoreCase));
-
-            if (resourcePath == null)
-            {
-                throw new FileNotFoundException($"The embedded resource '{resourceName}' was not found.");
-            }
-
-            using (var stream = assembly.GetManifestResourceStream(resourcePath))
-            using (var reader = new StreamReader(stream))
-            {
-                return reader.ReadToEnd();
-            }
+                                       .FirstOrDefault(r => r.EndsWith(resourceName, StringComparison.OrdinalIgnoreCase)) ?? throw new FileNotFoundException($"The embedded resource '{resourceName}' was not found.");
+            using var stream = assembly.GetManifestResourceStream(resourcePath);
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
         } // !_LoadEmbeddedResource()
     }
 }

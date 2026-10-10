@@ -102,7 +102,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void ValidTaxBasisAmountIsAccepted()
         {
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
 
             var result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
@@ -113,7 +113,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void MissingTaxBasisAmountIsReported()
         {
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             descriptor.TaxBasisAmount = null;
 
             var result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
@@ -126,7 +126,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void InvalidTaxBasisAmountIsReported()
         {
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             descriptor.TaxBasisAmount = 472m;
 
             var result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
@@ -289,7 +289,7 @@ namespace s2industries.ZUGFeRD.Test
         public void InvalidDuePayableAmountIsReported()
         {
             var descriptor = CreateBalancedInvoice(prepaidAmount: 50m, roundingAmount: 0.05m);
-            descriptor.DuePayableAmount = descriptor.GrandTotalAmount.Value;
+            descriptor.DuePayableAmount = descriptor.GrandTotalAmount;
 
             var result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 

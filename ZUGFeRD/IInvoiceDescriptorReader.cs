@@ -28,7 +28,7 @@ namespace s2industries.ZUGFeRD
 {
     internal abstract class IInvoiceDescriptorReader
     {
-        protected Dictionary<string, string> _Namespaces = new Dictionary<string, string>();
+        protected Dictionary<string, string> _Namespaces = [];
         public abstract InvoiceDescriptor Load(Stream stream);
         public abstract bool IsReadableByThisReaderVersion(Stream stream);
 
@@ -40,7 +40,7 @@ namespace s2industries.ZUGFeRD
                 throw new FileNotFoundException();
             }
 
-            Stream fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
+            var fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
             var retval = Load(fs);
             fs.Close();
             return retval;
@@ -54,7 +54,7 @@ namespace s2industries.ZUGFeRD
                 throw new FileNotFoundException();
             }
 
-            Stream fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
+            var fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
             var retval = IsReadableByThisReaderVersion(fs);
             fs.Close();
             return retval;
@@ -125,10 +125,10 @@ namespace s2industries.ZUGFeRD
 
 
 
-        private void _AddNamespaceIfExists(XmlNamespaceManager mgr, Dictionary<string, string> declared, string prefix, string expectedUri)
+        private static void _AddNamespaceIfExists(XmlNamespaceManager mgr, Dictionary<string, string> declared, string prefix, string expectedUri)
         {
             // Prüfen, ob dieser Namespace im Dokument vorkommt
-            var exists = declared.Values.Contains(expectedUri);
+            var exists = declared.ContainsValue(expectedUri);
 
             if (exists)
             {
@@ -137,7 +137,7 @@ namespace s2industries.ZUGFeRD
         } //!_AddNamespaceIfExists()
 
 
-        protected bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
+        protected static bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
         {
             var oldStreamPosition = stream.Position;
             stream.Position = 0;

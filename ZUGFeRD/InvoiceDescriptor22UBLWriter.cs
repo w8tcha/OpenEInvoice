@@ -29,8 +29,6 @@ namespace s2industries.ZUGFeRD
         private ProfileAwareXmlTextWriter _Writer;
         private InvoiceDescriptor _Descriptor;
 
-        private readonly Profile ALL_PROFILES = Profile.Minimum | Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
-
         /// <summary>
         /// Schreibt UBL; BR-53 und R054 koppeln BT-6 an die tatsächliche BT-111-Ausgabe.
         /// </summary>
@@ -485,12 +483,12 @@ namespace s2industries.ZUGFeRD
             #region AllowanceCharge
             foreach (var allowance in descriptor.GetTradeAllowances())
             {
-                _WriteDocumentLevelAllowanceCharges(_Writer, allowance);
+                _WriteDocumentLevelAllowanceCharges(allowance);
             } // !foreach(allowance)
 
             foreach (var charge in descriptor.GetTradeCharges())
             {
-                _WriteDocumentLevelAllowanceCharges(_Writer, charge);
+                _WriteDocumentLevelAllowanceCharges(charge);
             } // !foreach(charge)            
             #endregion
 
@@ -578,7 +576,7 @@ namespace s2industries.ZUGFeRD
         }
 
 
-        private void _WriteDocumentLevelAllowanceCharges(ProfileAwareXmlTextWriter writer, AbstractTradeAllowanceCharge tradeAllowanceCharge)
+        private void _WriteDocumentLevelAllowanceCharges(AbstractTradeAllowanceCharge tradeAllowanceCharge)
         {
             if (tradeAllowanceCharge == null)
             {
@@ -592,7 +590,7 @@ namespace s2industries.ZUGFeRD
             if ((tradeAllowanceCharge is TradeAllowance allowance) && (allowance.ReasonCode != null))
             {
                 _Writer.WriteStartElement("cbc", "AllowanceChargeReasonCode"); // BT-97                
-                var s = EnumExtensions.EnumToString<AllowanceReasonCodes>(allowance.ReasonCode);
+                _ = EnumExtensions.EnumToString<AllowanceReasonCodes>(allowance.ReasonCode);
                 _Writer.WriteValue(EnumExtensions.EnumToString<AllowanceReasonCodes>(allowance.ReasonCode));
                 _Writer.WriteEndElement();
             }
@@ -780,7 +778,7 @@ namespace s2industries.ZUGFeRD
                 _Writer.WriteEndElement(); //!SellersItemIdentification
             }
 
-            _writeIncludedReferencedProducts(_Writer, tradeLineItem.IncludedReferencedProducts);
+            _writeIncludedReferencedProducts(tradeLineItem.IncludedReferencedProducts);
             _WriteCommodityClassification(_Writer, tradeLineItem.GetDesignatedProductClassifications());
 
             //[UBL-SR-48] - Invoice lines shall have one and only one classified tax category.
@@ -927,7 +925,7 @@ namespace s2industries.ZUGFeRD
                 }
 
                 // no name attribute in Peppol Billing!
-                writer.WriteValue(classification.ClassCode, profile: ALL_PROFILES);
+                writer.WriteValue(classification.ClassCode);
 
                 writer.WriteEndElement();
             }
@@ -1163,18 +1161,18 @@ namespace s2industries.ZUGFeRD
             }
         } // !_writeOptionalParty()
 
-        private void _writeIncludedReferencedProducts(ProfileAwareXmlTextWriter writer, List<IncludedReferencedProduct> includedReferencedProducts)
+        private static void _writeIncludedReferencedProducts(List<IncludedReferencedProduct> includedReferencedProducts)
         {
             if (includedReferencedProducts.Count > 0)
             {
-                foreach (var item in includedReferencedProducts)
+                foreach (var _ in includedReferencedProducts)
                 {
                     //TODO:
                 }
             }
         }
 
-        private void _writeApplicableProductCharacteristics(ProfileAwareXmlTextWriter writer, List<ApplicableProductCharacteristic> productCharacteristics)
+        private static void _writeApplicableProductCharacteristics(ProfileAwareXmlTextWriter writer, List<ApplicableProductCharacteristic> productCharacteristics)
         {
 
             if (productCharacteristics.Count > 0)
@@ -1189,7 +1187,7 @@ namespace s2industries.ZUGFeRD
             }
         } // !_writeApplicableProductCharacteristics()
 
-        private void _writeNotes(ProfileAwareXmlTextWriter writer, List<Note> notes)
+        private static void _writeNotes(ProfileAwareXmlTextWriter writer, List<Note> notes)
         {
             if (notes.Count > 0)
             {
@@ -1223,47 +1221,16 @@ namespace s2industries.ZUGFeRD
         }
 
 
-        private bool _IsInvoiceAccordingToUBLSpecification(InvoiceType type)
+        private static bool _IsInvoiceAccordingToUBLSpecification(InvoiceType type)
         {
-            switch (type)
+            return type switch
             {
-                case InvoiceType.RequestForPayment: // 71
-                case InvoiceType.DebitNoteRelatedToGoodsOrServices: // 80
-                case InvoiceType.MeteredServicesInvoice: // 82
-                case InvoiceType.DebitnoteRelatedToFinancialAdjustments: // 84
-                case InvoiceType.TaxNotification: // 102
-                case InvoiceType.FinalPaymentRequestBasedOnCompletionOfWork: // 218
-                case InvoiceType.PaymentRequestForCompletedUnits: // 219
-                case InvoiceType.PartialInvoice: // 326
-                case InvoiceType.CommercialInvoiceWithPackingList: // 331
-                case InvoiceType.Invoice: // 380
-                case InvoiceType.CommissionNote: // 382
-                case InvoiceType.DebitNote: // 383
-                case InvoiceType.Correction: // 384
-                case InvoiceType.PrepaymentInvoice: // 386
-                case InvoiceType.TaxInvoice: // 388
-                case InvoiceType.SelfBilledInvoice: // 389
-                case InvoiceType.FactoredInvoice: // 393
-                case InvoiceType.ConsignmentInvoice: // 395
-                case InvoiceType.ForwardersInvoiceDiscrepancyReport: // 553
-                case InvoiceType.InsurersInvoice: // 575
-                case InvoiceType.ForwardersInvoice: // 623
-                case InvoiceType.FreightInvoice: // 780
-                case InvoiceType.ClaimNotification: // 817
-                case InvoiceType.ConsularInvoice: // 870
-                case InvoiceType.PartialConstructionInvoice: // 875
-                case InvoiceType.PartialFinalConstructionInvoice: // 876
-                case InvoiceType.FinalConstructionInvoice: // 877
-                    return true;
-                case InvoiceType.CreditNoteRelatedToGoodsOrServices: // 81
-                case InvoiceType.CreditNoteRelatedToFinancialAdjustments: // 83
-                case InvoiceType.CreditNote: // 381
-                case InvoiceType.FactoredCreditNote: // 396
-                case InvoiceType.ForwardersCreditNote: // 532
-                    return false;
-                default:
-                    throw new NotImplementedException($"Invoice type {type} not implemented in UBL writer.");
-            }
+                // 71
+                InvoiceType.RequestForPayment or InvoiceType.DebitNoteRelatedToGoodsOrServices or InvoiceType.MeteredServicesInvoice or InvoiceType.DebitnoteRelatedToFinancialAdjustments or InvoiceType.TaxNotification or InvoiceType.FinalPaymentRequestBasedOnCompletionOfWork or InvoiceType.PaymentRequestForCompletedUnits or InvoiceType.PartialInvoice or InvoiceType.CommercialInvoiceWithPackingList or InvoiceType.Invoice or InvoiceType.CommissionNote or InvoiceType.DebitNote or InvoiceType.Correction or InvoiceType.PrepaymentInvoice or InvoiceType.TaxInvoice or InvoiceType.SelfBilledInvoice or InvoiceType.FactoredInvoice or InvoiceType.ConsignmentInvoice or InvoiceType.ForwardersInvoiceDiscrepancyReport or InvoiceType.InsurersInvoice or InvoiceType.ForwardersInvoice or InvoiceType.FreightInvoice or InvoiceType.ClaimNotification or InvoiceType.ConsularInvoice or InvoiceType.PartialConstructionInvoice or InvoiceType.PartialFinalConstructionInvoice or InvoiceType.FinalConstructionInvoice => true,
+                // 81
+                InvoiceType.CreditNoteRelatedToGoodsOrServices or InvoiceType.CreditNoteRelatedToFinancialAdjustments or InvoiceType.CreditNote or InvoiceType.FactoredCreditNote or InvoiceType.ForwardersCreditNote => false,
+                _ => throw new NotImplementedException($"Invoice type {type} not implemented in UBL writer."),
+            };
         } // !_IsInvoiceAccordingToUBLSpecification()
     }
 }

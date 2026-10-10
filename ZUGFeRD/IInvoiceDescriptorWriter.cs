@@ -27,7 +27,7 @@ namespace s2industries.ZUGFeRD
 {
     internal abstract class IInvoiceDescriptorWriter
     {
-        protected Dictionary<string, string> _Namespaces = new Dictionary<string, string>();
+        protected Dictionary<string, string> _Namespaces = [];
         public abstract void Save(InvoiceDescriptor descriptor, Stream stream, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null);
 
 
@@ -46,7 +46,7 @@ namespace s2industries.ZUGFeRD
         internal abstract bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true);
 
 
-        protected void _WriteHeaderComments(ProfileAwareXmlTextWriter writer, InvoiceFormatOptions options)
+        protected static void _WriteHeaderComments(ProfileAwareXmlTextWriter writer, InvoiceFormatOptions options)
         {
             if (options == null || writer == null)
             {
@@ -68,7 +68,7 @@ namespace s2industries.ZUGFeRD
         } // !_WriteHeaderComments()
 
 
-        protected void _WriteComment(ProfileAwareXmlTextWriter writer, InvoiceFormatOptions options, string comment)
+        protected static void _WriteComment(ProfileAwareXmlTextWriter writer, InvoiceFormatOptions options, string comment)
         {
             if ((writer == null) || (options == null) || string.IsNullOrEmpty(comment))
             {
@@ -84,7 +84,7 @@ namespace s2industries.ZUGFeRD
         } // !_WriteComment()
 
 
-        protected string _formatDecimal(decimal? value, int numDecimals = 2)
+        protected static string _formatDecimal(decimal? value, int numDecimals = 2)
         {
             if (value == null)
             {
@@ -101,20 +101,16 @@ namespace s2industries.ZUGFeRD
         /// </summary>
         protected static bool _AllowsTaxExemptionReason(TaxCategoryCodes? categoryCode)
         {
-            switch (categoryCode)
+            return categoryCode switch
             {
-                case TaxCategoryCodes.S: // BR-S-10
-                case TaxCategoryCodes.Z: // BR-Z-10
-                case TaxCategoryCodes.L: // BR-AF-10 (IGIC)
-                case TaxCategoryCodes.M: // BR-AG-10 (IPSI)
-                    return false;
-                default:
-                    return true;
-            }
+                // BR-S-10
+                TaxCategoryCodes.S or TaxCategoryCodes.Z or TaxCategoryCodes.L or TaxCategoryCodes.M => false,
+                _ => true,
+            };
         } // !_AllowsTaxExemptionReason()
 
 
-        protected string _formatDate(DateTime date, bool formatAs102 = true, bool toUBLDate = false)
+        protected static string _formatDate(DateTime date, bool formatAs102 = true, bool toUBLDate = false)
         {
             if (formatAs102)
             {

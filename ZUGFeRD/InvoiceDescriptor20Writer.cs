@@ -176,7 +176,7 @@ namespace s2industries.ZUGFeRD
                 _Writer.WriteOptionalElementString("ram", "Name", tradeLineItem.Name);
                 _Writer.WriteOptionalElementString("ram", "Description", tradeLineItem.Description);
 
-                if (tradeLineItem.ApplicableProductCharacteristics != null && tradeLineItem.ApplicableProductCharacteristics.Any())
+                if (tradeLineItem.ApplicableProductCharacteristics != null && tradeLineItem.ApplicableProductCharacteristics.Count > 0)
                 {
                     foreach (var productCharacteristic in tradeLineItem.ApplicableProductCharacteristics)
                     {
@@ -187,7 +187,7 @@ namespace s2industries.ZUGFeRD
                     }
                 }
 
-                if (tradeLineItem.IncludedReferencedProducts != null && tradeLineItem.IncludedReferencedProducts.Any())
+                if (tradeLineItem.IncludedReferencedProducts != null && tradeLineItem.IncludedReferencedProducts.Count > 0)
                 {
                     foreach (var includedItem in tradeLineItem.IncludedReferencedProducts)
                     {
@@ -286,7 +286,7 @@ namespace s2industries.ZUGFeRD
                     _Writer.WriteEndElement(); // !ram:AdditionalReferencedDocument
                 } // !foreach(document)
 
-                var needToWriteGrossUnitPrice = false;
+                bool needToWriteGrossUnitPrice;
                 var hasGrossUnitPrice = tradeLineItem.GrossUnitPrice.HasValue;
                 var hasAllowanceCharges = tradeLineItem.GetTradeAllowanceCharges().Count > 0;
 
@@ -443,7 +443,7 @@ namespace s2industries.ZUGFeRD
                 _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementLineMonetarySummationComment);
                 _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementLineMonetarySummation");
 
-                var total = 0m;
+                decimal total;
 
                 if (tradeLineItem.LineTotalAmount.HasValue)
                 {
@@ -893,7 +893,7 @@ namespace s2industries.ZUGFeRD
                             {
                                 sbPaymentNotes.AppendLine(paymentTerms.Description);
                             }
-                            dueDate = dueDate ?? paymentTerms.DueDate;
+                            dueDate ??= paymentTerms.DueDate;
                         }
                         _Writer.WriteOptionalElementString("ram", "Description", sbPaymentNotes.ToString());
                         if (dueDate.HasValue)
@@ -975,7 +975,7 @@ namespace s2industries.ZUGFeRD
                             {
                                 sbPaymentNotes.AppendLine(paymentTerms.Description);
                             }
-                            dueDate = dueDate ?? paymentTerms.DueDate;
+                            dueDate ??= paymentTerms.DueDate;
                         }
                         _Writer.WriteOptionalElementString("ram", "Description", sbPaymentNotes.ToString().TrimEnd());
                         if (dueDate.HasValue)
@@ -1156,7 +1156,7 @@ namespace s2industries.ZUGFeRD
         } // !_writeOptionalAdaptiveAmount()
 
 
-        private void _writeElementWithAttribute(ProfileAwareXmlTextWriter writer, string prefix, string tagName, string attributeName, string attributeValue, string nodeValue)
+        private static void _writeElementWithAttribute(ProfileAwareXmlTextWriter writer, string prefix, string tagName, string attributeName, string attributeValue, string nodeValue)
         {
             writer.WriteStartElement(prefix, tagName);
             writer.WriteAttributeString(attributeName, attributeValue);
@@ -1230,7 +1230,7 @@ namespace s2industries.ZUGFeRD
         } // !_writeOptionalTaxes()
 
 
-        private void _writeNotes(ProfileAwareXmlTextWriter writer, List<Note> notes)
+        private static void _writeNotes(ProfileAwareXmlTextWriter writer, List<Note> notes)
         {
             if (notes.Count > 0)
             {
@@ -1323,7 +1323,7 @@ namespace s2industries.ZUGFeRD
         } // !_writeOptionalParty()
 
 
-        private void _writeOptionalContact(ProfileAwareXmlTextWriter writer, string prefix, string contactTag, Contact contact)
+        private static void _writeOptionalContact(ProfileAwareXmlTextWriter writer, string prefix, string contactTag, Contact contact)
         {
             if (contact != null)
             {
@@ -1358,26 +1358,24 @@ namespace s2industries.ZUGFeRD
         } // !_writeOptionalContact()
 
 
-        private string _translateInvoiceType(InvoiceType type)
+        private static string _translateInvoiceType(InvoiceType type)
         {
-            switch (type)
+            return type switch
             {
-                case InvoiceType.SelfBilledInvoice:
-                case InvoiceType.Invoice: return "RECHNUNG";
-                case InvoiceType.SelfBilledCreditNote:
-                case InvoiceType.CreditNote: return "GUTSCHRIFT";
-                case InvoiceType.DebitNote: return "BELASTUNGSANZEIGE";
-                case InvoiceType.DebitnoteRelatedToFinancialAdjustments: return "WERTBELASTUNG";
-                case InvoiceType.PartialInvoice: return "TEILRECHNUNG";
-                case InvoiceType.PrepaymentInvoice: return "VORAUSZAHLUNGSRECHNUNG";
-                case InvoiceType.InvoiceInformation: return "KEINERECHNUNG";
-                case InvoiceType.Correction: return "KORREKTURRECHNUNG";
-                default: return string.Empty;
-            }
+                InvoiceType.SelfBilledInvoice or InvoiceType.Invoice => "RECHNUNG",
+                InvoiceType.SelfBilledCreditNote or InvoiceType.CreditNote => "GUTSCHRIFT",
+                InvoiceType.DebitNote => "BELASTUNGSANZEIGE",
+                InvoiceType.DebitnoteRelatedToFinancialAdjustments => "WERTBELASTUNG",
+                InvoiceType.PartialInvoice => "TEILRECHNUNG",
+                InvoiceType.PrepaymentInvoice => "VORAUSZAHLUNGSRECHNUNG",
+                InvoiceType.InvoiceInformation => "KEINERECHNUNG",
+                InvoiceType.Correction => "KORREKTURRECHNUNG",
+                _ => string.Empty,
+            };
         } // !_translateInvoiceType()
 
 
-        private int _encodeInvoiceType(InvoiceType type)
+        private static int _encodeInvoiceType(InvoiceType type)
         {
             if ((int)type > 1000)
             {

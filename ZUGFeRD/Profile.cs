@@ -85,6 +85,9 @@ namespace s2industries.ZUGFeRD
     }
 
 
+    /// <summary>
+    /// Extension methods for <see cref="Profile"/>
+    /// </summary>
     public static class ProfileExtensions
     {
         internal static Profile FromString(this Profile _, string s)
@@ -140,23 +143,23 @@ namespace s2industries.ZUGFeRD
             switch (version)
             {
                 case ZUGFeRDVersion.Version1:
-                    switch (profile)
+                    return profile switch
                     {
-                        case Profile.Basic: return "urn:ferd:CrossIndustryDocument:invoice:1p0:basic";
-                        case Profile.Comfort: return "urn:ferd:CrossIndustryDocument:invoice:1p0:comfort";
-                        case Profile.Extended: return "urn:ferd:CrossIndustryDocument:invoice:1p0:extended";
-                        default: throw new Exception("Unsupported profile for ZUGFeRD version 1");
-                    }
+                        Profile.Basic => "urn:ferd:CrossIndustryDocument:invoice:1p0:basic",
+                        Profile.Comfort => "urn:ferd:CrossIndustryDocument:invoice:1p0:comfort",
+                        Profile.Extended => "urn:ferd:CrossIndustryDocument:invoice:1p0:extended",
+                        _ => throw new Exception("Unsupported profile for ZUGFeRD version 1"),
+                    };
                 case ZUGFeRDVersion.Version20:
-                    switch (profile)
+                    return profile switch
                     {
-                        case Profile.Minimum: return "urn:zugferd.de:2p0:minimum";
-                        case Profile.Basic: return "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:basic";
-                        case Profile.BasicWL: return "urn:zugferd.de:2p0:basicwl";
-                        case Profile.Comfort: return "urn:cen.eu:en16931:2017";
-                        case Profile.Extended: return "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended";
-                        default: throw new Exception("Unsupported profile for ZUGFeRD version 20");
-                    }
+                        Profile.Minimum => "urn:zugferd.de:2p0:minimum",
+                        Profile.Basic => "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:basic",
+                        Profile.BasicWL => "urn:zugferd.de:2p0:basicwl",
+                        Profile.Comfort => "urn:cen.eu:en16931:2017",
+                        Profile.Extended => "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended",
+                        _ => throw new Exception("Unsupported profile for ZUGFeRD version 20"),
+                    };
                 case ZUGFeRDVersion.Version23:
                     switch (profile)
                     {
@@ -187,16 +190,19 @@ namespace s2industries.ZUGFeRD
         } // !EnumToString()
 
 
+        /// <summary>
+        /// Returns the profile name as used in the PDF/A XMP metadata
+        /// </summary>
+        /// <param name="profile">Profile</param>
         public static string GetXMPName(this Profile profile)
         {
-            switch (profile)
+            return profile switch
             {
-                case Profile.BasicWL: return "BASIC WL";
-                case Profile.Comfort: return "EN 16931";
-                case Profile.XRechnung1:
-                case Profile.XRechnung: return "XRECHNUNG";
-                default: return profile.ToString().ToUpper();
-            }
+                Profile.BasicWL => "BASIC WL",
+                Profile.Comfort => "EN 16931",
+                Profile.XRechnung1 or Profile.XRechnung => "XRECHNUNG",
+                _ => profile.ToString().ToUpper(),
+            };
         } // !GetXMPName()
 
 

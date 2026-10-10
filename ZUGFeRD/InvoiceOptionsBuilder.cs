@@ -22,6 +22,9 @@ using System.Text;
 
 namespace s2industries.ZUGFeRD
 {
+    /// <summary>
+    /// Fluent builder for <see cref="InvoiceFormatOptions"/>
+    /// </summary>
     public sealed class InvoiceOptionsBuilder
     {
         private readonly InvoiceFormatOptions _options;
@@ -38,30 +41,47 @@ namespace s2industries.ZUGFeRD
         } // !InvoiceOptionsBuilder()
 
 
+        /// <summary>
+        /// Creates a builder with empty options
+        /// </summary>
         public static InvoiceOptionsBuilder Create()
         {
             return new InvoiceOptionsBuilder();
         } // !Create()
 
 
+        /// <summary>
+        /// Creates a builder based on a copy of existing options
+        /// </summary>
+        /// <param name="options">Options to start from</param>
         public static InvoiceOptionsBuilder From(InvoiceFormatOptions options)
         {
             return new InvoiceOptionsBuilder(options);
         } // !From()
 
 
+        /// <summary>
+        /// Creates a builder with the recommended default options
+        /// </summary>
         public static InvoiceOptionsBuilder CreateDefault()
         {
             return Create().UseRecommendedDefaults();
         } // !CreateDefault()
 
 
+        /// <summary>
+        /// Returns the configured options
+        /// </summary>
         public InvoiceFormatOptions Build()
         {
             return _options;
         } // !Build()
 
 
+        /// <summary>
+        /// Enables or disables descriptive XML comments in the invoice
+        /// </summary>
+        /// <param name="enable">True to write XML comments</param>
         public InvoiceOptionsBuilder EnableXmlComments(bool enable = true)
         {
             _options.IncludeXmlComments = enable;
@@ -69,6 +89,10 @@ namespace s2industries.ZUGFeRD
         } // !EnableXmlComments()
 
 
+        /// <summary>
+        /// Adds comments that are written at the beginning of the XML document
+        /// </summary>
+        /// <param name="comments">Comments to add</param>
         public InvoiceOptionsBuilder AddHeaderXmlComment(List<string> comments)
         {
             _options.XmlHeaderComments.AddRange(comments);
@@ -76,6 +100,11 @@ namespace s2industries.ZUGFeRD
         } // !AddHeaderXmlComment()
 
 
+        /// <summary>
+        /// Adds a comment that is written at the beginning of the XML document.
+        /// Empty comments are ignored.
+        /// </summary>
+        /// <param name="comment">Comment to add</param>
         public InvoiceOptionsBuilder AddHeaderXmlComment(string comment)
         {
             if (string.IsNullOrWhiteSpace(comment))
@@ -87,12 +116,18 @@ namespace s2industries.ZUGFeRD
         } // !AddHeaderXmlComment()
 
 
+        /// <summary>
+        /// Applies the recommended default options
+        /// </summary>
         public InvoiceOptionsBuilder UseRecommendedDefaults()
         {
             return EnableXmlComments(false);
         } // !UseRecommendedDefaults()
 
 
+        /// <summary>
+        /// Removes characters that are not allowed in XML before writing
+        /// </summary>
         public InvoiceOptionsBuilder AutomaticallyCleanInvalidCharacters()
         {
             _options.AutomaticallyCleanInvalidCharacters = true;

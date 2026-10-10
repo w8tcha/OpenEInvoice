@@ -24,7 +24,6 @@ namespace s2industries.ZUGFeRD.Test
     [TestClass]
     public class ZUGFeRD20Tests : TestBase
     {
-        private readonly InvoiceProvider _InvoiceProvider = new InvoiceProvider();
 
         [TestMethod]
         [DataRow(Profile.Minimum, false)]
@@ -34,7 +33,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(Profile.Extended, true)]
         public void TestReceivingAdviceReferencedDocumentProfileBoundaries(Profile profile, bool expected)
         {
-            var descriptor = _InvoiceProvider.CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             descriptor.SetReceivingAdviceReferencedDocument("RECEIPT-20", new DateTime(2026, 8, 15));
 
             using var stream = new MemoryStream();
@@ -57,7 +56,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestReceivingAdviceReferencedDocumentOrder()
         {
-            var descriptor = _InvoiceProvider.CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             descriptor.SetReceivingAdviceReferencedDocument("RECEIPT-20");
             descriptor.SetDeliveryNoteReferenceDocument("DELIVERY-20");
 
@@ -68,13 +67,13 @@ namespace s2industries.ZUGFeRD.Test
             var document = new XmlDocument();
             document.Load(stream);
             var namespaceManager = new XmlNamespaceManager(document.NameTable);
-            namespaceManager.AddNamespace("ram", document.DocumentElement.GetNamespaceOfPrefix("ram"));
+            namespaceManager.AddNamespace("ram", document.DocumentElement!.GetNamespaceOfPrefix("ram"));
             var receivingAdviceNode = document.SelectSingleNode("//ram:ApplicableHeaderTradeDelivery/ram:ReceivingAdviceReferencedDocument", namespaceManager);
             var deliveryNoteNode = document.SelectSingleNode("//ram:ApplicableHeaderTradeDelivery/ram:DeliveryNoteReferencedDocument", namespaceManager);
 
             Assert.IsNotNull(receivingAdviceNode);
             Assert.IsNotNull(deliveryNoteNode);
-            Assert.IsLessThan(deliveryNoteNode.ParentNode.ChildNodes.Cast<XmlNode>().ToList().IndexOf(deliveryNoteNode), receivingAdviceNode.ParentNode.ChildNodes.Cast<XmlNode>().ToList().IndexOf(receivingAdviceNode));
+            Assert.IsLessThan(deliveryNoteNode.ParentNode!.ChildNodes.Cast<XmlNode>().ToList().IndexOf(deliveryNoteNode), receivingAdviceNode.ParentNode!.ChildNodes.Cast<XmlNode>().ToList().IndexOf(receivingAdviceNode));
         } // !TestReceivingAdviceReferencedDocumentOrder()
 
 
@@ -247,7 +246,7 @@ namespace s2industries.ZUGFeRD.Test
             Assert.AreEqual("DE21860000000086001055", invoiceDescriptor.DebitorBankAccounts[0].IBAN);
 
             Assert.AreEqual("Der Betrag in Höhe von EUR 529,87 wird am 20.03.2018 von Ihrem Konto per SEPA-Lastschrift eingezogen.",
-                invoiceDescriptor.GetTradePaymentTerms().FirstOrDefault().Description.Trim());
+                invoiceDescriptor.GetTradePaymentTerms().First().Description.Trim());
         } // !TestLoadingSepaPreNotification()
 
 
@@ -472,10 +471,6 @@ namespace s2industries.ZUGFeRD.Test
             desc.Save(ms, ZUGFeRDVersion.Version20, Profile.Extended);
 
             ms.Seek(0, SeekOrigin.Begin);
-            var reader = new StreamReader(ms);
-            var text = reader.ReadToEnd();
-
-            ms.Seek(0, SeekOrigin.Begin);
             var loadedInvoice = InvoiceDescriptor.Load(ms);
             Assert.AreEqual(timestamp, loadedInvoice.OrderDate);
             Assert.AreEqual("12345", loadedInvoice.OrderNo);
@@ -506,10 +501,6 @@ namespace s2industries.ZUGFeRD.Test
             desc.Save(ms, ZUGFeRDVersion.Version20, Profile.Extended);
 
             ms.Seek(0, SeekOrigin.Begin);
-            var reader = new StreamReader(ms);
-            var text = reader.ReadToEnd();
-
-            ms.Seek(0, SeekOrigin.Begin);
             var loadedInvoice = InvoiceDescriptor.Load(ms);
 
             Assert.AreEqual(Profile.Extended, loadedInvoice.Profile);
@@ -520,7 +511,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestWriteAndReadBusinessProcess()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.BusinessProcess = "A1";
 
             var ms = new MemoryStream();
@@ -537,7 +528,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestWriteAndReadExtended()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var filename2 = "myrandomdata.bin";
             var timestamp = DateTime.Now.Date;
             var data = new byte[32768];
@@ -619,7 +610,7 @@ namespace s2industries.ZUGFeRD.Test
             desc.AddTradeCharge(5m, CurrencyCodes.EUR, 15m, "Reason for charge", TaxTypes.AAB, TaxCategoryCodes.AB, 19m, ChargeReasonCodes.HeatTreatment);
             desc.AddLogisticsServiceCharge(10m, "Logistics service charge", TaxTypes.AAC, TaxCategoryCodes.AC, 7m);
 
-            desc.GetTradePaymentTerms().FirstOrDefault().DueDate = timestamp.AddDays(14);
+            desc.GetTradePaymentTerms().First().DueDate = timestamp.AddDays(14);
             desc.AddInvoiceReferencedDocument("RE-12345", timestamp);
 
 
@@ -881,18 +872,11 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestApplicableTradeDeliveryTermsExists()
         {
-            var uuid = System.Guid.NewGuid().ToString();
-            var issueDateTime = DateTime.Today;
-
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.ApplicableTradeDeliveryTermsCode = TradeDeliveryTermCodes.CFR;
 
             var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version20, Profile.Extended);
-
-            ms.Seek(0, SeekOrigin.Begin);
-            var reader = new StreamReader(ms);
-            var text = reader.ReadToEnd();
 
             ms.Seek(0, SeekOrigin.Begin);
             var loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -904,17 +888,10 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestApplicableTradeDeliveryTermsIsNull()
         {
-            var uuid = System.Guid.NewGuid().ToString();
-            var issueDateTime = DateTime.Today;
-
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Extended);
-
-            ms.Seek(0, SeekOrigin.Begin);
-            var reader = new StreamReader(ms);
-            var text = reader.ReadToEnd();
 
             ms.Seek(0, SeekOrigin.Begin);
             var loadedInvoice = InvoiceDescriptor.Load(ms);

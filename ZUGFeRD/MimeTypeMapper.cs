@@ -30,7 +30,7 @@ namespace s2industries.ZUGFeRD
     /// </summary>
     internal class MimeTypeMapper
     {
-        private static readonly Dictionary<string, string> _MimeTypes = new Dictionary<string, string>()
+        private static readonly Dictionary<string, string> _MimeTypes = new()
         {
             { ".pdf", "application/pdf" },
             { ".png", "image/png" },

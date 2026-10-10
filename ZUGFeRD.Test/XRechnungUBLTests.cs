@@ -16,20 +16,19 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-using s2industries.ZUGFeRD;
 using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using s2industries.ZUGFeRD;
 
 namespace s2industries.ZUGFeRD.Test
 {
     [TestClass]
-    public class XRechnungUBLTests : TestBase
+    public partial class XRechnungUBLTests : TestBase
     {
-        private readonly InvoiceProvider _InvoiceProvider = new InvoiceProvider();
         private readonly ZUGFeRDVersion _Version = ZUGFeRDVersion.Version23;
 
         
@@ -130,7 +129,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestTaxRepresentativePartyNoNestedPartyElement()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.SellerTaxRepresentative = new Party()
             {
                 Name = "Tax Rep GmbH",
@@ -146,7 +145,7 @@ namespace s2industries.ZUGFeRD.Test
             // Verify XML structure: TaxRepresentativeParty must NOT contain nested cac:Party
             var content = Encoding.UTF8.GetString(ms.ToArray());
             Assert.Contains("<cac:TaxRepresentativeParty>", content, "TaxRepresentativeParty element should exist");
-            Assert.IsFalse(Regex.IsMatch(content, @"<cac:TaxRepresentativeParty>\s*<cac:Party>"),
+            Assert.IsFalse(TaxRepresentativePartyWithPartyRegex().IsMatch(content),
                 "TaxRepresentativeParty must not contain nested cac:Party element (UBL schema)");
 
             // Verify roundtrip
@@ -160,7 +159,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestInvoiceCreation()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
 
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
@@ -179,7 +178,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestTradelineitemProductCharacterstics()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             desc.TradeLineItems[0].AddApplicableProductCharacteristic("Test Description", "1.5 kg");
             desc.TradeLineItems[0].AddApplicableProductCharacteristic("UBL Characterstics 2", "3 kg");
@@ -200,7 +199,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestSpecialUnitCodes()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             desc.TradeLineItems[0].UnitCode = QuantityCodes._4G;
             desc.TradeLineItems[1].UnitCode = QuantityCodes.H87;
@@ -226,7 +225,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestTradelineitemAdditionalDocuments()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             desc.TradeLineItems[0].AddAdditionalReferencedDocument("testid", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, referenceTypeCode: ReferenceTypeCodes.ON);
             desc.TradeLineItems[0].AddAdditionalReferencedDocument("testid2", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, referenceTypeCode: ReferenceTypeCodes.ON);
@@ -256,7 +255,7 @@ namespace s2industries.ZUGFeRD.Test
             var percent = 11.0m;
             var allowanceChargeBasisAmount = 121.0m;
 
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.AddApplicableTradeTax(basisAmount, percent, basisAmount / 100m * percent, TaxTypes.LOC, TaxCategoryCodes.K, allowanceChargeBasisAmount);
             var ms = new MemoryStream();
 
@@ -276,7 +275,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestAllowanceChargeOnDocumentLevel()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             // Test Values            
             decimal? basisAmount = 123.45m;
@@ -333,7 +332,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestAllowanceChargePercentageOnDocumentLevel()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             // Test Values
             decimal? basisAmount = 123.45m;
@@ -371,7 +370,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestSpecifiedTradeAllowanceOnLineLevel()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.Clear();
 
             // Test Values
@@ -426,7 +425,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestPriceDiscountOnLineLevel()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.Clear();
 
             // Test Values
@@ -475,7 +474,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestInvoiceWithAttachment()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var filename = "myrandomdata.bin";
             var data = new byte[32768];
             new Random().NextBytes(data);
@@ -512,7 +511,7 @@ namespace s2industries.ZUGFeRD.Test
         public void TestActualDeliveryDateWithoutDeliveryAddress()
         {
             var timestamp = new DateTime(2024, 08, 11);
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
 
             desc.ActualDeliveryDate = timestamp;
@@ -532,7 +531,7 @@ namespace s2industries.ZUGFeRD.Test
         public void TestActualDeliveryDateWithDeliveryAddress()
         {
             var timestamp = new DateTime(2024, 08, 11);
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
 
             desc.ActualDeliveryDate = timestamp;
@@ -569,7 +568,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestActualDeliveryAddressWithoutDeliveryDate()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
 
             // ActualDeliveryDate is set by the _InvoiceProvider, we are resetting it to the default value
@@ -607,7 +606,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestTaxTypes()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
 
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
@@ -640,7 +639,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestSingleSkontoForCorrectIndention()
         {
-            var desc = _InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             desc.ClearTradePaymentTerms();
             desc.AddTradePaymentTerms("#SKONTO#TAGE#14#PROZENT=0.00#BASISBETRAG=123.45#");
@@ -713,7 +712,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestMultiSkontoForCorrectIndention()
         {
-            var desc = _InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             desc.ClearTradePaymentTerms();
             desc.AddTradePaymentTerms("#SKONTO#TAGE#14#PROZENT=5.00#BASISBETRAG=123.45#");
@@ -795,7 +794,7 @@ namespace s2industries.ZUGFeRD.Test
             var bic1 = "BIC-Test";
             var bic2 = "BIC-Test2";
 
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
 
             desc.CreditorBankAccounts.Clear();
@@ -854,7 +853,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestPartyIdentificationForSeller()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
 
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
@@ -875,17 +874,17 @@ namespace s2industries.ZUGFeRD.Test
             nsmgr.AddNamespace("cbc", "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2");
 
             // PartyIdentification may only exist once
-            Assert.HasCount(1, doc.SelectNodes("//cac:AccountingSupplierParty//cac:PartyIdentification", nsmgr));
+            Assert.HasCount(1, doc.SelectNodes("//cac:AccountingSupplierParty//cac:PartyIdentification", nsmgr)!);
 
             // PartyIdentification may only exist once
-            Assert.HasCount(1, doc.SelectNodes("//cac:AccountingCustomerParty//cac:PartyIdentification", nsmgr));
+            Assert.HasCount(1, doc.SelectNodes("//cac:AccountingCustomerParty//cac:PartyIdentification", nsmgr)!);
         } // !TestPartyIdentificationForSeller()
 
 
         [TestMethod]
         public void TestPartyIdentificationShouldExistOneTime()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
 
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
@@ -904,7 +903,7 @@ namespace s2industries.ZUGFeRD.Test
             nsmgr.AddNamespace("cac", "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2");
             nsmgr.AddNamespace("cbc", "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2");
 
-            Assert.HasCount(1, doc.SelectNodes("//cac:PartyIdentification", nsmgr));
+            Assert.HasCount(1, doc.SelectNodes("//cac:PartyIdentification", nsmgr)!);
         } // !TestPartyIdentificationShouldNotExist()
 
 
@@ -990,8 +989,8 @@ namespace s2industries.ZUGFeRD.Test
             // test the raw xml file
             var content = Encoding.UTF8.GetString(stream.ToArray());
 
-            Assert.IsFalse(Regex.IsMatch(content, @"<cac:PaymentMandate.*>.*<cbc:Name.*>.*</cac:PaymentMandate>", RegexOptions.Singleline));
-            Assert.IsFalse(Regex.IsMatch(content, "<cac:PaymentMandate.*>.*<cac:FinancialInstitutionBranch.*></cac:PaymentMandate>", RegexOptions.Singleline));
+            Assert.IsFalse(PaymentMandateWithNameRegex().IsMatch(content));
+            Assert.IsFalse(PaymentMandateWithFinancialInstitutionBranchRegex().IsMatch(content));
         } // !TestInDebitInvoiceTheFinancialAccountNameShouldNotExist()
 
         [TestMethod]
@@ -1076,7 +1075,7 @@ namespace s2industries.ZUGFeRD.Test
             // test the raw xml file
             var content = Encoding.UTF8.GetString(stream.ToArray());
 
-            Assert.IsTrue(Regex.IsMatch(content, @"<cac:PaymentMeans.*>.*<cac:PaymentMandate.*>.*<cbc:ID.*>REF A-123</cbc:ID.*>.*</cac:PaymentMandate>", RegexOptions.Singleline));
+            Assert.IsTrue(PaymentMandateWithIdRegex().IsMatch(content));
         } // !TestInDebitInvoiceThePaymentMandateIdShouldExist()
 
         [TestMethod]
@@ -1168,7 +1167,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestApplicableTradeTaxWithExemption()
         {
-            var descriptor = _InvoiceProvider.CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             var taxCount = descriptor.Taxes.Count;
             descriptor.AddApplicableTradeTax(123.00m, 0m, 0m, TaxTypes.VAT, TaxCategoryCodes.E, exemptionReasonCode: TaxExemptionReasonCodes.VATEX_EU_132, exemptionReason: "Tax exemption reason");
 
@@ -1188,7 +1187,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestNote()
         {
-            var descriptor = _InvoiceProvider.CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             var note = System.Guid.NewGuid().ToString();
             descriptor.AddNote(note);
 
@@ -1210,7 +1209,7 @@ namespace s2industries.ZUGFeRD.Test
             var reference = System.Guid.NewGuid().ToString();
             var adviseDate = DateTime.Today;
 
-            var descriptor = _InvoiceProvider.CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             descriptor.SetDespatchAdviceReferencedDocument(reference, adviseDate);
 
             var ms = new MemoryStream();
@@ -1230,7 +1229,7 @@ namespace s2industries.ZUGFeRD.Test
         public void TestReceivingAdviceReferencedDocumentRoundtrip()
         {
             var reference = Guid.NewGuid().ToString();
-            var descriptor = _InvoiceProvider.CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             descriptor.SetReceivingAdviceReferencedDocument(reference, DateTime.Today);
 
             using var stream = new MemoryStream();
@@ -1368,7 +1367,7 @@ namespace s2industries.ZUGFeRD.Test
             Assert.AreEqual(TaxTypes.VAT, desc.Taxes[1].TypeCode);
             Assert.AreEqual(TaxCategoryCodes.S, desc.Taxes[1].CategoryCode);
 
-            Assert.AreEqual(desc.GetTradePaymentTerms().FirstOrDefault().DueDate, new DateTime(2020, 6, 21));
+            Assert.AreEqual(desc.GetTradePaymentTerms().First().DueDate, new DateTime(2020, 6, 21));
 
             Assert.AreEqual("DE12500105170648489890", desc.CreditorBankAccounts[0].IBAN);
             Assert.AreEqual("INGDDEFFXXX", desc.CreditorBankAccounts[0].BIC);
@@ -1381,7 +1380,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestDecimals()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.Clear();
 
             var netUnitPrice = 9.123456789m;
@@ -1442,7 +1441,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestDesignatedProductClassificationWithFullClassification()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.First().AddDesignatedProductClassification(
                 DesignatedProductClassificationClassCodes.HS,
                 "List Version ID Value",
@@ -1555,7 +1554,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestBuyerSellerSchemeIds()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.Buyer.ID = new GlobalID(GlobalIDSchemeIdentifiers.DUNS, "123456789");
             desc.Seller.ID = new GlobalID(GlobalIDSchemeIdentifiers.AbnScheme, "987654321");
             desc.Buyer.SpecifiedLegalOrganization = new LegalOrganization(
@@ -1581,5 +1580,18 @@ namespace s2industries.ZUGFeRD.Test
             Assert.AreEqual(GlobalIDSchemeIdentifiers.AbnScheme, loadedInvoice.Seller.SpecifiedLegalOrganization.ID.SchemeID);
             Assert.AreEqual("987654321", loadedInvoice.Seller.SpecifiedLegalOrganization.ID.ID);
         } // !TestBuyerSellerSchemeId()
+
+
+        [GeneratedRegex(@"<cac:TaxRepresentativeParty>\s*<cac:Party>")]
+        private static partial Regex TaxRepresentativePartyWithPartyRegex();
+
+        [GeneratedRegex(@"<cac:PaymentMandate.*>.*<cbc:Name.*>.*</cac:PaymentMandate>", RegexOptions.Singleline)]
+        private static partial Regex PaymentMandateWithNameRegex();
+
+        [GeneratedRegex("<cac:PaymentMandate.*>.*<cac:FinancialInstitutionBranch.*></cac:PaymentMandate>", RegexOptions.Singleline)]
+        private static partial Regex PaymentMandateWithFinancialInstitutionBranchRegex();
+
+        [GeneratedRegex(@"<cac:PaymentMeans.*>.*<cac:PaymentMandate.*>.*<cbc:ID.*>REF A-123</cbc:ID.*>.*</cac:PaymentMandate>", RegexOptions.Singleline)]
+        private static partial Regex PaymentMandateWithIdRegex();
     }
 }

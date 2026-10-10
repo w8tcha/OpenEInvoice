@@ -27,34 +27,27 @@ namespace s2industries.ZUGFeRD
     /// <summary>
     /// An aggregation of business terms to disclose free text which is invoice-relevant, as well as their qualification.
     /// </summary>
-    public class Note
+    /// <remarks>
+    /// Initialize a new node
+    /// </remarks>
+    /// <param name="content"></param>
+    /// <param name="subjectCode"></param>
+    /// <param name="contentCode"></param>
+    public class Note(string content, SubjectCodes? subjectCode = null, ContentCodes? contentCode = null)
     {
         /// <summary>
         /// A free text containing unstructured information which is relevant for the invoice as a whole.
         /// </summary>
-        public string Content { get; set; }
+        public string Content { get; set; } = content;
 
         /// <summary>
         /// The qualification of the free text of an invoice of BT-22
         /// </summary>
-        public SubjectCodes? SubjectCode { get; set; }
+        public SubjectCodes? SubjectCode { get; set; } = subjectCode;
 
         /// <summary>
         /// Bilaterally agreed text blocks which, here, are transferred as code.
         /// </summary>
-        public ContentCodes? ContentCode { get; set; }
-
-        /// <summary>
-        /// Initialize a new node
-        /// </summary>
-        /// <param name="content"></param>
-        /// <param name="subjectCode"></param>
-        /// <param name="contentCode"></param>
-        public Note(string content, SubjectCodes? subjectCode = null, ContentCodes? contentCode = null)
-        {
-            this.Content = content;
-            this.SubjectCode = subjectCode;
-            this.ContentCode = contentCode;
-        }
+        public ContentCodes? ContentCode { get; set; } = contentCode;
     }
 }

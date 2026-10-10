@@ -23,6 +23,9 @@ using System.Text;
 
 namespace s2industries.ZUGFeRD
 {
+    /// <summary>
+    /// ISO 4217 currency codes
+    /// </summary>
     public enum CurrencyCodes
     {
         /// <summary>

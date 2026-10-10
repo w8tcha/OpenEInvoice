@@ -42,7 +42,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
             var targetPath = @"output.pdf";
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
             
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
 
             /* how to test? */
@@ -58,7 +58,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
             var targetPath = @"output-embedded.pdf";
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
             await InvoicePdfProcessor.SaveToPdfAsync("e:\\out.pdf", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
 
@@ -81,28 +81,29 @@ namespace s2industries.ZUGFeRD.PDF.Test
 
             foreach (var value in fonts.Elements.Values)
             {
-                var reference = (PdfReference)value;
+                var reference = value as PdfReference;
+                Assert.IsNotNull(reference);
                 var font = document.Internals.GetObject(new PdfObjectID(reference.ObjectNumber)) as PdfDictionary;
-
+                Assert.IsNotNull(font);
 
                 var fontDescriptor = font.Elements.GetDictionary("/FontDescriptor");
                 Assert.IsNotNull(fontDescriptor);
 
                 var fontName = fontDescriptor.Elements.GetString("/FontName");
-                fontName = fontName.Substring(1);
-                if (fontName.Contains("+"))
+                fontName = fontName[1..];
+                if (fontName.Contains('+'))
                 {
-                    fontName = fontName.Substring(fontName.IndexOf("+") + 1);
+                    fontName = fontName[(fontName.IndexOf('+') + 1)..];
                 }
 
-                if (!fontAppeareanceCount.ContainsKey(fontName))
+                if (!fontAppeareanceCount.TryGetValue(fontName, out int value1))
                 {
                     fontAppeareanceCount.Add(fontName, 1);
                     fontFileOccurs.Add(fontName, false);
                 }
                 else
                 {
-                    fontAppeareanceCount[fontName]++;
+                    fontAppeareanceCount[fontName] = ++value1;
                 }
 
                 if (fontDescriptor.Elements.ContainsKey("/FontFile2"))
@@ -134,7 +135,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
             var targetPath = @"output-embedded.pdf";
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
 
             // --- Act ---
             await InvoicePdfProcessor.SaveToPdfAsync(
@@ -165,16 +166,15 @@ namespace s2industries.ZUGFeRD.PDF.Test
 
                 foreach (var entry in fonts.Elements)
                 {
-                    var reference = entry.Value as PdfReference;
-                    if (reference == null) continue;
+                    if (entry.Value is not PdfReference reference) continue;
 
-                    var fontDict = document.Internals.GetObject(reference.ObjectID) as PdfDictionary;
-                    if (fontDict == null) continue;
+                    if (document.Internals.GetObject(reference.ObjectID) is not PdfDictionary fontDict) continue;
 
                     var fontDescriptor = fontDict.Elements.GetDictionary("/FontDescriptor");
                     Assert.IsNotNull(fontDescriptor, $"FontDescriptor missing for {entry.Key}.");
 
                     var fontName = fontDescriptor.Elements.GetString("/FontName")?.TrimStart('/');
+                    Assert.IsNotNull(fontName, $"FontName missing for {entry.Key}.");
                     usedFonts.Add(fontName);
 
                     var embedded =
@@ -201,10 +201,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
             var sourcePath = @"..\..\..\dummy.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);                        
 
-            var targetPath = @"output.pdf";
-            targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
-            
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
 
             var targetStream = new MemoryStream();
             using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read);
@@ -223,7 +220,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
             var targetPath = @"output.pdf";            
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             await Assert.ThrowsExactlyAsync<FileNotFoundException>(() => InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor));
         } // !BasicSaveFromNonExistingPdfFile()
 
@@ -237,7 +234,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
             var targetPath = @"output.pdf";
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor, password: "SecretPassw.rd");
         } // !TestFileWithPassword()
 
@@ -248,7 +245,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
             var sourcePath = @"..\..\..\dummy.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
             
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             var targetStream = new MemoryStream();
             using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
@@ -271,7 +268,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
             var sourcePath = @"..\..\..\dummy.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
             
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             var targetStream = new MemoryStream();
             using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
@@ -294,7 +291,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
             var sourcePath = @"..\..\..\dummy.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
             
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             var targetStream = new MemoryStream();
             using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
@@ -317,7 +314,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
             var sourcePath = @"..\..\..\dummy.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
             
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             var targetStream = new MemoryStream();
             using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
@@ -340,7 +337,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
             var sourcePath = @"..\..\..\PDF-without-basefont.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
             
-            var descriptor = new InvoiceProvider().CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             var targetStream = new MemoryStream();
             using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read);
             await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Extended, ZUGFeRDFormats.CII, sourceStream, descriptor);

@@ -62,13 +62,13 @@ namespace s2industries.ZUGFeRD
 
         public static string GetDottedVersion(this ZUGFeRDVersion c)
         {
-            switch (c)
+            return c switch
             {
-                case ZUGFeRDVersion.Version1: return "1.0";
-                case ZUGFeRDVersion.Version20: return "2.0";
-                case ZUGFeRDVersion.Version23: return "2.3";
-                default: return string.Empty;
-            }
+                ZUGFeRDVersion.Version1 => "1.0",
+                ZUGFeRDVersion.Version20 => "2.0",
+                ZUGFeRDVersion.Version23 => "2.3",
+                _ => string.Empty,
+            };
         } // !GetDottedVersion()
     }
 }

@@ -72,10 +72,7 @@ namespace s2industries.ZUGFeRD
         /// <param name="typeCode">Rechnungstyp</param>
         public void SetInvoiceReferencedDocument(string id, DateTime? issueDateTime = null, InvoiceType? typeCode = null)
         {
-            if (InvoiceSpecifiedReferencedDocument == null)
-            {
-                InvoiceSpecifiedReferencedDocument = new InvoiceReferencedDocument();
-            }
+            InvoiceSpecifiedReferencedDocument ??= new InvoiceReferencedDocument();
             InvoiceSpecifiedReferencedDocument.ID = id;
             InvoiceSpecifiedReferencedDocument.IssueDateTime = issueDateTime;
             InvoiceSpecifiedReferencedDocument.TypeCode = typeCode;

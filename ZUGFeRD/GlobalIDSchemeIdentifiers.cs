@@ -25,6 +25,9 @@ using System.Text;
 //
 namespace s2industries.ZUGFeRD
 {
+    /// <summary>
+    /// Identification schemes according to ISO/IEC 6523
+    /// </summary>
     public enum GlobalIDSchemeIdentifiers
     {
         /// <summary>

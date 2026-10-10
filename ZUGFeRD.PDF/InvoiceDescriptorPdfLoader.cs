@@ -68,7 +68,11 @@ namespace s2industries.ZUGFeRD.PDF
             }
 
             byte[] bytes;
+            // TryUnfilter() is marked obsolete in favor of TryUncompress(), but TryUncompress()
+            // cannot decode some embedded invoices (see LoadTests.BasicLoadFileWithNonLowerXMLName)
+#pragma warning disable CS0618
             if (stream.TryUnfilter())
+#pragma warning restore CS0618
             {
                 bytes = stream.Value;
             }
@@ -117,18 +121,17 @@ namespace s2industries.ZUGFeRD.PDF
             }
 
 
-            var xObject = element as PdfArray;
-            if (xObject != null)
+            if (element is PdfArray xObject)
             {
                 foreach (var pdfElement in xObject.Elements)
                 {
-                    if (!(pdfElement is PdfReference))
+                    if (pdfElement is not PdfReference)
                     {
                         continue;
                     }
 
                     var reference = (PdfReference)pdfElement;
-                    if (!(reference.Value is PdfDictionary))
+                    if (reference.Value is not PdfDictionary)
                     {
                         continue;
                     }
@@ -149,15 +152,14 @@ namespace s2industries.ZUGFeRD.PDF
                         // the element might not be present directly, but be a reference only.
                         // Thus we have to iterate the references
                         while (efElement is PdfReference)
-                        {                                                        
+                        {
                             var efReference = efElement as PdfReference;
                             efElement = document.Internals.GetObject(efReference.ObjectID);
                         }
 
                         var efDict = efElement as PdfDictionary;
-                        var fDict = efDict.Elements["/F"] as PdfReference;
 
-                        if (fDict != null)
+                        if (efDict.Elements["/F"] is PdfReference fDict)
                         {
                             var embeded = fDict.Value as PdfDictionary;
                             return embeded.Stream;

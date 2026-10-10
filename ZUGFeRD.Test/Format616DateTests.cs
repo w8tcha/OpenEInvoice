@@ -47,7 +47,7 @@ namespace s2industries.ZUGFeRD.Test
         {
             var invoiceDate = LoadWeek("202401").InvoiceDate;
             Assert.AreEqual(new DateTime(2024, 1, 1), invoiceDate);
-            Assert.AreEqual(DateTimeKind.Unspecified, invoiceDate.Value.Kind);
+            Assert.AreEqual(DateTimeKind.Unspecified, invoiceDate?.Kind);
         }
 
         [TestMethod]

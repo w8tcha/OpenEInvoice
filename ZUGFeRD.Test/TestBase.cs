@@ -26,7 +26,7 @@ namespace s2industries.ZUGFeRD.Test
 {
     public class TestBase
     {
-        protected string _makeSurePathIsCrossPlatformCompatible(string path)
+        protected static string _makeSurePathIsCrossPlatformCompatible(string path)
         {
             if (string.IsNullOrWhiteSpace(path))
             {

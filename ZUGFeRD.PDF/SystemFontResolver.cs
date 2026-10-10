@@ -16,11 +16,11 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using PdfSharp.Fonts;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using PdfSharp.Fonts;
 
 namespace s2industries.ZUGFeRD.PDF
 {

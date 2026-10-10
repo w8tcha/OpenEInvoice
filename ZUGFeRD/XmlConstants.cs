@@ -22,6 +22,9 @@ using System.Text;
 
 namespace s2industries.ZUGFeRD
 {
+    /// <summary>
+    /// Constants used when writing XML
+    /// </summary>
     public class XmlConstants
     {
         /// <summary>

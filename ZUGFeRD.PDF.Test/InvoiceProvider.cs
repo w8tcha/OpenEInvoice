@@ -25,9 +25,9 @@ using s2industries.ZUGFeRD;
 
 namespace s2industries.ZUGFeRD.PDF.Test
 {
-	internal class InvoiceProvider
+	internal static class InvoiceProvider
 	{
-		internal InvoiceDescriptor CreateInvoice()
+		internal static InvoiceDescriptor CreateInvoice()
 		{
 			var desc = InvoiceDescriptor.CreateInvoice("471102", new DateTime(2018, 03, 05), CurrencyCodes.EUR);
 			desc.BusinessProcess = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";

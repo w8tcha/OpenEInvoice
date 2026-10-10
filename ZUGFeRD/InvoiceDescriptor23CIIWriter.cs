@@ -213,7 +213,7 @@ namespace s2industries.ZUGFeRD
                 _Writer.WriteOptionalElementString("ram", "ModelName", tradeLineItem.ModelName, Profile.Extended); // BT-X-536, Modellbezeichnung des Artikels
 
                 // BG-32, Artikelattribute
-                if (tradeLineItem.ApplicableProductCharacteristics?.Any() == true)
+                if (tradeLineItem.ApplicableProductCharacteristics?.Count > 0)
                 {
                     foreach (var productCharacteristic in tradeLineItem.ApplicableProductCharacteristics)
                     {
@@ -258,7 +258,7 @@ namespace s2industries.ZUGFeRD
                     _Writer.WriteEndElement(); // !ram:OriginTradeCountry
                 }
 
-                if ((descriptor.Profile == Profile.Extended) && (tradeLineItem.IncludedReferencedProducts?.Any() == true)) // BG-X-1
+                if ((descriptor.Profile == Profile.Extended) && (tradeLineItem.IncludedReferencedProducts?.Count > 0)) // BG-X-1
                 {
                     foreach (var includedItem in tradeLineItem.IncludedReferencedProducts)
                     {
@@ -547,12 +547,12 @@ namespace s2industries.ZUGFeRD
                 {
                     foreach (TradeAllowance specifiedTradeAllowance in tradeLineItem.GetSpecifiedTradeAllowances()) // BG-28
                     {
-                        _WriteItemLevelSpecifiedTradeAllowanceCharge(_Writer, specifiedTradeAllowance);
+                        _WriteItemLevelSpecifiedTradeAllowanceCharge(specifiedTradeAllowance);
                     }
 
                     foreach (TradeCharge specifiedTradeCharge in tradeLineItem.GetSpecifiedTradeCharges()) // BG-28
                     {
-                        _WriteItemLevelSpecifiedTradeAllowanceCharge(_Writer, specifiedTradeCharge);
+                        _WriteItemLevelSpecifiedTradeAllowanceCharge(specifiedTradeCharge);
                     }
                 }
                 #endregion
@@ -608,7 +608,7 @@ namespace s2industries.ZUGFeRD
 
                 #region ReceivableSpecifiedTradeAccountingAccount
                 // Detailinformationen zur Buchungsreferenz, BT-133-00
-                if (tradeLineItem.ReceivableSpecifiedTradeAccountingAccounts?.Any() == true)
+                if (tradeLineItem.ReceivableSpecifiedTradeAccountingAccounts?.Count > 0)
                 {
                     foreach (var traceAccountingAccount in tradeLineItem.ReceivableSpecifiedTradeAccountingAccounts)
                     {
@@ -1092,7 +1092,7 @@ namespace s2industries.ZUGFeRD
                             // if a note already exists, append a valid line break.
                             if (sbPaymentNotes.Length > 0)
                             {
-                                sbPaymentNotes.Append("\n");
+                                sbPaymentNotes.Append('\n');
                             }
 
                             if (paymentTerms.PaymentTermsType.HasValue)
@@ -1101,7 +1101,7 @@ namespace s2industries.ZUGFeRD
                                 if (!string.IsNullOrWhiteSpace(paymentTerms.Description))
                                 {
                                     sbPaymentNotes.Append(paymentTerms.Description);
-                                    sbPaymentNotes.Append("\n");
+                                    sbPaymentNotes.Append('\n');
                                 }
 
                                 if (paymentTerms.PaymentTermsType.HasValue && paymentTerms.DueDays.HasValue && paymentTerms.Percentage.HasValue)
@@ -1110,7 +1110,7 @@ namespace s2industries.ZUGFeRD
                                     sbPaymentNotes.Append($"#TAGE={paymentTerms.DueDays}");
                                     sbPaymentNotes.Append($"#PROZENT={_formatDecimal(paymentTerms.Percentage)}");
                                     sbPaymentNotes.Append(paymentTerms.BaseAmount.HasValue ? $"#BASISBETRAG={_formatDecimal(paymentTerms.BaseAmount)}" : "");
-                                    sbPaymentNotes.Append("#");
+                                    sbPaymentNotes.Append('#');
                                 }
                             }
                             else
@@ -1120,7 +1120,7 @@ namespace s2industries.ZUGFeRD
                                     sbPaymentNotes.Append(paymentTerms.Description.Trim());
                                 }
                             }
-                            dueDate = dueDate ?? paymentTerms.DueDate;
+                            dueDate ??= paymentTerms.DueDate;
                         }
 
                         _Writer.WriteStartElement("ram", "Description");
@@ -1468,7 +1468,7 @@ namespace s2industries.ZUGFeRD
         } // !_WriteDocumentLevelSpecifiedTradeAllowanceCharge()
 
 
-        private void _WriteItemLevelSpecifiedTradeAllowanceCharge(ProfileAwareXmlTextWriter writer, AbstractTradeAllowanceCharge specifiedTradeAllowanceCharge)
+        private void _WriteItemLevelSpecifiedTradeAllowanceCharge(AbstractTradeAllowanceCharge specifiedTradeAllowanceCharge)
         {
             if (specifiedTradeAllowanceCharge == null)
             {
@@ -1648,7 +1648,7 @@ namespace s2industries.ZUGFeRD
         } // !_writeAdditionalReferencedDocument()
 
 
-        private void _writeOptionalAdaptiveValue(ProfileAwareXmlTextWriter writer, decimal? value, int numDecimals = 2, int maxNumDecimals = 4, Profile profile = Profile.Unknown)
+        private static void _writeOptionalAdaptiveValue(ProfileAwareXmlTextWriter writer, decimal? value, int numDecimals = 2, int maxNumDecimals = 4)
         {
             if (!value.HasValue)
             {
@@ -1715,7 +1715,7 @@ namespace s2industries.ZUGFeRD
         } // !_writeAmount()
 
 
-        private void _writeElementWithAttribute(ProfileAwareXmlTextWriter writer, string prefix, string tagName, string attributeName, string attributeValue, string nodeValue, Profile profile = Profile.Unknown)
+        private static void _writeElementWithAttribute(ProfileAwareXmlTextWriter writer, string prefix, string tagName, string attributeName, string attributeValue, string nodeValue, Profile profile = Profile.Unknown)
         {
             writer.WriteStartElement(prefix, tagName, profile);
             writer.WriteAttributeString(attributeName, attributeValue);
@@ -1724,7 +1724,7 @@ namespace s2industries.ZUGFeRD
         } // !_writeElementWithAttribute()
 
 
-        private void _writeElementWithAttributeWithPrefix(ProfileAwareXmlTextWriter writer, string prefix, string tagName, string attributeName, string attributeValue, string nodeValue, Profile profile = Profile.Unknown)
+        private static void _writeElementWithAttributeWithPrefix(ProfileAwareXmlTextWriter writer, string prefix, string tagName, string attributeName, string attributeValue, string nodeValue, Profile profile = Profile.Unknown)
         {
             writer.WriteStartElement(prefix, tagName, profile);
             writer.WriteAttributeString(attributeName, attributeValue);
@@ -1798,7 +1798,7 @@ namespace s2industries.ZUGFeRD
         } // !_writeOptionalTaxes()
 
 
-        private void _writeNotes(ProfileAwareXmlTextWriter writer, List<Note> notes, Profile profile = Profile.Unknown)
+        private static void _writeNotes(ProfileAwareXmlTextWriter writer, List<Note> notes, Profile profile = Profile.Unknown)
         {
             notes?.ForEach(note =>
             {
@@ -2009,7 +2009,7 @@ namespace s2industries.ZUGFeRD
         } // !_writeOptionalParty()
 
 
-        private void _writeOptionalContact(ProfileAwareXmlTextWriter writer, string prefix, string contactTag, Contact contact, Profile profile = Profile.Unknown)
+        private static void _writeOptionalContact(ProfileAwareXmlTextWriter writer, string prefix, string contactTag, Contact contact, Profile profile = Profile.Unknown)
         {
             if (contact == null)
             {
@@ -2046,7 +2046,7 @@ namespace s2industries.ZUGFeRD
         } // !_writeOptionalContact()
 
 
-        private string _TranslateTaxCategoryCode(TaxCategoryCodes? taxCategoryCode)
+        private static string _TranslateTaxCategoryCode(TaxCategoryCodes? taxCategoryCode)
         {
             if (!taxCategoryCode.HasValue)
             {
@@ -2103,26 +2103,24 @@ namespace s2industries.ZUGFeRD
         }
 
 
-        private string _translateInvoiceType(InvoiceType type)
+        private static string _translateInvoiceType(InvoiceType type)
         {
-            switch (type)
+            return type switch
             {
-                case InvoiceType.SelfBilledInvoice:
-                case InvoiceType.Invoice: return "RECHNUNG";
-                case InvoiceType.SelfBilledCreditNote:
-                case InvoiceType.CreditNote: return "GUTSCHRIFT";
-                case InvoiceType.DebitNote: return "BELASTUNGSANZEIGE";
-                case InvoiceType.DebitnoteRelatedToFinancialAdjustments: return "WERTBELASTUNG";
-                case InvoiceType.PartialInvoice: return "TEILRECHNUNG";
-                case InvoiceType.PrepaymentInvoice: return "VORAUSZAHLUNGSRECHNUNG";
-                case InvoiceType.InvoiceInformation: return "KEINERECHNUNG";
-                case InvoiceType.Correction: return "KORREKTURRECHNUNG";
-                default: return string.Empty;
-            }
+                InvoiceType.SelfBilledInvoice or InvoiceType.Invoice => "RECHNUNG",
+                InvoiceType.SelfBilledCreditNote or InvoiceType.CreditNote => "GUTSCHRIFT",
+                InvoiceType.DebitNote => "BELASTUNGSANZEIGE",
+                InvoiceType.DebitnoteRelatedToFinancialAdjustments => "WERTBELASTUNG",
+                InvoiceType.PartialInvoice => "TEILRECHNUNG",
+                InvoiceType.PrepaymentInvoice => "VORAUSZAHLUNGSRECHNUNG",
+                InvoiceType.InvoiceInformation => "KEINERECHNUNG",
+                InvoiceType.Correction => "KORREKTURRECHNUNG",
+                _ => string.Empty,
+            };
         } // !_translateInvoiceType()
 
 
-        private int _encodeInvoiceType(InvoiceType type)
+        private static int _encodeInvoiceType(InvoiceType type)
         {
             if ((int)type > 1000)
             {

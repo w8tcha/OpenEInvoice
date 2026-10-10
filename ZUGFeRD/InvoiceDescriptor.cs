@@ -1302,7 +1302,7 @@ namespace s2industries.ZUGFeRD
         /// <param name="taxTypeCode">VAT type code for document level charge</param>
         /// <param name="taxCategoryCode">VAT type code for document level charge</param>
         /// <param name="taxPercent">VAT rate for the charge</param>
-        /// <param name="reasonCode">Reason code for the chargee/param>
+        /// <param name="reasonCode">Reason code for the charge</param>
         [Obsolete("This function has a typo in the function name. Please use `AddTradeCharge` instead.", true)]
         public void AddTradeeCharge(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount, decimal? chargePercentage, string reason, TaxTypes taxTypeCode, TaxCategoryCodes taxCategoryCode, decimal taxPercent, ChargeReasonCodes? reasonCode = null)
         {
@@ -1565,7 +1565,7 @@ namespace s2industries.ZUGFeRD
         /// <returns>True if trade taxes exist, false otherwise</returns>
         public bool AnyApplicableTradeTaxes()
         {
-            return this.Taxes?.Any() == true;
+            return this.Taxes?.Count > 0;
         } // !AnyApplicableTradeTaxes()
 
 
@@ -1576,17 +1576,13 @@ namespace s2industries.ZUGFeRD
         /// <returns>Invoice writer instance</returns>
         private static IInvoiceDescriptorWriter _SelectInvoiceDescriptorWriter(ZUGFeRDVersion version)
         {
-            switch (version)
+            return version switch
             {
-                case ZUGFeRDVersion.Version1:
-                    return new InvoiceDescriptor1Writer();
-                case ZUGFeRDVersion.Version20:
-                    return new InvoiceDescriptor20Writer();
-                case ZUGFeRDVersion.Version23:
-                    return new InvoiceDescriptor23Writer();
-                default:
-                    throw new UnsupportedException($"New ZUGFeRDVersion '{version}' defined but not implemented!");
-            }
+                ZUGFeRDVersion.Version1 => new InvoiceDescriptor1Writer(),
+                ZUGFeRDVersion.Version20 => new InvoiceDescriptor20Writer(),
+                ZUGFeRDVersion.Version23 => new InvoiceDescriptor23Writer(),
+                _ => throw new UnsupportedException($"New ZUGFeRDVersion '{version}' defined but not implemented!"),
+            };
         } // !_SelectInvoiceDescriptorWriter()
 
 
@@ -1951,10 +1947,16 @@ namespace s2industries.ZUGFeRD
         /// <returns>True if trade line items exist, false otherwise</returns>
         public bool AnyTradeLineItems()
         {
-            return this.TradeLineItems?.Any() == true;
+            return this.TradeLineItems?.Count > 0;
         } // !AnyTradeLineItems()
 
 
+        /// <summary>
+        /// Sets the invoicing period (BG-14)
+        /// </summary>
+        /// <param name="billingPeriodStart">Start of the invoicing period</param>
+        /// <param name="billingPeriodEnd">End of the invoicing period</param>
+        /// <returns>The invoice descriptor</returns>
         public InvoiceDescriptor SetBillingPeriod(DateTime? billingPeriodStart, DateTime? billingPeriodEnd)
         {
             this.BillingPeriodStart = billingPeriodStart;
@@ -2076,7 +2078,7 @@ namespace s2industries.ZUGFeRD
         /// <returns>True if creditor financial accounts exist, false otherwise</returns>
         public bool AnyCreditorFinancialAccount()
         {
-            return this.CreditorBankAccounts?.Any() == true;
+            return this.CreditorBankAccounts?.Count > 0;
         } // !AnyCreditorFinancialAccount()
 
 
@@ -2129,7 +2131,7 @@ namespace s2industries.ZUGFeRD
         /// <returns>True if debitor financial accounts exist, false otherwise</returns>
         public bool AnyDebitorFinancialAccount()
         {
-            return this.DebitorBankAccounts?.Any() == true;
+            return this.DebitorBankAccounts?.Count > 0;
         } // !AnyDebitorFinancialAccount()
 
 
@@ -2170,7 +2172,7 @@ namespace s2industries.ZUGFeRD
         /// <returns>True if receivable specified trade accounting accounts exist, false otherwise</returns>
         public bool AnyReceivableSpecifiedTradeAccountingAccounts()
         {
-            return this._ReceivableSpecifiedTradeAccountingAccounts?.Any() == true;
+            return this._ReceivableSpecifiedTradeAccountingAccounts?.Count > 0;
         } // !AnyReceivableSpecifiedTradeAccountingAccounts()
 
 
@@ -2184,6 +2186,10 @@ namespace s2industries.ZUGFeRD
         } // !GetLogisticsServiceCharges()
 
 
+        /// <summary>
+        /// Gets all additional referenced documents
+        /// </summary>
+        /// <returns>List of additional referenced documents</returns>
         public List<AdditionalReferencedDocument> GetAdditionalReferencedDocuments()
         {
             return this.AdditionalReferencedDocuments;

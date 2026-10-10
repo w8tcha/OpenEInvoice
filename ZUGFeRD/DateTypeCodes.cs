@@ -25,6 +25,9 @@ using System.Text;
 //
 namespace s2industries.ZUGFeRD
 {
+    /// <summary>
+    /// Date type codes (UNTDID 2475)
+    /// </summary>
     public enum DateTypeCodes
     {
         /// <summary>

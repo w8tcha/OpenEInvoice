@@ -130,9 +130,9 @@ namespace s2industries.ZUGFeRD
     internal class ProfileAwareXmlTextWriter
     {
         private readonly XmlWriter TextWriter;
-        private readonly Stack<StackInfo> XmlStack = new Stack<StackInfo>();
+        private readonly Stack<StackInfo> XmlStack = new();
         private readonly Profile CurrentProfile = Profile.Unknown;
-        private Dictionary<string, string> Namespaces = new Dictionary<string, string>();
+        private Dictionary<string, string> Namespaces = [];
         private readonly bool _AutomaticallyCleanInvalidXmlCharacters = false;
 
         /// <summary>
@@ -317,7 +317,7 @@ namespace s2industries.ZUGFeRD
             }
         } // !WriteAttributeString()
 
-        public void WriteValue(string value, Profile profile = Profile.Unknown)
+        public void WriteValue(string value)
         {
             if (!_IsValidXmlString(value))
             {
@@ -343,7 +343,7 @@ namespace s2industries.ZUGFeRD
             this.TextWriter?.WriteValue(value);
         } // !WriteAttributeString()
 
-        public void WriteComment(string comment, Profile profile = Profile.Unknown)
+        public void WriteComment(string comment)
         {
             if (!_IsValidXmlString(comment))
             {
@@ -369,7 +369,7 @@ namespace s2industries.ZUGFeRD
             this.TextWriter?.WriteComment(comment);
         } // !WriteComment()
 
-        public void WriteRawString(string value, Profile profile = Profile.Unknown)
+        public void WriteRawString(string value)
         {
             if (!_IsValidXmlString(value))
             {
@@ -399,7 +399,7 @@ namespace s2industries.ZUGFeRD
         /// <summary>
         /// Writes the raw indention using IndentChars according to the current xml tree position.
         /// </summary>
-        public void WriteRawIndention(Profile profile = Profile.Unknown)
+        public void WriteRawIndention()
         {
             if (this.TextWriter == null)
             {
@@ -447,7 +447,7 @@ namespace s2industries.ZUGFeRD
                     continue;
                 }
 
-                var ns = Namespaces.ContainsKey(info.Prefix) ? Namespaces[info.Prefix] : null;
+                var ns = Namespaces.TryGetValue(info.Prefix, out string value) ? value : null;
 
                 if (!string.IsNullOrWhiteSpace(info.Prefix))
                 {
@@ -558,13 +558,13 @@ namespace s2industries.ZUGFeRD
             return true;
         }
 
-        private string _CleanInvalidXmlChars(string input)
+        private static string _CleanInvalidXmlChars(string input)
         {
             ScanXmlString(input, true, out var cleaned);
             return cleaned;
         }
 
-        private bool _IsValidXmlString(string input)
+        private static bool _IsValidXmlString(string input)
         {
             return ScanXmlString(input, false, out _);
         }

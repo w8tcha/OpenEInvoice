@@ -32,6 +32,12 @@ namespace s2industries.ZUGFeRD
     /// </summary>
     public class InvoiceValidator
     {
+        /// <summary>
+        /// Validates the invoice and prints the result to the console
+        /// </summary>
+        /// <param name="descriptor">Invoice to validate</param>
+        /// <param name="version">ZUGFeRD version to validate against</param>
+        /// <param name="filename">Optional file to write the validation messages to</param>
         public static void ValidateAndPrint(InvoiceDescriptor descriptor, ZUGFeRDVersion version, string filename = null)
         {
             var validationResult = Validate(descriptor, version);
@@ -47,6 +53,12 @@ namespace s2industries.ZUGFeRD
             }
         } // !ValidateAndPrint()
 
+        /// <summary>
+        /// Validates the invoice
+        /// </summary>
+        /// <param name="descriptor">Invoice to validate</param>
+        /// <param name="version">ZUGFeRD version to validate against</param>
+        /// <returns>Validation result including all messages</returns>
         public static ValidationResult Validate(InvoiceDescriptor descriptor, ZUGFeRDVersion version)
         {
             var retval = new ValidationResult()

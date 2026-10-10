@@ -31,7 +31,11 @@ namespace s2industries.ZUGFeRD
     /// Please note that you might use the object that is returned from InvoiceDescriptor.AddTradeLineItem(...) and use it
     /// to e.g. add an allowance charge using lineItem.AddTradeAllowance(...)
     /// </summary>
-    public class TradeLineItem
+    /// <remarks>
+    /// Creates a new trade line item with the specified line identifier
+    /// </remarks>
+    /// <param name="lineId">The unique identifier for this trade line item</param>
+    public class TradeLineItem(string lineId)
     {
         /// <summary>
         /// The identification of articles based on a registered scheme
@@ -235,13 +239,13 @@ namespace s2industries.ZUGFeRD
         /// BT-X-47-0
         /// </summary>
         public QuantityCodes? PackageUnitCode { get; set; }
-        
+
         /// <summary>
         /// Identifier of the invoice line item
         ///
         /// BT-126
         /// </summary>
-        public AssociatedDocument AssociatedDocument { get; internal set; }
+        public AssociatedDocument AssociatedDocument { get; internal set; } = new AssociatedDocument(lineId);
 
         /// <summary>
         /// Detailed information about the actual Delivery
@@ -351,16 +355,6 @@ namespace s2industries.ZUGFeRD
         /// BG-X-10
         /// </summary>
         public Party UltimateShipTo { get; set; }
-
-
-        /// <summary>
-        /// Creates a new trade line item with the specified line identifier
-        /// </summary>
-        /// <param name="lineId">The unique identifier for this trade line item</param>
-        public TradeLineItem(string lineId)
-        {
-            this.AssociatedDocument = new AssociatedDocument(lineId);
-        } // !TradeLineItem()        
 
 
         /// <summary>
@@ -477,12 +471,18 @@ namespace s2industries.ZUGFeRD
         } // !GetTradeAllowanceCharges()
 
 
+        /// <summary>
+        /// Returns all trade allowances for the trade line item
+        /// </summary>
         public IList<TradeAllowance> GetTradeAllowances()
         {
             return [.. this.TradeAllowanceCharges.Where(s => s is TradeAllowance).Select(s => s as TradeAllowance)];
         } // !GetTradeAllowances()
 
 
+        /// <summary>
+        /// Returns all trade charges for the trade line item
+        /// </summary>
         public IList<TradeCharge> GetTradeCharges()
         {
             return [.. this.TradeAllowanceCharges.Where(s => s is TradeCharge).Select(s => s as TradeCharge)];
@@ -812,9 +812,12 @@ namespace s2industries.ZUGFeRD
         } // !AddDesignatedProductClassification()
 
 
+        /// <summary>
+        /// Checks if any designated product classifications exist
+        /// </summary>
         public bool AnyDesignatedProductClassifications()
         {
-            return this.DesignatedProductClassifications.Any();
+            return this.DesignatedProductClassifications.Count > 0;
         } // !AnyDesignatedProductClassifications()
 
 
@@ -865,6 +868,12 @@ namespace s2industries.ZUGFeRD
         } // !SetPackageQuantity()
 
 
+        /// <summary>
+        /// Sets the invoice line period (BG-26)
+        /// </summary>
+        /// <param name="billingPeriodStart">Start of the invoice line period</param>
+        /// <param name="billingPeriodEnd">End of the invoice line period</param>
+        /// <returns>The trade line item</returns>
         public TradeLineItem SetBillingPeriod(DateTime? billingPeriodStart, DateTime? billingPeriodEnd)
         {
             this.BillingPeriodStart = billingPeriodStart;
@@ -873,6 +882,11 @@ namespace s2industries.ZUGFeRD
         } // !SetBillingPeriod()
 
 
+        /// <summary>
+        /// Adds a product characteristic (BG-32)
+        /// </summary>
+        /// <param name="description">Name of the attribute</param>
+        /// <param name="value">Value of the attribute</param>
         public void AddApplicableProductCharacteristic(string description, string value)
         {
             this.ApplicableProductCharacteristics.Add(new ApplicableProductCharacteristic()

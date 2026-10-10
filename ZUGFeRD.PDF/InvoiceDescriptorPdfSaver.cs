@@ -16,21 +16,21 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using PdfSharp.Diagnostics;
-using PdfSharp.Pdf.IO;
-using PdfSharp.Pdf;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Resources;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
+using PdfSharp.Diagnostics;
 using PdfSharp.Drawing;
 using PdfSharp.Fonts;
-using System.Linq;
-using System.Diagnostics;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 
 
 
@@ -42,12 +42,12 @@ namespace s2industries.ZUGFeRD.PDF
         {
             if (pdfSourceStream == null)
             {
-                throw new ArgumentNullException("Invalid pdfSourceStream");
+                throw new ArgumentNullException(nameof(pdfSourceStream));
             }
 
             if (descriptor == null)
             {
-                throw new ArgumentNullException("Invalid invoiceDescriptor");
+                throw new ArgumentNullException(nameof(descriptor));
             }
 
             var invoiceFilename = _DetermineFilenameBasedOnVersionAndProfile(version, profile);
@@ -89,7 +89,7 @@ namespace s2industries.ZUGFeRD.PDF
 
             if (descriptor == null)
             {
-                throw new ArgumentNullException("Invalid invoiceDescriptor");
+                throw new ArgumentNullException(nameof(descriptor));
             }
 
             using var pdfSourceStream = File.OpenRead(pdfSourcePath);
@@ -192,19 +192,12 @@ namespace s2industries.ZUGFeRD.PDF
             fStreamDict.Elements.Add("/Params", xmlParamsDict);
             fStreamDict.Elements.Add("/Subtype", new PdfName("/text/xml"));
             outputDocument.Internals.AddObject(fStreamDict);
-
-
-            string relationship;
-            switch (profile)
+            string relationship = profile switch
             {
-                case Profile.Minimum:
-                case Profile.BasicWL:
-                    relationship = "Data";
-                    break;
-                default:
-                    relationship = "Alternative";
-                    break;
+                Profile.Minimum or Profile.BasicWL => "Data",
+                _ => "Alternative",
             };
+            ;
 
             var af0Dict = new PdfDictionary();
             af0Dict.Elements.Add("/AFRelationship", new PdfName($"/{relationship}"));
@@ -227,23 +220,13 @@ namespace s2industries.ZUGFeRD.PDF
 
             var dateTimeNow = DateTime.UtcNow;
             var conformanceLevelName = profile.GetXMPName();
-
-            string xmpVersion;            
-            switch (version)
+            string xmpVersion = version switch
             {
-                case ZUGFeRDVersion.Version1:
-                    xmpVersion = "1.0";
-                    break;
-                case ZUGFeRDVersion.Version20:
-                    xmpVersion = "2p0";
-                    break;
-                case ZUGFeRDVersion.Version23:
-                    xmpVersion = (profile == Profile.XRechnung) ? "3.0" : "1.0"; // ZUGFeRD 2.3 = Factur-X 1.0
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(version), "Unknown version");
-            }
-
+                ZUGFeRDVersion.Version1 => "1.0",
+                ZUGFeRDVersion.Version20 => "2p0",
+                ZUGFeRDVersion.Version23 => (profile == Profile.XRechnung) ? "3.0" : "1.0",// ZUGFeRD 2.3 = Factur-X 1.0
+                _ => throw new ArgumentOutOfRangeException(nameof(version), "Unknown version"),
+            };
             var metadataResource = "";
             switch (version)
             {
@@ -305,7 +288,7 @@ namespace s2industries.ZUGFeRD.PDF
                     ["/Type"] = new PdfName("/StructTreeRoot")
                 }
             };
-            var structElement = new PdfDictionary
+            _ = new PdfDictionary
             {
                 Elements =
                 {
@@ -464,11 +447,8 @@ namespace s2industries.ZUGFeRD.PDF
             var match = installedFonts.FirstOrDefault(f =>
                 f.FamilyName.Equals(fullFontName, StringComparison.OrdinalIgnoreCase));
 
-            if (match == null)
-            {
-                match = installedFonts.FirstOrDefault(f =>
+            match ??= installedFonts.FirstOrDefault(f =>
                     f.FamilyName.Equals(fontFamily, StringComparison.OrdinalIgnoreCase));
-            }
 
             return match;
         }

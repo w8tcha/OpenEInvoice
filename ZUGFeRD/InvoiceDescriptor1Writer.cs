@@ -347,12 +347,12 @@ namespace s2industries.ZUGFeRD
 
             foreach (var tradeAllowance in this._Descriptor.GetTradeAllowances())
             {
-                _WriteDocumentLevelSpecifiedTradeAllowanceCharge(_Writer, tradeAllowance);
+                _WriteDocumentLevelSpecifiedTradeAllowanceCharge(tradeAllowance);
             }
 
             foreach (var tradeCharge in this._Descriptor.GetTradeCharges())
             {
-                _WriteDocumentLevelSpecifiedTradeAllowanceCharge(_Writer, tradeCharge);
+                _WriteDocumentLevelSpecifiedTradeAllowanceCharge(tradeCharge);
             }
 
             foreach (var serviceCharge in this._Descriptor.GetLogisticsServiceCharges())
@@ -435,7 +435,7 @@ namespace s2industries.ZUGFeRD
                         foreach (var paymentTerms in this._Descriptor.GetTradePaymentTerms())
                         {
                             sbPaymentNotes.AppendLine(paymentTerms.Description);
-                            dueDate = dueDate ?? paymentTerms.DueDate;
+                            dueDate ??= paymentTerms.DueDate;
                         }
                         _Writer.WriteOptionalElementString("ram", "Description", sbPaymentNotes.ToString().TrimEnd());
                         if (dueDate.HasValue)
@@ -672,7 +672,7 @@ namespace s2industries.ZUGFeRD
                 _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementLineMonetarySummationComment);
                 _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementMonetarySummation");
 
-                var total = 0m;
+                decimal total;
 
                 if (tradeLineItem.LineTotalAmount.HasValue)
                 {
@@ -717,7 +717,7 @@ namespace s2industries.ZUGFeRD
         } // !Save()
 
 
-        private void _WriteDocumentLevelSpecifiedTradeAllowanceCharge(ProfileAwareXmlTextWriter writer, AbstractTradeAllowanceCharge tradeAllowanceCharge)
+        private void _WriteDocumentLevelSpecifiedTradeAllowanceCharge(AbstractTradeAllowanceCharge tradeAllowanceCharge)
         {
             if (tradeAllowanceCharge == null)
             {
@@ -837,7 +837,7 @@ namespace s2industries.ZUGFeRD
         } // !_writeOptionalAdaptiveAmount()
 
 
-        private void _writeElementWithAttribute(ProfileAwareXmlTextWriter writer, string prefix, string tagName, string attributeName, string attributeValue, string nodeValue)
+        private static void _writeElementWithAttribute(ProfileAwareXmlTextWriter writer, string prefix, string tagName, string attributeName, string attributeValue, string nodeValue)
         {
             writer.WriteStartElement(prefix, tagName);
             writer.WriteAttributeString(attributeName, attributeValue);
@@ -893,7 +893,7 @@ namespace s2industries.ZUGFeRD
         } // !_writeOptionalTaxes()
 
 
-        private void _writeNotes(ProfileAwareXmlTextWriter writer, List<Note> notes)
+        private static void _writeNotes(ProfileAwareXmlTextWriter writer, List<Note> notes)
         {
             if (notes.Count > 0)
             {
@@ -984,7 +984,7 @@ namespace s2industries.ZUGFeRD
         } // !_writeOptionalParty()
 
 
-        private void _writeOptionalContact(ProfileAwareXmlTextWriter writer, string prefix, string contactTag, Contact contact)
+        private static void _writeOptionalContact(ProfileAwareXmlTextWriter writer, string prefix, string contactTag, Contact contact)
         {
             if (contact != null)
             {
@@ -1019,22 +1019,20 @@ namespace s2industries.ZUGFeRD
         } // !_writeOptionalContact()
 
 
-        private string _translateInvoiceType(InvoiceType type)
+        private static string _translateInvoiceType(InvoiceType type)
         {
-            switch (type)
+            return type switch
             {
-                case InvoiceType.Invoice: return "RECHNUNG";
-                case InvoiceType.Correction: return "KORREKTURRECHNUNG";
-                case InvoiceType.CreditNote: return "GUTSCHRIFT";
-                case InvoiceType.DebitnoteRelatedToFinancialAdjustments: return "WERTBELASTUNG";
-                case InvoiceType.DebitNote:
-                case InvoiceType.SelfBilledInvoice:
-                default: return string.Empty;
-            }
+                InvoiceType.Invoice => "RECHNUNG",
+                InvoiceType.Correction => "KORREKTURRECHNUNG",
+                InvoiceType.CreditNote => "GUTSCHRIFT",
+                InvoiceType.DebitnoteRelatedToFinancialAdjustments => "WERTBELASTUNG",
+                _ => string.Empty,
+            };
         } // !_translateInvoiceType()
 
 
-        private int _encodeInvoiceType(InvoiceType type)
+        private static int _encodeInvoiceType(InvoiceType type)
         {
             if ((int)type > 1000)
             {
@@ -1048,12 +1046,12 @@ namespace s2industries.ZUGFeRD
             //
             // this is documented in ZUGFeRD-Format_1p0_c1p0_Codelisten.pdf
             // all other types are mapped accordingly
-            switch (type)
+            return type switch
             {
-                case InvoiceType.SelfBilledInvoice: return (int)InvoiceType.SelfBilledInvoice;
-                case InvoiceType.DebitnoteRelatedToFinancialAdjustments: return (int)InvoiceType.DebitnoteRelatedToFinancialAdjustments;                
-                default: return (int)InvoiceType.Invoice;
-            }
+                InvoiceType.SelfBilledInvoice => (int)InvoiceType.SelfBilledInvoice,
+                InvoiceType.DebitnoteRelatedToFinancialAdjustments => (int)InvoiceType.DebitnoteRelatedToFinancialAdjustments,
+                _ => (int)InvoiceType.Invoice,
+            };
         } // !_translateInvoiceType()
     }
 }

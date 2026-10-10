@@ -16,7 +16,6 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -25,6 +24,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using OfficeOpenXml;
 
 namespace s2industries.ZUGFeRD.Excel
 {
@@ -32,7 +32,7 @@ namespace s2industries.ZUGFeRD.Excel
     {
         private readonly ExcelWorksheet _worksheet;
         private readonly string _cell;
-        private string _column;
+        private readonly string _column;
         private readonly int _row;
 
 
@@ -57,16 +57,12 @@ namespace s2industries.ZUGFeRD.Excel
 
         public ExcelCell setText(string text)
         {
-            if (text == null)
-            {
-                text = "";
-            }
+            text ??= "";
 
             // see if we need to convert the input text            
             if (text.Contains(","))
             {
-                float f;
-                if (float.TryParse(text, out f))
+                if (float.TryParse(text, out float f))
                 {
                     this._worksheet.Cells[this._cell].Value = f;
                     return this;
@@ -74,8 +70,7 @@ namespace s2industries.ZUGFeRD.Excel
             }
             else
             {
-                int i;
-                if (int.TryParse(text, out i))
+                if (int.TryParse(text, out int i))
                 {
                     this._worksheet.Cells[this._cell].Value = i;
                     return this;

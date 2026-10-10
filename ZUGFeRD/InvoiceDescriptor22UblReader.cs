@@ -77,7 +77,7 @@ namespace s2industries.ZUGFeRD
 
             var typeSelector = "//cbc:InvoiceTypeCode";
             var tradeLineItemSelector = "//cac:InvoiceLine";
-            XmlNode baseNode = null;
+            XmlNode baseNode;
             if (isInvoice)
             {
                 baseNode = doc.SelectSingleNode("/ubl:Invoice", nsmgr) ?? doc.SelectSingleNode("/Invoice", nsmgr);
@@ -505,7 +505,7 @@ namespace s2industries.ZUGFeRD
             return _IsReadableByThisReaderVersion(stream, validURIs);
         } // !IsReadableByThisReaderVersion()
 
-        private new bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
+        private new static bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
         {
             var oldStreamPosition = stream.Position;
             stream.Position = 0;

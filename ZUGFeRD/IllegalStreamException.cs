@@ -26,15 +26,11 @@ namespace s2industries.ZUGFeRD
     /// <summary>
     /// The stream where the ZUGFeRD data shall be saved is not valid, e.g. closed.
     /// </summary>
-    public class IllegalStreamException : Exception
+    /// <remarks>
+    /// Initializes a new IllegalStreamException object
+    /// </remarks>
+    /// <param name="message"></param>
+    public class IllegalStreamException(string message = "") : Exception(message)
     {
-        /// <summary>
-        /// Initializes a new IllegalStreamException object
-        /// </summary>
-        /// <param name="message"></param>
-        public IllegalStreamException(string message = "")
-            : base(message)
-        {
-        }
     }
 }

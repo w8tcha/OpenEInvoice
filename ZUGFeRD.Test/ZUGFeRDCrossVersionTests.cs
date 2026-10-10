@@ -25,13 +25,12 @@ namespace s2industries.ZUGFeRD.Test
     [TestClass]
     public class ZUGFeRDCrossVersionTests : TestBase
     {
-        private readonly InvoiceProvider _InvoiceProvider = new InvoiceProvider();
 
 
         [TestMethod]
         public void TestAutomaticLineIds()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.Clear();
 
             desc.AddTradeLineItem("Item1", 0m, QuantityCodes.C62);
@@ -47,7 +46,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23)]
         public void TestLineStatusReasonCodeWithoutStatusCode(ZUGFeRDVersion version)
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TradeLineItems[0].SetLineStatus(LineStatusCodes.New, LineStatusReasonCodes.GROUP);
 
             using MemoryStream invoiceStream = new();
@@ -74,7 +73,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23)]
         public void TestLineStatusCodeWithoutReasonCode(ZUGFeRDVersion version)
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TradeLineItems[0].SetLineStatus(LineStatusCodes.New, LineStatusReasonCodes.GROUP);
 
             using MemoryStream invoiceStream = new();
@@ -102,7 +101,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
         public void TestNoteContentCodes(ZUGFeRDVersion version, Profile profile)
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.Notes.Clear();
             desc.AddNote("EEV", contentCode: ContentCodes.EEV);
             desc.AddNote("WEV", contentCode: ContentCodes.WEV);
@@ -133,7 +132,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
         public void TestNoteSubjectCodes(ZUGFeRDVersion version, Profile profile)
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.Notes.Clear();
             desc.AddNote("ACB", SubjectCodes.ACB);
             desc.AddNote("AAI", SubjectCodes.AAI);
@@ -166,7 +165,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
         public void TestKosovoCountryCode(ZUGFeRDVersion version, Profile profile)
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.Seller = new Party()
             {
                 Country = CountryCodes._1A,
@@ -188,7 +187,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
         public void TestStandardCountryCode(ZUGFeRDVersion version, Profile profile)
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.Seller = new Party()
             {
                 Country = CountryCodes.US,
@@ -206,7 +205,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestManualLineIds()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.Clear();
             desc.AddTradeLineItem(lineID: "item-01", "Item1", 0m, QuantityCodes.C62);
             desc.AddTradeLineItem(lineID: "item-02", "Item2", 0m, QuantityCodes.C62);
@@ -223,28 +222,28 @@ namespace s2industries.ZUGFeRD.Test
             var expectedCustomLineId = System.Guid.NewGuid().ToString();
 
             // test with automatic line id
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var numberOfTradeLineItems = desc.TradeLineItems.Count;
             desc.AddTradeLineCommentItem(expectedComment);
 
             Assert.HasCount(numberOfTradeLineItems + 1, desc.TradeLineItems);
-            Assert.IsNotNull(desc.TradeLineItems[desc.TradeLineItems.Count - 1].AssociatedDocument);
-            Assert.IsNotNull(desc.TradeLineItems[desc.TradeLineItems.Count - 1].AssociatedDocument.Notes);
-            Assert.HasCount(1, desc.TradeLineItems[desc.TradeLineItems.Count - 1].AssociatedDocument.Notes);
-            Assert.AreEqual(expectedComment, desc.TradeLineItems[desc.TradeLineItems.Count - 1].AssociatedDocument.Notes[0].Content);
+            Assert.IsNotNull(desc.TradeLineItems[^1].AssociatedDocument);
+            Assert.IsNotNull(desc.TradeLineItems[^1].AssociatedDocument.Notes);
+            Assert.HasCount(1, desc.TradeLineItems[^1].AssociatedDocument.Notes);
+            Assert.AreEqual(expectedComment, desc.TradeLineItems[^1].AssociatedDocument.Notes[0].Content);
 
 
             // test with manual line id
-            desc = this._InvoiceProvider.CreateInvoice();
+            desc = InvoiceProvider.CreateInvoice();
             numberOfTradeLineItems = desc.TradeLineItems.Count;
             desc.AddTradeLineCommentItem(lineID: expectedCustomLineId, comment: expectedComment);
 
             Assert.HasCount(numberOfTradeLineItems + 1, desc.TradeLineItems);
-            Assert.IsNotNull(desc.TradeLineItems[desc.TradeLineItems.Count - 1].AssociatedDocument);
-            Assert.IsNotNull(desc.TradeLineItems[desc.TradeLineItems.Count - 1].AssociatedDocument.LineID, expectedCustomLineId);
-            Assert.IsNotNull(desc.TradeLineItems[desc.TradeLineItems.Count - 1].AssociatedDocument.Notes);
-            Assert.HasCount(1, desc.TradeLineItems[desc.TradeLineItems.Count - 1].AssociatedDocument.Notes);
-            Assert.AreEqual(expectedComment, desc.TradeLineItems[desc.TradeLineItems.Count - 1].AssociatedDocument.Notes[0].Content);
+            Assert.IsNotNull(desc.TradeLineItems[^1].AssociatedDocument);
+            Assert.IsNotNull(desc.TradeLineItems[^1].AssociatedDocument.LineID, expectedCustomLineId);
+            Assert.IsNotNull(desc.TradeLineItems[^1].AssociatedDocument.Notes);
+            Assert.HasCount(1, desc.TradeLineItems[^1].AssociatedDocument.Notes);
+            Assert.AreEqual(expectedComment, desc.TradeLineItems[^1].AssociatedDocument.Notes[0].Content);
         } // !TestCommentLine()
 
 
@@ -279,7 +278,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung1)]
         public void UBLNonAvailability(ZUGFeRDVersion version, Profile profile)
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
             Assert.Throws<UnsupportedException>(() => desc.Save(ms, version, profile, ZUGFeRDFormats.UBL));
         } // !UBLNonAvailability()
@@ -288,7 +287,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void UBLAvailability()
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
         } // !UBLAvailability()
@@ -362,7 +361,7 @@ namespace s2industries.ZUGFeRD.Test
                 { TaxCategoryCodes.E, true }
             };
 
-            var descriptor = this._InvoiceProvider.CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             descriptor.Taxes.Clear();
             foreach (var categoryCode in reasonAllowedByCategory.Keys)
             {
@@ -383,7 +382,7 @@ namespace s2industries.ZUGFeRD.Test
             var reasonName = isUBL ? "TaxExemptionReason" : "ExemptionReason";
             var reasonCodeName = isUBL ? "TaxExemptionReasonCode" : "ExemptionReasonCode";
 
-            static string childValue(XElement parent, string localName) => parent.Elements().SingleOrDefault(e => e.Name.LocalName == localName)?.Value;
+            static string? childValue(XElement parent, string localName) => parent.Elements().SingleOrDefault(e => e.Name.LocalName == localName)?.Value;
 
             var breakdowns = document.Descendants()
                 .Where(e => (e.Name.LocalName == breakdownName) && (e.Parent?.Name.LocalName == breakdownParentName))
@@ -409,7 +408,7 @@ namespace s2industries.ZUGFeRD.Test
             var deliveryNoteDate = DateTime.Today;
             var deliveryNoteLineID = "0815.001";
 
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             var line = desc.AddTradeLineItem("DeliveryNoteReferencedDocument-Text", 0m, QuantityCodes.C62);
             line.SetDeliveryNoteReferencedDocument(deliveryNoteNumber, deliveryNoteDate, deliveryNoteLineID);
@@ -439,7 +438,7 @@ namespace s2industries.ZUGFeRD.Test
             var contractDate = DateTime.Today;
             var contractLineID = "0815.001";
 
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             var line = desc.AddTradeLineItem("ContractReferencedDocument-Text", 0m, QuantityCodes.C62);
             line.SetContractReferencedDocument(contractNumber, contractDate, contractLineID);
@@ -466,7 +465,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestLongerDecimalPlacesForNetUnitPrice(ZUGFeRDVersion version)
         {
-            var desc = _InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.45m, unitCode: QuantityCodes.C62);
             desc.AddTradeLineItem("Item with 3 decimal places", netUnitPrice: 123.456m, unitCode: QuantityCodes.C62);
@@ -481,10 +480,10 @@ namespace s2industries.ZUGFeRD.Test
             var loadedInvoice = InvoiceDescriptor.Load(ms);
             List<TradeLineItem> items = loadedInvoice.GetTradeLineItems();
 
-            Assert.AreEqual(123.45m, items[items.Count - 4].NetUnitPrice);
-            Assert.AreEqual(123.456m, items[items.Count - 3].NetUnitPrice);
-            Assert.AreEqual(123.4567m, items[items.Count - 2].NetUnitPrice);
-            Assert.AreEqual(123.4568m, items[items.Count - 1].NetUnitPrice); // rounded!
+            Assert.AreEqual(123.45m, items[^4].NetUnitPrice);
+            Assert.AreEqual(123.456m, items[^3].NetUnitPrice);
+            Assert.AreEqual(123.4567m, items[^2].NetUnitPrice);
+            Assert.AreEqual(123.4568m, items[^1].NetUnitPrice); // rounded!
         } // !TestLongerDecimalPlacesForNetUnitPrice()
 
 
@@ -494,7 +493,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestLongerDecimalPlacesForGrossUnitPrice(ZUGFeRDVersion version)
         {
-            var desc = _InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.45m, unitCode: QuantityCodes.C62, grossUnitPrice: 123.45m);
             desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.456m, unitCode: QuantityCodes.C62, grossUnitPrice: 123.456m);
@@ -509,15 +508,15 @@ namespace s2industries.ZUGFeRD.Test
             var loadedInvoice = InvoiceDescriptor.Load(ms);
             List<TradeLineItem> items = loadedInvoice.GetTradeLineItems();
 
-            Assert.AreEqual(123.45m, items[items.Count - 4].GrossUnitPrice);
-            Assert.AreEqual(123.456m, items[items.Count - 3].GrossUnitPrice);
-            Assert.AreEqual(123.4567m, items[items.Count - 2].GrossUnitPrice);
-            Assert.AreEqual(123.4568m, items[items.Count - 1].GrossUnitPrice); // rounded!
+            Assert.AreEqual(123.45m, items[^4].GrossUnitPrice);
+            Assert.AreEqual(123.456m, items[^3].GrossUnitPrice);
+            Assert.AreEqual(123.4567m, items[^2].GrossUnitPrice);
+            Assert.AreEqual(123.4568m, items[^1].GrossUnitPrice); // rounded!
 
-            Assert.AreEqual(123.45m, items[items.Count - 4].NetUnitPrice);
-            Assert.AreEqual(123.456m, items[items.Count - 3].NetUnitPrice);
-            Assert.AreEqual(123.4567m, items[items.Count - 2].NetUnitPrice);
-            Assert.AreEqual(123.4568m, items[items.Count - 1].NetUnitPrice); // rounded!
+            Assert.AreEqual(123.45m, items[^4].NetUnitPrice);
+            Assert.AreEqual(123.456m, items[^3].NetUnitPrice);
+            Assert.AreEqual(123.4567m, items[^2].NetUnitPrice);
+            Assert.AreEqual(123.4568m, items[^1].NetUnitPrice); // rounded!
         } // !TestLongerDecimalPlacesForGrossUnitPrice()
 
 
@@ -529,7 +528,7 @@ namespace s2industries.ZUGFeRD.Test
         {
             var name = System.Guid.NewGuid().ToString();
 
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.SellerTaxRepresentative = new Party()
             {
                 Name = name
@@ -551,7 +550,7 @@ namespace s2industries.ZUGFeRD.Test
         {
             var name = System.Guid.NewGuid().ToString();
 
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.SellerTaxRepresentative = new Party()
             {
                 Name = name
@@ -572,7 +571,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23)]
         public void TestTransportModeWithExtended(ZUGFeRDVersion version)
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TransportMode = TransportModeCodes.Road;
 
             var ms = new MemoryStream();
@@ -591,7 +590,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23)]
         public void TestTransportModeWithComfort(ZUGFeRDVersion version)
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TransportMode = TransportModeCodes.Road;
 
             var ms = new MemoryStream();
@@ -606,23 +605,21 @@ namespace s2industries.ZUGFeRD.Test
 
         // Test for rule PEPPOL-EN16931-R046
         [TestMethod]
-        [DataRow(ZUGFeRDVersion.Version20)]
-        [DataRow(ZUGFeRDVersion.Version23)]
-        public void TestGrossPriceRepresentationForXRechnungAndNotXRechnungNegativeCase(ZUGFeRDVersion version)
+        public void TestGrossPriceRepresentationForXRechnungAndNotXRechnungNegativeCase()
         {
             var grossPrice = 10.1m;
             var netPrice = 10.0m;
 
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.Clear();
 
-            var item = desc.AddTradeLineItem("Test",
-                                                       netPrice, // net unit price
-                                                       QuantityCodes.C62,
-                                                       "Test",
-                                                       1,
-                                                       grossPrice, // gross unit price
-                                                       1);
+            desc.AddTradeLineItem("Test",
+                                  netPrice, // net unit price
+                                  QuantityCodes.C62,
+                                  "Test",
+                                  1,
+                                  grossPrice, // gross unit price
+                                  1);
 
             var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Extended);
@@ -644,9 +641,7 @@ namespace s2industries.ZUGFeRD.Test
 
         // Test for rule PEPPOL-EN16931-R046
         [TestMethod]
-        [DataRow(ZUGFeRDVersion.Version20)]
-        [DataRow(ZUGFeRDVersion.Version23)]
-        public void TestGrossPriceRepresentationForXRechnungAndNotXRechnungPositiveCase(ZUGFeRDVersion version)
+        public void TestGrossPriceRepresentationForXRechnungAndNotXRechnungPositiveCase()
         {
             var grossPrice = 10.1m;
             var netPrice = 10.0m;
@@ -654,7 +649,7 @@ namespace s2industries.ZUGFeRD.Test
             //decimal discountPercent = 10.0m;
             var discountAmount = 0.1m;
 
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.Clear();
 
             var item = desc.AddTradeLineItem("Test",
@@ -696,8 +691,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
         public void TestHeaderComment(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
-            var provider = new InvoiceProvider();
-            var desc = provider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             var headerComment = System.Guid.NewGuid().ToString();
             var ms = new MemoryStream();
@@ -716,8 +710,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
         public void TestWihoutHeaderComment(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
-            var provider = new InvoiceProvider();
-            var desc = provider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             var headerComment = System.Guid.NewGuid().ToString();
             var ms = new MemoryStream();
@@ -734,10 +727,8 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
         public void TestZUGFeRDElementComments(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
-            var provider = new InvoiceProvider();
-            var desc = provider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
-            var headerComment = System.Guid.NewGuid().ToString();
             var ms = new MemoryStream();
             desc.Save(ms, version, profile, format, InvoiceOptionsBuilder.Create().EnableXmlComments(true).Build());
 
@@ -861,10 +852,8 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
         public void TestXRechnungElementComments(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
-            var provider = new InvoiceProvider();
-            var desc = provider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
-            var headerComment = System.Guid.NewGuid().ToString();
             var ms = new MemoryStream();
             desc.Save(ms, version, profile, format, InvoiceOptionsBuilder.Create().EnableXmlComments(true).Build());
 
@@ -953,7 +942,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
         public void TestInvalidXmlWithException(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
-            var desc = new InvoiceProvider().CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.InvoiceNo = "\u001b";
             var invoiceStream = new MemoryStream();
 
@@ -969,7 +958,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
         public void TestInvalidXmlWithCleaning(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
-            var desc = new InvoiceProvider().CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.InvoiceNo = "ABC\u001bDEF";
 
             var options = InvoiceOptionsBuilder.Create()
@@ -991,7 +980,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
         public void TestValidXml(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
-            var desc = new InvoiceProvider().CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.InvoiceNo = "😀";
 
             var options = InvoiceOptionsBuilder.Create()
@@ -1015,7 +1004,7 @@ namespace s2industries.ZUGFeRD.Test
             decimal? desiredNetUnitQuantity = 20.0m;
             decimal? desiredGrossUnitQuantity = 23.0m;
 
-            var desc = new InvoiceProvider().CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             foreach (var item in desc.TradeLineItems)
             {
@@ -1046,7 +1035,7 @@ namespace s2industries.ZUGFeRD.Test
             decimal? desiredNetUnitQuantity = 20.0m;
             decimal? desiredGrossUnitQuantity = 23.0m;
 
-            var desc = new InvoiceProvider().CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             foreach (var item in desc.TradeLineItems)
             {
@@ -1079,7 +1068,7 @@ namespace s2industries.ZUGFeRD.Test
             decimal? desiredNetUnitQuantity = 20.0m;
             decimal? desiredGrossUnitQuantity = null;
 
-            var desc = new InvoiceProvider().CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             foreach (var item in desc.TradeLineItems)
             {
@@ -1111,7 +1100,7 @@ namespace s2industries.ZUGFeRD.Test
             //decimal? desiredNetUnitQuantity = 20.0m;
             //decimal? desiredGrossUnitQuantity = 23.0m;
 
-            var desc = new InvoiceProvider().CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             desc.Seller.GlobalID = new GlobalID() { ID = "123" };
             desc.Buyer.GlobalID = new GlobalID() { ID = "213" };
@@ -1136,11 +1125,11 @@ namespace s2industries.ZUGFeRD.Test
 
 
         [TestMethod]
-        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
-        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
-        public void TestInvoicerContactWriteAndRead(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
+        public void TestInvoicerContactWriteAndRead(ZUGFeRDVersion version, Profile profile)
         {
-            var desc = new InvoiceProvider().CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.Invoicer = new Party
             {
                 Name = "Invoicer Name",
@@ -1195,7 +1184,7 @@ namespace s2industries.ZUGFeRD.Test
             var billingPeriodStart = DateTime.Today.AddDays(-10);
             var billingPeriodEnd = DateTime.Today.AddDays(20);
 
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.BillingPeriodStart = billingPeriodStart;
             desc.BillingPeriodEnd = billingPeriodEnd;
             var ms = new MemoryStream();
@@ -1216,7 +1205,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
         public void TestBillingPeriodOnItemLevel(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
 
             var billingPeriodStart = DateTime.Today.AddDays(-10);
@@ -1250,7 +1239,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
         public void TestAvoidEmptyElementsWithDemoInvoice(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
-            var desc = new InvoiceProvider().CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
 
             var ms = new MemoryStream();
             desc.Save(ms, version, profile, format);
@@ -1315,7 +1304,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung, false)]
         public void TestShipToTradePartyOnItemLevel(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile, bool shallBePresent)
         {
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.First().ShipTo = new Party()
             {
                 Name = "ShipTo",
@@ -1359,7 +1348,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung)]
         public void TestTaxTotalAmountBT110SingleCurrency(ZUGFeRDVersion version, Profile profile)
         {
-            var desc = _InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             // Make sure no TaxCurrency (BT-6) is set → single currency invoice
             desc.TaxCurrency = null;
             desc.TaxTotalAmountInAccountingCurrency = null;
@@ -1377,9 +1366,9 @@ namespace s2industries.ZUGFeRD.Test
             var nsmgr = new XmlNamespaceManager(xmlDoc.NameTable);
             nsmgr.AddNamespace("ram", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100");
 
-            var taxTotalNodes = xmlDoc.SelectNodes("//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount", nsmgr);
+            var taxTotalNodes = xmlDoc.SelectNodes("//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount", nsmgr)!;
             Assert.HasCount(1, taxTotalNodes, "Exactly one TaxTotalAmount (BT-110) expected when no TaxCurrency is set");
-            Assert.AreEqual("EUR", taxTotalNodes[0].Attributes["currencyID"]?.Value, "BT-110 must use invoice currency");
+            Assert.AreEqual("EUR", taxTotalNodes[0]?.Attributes?["currencyID"]?.Value, "BT-110 must use invoice currency");
 
             // Verify round-trip
             var loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -1399,7 +1388,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
         public void TestTaxTotalAmountBT110AndBT111DualCurrency(ZUGFeRDVersion version, Profile profile)
         {
-            var desc = _InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             // BT-5 = EUR (invoice currency), BT-6 = CHF (accounting currency)
             desc.TaxCurrency = CurrencyCodes.CHF;
             // BT-110: VAT total in invoice currency (EUR)
@@ -1420,9 +1409,9 @@ namespace s2industries.ZUGFeRD.Test
             var nsmgr = new XmlNamespaceManager(xmlDoc.NameTable);
             nsmgr.AddNamespace("ram", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100");
 
-            var taxTotalNodes = xmlDoc.SelectNodes("//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount", nsmgr);
+            var taxTotalNodes = xmlDoc.SelectNodes("//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount", nsmgr)!;
             Assert.HasCount(2, taxTotalNodes, "Two TaxTotalAmount elements expected when TaxCurrency differs from Currency");
-            Assert.HasCount(1, xmlDoc.SelectNodes("//ram:TaxCurrencyCode", nsmgr),
+            Assert.HasCount(1, xmlDoc.SelectNodes("//ram:TaxCurrencyCode", nsmgr)!,
                 "BT-6 must be written when accounting currency differs from invoice currency");
 
             // BT-110 must use invoice currency (BT-5)
@@ -1452,7 +1441,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23)]
         public void TestTaxTotalAmountBT110OnlyWhenTaxCurrencyEqualsCurrency(ZUGFeRDVersion version)
         {
-            var desc = _InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             // BT-6 explicitly set but same as BT-5 — should behave like single currency
             desc.TaxCurrency = CurrencyCodes.EUR;
             desc.TaxTotalAmountInAccountingCurrency = 56.87m;
@@ -1468,9 +1457,9 @@ namespace s2industries.ZUGFeRD.Test
             var nsmgr = new XmlNamespaceManager(xmlDoc.NameTable);
             nsmgr.AddNamespace("ram", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100");
 
-            var taxTotalNodes = xmlDoc.SelectNodes("//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount", nsmgr);
+            var taxTotalNodes = xmlDoc.SelectNodes("//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount", nsmgr)!;
             Assert.HasCount(1, taxTotalNodes, "Only BT-110 expected when TaxCurrency equals Currency");
-            Assert.IsEmpty(xmlDoc.SelectNodes("//ram:TaxCurrencyCode", nsmgr),
+            Assert.IsEmpty(xmlDoc.SelectNodes("//ram:TaxCurrencyCode", nsmgr)!,
                 "BR-53 forbids BT-6 when no BT-111 is written");
         } // !TestTaxTotalAmountBT110OnlyWhenTaxCurrencyEqualsCurrency()
 
@@ -1478,7 +1467,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestTaxTotalAmountBT110AndBT111DualCurrencyUBL()
         {
-            var desc = _InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.SetTaxTotalInAccountingCurrency(62.50m, CurrencyCodes.CHF);
 
             using MemoryStream invoiceStream = new();
@@ -1490,10 +1479,10 @@ namespace s2industries.ZUGFeRD.Test
             namespaceManager.AddNamespace("cac", "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2");
             namespaceManager.AddNamespace("cbc", "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2");
 
-            var taxTotalNodes = xmlDocument.SelectNodes("/*/cac:TaxTotal", namespaceManager);
+            var taxTotalNodes = xmlDocument.SelectNodes("/*/cac:TaxTotal", namespaceManager)!;
             Assert.IsNotNull(taxTotalNodes);
             Assert.HasCount(2, taxTotalNodes, "Two TaxTotal groups expected for BT-110 and BT-111");
-            Assert.HasCount(1, xmlDocument.SelectNodes("/*/cbc:TaxCurrencyCode", namespaceManager),
+            Assert.HasCount(1, xmlDocument.SelectNodes("/*/cbc:TaxCurrencyCode", namespaceManager)!,
                 "BT-6 must be written when accounting currency differs from invoice currency");
 
             var bt110Node = xmlDocument.SelectSingleNode("/*/cac:TaxTotal[cbc:TaxAmount/@currencyID='EUR']", namespaceManager);
@@ -1502,7 +1491,7 @@ namespace s2industries.ZUGFeRD.Test
 
             var bt111Node = xmlDocument.SelectSingleNode("/*/cac:TaxTotal[cbc:TaxAmount/@currencyID='CHF']", namespaceManager);
             Assert.IsNotNull(bt111Node, "BT-111 TaxTotal in accounting currency must be present");
-            Assert.IsEmpty(bt111Node.SelectNodes("cac:TaxSubtotal", namespaceManager), "BT-111 TaxTotal must not contain a VAT breakdown");
+            Assert.IsEmpty(bt111Node.SelectNodes("cac:TaxSubtotal", namespaceManager)!, "BT-111 TaxTotal must not contain a VAT breakdown");
 
             // The currency attributes, not the order of the TaxTotal groups, determine BT-110 and BT-111.
             XmlNode documentElement = xmlDocument.DocumentElement!;
@@ -1518,7 +1507,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestTaxTotalAmountBT110OnlyWhenTaxCurrencyEqualsCurrencyUBL()
         {
-            var desc = _InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.SetTaxTotalInAccountingCurrency(56.87m, CurrencyCodes.EUR);
 
             using MemoryStream invoiceStream = new();
@@ -1530,9 +1519,9 @@ namespace s2industries.ZUGFeRD.Test
             namespaceManager.AddNamespace("cac", "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2");
             namespaceManager.AddNamespace("cbc", "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2");
 
-            Assert.HasCount(1, xmlDocument.SelectNodes("/*/cac:TaxTotal", namespaceManager),
+            Assert.HasCount(1, xmlDocument.SelectNodes("/*/cac:TaxTotal", namespaceManager)!,
                 "Only BT-110 expected when accounting currency equals invoice currency");
-            Assert.IsEmpty(xmlDocument.SelectNodes("/*/cbc:TaxCurrencyCode", namespaceManager),
+            Assert.IsEmpty(xmlDocument.SelectNodes("/*/cbc:TaxCurrencyCode", namespaceManager)!,
                 "BR-53 forbids BT-6 when no BT-111 is written");
         } // !TestTaxTotalAmountBT110OnlyWhenTaxCurrencyEqualsCurrencyUBL()
 
@@ -1555,7 +1544,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, "MissingPrimaryAmount")]
         public void TestTaxCurrencyWriterCoupling(ZUGFeRDVersion version, ZUGFeRDFormats format, string scenario)
         {
-            var descriptor = _InvoiceProvider.CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             descriptor.SetTaxTotalInAccountingCurrency(scenario == "ZeroAmount" ? 0m : 62.50m, CurrencyCodes.CHF);
             if (scenario == "MissingAmount")
                 descriptor.TaxTotalAmountInAccountingCurrency = null;
@@ -1617,7 +1606,7 @@ namespace s2industries.ZUGFeRD.Test
         [DataRow("LineTaxOnly", CurrencyCodes.CHF, false)]
         public void TestTaxCurrencyReaderFallbackUBL(string scenario, CurrencyCodes accountingCurrency, bool creditNote)
         {
-            var descriptor = _InvoiceProvider.CreateInvoice();
+            var descriptor = InvoiceProvider.CreateInvoice();
             if (creditNote)
                 descriptor.Type = InvoiceType.CreditNote;
             if (scenario == "InvoiceCurrencyAED")
@@ -1693,7 +1682,7 @@ namespace s2industries.ZUGFeRD.Test
             var sellerLegalName = System.Guid.NewGuid().ToString();
             var sellerTradingBusinessName = System.Guid.NewGuid().ToString();
 
-            var desc = this._InvoiceProvider.CreateInvoice();
+            var desc = InvoiceProvider.CreateInvoice();
             desc.Buyer.Name = buyerLegalName;
             desc.Buyer.SpecifiedLegalOrganization = new LegalOrganization()
             {

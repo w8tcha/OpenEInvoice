@@ -23,6 +23,9 @@ using System.Text;
 
 namespace s2industries.ZUGFeRD
 {
+    /// <summary>
+    /// Means of payment (BG-16)
+    /// </summary>
     public class PaymentMeans
     {
         /// <summary>

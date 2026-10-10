@@ -16,12 +16,12 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using OfficeOpenXml;
-using s2industries.ZUGFeRD;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using OfficeOpenXml;
+using s2industries.ZUGFeRD;
 
 namespace s2industries.ZUGFeRD.Excel
 {
@@ -76,7 +76,6 @@ namespace s2industries.ZUGFeRD.Excel
             if (System.IO.File.Exists(outputPath))
             {
                 throw new Exception($"Output file {outputPath} exists and could not be deleted");
-                return;
             }
 
             // create/ open  Excel file
@@ -97,8 +96,6 @@ namespace s2industries.ZUGFeRD.Excel
             new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_2, 1).setText("Trade Allowance Charge per Unit (2)").setBold().setBorderBottom();
             new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, 1).setText("Trade Allowance Charge Total").setBold().setBorderBottom();
             new ExcelCell(positionWorksheet, PosColumns.ADDITIONAL_REFERENCE, 1).setText("Reference").setBold().setBorderBottom();
-
-            var cellForLineTotal = "";
 
             var i = 2;
             foreach (var lineItem in descriptor.GetTradeLineItems())
@@ -167,7 +164,7 @@ namespace s2industries.ZUGFeRD.Excel
 
             i += 2;
             var cell = new ExcelCell(positionWorksheet, PosColumns.LINE_TOTAL_AMOUNT, i).setFormula($"=sum({PosColumns.LINE_TOTAL_AMOUNT}2:{PosColumns.LINE_TOTAL_AMOUNT}{i - 3})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
-            cellForLineTotal = cell.getCellAddress();
+            var cellForLineTotal = cell.getCellAddress();
 
             new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, i).setFormula($"=sum({PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{2}:{PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{i - 3})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
 

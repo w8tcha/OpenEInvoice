@@ -42,6 +42,9 @@ namespace s2industries.ZUGFeRD
     /// </summary>
     public class TradeAllowance : AbstractTradeAllowanceCharge
     {
+        /// <summary>
+        /// Initializes a new allowance
+        /// </summary>
         public TradeAllowance()
         {
             this.ChargeIndicator = false;

@@ -31,7 +31,7 @@ namespace s2industries.ZUGFeRD.Excel.Test
         {
             var options = new Options();
 
-            OptionSet set = null;
+            OptionSet? set = null;
             try
             {
                 set = new OptionSet
@@ -64,8 +64,7 @@ namespace s2industries.ZUGFeRD.Excel.Test
                 Environment.Exit(0);
             }
 
-            var app = new Application();
-            app.Run(options);
+            Application.Run(options);
         }
     }
 }
