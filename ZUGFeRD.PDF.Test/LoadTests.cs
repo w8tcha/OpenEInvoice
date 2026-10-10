@@ -41,7 +41,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
         {
             string path = @"doesnotexist.pdf";
             path = _makeSurePathIsCrossPlatformCompatible(path);
-            await Assert.ThrowsExceptionAsync<FileNotFoundException>(() => InvoicePdfProcessor.LoadFromPdfAsync(path));
+            await Assert.ThrowsExactlyAsync<FileNotFoundException>(() => InvoicePdfProcessor.LoadFromPdfAsync(path));
         } // !BasicLoadNonExistingFile()
 
 
@@ -64,7 +64,7 @@ namespace s2industries.ZUGFeRD.PDF.Test
             string path = @"..\..\..\..\ZUGFeRD.PDF.Test\PDFWithPassword.pdf";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
-            var ex = await Assert.ThrowsExceptionAsync<Exception>(async () => await InvoicePdfProcessor.LoadFromPdfAsync(path));
+            var ex = await Assert.ThrowsExactlyAsync<Exception>(async () => await InvoicePdfProcessor.LoadFromPdfAsync(path));
 
             Assert.IsFalse(string.IsNullOrWhiteSpace(ex.Source));
             Assert.IsTrue(ex.Source.Equals("s2industries.ZUGFeRD.PDF"));

@@ -187,7 +187,7 @@ namespace s2industries.ZUGFeRD.Excel
             new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Allowances and charges").setBold().joinColumns("B").setAlignCenter();
 
             i += 1;
-            foreach (AbstractTradeAllowanceCharge tac in descriptor.GetTradeAllowanceCharges())
+            foreach (AbstractTradeAllowanceCharge tac in descriptor.TradeAllowanceCharges)
             {
                 new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Base amount");
                 new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tac.BasisAmount, "0.00");
