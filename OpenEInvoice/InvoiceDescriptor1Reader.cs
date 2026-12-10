@@ -65,7 +65,7 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
         {
             IsTest = XmlUtils.NodeAsBool(doc.DocumentElement, "//rsm:SpecifiedExchangedDocumentContext/ram:TestIndicator", nsmgr, false),
             BusinessProcess = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:BusinessProcessSpecifiedDocumentContextParameter/ram:ID", nsmgr),
-            Profile = default(Profile).FromString(XmlUtils.NodeAsString(doc.DocumentElement, "//ram:GuidelineSpecifiedDocumentContextParameter/ram:ID", nsmgr)),
+            Profile = Profile.FromString(XmlUtils.NodeAsString(doc.DocumentElement, "//ram:GuidelineSpecifiedDocumentContextParameter/ram:ID", nsmgr)),
             Name = XmlUtils.NodeAsString(doc.DocumentElement, "//rsm:HeaderExchangedDocument/ram:Name", nsmgr),
             Type = XmlUtils.NodeAsString(doc.DocumentElement, "//rsm:HeaderExchangedDocument/ram:TypeCode", nsmgr).StringToEnum<InvoiceType>(),
             InvoiceNo = XmlUtils.NodeAsString(doc.DocumentElement, "//rsm:HeaderExchangedDocument/ram:ID", nsmgr),
@@ -90,7 +90,7 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
             var id = XmlUtils.NodeAsString(node, ".//ram:ID", nsmgr);
             var schemeID = XmlUtils.NodeAsString(node, ".//ram:ID/@schemeID", nsmgr);
 
-            retval.AddSellerTaxRegistration(id, default(TaxRegistrationSchemeID).FromString(schemeID));
+            retval.AddSellerTaxRegistration(id, TaxRegistrationSchemeID.FromString(schemeID));
         }
 
         if (doc.SelectSingleNode("//ram:SellerTradeParty/ram:DefinedTradeContact", nsmgr) != null)
@@ -111,7 +111,7 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
             var id = XmlUtils.NodeAsString(node, ".//ram:ID", nsmgr);
             var schemeID = XmlUtils.NodeAsString(node, ".//ram:ID/@schemeID", nsmgr);
 
-            retval.AddBuyerTaxRegistration(id, default(TaxRegistrationSchemeID).FromString(schemeID));
+            retval.AddBuyerTaxRegistration(id, TaxRegistrationSchemeID.FromString(schemeID));
         }
 
         if (doc.SelectSingleNode("//ram:BuyerTradeParty/ram:DefinedTradeContact", nsmgr) != null)

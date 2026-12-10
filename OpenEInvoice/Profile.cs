@@ -91,10 +91,9 @@ public enum Profile
 /// </summary>
 public static class ProfileExtensions
 {
-    /// <param name="_">Profile</param>
-    extension(Profile _)
+    extension(Profile)
     {
-        internal Profile FromString(string s)
+        internal static Profile FromString(string s)
         {
             var profileMap = new Dictionary<string, Profile>(StringComparer.OrdinalIgnoreCase)
             {
@@ -144,8 +143,13 @@ public static class ProfileExtensions
             {
                 return Profile.Unknown;
             }
-        }
+        } // !FromString()
+    }
 
+
+    /// <param name="_">Profile</param>
+    extension(Profile _)
+    {
         internal string EnumToString(ZUGFeRDVersion version)
         {
             switch (version)
@@ -214,10 +218,7 @@ public static class ProfileExtensions
         {
             return allowedProfiles.Contains(_);
         }
-    } // !FromString()
-
-
-    // !EnumToString()
+    }
 
 
     // !GetXMPName()

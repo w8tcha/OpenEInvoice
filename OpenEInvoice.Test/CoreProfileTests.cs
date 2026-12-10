@@ -29,7 +29,7 @@ public class CoreProfileTests
     public void Version1ProfileUrnsRoundTrip(Profile profile, string urn)
     {
         Assert.AreEqual(urn, profile.EnumToString(ZUGFeRDVersion.Version1));
-        Assert.AreEqual(profile, default(Profile).FromString(urn));
+        Assert.AreEqual(profile, Profile.FromString(urn));
     }
 
 
@@ -42,7 +42,7 @@ public class CoreProfileTests
     public void Version20ProfileUrnsRoundTrip(Profile profile, string urn)
     {
         Assert.AreEqual(urn, profile.EnumToString(ZUGFeRDVersion.Version20));
-        Assert.AreEqual(profile, default(Profile).FromString(urn));
+        Assert.AreEqual(profile, Profile.FromString(urn));
     }
 
 
@@ -58,7 +58,7 @@ public class CoreProfileTests
     public void Version23ProfileUrnsRoundTrip(Profile profile, string urn)
     {
         Assert.AreEqual(urn, profile.EnumToString(ZUGFeRDVersion.Version23));
-        Assert.AreEqual(profile, default(Profile).FromString(urn));
+        Assert.AreEqual(profile, Profile.FromString(urn));
     }
 
 
@@ -80,7 +80,7 @@ public class CoreProfileTests
     [DataRow("", Profile.Unknown)]
     public void FromStringMapsLegacyAndUnknownUrns(string urn, Profile expected)
     {
-        Assert.AreEqual(expected, default(Profile).FromString(urn));
+        Assert.AreEqual(expected, Profile.FromString(urn));
     }
 
 
@@ -108,7 +108,7 @@ public class CoreProfileTests
     {
         const string urn = "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0";
 
-        Assert.AreEqual(Profile.XRechnung, default(Profile).FromString(urn));
+        Assert.AreEqual(Profile.XRechnung, Profile.FromString(urn));
 
         var descriptor = LoadCii(urn);
         Assert.AreEqual(Profile.XRechnung, descriptor.Profile);
@@ -129,9 +129,9 @@ public class CoreProfileTests
     [TestMethod]
     public void FromStringIgnoresSurroundingWhiteSpaceAndNull()
     {
-        Assert.AreEqual(Profile.Comfort, default(Profile).FromString(" urn:cen.eu:en16931:2017\r\n "));
-        Assert.AreEqual(Profile.Extended, default(Profile).FromString("\turn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended"));
-        Assert.AreEqual(Profile.Unknown, default(Profile).FromString(null!));
+        Assert.AreEqual(Profile.Comfort, Profile.FromString(" urn:cen.eu:en16931:2017\r\n "));
+        Assert.AreEqual(Profile.Extended, Profile.FromString("\turn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended"));
+        Assert.AreEqual(Profile.Unknown, Profile.FromString(null!));
     }
 
 

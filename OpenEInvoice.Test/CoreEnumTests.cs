@@ -132,18 +132,18 @@ public class CoreEnumTests
         Assert.AreEqual(string.Empty, ((ZUGFeRDVersion)1).GetDottedVersion());
 
         Assert.AreEqual("Version20", ZUGFeRDVersion.Version20.EnumToString());
-        Assert.AreEqual(ZUGFeRDVersion.Version20, default(ZUGFeRDVersion).FromString("Version20"));
-        Assert.AreEqual(ZUGFeRDVersion.Version23, default(ZUGFeRDVersion).FromString("version23"));
+        Assert.AreEqual(ZUGFeRDVersion.Version20, ZUGFeRDVersion.FromString("Version20"));
+        Assert.AreEqual(ZUGFeRDVersion.Version23, ZUGFeRDVersion.FromString("version23"));
     }
 
 
     [TestMethod]
     public void TaxRegistrationSchemeIDFromString()
     {
-        Assert.AreEqual(TaxRegistrationSchemeID.VA, default(TaxRegistrationSchemeID).FromString("VA"));
-        Assert.AreEqual(TaxRegistrationSchemeID.FC, default(TaxRegistrationSchemeID).FromString("fc"));
-        Assert.AreEqual(TaxRegistrationSchemeID.Unknown, default(TaxRegistrationSchemeID).FromString("XX"));
-        Assert.AreEqual(TaxRegistrationSchemeID.Unknown, default(TaxRegistrationSchemeID).FromString(null!));
+        Assert.AreEqual(TaxRegistrationSchemeID.VA, TaxRegistrationSchemeID.FromString("VA"));
+        Assert.AreEqual(TaxRegistrationSchemeID.FC, TaxRegistrationSchemeID.FromString("fc"));
+        Assert.AreEqual(TaxRegistrationSchemeID.Unknown, TaxRegistrationSchemeID.FromString("XX"));
+        Assert.AreEqual(TaxRegistrationSchemeID.Unknown, TaxRegistrationSchemeID.FromString(null!));
         Assert.AreEqual("VA", TaxRegistrationSchemeID.VA.EnumToString());
     }
 
@@ -152,8 +152,8 @@ public class CoreEnumTests
     public void TaxRegistrationSchemeIDFromStringRejectsNumbersAndTrims()
     {
         // "1" is not a scheme; it must not become the member with ordinal 1 (VA)
-        Assert.AreEqual(TaxRegistrationSchemeID.Unknown, default(TaxRegistrationSchemeID).FromString("1"));
-        Assert.AreEqual(TaxRegistrationSchemeID.Unknown, default(TaxRegistrationSchemeID).FromString("7"));
-        Assert.AreEqual(TaxRegistrationSchemeID.VA, default(TaxRegistrationSchemeID).FromString(" VA "));
+        Assert.AreEqual(TaxRegistrationSchemeID.Unknown, TaxRegistrationSchemeID.FromString("1"));
+        Assert.AreEqual(TaxRegistrationSchemeID.Unknown, TaxRegistrationSchemeID.FromString("7"));
+        Assert.AreEqual(TaxRegistrationSchemeID.VA, TaxRegistrationSchemeID.FromString(" VA "));
     }
 }

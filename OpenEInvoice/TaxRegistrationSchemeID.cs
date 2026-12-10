@@ -54,20 +54,21 @@ public enum TaxRegistrationSchemeID
 
 internal static class TaxRegistrationSchemeIDExtensions
 {
-    extension(TaxRegistrationSchemeID _)
+    extension(TaxRegistrationSchemeID)
     {
-        public TaxRegistrationSchemeID FromString(string s)
+        public static TaxRegistrationSchemeID FromString(string s)
         {
             // StringToNullableEnum only accepts member names, Enum.TryParse would map "1" to VA
             return s.StringToNullableEnum<TaxRegistrationSchemeID>() ?? TaxRegistrationSchemeID.Unknown;
         }
+    }
 
+
+    extension(TaxRegistrationSchemeID _)
+    {
         public string EnumToString()
         {
             return _.ToString("g");
         }
-    } // !FromString()
-
-
-    // !ToString()
+    }
 }

@@ -45,13 +45,17 @@ public enum ZUGFeRDVersion
 
 internal static class ZUGFeRDVersionExtensions
 {
-    extension(ZUGFeRDVersion _)
+    extension(ZUGFeRDVersion)
     {
-        public ZUGFeRDVersion FromString(string s)
+        public static ZUGFeRDVersion FromString(string s)
         {
             return s.StringToEnum<ZUGFeRDVersion>();
         }
+    }
 
+
+    extension(ZUGFeRDVersion _)
+    {
         public string EnumToString()
         {
             return _.EnumToString<ZUGFeRDVersion>();
@@ -67,11 +71,5 @@ internal static class ZUGFeRDVersionExtensions
                 _ => string.Empty
             };
         }
-    } // !FromString()
-
-
-    // !ToString()
-
-
-    // !GetDottedVersion()
+    }
 }
