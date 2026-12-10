@@ -96,6 +96,8 @@ public sealed class PdfSaveStructureTests : TestBase
     [DataRow(ZUGFeRDVersion.Version1, Profile.Comfort, "ZUGFeRD-invoice.xml", FerdNamespace, "1.0", "COMFORT", "/Alternative")]
     [DataRow(ZUGFeRDVersion.Version1, Profile.Extended, "ZUGFeRD-invoice.xml", FerdNamespace, "1.0", "EXTENDED", "/Alternative")]
     // the official ZUGFeRD 2.0 samples use version 1.0 of the 2p0 extension schema
+    [DataRow(ZUGFeRDVersion.Version20, Profile.Minimum, "zugferd-invoice.xml", ZugferdNamespace, "1.0", "MINIMUM", "/Data")]
+    [DataRow(ZUGFeRDVersion.Version20, Profile.BasicWL, "zugferd-invoice.xml", ZugferdNamespace, "1.0", "BASIC WL", "/Data")]
     [DataRow(ZUGFeRDVersion.Version20, Profile.Basic, "zugferd-invoice.xml", ZugferdNamespace, "1.0", "BASIC", "/Alternative")]
     [DataRow(ZUGFeRDVersion.Version20, Profile.Comfort, "zugferd-invoice.xml", ZugferdNamespace, "1.0", "EN 16931", "/Alternative")]
     [DataRow(ZUGFeRDVersion.Version20, Profile.Extended, "zugferd-invoice.xml", ZugferdNamespace, "1.0", "EXTENDED", "/Alternative")]
@@ -105,6 +107,8 @@ public sealed class PdfSaveStructureTests : TestBase
     [DataRow(ZUGFeRDVersion.Version23, Profile.Comfort, "factur-x.xml", FacturXNamespace, "1.0", "EN 16931", "/Alternative")]
     [DataRow(ZUGFeRDVersion.Version23, Profile.Extended, "factur-x.xml", FacturXNamespace, "1.0", "EXTENDED", "/Alternative")]
     [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung, "xrechnung.xml", FacturXNamespace, "3.0", "XRECHNUNG", "/Alternative")]
+    // XRechnung 1.2 as in the ZUGFeRD 2.1.1 samples (e.g. zugferd_2p1_XRECHNUNG_Einfach.pdf)
+    [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung1, "xrechnung.xml", FacturXNamespace, "1.2", "XRECHNUNG", "/Alternative")]
     public async Task SaveWritesMatchingXmpAndAssociatedFile(ZUGFeRDVersion version, Profile profile, string fileName, string xmpNamespace, string? xmpVersion, string conformanceLevel, string relationship)
     {
         var descriptor = InvoiceProvider.CreateInvoice();
