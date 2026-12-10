@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 
 namespace OpenEInvoice;
@@ -28,7 +29,6 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
 {
     private ProfileAwareXmlTextWriter _Writer;
     private InvoiceDescriptor _Descriptor;
-    private readonly Profile PROFILE_COMFORT_EXTENDED_XRECHNUNG = Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
 
 
     public InvoiceDescriptor1Writer()
@@ -171,15 +171,22 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                 _Writer.WriteEndElement(); // !IssueDateTime()
             }
 
+            // The ZUGFeRD 1.0 code list for TypeCode is UNTDID 1153 (modelled as ReferenceTypeCode),
+            // so a reference type code without a document type code is written as TypeCode
+            var writeReferenceTypeCodeAsTypeCode = !document.TypeCode.HasValue && document.ReferenceTypeCode.HasValue;
             if (document.TypeCode.HasValue)
             {
                 _Writer.WriteElementString("ram", "TypeCode", document.TypeCode.Value.EnumToString());
+            }
+            else if (writeReferenceTypeCodeAsTypeCode)
+            {
+                _Writer.WriteElementString("ram", "TypeCode", document.ReferenceTypeCode.Value.EnumToString());
             }
 
             // ReferencedDocumentType order: IssueDateTime, LineID, TypeCode, ID, ReferenceTypeCode
             _Writer.WriteElementString("ram", "ID", document.ID);
 
-            if (document.ReferenceTypeCode.HasValue)
+            if (document.ReferenceTypeCode.HasValue && !writeReferenceTypeCodeAsTypeCode)
             {
                 _Writer.WriteElementString("ram", "ReferenceTypeCode", document.ReferenceTypeCode.Value.EnumToString());
             }
@@ -203,7 +210,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
 
         if (_Descriptor.Profile == Profile.Extended)
         {
-            _writeOptionalParty(_Writer, "ram", "ShipToTradeParty", _Descriptor.ShipTo);
+            _writeOptionalParty(_Writer, "ram", "ShipToTradeParty", _Descriptor.ShipTo, _Descriptor.ShipToContact);
             _writeOptionalParty(_Writer, "ram", "ShipFromTradeParty", _Descriptor.ShipFrom);
         }
 
@@ -304,11 +311,14 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                 _Writer.WriteOptionalElementString("ram", "ProprietaryID", creditorBankAccount.ID);
                 _Writer.WriteEndElement(); // !PayeePartyCreditorFinancialAccount
 
-                _Writer.WriteStartElement("ram", "PayeeSpecifiedCreditorFinancialInstitution");
-                _Writer.WriteElementString("ram", "BICID", creditorBankAccount.BIC);
-                _Writer.WriteOptionalElementString("ram", "GermanBankleitzahlID", creditorBankAccount.Bankleitzahl);
-                _Writer.WriteOptionalElementString("ram", "Name", creditorBankAccount.BankName);
-                _Writer.WriteEndElement(); // !PayeeSpecifiedCreditorFinancialInstitution
+                if (!string.IsNullOrWhiteSpace(creditorBankAccount.BIC) || !string.IsNullOrWhiteSpace(creditorBankAccount.Bankleitzahl) || !string.IsNullOrWhiteSpace(creditorBankAccount.BankName))
+                {
+                    _Writer.WriteStartElement("ram", "PayeeSpecifiedCreditorFinancialInstitution");
+                    _Writer.WriteOptionalElementString("ram", "BICID", creditorBankAccount.BIC);
+                    _Writer.WriteOptionalElementString("ram", "GermanBankleitzahlID", creditorBankAccount.Bankleitzahl);
+                    _Writer.WriteOptionalElementString("ram", "Name", creditorBankAccount.BankName);
+                    _Writer.WriteEndElement(); // !PayeeSpecifiedCreditorFinancialInstitution
+                }
                 _Writer.WriteEndElement(); // !SpecifiedTradeSettlementPaymentMeans
             }
 
@@ -335,11 +345,14 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                 _Writer.WriteOptionalElementString("ram", "ProprietaryID", debitorBankAccount.ID);
                 _Writer.WriteEndElement(); // !PayerPartyDebtorFinancialAccount
 
-                _Writer.WriteStartElement("ram", "PayerSpecifiedDebtorFinancialInstitution");
-                _Writer.WriteElementString("ram", "BICID", debitorBankAccount.BIC);
-                _Writer.WriteOptionalElementString("ram", "GermanBankleitzahlID", debitorBankAccount.Bankleitzahl);
-                _Writer.WriteOptionalElementString("ram", "Name", debitorBankAccount.BankName);
-                _Writer.WriteEndElement(); // !PayerSpecifiedDebtorFinancialInstitution
+                if (!string.IsNullOrWhiteSpace(debitorBankAccount.BIC) || !string.IsNullOrWhiteSpace(debitorBankAccount.Bankleitzahl) || !string.IsNullOrWhiteSpace(debitorBankAccount.BankName))
+                {
+                    _Writer.WriteStartElement("ram", "PayerSpecifiedDebtorFinancialInstitution");
+                    _Writer.WriteOptionalElementString("ram", "BICID", debitorBankAccount.BIC);
+                    _Writer.WriteOptionalElementString("ram", "GermanBankleitzahlID", debitorBankAccount.Bankleitzahl);
+                    _Writer.WriteOptionalElementString("ram", "Name", debitorBankAccount.BankName);
+                    _Writer.WriteEndElement(); // !PayerSpecifiedDebtorFinancialInstitution
+                }
                 _Writer.WriteEndElement(); // !SpecifiedTradeSettlementPaymentMeans
             }
         }
@@ -360,7 +373,10 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
         {
             _Writer.WriteStartElement("ram", "SpecifiedLogisticsServiceCharge");
             _Writer.WriteOptionalElementString("ram", "Description", serviceCharge.Description, Profile.Comfort | Profile.Extended);
-            _Writer.WriteElementString("ram", "AppliedAmount", _formatDecimal(serviceCharge.Amount), Profile.Comfort | Profile.Extended);
+            _Writer.WriteStartElement("ram", "AppliedAmount", Profile.Comfort | Profile.Extended);
+            _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
+            _Writer.WriteValue(_formatDecimal(serviceCharge.Amount));
+            _Writer.WriteEndElement(); // !ram:AppliedAmount
             if (serviceCharge.Tax != null)
             {
                 _Writer.WriteStartElement("ram", "AppliedTradeTax");
@@ -404,6 +420,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                         if (paymentTerms.PaymentTermsType == PaymentTermsType.Skonto)
                         {
                             _Writer.WriteStartElement("ram", "ApplicableTradePaymentDiscountTerms");
+                            _writeOptionalDueDays(paymentTerms.DueDays);
                             _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount);
                             _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
                             _writeOptionalAmount(_Writer, "ram", "ActualDiscountAmount", paymentTerms.ActualAmount);
@@ -412,6 +429,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                         if (paymentTerms.PaymentTermsType == PaymentTermsType.Verzug)
                         {
                             _Writer.WriteStartElement("ram", "ApplicableTradePaymentPenaltyTerms");
+                            _writeOptionalDueDays(paymentTerms.DueDays);
                             _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount);
                             _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
                             _writeOptionalAmount(_Writer, "ram", "ActualPenaltyAmount", paymentTerms.ActualAmount);
@@ -592,9 +610,32 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                 _Writer.WriteStartElement("ram", "SpecifiedSupplyChainTradeDelivery");
                 _writeElementWithAttribute(_Writer, "ram", "BilledQuantity", "unitCode", tradeLineItem.UnitCode.EnumToString(), _formatDecimal(tradeLineItem.BilledQuantity, 4));
 
+                if (tradeLineItem.ChargeFreeQuantity.HasValue && (_Descriptor.Profile == Profile.Extended))
+                {
+                    _writeQuantity(_Writer, "ChargeFreeQuantity", tradeLineItem.ChargeFreeQuantity.Value, tradeLineItem.ChargeFreeUnitCode);
+                }
+
+                if (tradeLineItem.PackageQuantity.HasValue && (_Descriptor.Profile == Profile.Extended))
+                {
+                    _writeQuantity(_Writer, "PackageQuantity", tradeLineItem.PackageQuantity.Value, tradeLineItem.PackageUnitCode, isPackageUnit: true);
+                }
+
                 if ((tradeLineItem.ShipTo != null) && (_Descriptor.Profile == Profile.Extended))
                 {
                     _writeOptionalParty(_Writer, "ram", "ShipToTradeParty", tradeLineItem.ShipTo);
+                }
+
+                // SupplyChainTradeDeliveryType order: ..., ActualDeliverySupplyChainEvent, ..., DeliveryNoteReferencedDocument
+                if (tradeLineItem.ActualDeliveryDate.HasValue)
+                {
+                    _Writer.WriteStartElement("ram", "ActualDeliverySupplyChainEvent");
+                    _Writer.WriteStartElement("ram", "OccurrenceDateTime");
+                    _Writer.WriteStartElement("udt", "DateTimeString");
+                    _Writer.WriteAttributeString("format", "102");
+                    _Writer.WriteValue(_formatDate(tradeLineItem.ActualDeliveryDate.Value));
+                    _Writer.WriteEndElement(); // !udt:DateTimeString
+                    _Writer.WriteEndElement(); // !OccurrenceDateTime()
+                    _Writer.WriteEndElement(); // !ActualDeliverySupplyChainEvent
                 }
 
                 if (tradeLineItem.DeliveryNoteReferencedDocument != null)
@@ -609,18 +650,6 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                     _Writer.WriteOptionalElementString("ram", "LineID", tradeLineItem.DeliveryNoteReferencedDocument.LineID);
                     _Writer.WriteOptionalElementString("ram", "ID", tradeLineItem.DeliveryNoteReferencedDocument.ID);
                     _Writer.WriteEndElement(); // !ram:DeliveryNoteReferencedDocument
-                }
-
-                if (tradeLineItem.ActualDeliveryDate.HasValue)
-                {
-                    _Writer.WriteStartElement("ram", "ActualDeliverySupplyChainEvent");
-                    _Writer.WriteStartElement("ram", "OccurrenceDateTime");
-                    _Writer.WriteStartElement("udt", "DateTimeString");
-                    _Writer.WriteAttributeString("format", "102");
-                    _Writer.WriteValue(_formatDate(tradeLineItem.ActualDeliveryDate.Value));
-                    _Writer.WriteEndElement(); // !udt:DateTimeString
-                    _Writer.WriteEndElement(); // !OccurrenceDateTime()
-                    _Writer.WriteEndElement(); // !ActualDeliverySupplyChainEvent
                 }
 
                 _Writer.WriteEndElement(); // !ram:SpecifiedSupplyChainTradeDelivery
@@ -701,6 +730,44 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
             _Writer.WriteOptionalElementString("ram", "Name", tradeLineItem.Name);
             _Writer.WriteOptionalElementString("ram", "Description", tradeLineItem.Description);
 
+            // structured product details are only used in the Extended profile
+            if (_Descriptor.Profile == Profile.Extended)
+            {
+                foreach (var productCharacteristic in tradeLineItem.ApplicableProductCharacteristics)
+                {
+                    _Writer.WriteStartElement("ram", "ApplicableProductCharacteristic");
+                    _Writer.WriteOptionalElementString("ram", "Description", productCharacteristic.Description);
+                    _Writer.WriteOptionalElementString("ram", "Value", productCharacteristic.Value);
+                    _Writer.WriteEndElement(); // !ram:ApplicableProductCharacteristic
+                }
+
+                if (tradeLineItem.OriginTradeCountry.HasValue)
+                {
+                    _Writer.WriteStartElement("ram", "OriginTradeCountry");
+                    _Writer.WriteElementString("ram", "ID", tradeLineItem.OriginTradeCountry.Value.EnumToString());
+                    _Writer.WriteEndElement(); // !ram:OriginTradeCountry
+                }
+
+                foreach (var includedItem in tradeLineItem.IncludedReferencedProducts)
+                {
+                    _Writer.WriteStartElement("ram", "IncludedReferencedProduct");
+                    if (includedItem.GlobalID?.SchemeID != null && !string.IsNullOrWhiteSpace(includedItem.GlobalID.ID))
+                    {
+                        _writeElementWithAttribute(_Writer, "ram", "GlobalID", "schemeID", includedItem.GlobalID.SchemeID.Value.EnumToString(), includedItem.GlobalID.ID);
+                    }
+
+                    _Writer.WriteOptionalElementString("ram", "SellerAssignedID", includedItem.SellerAssignedID);
+                    _Writer.WriteOptionalElementString("ram", "BuyerAssignedID", includedItem.BuyerAssignedID);
+                    _Writer.WriteOptionalElementString("ram", "Name", includedItem.Name);
+                    _Writer.WriteOptionalElementString("ram", "Description", includedItem.Description);
+                    if (includedItem.UnitQuantity.HasValue)
+                    {
+                        _writeQuantity(_Writer, "UnitQuantity", includedItem.UnitQuantity.Value, includedItem.UnitCode);
+                    }
+                    _Writer.WriteEndElement(); // !ram:IncludedReferencedProduct
+                }
+            }
+
             _Writer.WriteEndElement(); // !ram:SpecifiedTradeProduct
             _Writer.WriteEndElement(); // !ram:IncludedSupplyChainTradeLineItemComment
         } // !foreach(tradeLineItem)
@@ -728,9 +795,16 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
         _Writer.WriteElementString("udt", "Indicator", tradeAllowanceCharge.ChargeIndicator ? "true" : "false");
         _Writer.WriteEndElement(); // !ram:ChargeIndicator
 
+        if (tradeAllowanceCharge.ChargePercentage.HasValue)
+        {
+            // udt:PercentType, no currencyID
+            _Writer.WriteElementString("ram", "CalculationPercent", _formatDecimal(tradeAllowanceCharge.ChargePercentage.Value), Profile.Extended);
+        }
+
         if (tradeAllowanceCharge.BasisAmount.HasValue)
         {
-            _Writer.WriteStartElement("ram", "BasisAmount", Profile.Extended);
+            // used in the official COMFORT samples, e.g. ZUGFeRD_1p0_COMFORT_Rabatte.xml
+            _Writer.WriteStartElement("ram", "BasisAmount", Profile.Comfort | Profile.Extended);
             _Writer.WriteAttributeString("currencyID", tradeAllowanceCharge.Currency.EnumToString());
             _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.BasisAmount.Value));
             _Writer.WriteEndElement();
@@ -793,6 +867,40 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
 
         return true;
     } // !Validate()
+
+
+    /// <summary>
+    /// Writes a quantity, the unitCode attribute is only written if a unit code is given.
+    /// </summary>
+    /// <param name="isPackageUnit">
+    /// ZUGFeRD 1.0 uses UNTDID 7065 for package units (e.g. CT), which the library maps to the
+    /// UN/ECE Rec. 21 codes with an X prefix (e.g. XCT). Those are written in their 1.0 form.
+    /// </param>
+    private static void _writeQuantity(ProfileAwareXmlTextWriter writer, string tagName, decimal quantity, QuantityCodes? unitCode, bool isPackageUnit = false)
+    {
+        writer.WriteStartElement("ram", tagName);
+        if (unitCode.HasValue)
+        {
+            var unitCodeAsString = unitCode.Value.EnumToString();
+            if (isPackageUnit && (unitCodeAsString.Length == 3) && unitCodeAsString.StartsWith("X"))
+            {
+                var legacyValues = typeof(QuantityCodes).GetField(unitCode.Value.ToString())?.GetCustomAttribute<EnumStringValueAttribute>()?.LegacyValues ?? [];
+                unitCodeAsString = legacyValues.FirstOrDefault(v => v == unitCodeAsString.Substring(1)) ?? unitCodeAsString;
+            }
+            writer.WriteAttributeString("unitCode", unitCodeAsString);
+        }
+        writer.WriteValue(_formatDecimal(quantity, 4));
+        writer.WriteEndElement(); // !tagName
+    } // !_writeQuantity()
+
+
+    private void _writeOptionalDueDays(int? dueDays)
+    {
+        if (dueDays.HasValue)
+        {
+            _writeElementWithAttribute(_Writer, "ram", "BasisPeriodMeasure", "unitCode", QuantityCodes.DAY.EnumToString(), dueDays.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    } // !_writeOptionalDueDays()
 
 
     private void _writeOptionalAmount(ProfileAwareXmlTextWriter writer, string prefix, string tagName, decimal? value, int numDecimals = 2)
@@ -945,7 +1053,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
         }
 
         _Writer.WriteOptionalElementString("ram", "Name", Party.Name);
-        writer.WriteOptionalElementString("ram", "Description", Party.Description, PROFILE_COMFORT_EXTENDED_XRECHNUNG); // BT-33
+        // no Description (BT-33): the ZUGFeRD 1.0 TradePartyType does not contain it
         _writeOptionalContact(writer, "ram", "DefinedTradeContact", Contact);
         writer.WriteStartElement("ram", "PostalTradeAddress");
         writer.WriteOptionalElementString("ram", "PostcodeCode", Party.Postcode);

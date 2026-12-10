@@ -89,6 +89,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         retval.ReferenceOrderNo = XmlUtils.NodeAsString(doc, "//ram:ApplicableHeaderTradeAgreement/ram:BuyerReference", nsmgr);
 
         retval.Seller = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty", nsmgr);
+        retval.SellerElectronicAddress = _nodeAsElectronicAddress(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:URIUniversalCommunication/ram:URIID", nsmgr);
         foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
         {
             var id = XmlUtils.NodeAsString(node, ".//ram:ID", nsmgr);
@@ -110,6 +111,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         }
 
         retval.Buyer = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty", nsmgr);
+        retval.BuyerElectronicAddress = _nodeAsElectronicAddress(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:URIUniversalCommunication/ram:URIID", nsmgr);
         foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
         {
             var id = XmlUtils.NodeAsString(node, ".//ram:ID", nsmgr);
@@ -155,6 +157,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         }
 
         retval.ShipTo = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty", nsmgr);
+        retval.ShipToContact = _nodeAsContact(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:DefinedTradeContact", nsmgr);
         retval.ShipFrom = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipFromTradeParty", nsmgr);
         retval.ActualDeliveryDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime/udt:DateTimeString", nsmgr);
 
@@ -239,20 +242,22 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         retval.BillingPeriodStart = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:BillingSpecifiedPeriod/ram:StartDateTime", nsmgr);
         retval.BillingPeriodEnd = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:BillingSpecifiedPeriod/ram:EndDateTime", nsmgr);
 
-        var creditorFinancialAccountNodes = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayeePartyCreditorFinancialAccount", nsmgr);
-        var creditorFinancialInstitutions = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayeeSpecifiedCreditorFinancialInstitution", nsmgr);
-
-        if (creditorFinancialAccountNodes.Count == creditorFinancialInstitutions.Count)
+        // the financial institution (BIC) is optional, so account and institution are paired per payment means
+        foreach (XmlNode paymentMeansNode in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans", nsmgr))
         {
-            for (var i = 0; i < creditorFinancialAccountNodes.Count; i++)
+            var creditorFinancialAccountNode = paymentMeansNode.SelectSingleNode("ram:PayeePartyCreditorFinancialAccount", nsmgr);
+            if (creditorFinancialAccountNode == null)
             {
-                retval.AddCreditorFinancialAccount(iban: XmlUtils.NodeAsString(creditorFinancialAccountNodes[i], ".//ram:IBANID", nsmgr),
-                    bic: XmlUtils.NodeAsString(creditorFinancialInstitutions[i], ".//ram:BICID", nsmgr),
-                    id: XmlUtils.NodeAsString(creditorFinancialAccountNodes[i], ".//ram:ProprietaryID", nsmgr),
-                    bankleitzahl: XmlUtils.NodeAsString(creditorFinancialInstitutions[i], ".//ram:GermanBankleitzahlID", nsmgr),
-                    bankName: XmlUtils.NodeAsString(creditorFinancialInstitutions[i], ".//ram:Name", nsmgr),
-                    name: XmlUtils.NodeAsString(creditorFinancialAccountNodes[i], ".//ram:AccountName", nsmgr));
-            } // !for(i)
+                continue;
+            }
+
+            var creditorFinancialInstitutionNode = paymentMeansNode.SelectSingleNode("ram:PayeeSpecifiedCreditorFinancialInstitution", nsmgr);
+            retval.AddCreditorFinancialAccount(iban: XmlUtils.NodeAsString(creditorFinancialAccountNode, ".//ram:IBANID", nsmgr),
+                bic: XmlUtils.NodeAsString(creditorFinancialInstitutionNode, ".//ram:BICID", nsmgr),
+                id: XmlUtils.NodeAsString(creditorFinancialAccountNode, ".//ram:ProprietaryID", nsmgr),
+                bankleitzahl: XmlUtils.NodeAsString(creditorFinancialInstitutionNode, ".//ram:GermanBankleitzahlID", nsmgr),
+                bankName: XmlUtils.NodeAsString(creditorFinancialInstitutionNode, ".//ram:Name", nsmgr),
+                name: XmlUtils.NodeAsString(creditorFinancialAccountNode, ".//ram:AccountName", nsmgr));
         }
 
         var specifiedTradeSettlementPaymentMeansNodes = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans", nsmgr);
@@ -353,11 +358,11 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         foreach (XmlNode node in doc.SelectNodes("//ram:SpecifiedTradePaymentTerms", nsmgr))
         {
             var discountPercent = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentDiscountTerms/ram:CalculationPercent", nsmgr, null);
-            int? discountDueDays = null; // XmlUtils.NodeAsInt(node, ".//ram:ApplicableTradePaymentDiscountTerms/ram:BasisPeriodMeasure", nsmgr);
+            var discountDueDays = _nodeAsDueDays(node, ".//ram:ApplicableTradePaymentDiscountTerms/ram:BasisPeriodMeasure", nsmgr);
             var discountBaseAmount = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentDiscountTerms/ram:BasisAmount", nsmgr, null);
             var discountActualAmount = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentDiscountTerms/ram:ActualDiscountAmount", nsmgr, null);
             var penaltyPercent = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentPenaltyTerms/ram:CalculationPercent", nsmgr, null);
-            int? penaltyDueDays = null; // XmlUtils.NodeAsInt(node, ".//ram:ApplicableTradePaymentPenaltyTerms/ram:BasisPeriodMeasure", nsmgr);
+            var penaltyDueDays = _nodeAsDueDays(node, ".//ram:ApplicableTradePaymentPenaltyTerms/ram:BasisPeriodMeasure", nsmgr);
             var penaltyBaseAmount = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentPenaltyTerms/ram:BasisAmount", nsmgr, null);
             var penaltyActualAmount = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentPenaltyTerms/ram:ActualPenaltyAmount", nsmgr, null);
             var paymentTermsType = discountPercent.HasValue ? PaymentTermsType.Skonto :
@@ -483,14 +488,19 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             BuyerAssignedID = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:BuyerAssignedID", nsmgr),
             Name = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:Name", nsmgr),
             Description = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:Description", nsmgr),
+            OriginTradeCountry = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:OriginTradeCountry/ram:ID", nsmgr).StringToNullableEnum<CountryCodes>(),
             BilledQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:BilledQuantity", nsmgr, 0).Value,
             ChargeFreeQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:ChargeFreeQuantity", nsmgr),
+            ChargeFreeUnitCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:ChargeFreeQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>(),
             PackageQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:PackageQuantity", nsmgr),
+            PackageUnitCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:PackageQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>(),
             ShipTo = _nodeAsParty(tradeLineItem, ".//ram:ShipToTradeParty", nsmgr),
             LineTotalAmount = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:LineTotalAmount", nsmgr),
             TaxCategoryCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:ApplicableTradeTax/ram:CategoryCode", nsmgr).StringToNullableEnum<TaxCategoryCodes>(),
             TaxType = XmlUtils.NodeAsString(tradeLineItem, ".//ram:ApplicableTradeTax/ram:TypeCode", nsmgr).StringToNullableEnum<TaxTypes>(),
             TaxPercent = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:ApplicableTradeTax/ram:RateApplicablePercent", nsmgr, 0).Value,
+            TaxExemptionReason = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr, null),
+            TaxExemptionReasonCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReasonCode", nsmgr).StringToNullableEnum<TaxExemptionReasonCodes>(),
             NetUnitPrice = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:NetPriceProductTradePrice/ram:ChargeAmount", nsmgr) ?? 0,
             NetQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:NetPriceProductTradePrice/ram:BasisQuantity", nsmgr),
             GrossUnitPrice = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:GrossPriceProductTradePrice/ram:ChargeAmount", nsmgr),
@@ -681,6 +691,75 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
         return retval;
     } // !_nodeAsParty()
+
+
+    /// <summary>
+    /// Reads URIUniversalCommunication/URIID (BT-34, BT-49). Addresses with a scheme that is not
+    /// part of ElectronicAddressSchemeIdentifiers cannot be represented and are ignored.
+    /// </summary>
+    private static ElectronicAddress _nodeAsElectronicAddress(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr)
+    {
+        var node = baseNode?.SelectSingleNode(xpath, nsmgr);
+        var address = node?.InnerText;
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            return null;
+        }
+
+        var schemeID = XmlUtils.NodeAsString(node, "@schemeID", nsmgr).StringToNullableEnum<ElectronicAddressSchemeIdentifiers>();
+        if (!schemeID.HasValue)
+        {
+            return null;
+        }
+
+        return new ElectronicAddress()
+        {
+            Address = address,
+            ElectronicAddressSchemeID = schemeID.Value
+        };
+    } // !_nodeAsElectronicAddress()
+
+
+    private static Contact _nodeAsContact(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr)
+    {
+        var node = baseNode?.SelectSingleNode(xpath, nsmgr);
+        if (node == null)
+        {
+            return null;
+        }
+
+        return new Contact()
+        {
+            Name = XmlUtils.NodeAsString(node, "ram:PersonName", nsmgr),
+            OrgUnit = XmlUtils.NodeAsString(node, "ram:DepartmentName", nsmgr),
+            PhoneNo = XmlUtils.NodeAsString(node, "ram:TelephoneUniversalCommunication/ram:CompleteNumber", nsmgr),
+            FaxNo = XmlUtils.NodeAsString(node, "ram:FaxUniversalCommunication/ram:CompleteNumber", nsmgr),
+            EmailAddress = XmlUtils.NodeAsString(node, "ram:EmailURIUniversalCommunication/ram:URIID", nsmgr)
+        };
+    } // !_nodeAsContact()
+
+
+    /// <summary>
+    /// Reads a BasisPeriodMeasure of payment discount/penalty terms as number of days.
+    /// Measures in other units than days cannot be represented by PaymentTerms.DueDays and are ignored.
+    /// </summary>
+    private static int? _nodeAsDueDays(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr)
+    {
+        var measureNode = baseNode.SelectSingleNode(xpath, nsmgr);
+        if (measureNode == null)
+        {
+            return null;
+        }
+
+        var unitCode = XmlUtils.NodeAsString(measureNode, "@unitCode", nsmgr);
+        if (!string.IsNullOrWhiteSpace(unitCode) && (unitCode.StringToNullableEnum<QuantityCodes>() != QuantityCodes.DAY))
+        {
+            return null;
+        }
+
+        var days = XmlUtils.NodeAsDecimal(measureNode, ".", nsmgr);
+        return days.HasValue ? (int)days.Value : null;
+    } // !_nodeAsDueDays()
 
     private static AdditionalReferencedDocument _getAdditionalReferencedDocument(XmlNode node, XmlNamespaceManager nsmgr)
     {
