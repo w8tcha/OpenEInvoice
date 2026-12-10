@@ -353,14 +353,6 @@ internal static class InvoiceDescriptorPdfSaver
     {
         var installedFonts = FontInfoProvider.GetInstalledFonts();
 
-        var postScriptToTrueTypeMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "Arial-BoldMT", "Arial Bold" },
-            { "ArialMT", "Arial" },
-            { "Times-Roman", "Times New Roman" },
-            { "Courier-Bold", "Courier New" }
-        };
-
         var processedDescriptors = new HashSet<int>();
 
         for (var pageIndex = 0; pageIndex < pdfDocument.PageCount; pageIndex++)
@@ -408,21 +400,15 @@ internal static class InvoiceDescriptorPdfSaver
                     continue;
                 }
 
-                baseFont = baseFont.Substring(baseFont.LastIndexOf('+') + 1);
-                _ExtractFontValues(baseFont, fonts, out var fontFamily, out _);
-
-                if (!installedFonts.Any(f => f.FamilyName.Equals(fontFamily, StringComparison.OrdinalIgnoreCase)) &&
-                    postScriptToTrueTypeMap.TryGetValue(fontFamily, out var mapped))
-                {
-                    fontFamily = mapped;
-                }
-
-                if (string.IsNullOrWhiteSpace(fontFamily))
+                baseFont = baseFont.Substring(baseFont.LastIndexOf('+') + 1).TrimStart('/');
+                if (string.IsNullOrWhiteSpace(baseFont))
                 {
                     continue;
                 }
 
-                var match = _FindInstalledFont(installedFonts, baseFont, fontFamily);
+                _ExtractFontValues(baseFont, font, out var fontFamily, out var fontStyle);
+
+                var match = _FindInstalledFont(installedFonts, baseFont, fontStyle);
                 if (match == null || !File.Exists(match.FilePath))
                 {
                     Debug.WriteLine(
@@ -453,21 +439,80 @@ internal static class InvoiceDescriptorPdfSaver
 
 
     /// <summary>
-    /// Finds the best matching installed font by trying the full font name first,
-    /// then falling back to the base family name.
+    /// Maps PostScript family names to the full names of the corresponding TrueType fonts.
     /// </summary>
-    private static InstalledFont _FindInstalledFont(List<InstalledFont> installedFonts, string baseFont, string fontFamily)
+    private static readonly Dictionary<string, string> _PostScriptToTrueTypeFamilyMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        // try full name (e.g. "Arial Bold" from "Arial,Bold")
-        var fullFontName = baseFont.TrimStart('/').Replace(',', ' ').Replace('-', ' ');
-        var match = installedFonts.FirstOrDefault(f =>
-            f.FamilyName.Equals(fullFontName, StringComparison.OrdinalIgnoreCase));
+        { "ArialMT", "Arial" },
+        { "Times", "Times New Roman" },
+        { "TimesNewRomanPSMT", "Times New Roman" },
+        { "Courier", "Courier New" },
+        { "CourierNewPSMT", "Courier New" }
+    };
 
-        match ??= installedFonts.FirstOrDefault(f =>
-            f.FamilyName.Equals(fontFamily, StringComparison.OrdinalIgnoreCase));
 
-        return match;
-    }
+    /// <summary>
+    /// Finds the installed font file that matches the given base font (e.g. "Arial-BoldMT", "Arial,Bold") and style.
+    /// Candidates are tried from the most specific (full name including style) to the plain family name.
+    /// </summary>
+    internal static InstalledFont _FindInstalledFont(List<InstalledFont> installedFonts, string baseFont, XFontStyleEx fontStyle)
+    {
+        baseFont = baseFont.TrimStart('/');
+        var fontFamily = baseFont.Split([',', '-'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
+
+        var families = new List<string>();
+        if (_PostScriptToTrueTypeFamilyMap.TryGetValue(fontFamily, out var mapped))
+        {
+            families.Add(mapped);
+        }
+        families.Add(fontFamily);
+        foreach (var suffix in new[] { "PSMT", "MT" })
+        {
+            if (fontFamily.Length > suffix.Length && fontFamily.EndsWith(suffix, StringComparison.Ordinal))
+            {
+                families.Add(fontFamily.Substring(0, fontFamily.Length - suffix.Length));
+                break;
+            }
+        }
+
+        var styleSuffix = string.Empty;
+        if (fontStyle.HasFlag(XFontStyleEx.Bold) && fontStyle.HasFlag(XFontStyleEx.Italic))
+        {
+            styleSuffix = " Bold Italic";
+        }
+        else if (fontStyle.HasFlag(XFontStyleEx.Bold))
+        {
+            styleSuffix = " Bold";
+        }
+        else if (fontStyle.HasFlag(XFontStyleEx.Italic))
+        {
+            styleSuffix = " Italic";
+        }
+
+        // full name (e.g. "Arial Bold" from "Arial,Bold"), then family + style, then the plain family
+        var candidates = new List<string> { baseFont.Replace(',', ' ').Replace('-', ' ') };
+        if (styleSuffix.Length > 0)
+        {
+            candidates.AddRange(families.Select(family => family + styleSuffix));
+        }
+        else
+        {
+            candidates.AddRange(families.Select(family => family + " Regular"));
+        }
+        candidates.AddRange(families);
+
+        foreach (var candidate in candidates)
+        {
+            var match = installedFonts.FirstOrDefault(f =>
+                f.FamilyName.Equals(candidate, StringComparison.OrdinalIgnoreCase));
+            if (match != null)
+            {
+                return match;
+            }
+        }
+
+        return null;
+    } // !_FindInstalledFont()
 
     private static void _ExtractFontValues(string baseFont, PdfDictionary fontDict, out string fontFamily, out XFontStyleEx fontStyle)
     {
@@ -507,7 +552,7 @@ internal static class InvoiceDescriptorPdfSaver
             {
                 var flags = fontDescriptor.Elements.GetInteger("/Flags");
                 if ((flags & 0x40000) != 0) fontStyle |= XFontStyleEx.Bold;   // Bold flag
-                if ((flags & 0x10) != 0) fontStyle |= XFontStyleEx.Italic; // Italic flag
+                if ((flags & 0x40) != 0) fontStyle |= XFontStyleEx.Italic; // Italic flag (bit 7)
             }
         }
     } // !_ExtractFontValues()

@@ -18,6 +18,7 @@
  */
 
 using System.Xml;
+using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 
@@ -94,6 +95,37 @@ public sealed class ReviewFixPdfTests : TestBase
         Assert.AreEqual(info.GetString("/CreationDate"), InvoiceDescriptorPdfSaver._FormatPdfDateTime(xmpCreateDate));
         Assert.AreEqual(info.GetString("/ModDate"), InvoiceDescriptorPdfSaver._FormatPdfDateTime(xmpModifyDate));
     } // !InfoDictionaryMatchesXmpMetadata()
+
+
+    [TestMethod]
+    [DataRow("Arial-BoldMT", XFontStyleEx.Bold, "arialbd.ttf")]
+    [DataRow("Arial,Bold", XFontStyleEx.Bold, "arialbd.ttf")]
+    [DataRow("Arial-BoldItalicMT", XFontStyleEx.BoldItalic, "arialbi.ttf")]
+    [DataRow("Arial-ItalicMT", XFontStyleEx.Italic, "ariali.ttf")]
+    [DataRow("ArialMT", XFontStyleEx.Regular, "arial.ttf")]
+    [DataRow("/Arial", XFontStyleEx.Regular, "arial.ttf")]
+    [DataRow("Times-Roman", XFontStyleEx.Regular, "times.ttf")]
+    [DataRow("Times-Bold", XFontStyleEx.Bold, "timesbd.ttf")]
+    [DataRow("TimesNewRomanPSMT", XFontStyleEx.Regular, "times.ttf")]
+    [DataRow("Courier-Bold", XFontStyleEx.Bold, "courbd.ttf")]
+    public void FindInstalledFontRespectsStyle(string baseFont, XFontStyleEx style, string expectedFile)
+    {
+        var installedFonts = new List<InstalledFont>
+        {
+            new() { FamilyName = "Arial", FilePath = "arial.ttf" },
+            new() { FamilyName = "Arial Bold", FilePath = "arialbd.ttf" },
+            new() { FamilyName = "Arial Italic", FilePath = "ariali.ttf" },
+            new() { FamilyName = "Arial Bold Italic", FilePath = "arialbi.ttf" },
+            new() { FamilyName = "Times New Roman", FilePath = "times.ttf" },
+            new() { FamilyName = "Times New Roman Bold", FilePath = "timesbd.ttf" },
+            new() { FamilyName = "Courier New", FilePath = "cour.ttf" },
+            new() { FamilyName = "Courier New Bold", FilePath = "courbd.ttf" },
+        };
+
+        var match = InvoiceDescriptorPdfSaver._FindInstalledFont(installedFonts, baseFont, style);
+        Assert.IsNotNull(match);
+        Assert.AreEqual(expectedFile, match.FilePath);
+    } // !FindInstalledFontRespectsStyle()
 
 
     private static async Task<(PdfDocument Document, XmlDocument Xmp)> _SaveAndOpenAsync(ZUGFeRDVersion version, Profile profile, string sourceFile = "dummy.pdf")
