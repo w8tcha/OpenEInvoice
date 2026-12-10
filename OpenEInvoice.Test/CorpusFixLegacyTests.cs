@@ -119,6 +119,31 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion1LogisticsServiceChargeCurrency()
 
 
+    [TestMethod]
+    [DataRow(ZUGFeRD1ExtendedSample, ZUGFeRDVersion.Version1)]
+    [DataRow(@"..\..\..\..\demodata\zugferd20\zugferd_2p0_EXTENDED_Warenrechnung.xml", ZUGFeRDVersion.Version20)]
+    public void TestPaymentDiscountTermsBasisPeriodMeasure(string path, ZUGFeRDVersion version)
+    {
+        var desc = InvoiceDescriptor.Load(_makeSurePathIsCrossPlatformCompatible(path));
+        var terms = desc.GetTradePaymentTerms().Single(t => t.PaymentTermsType == PaymentTermsType.Skonto);
+        Assert.AreEqual(14, terms.DueDays);
+        Assert.AreEqual(2.00m, terms.Percentage);
+
+        var doc = _save(desc, version, Profile.Extended);
+        _assertSchemaValid(doc, version, Profile.Extended);
+        var nsmgr = _createNamespaceManager(doc);
+        var measureNode = doc.SelectSingleNode("//ram:ApplicableTradePaymentDiscountTerms/ram:BasisPeriodMeasure", nsmgr);
+        Assert.IsNotNull(measureNode);
+        Assert.AreEqual("DAY", measureNode.Attributes?["unitCode"]?.Value);
+        Assert.AreEqual("14", measureNode.InnerText);
+
+        var reloaded = InvoiceDescriptor.Load(_toStream(doc));
+        var reloadedTerms = reloaded.GetTradePaymentTerms().Single(t => t.PaymentTermsType == PaymentTermsType.Skonto);
+        Assert.AreEqual(14, reloadedTerms.DueDays);
+        Assert.AreEqual(2.00m, reloadedTerms.Percentage);
+    } // !TestPaymentDiscountTermsBasisPeriodMeasure()
+
+
     private static InvoiceDescriptor _roundtrip(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
     {
         var doc = _save(desc, version, profile);

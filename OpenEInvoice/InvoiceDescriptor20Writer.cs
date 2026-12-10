@@ -912,6 +912,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                         if (paymentTerms.PaymentTermsType == PaymentTermsType.Skonto)
                         {
                             _Writer.WriteStartElement("ram", "ApplicableTradePaymentDiscountTerms");
+                            _writeOptionalDueDays(paymentTerms.DueDays);
                             _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount, forceCurrency: false);
                             _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
                             _writeOptionalAmount(_Writer, "ram", "ActualDiscountAmount", paymentTerms.ActualAmount, forceCurrency: false);
@@ -920,6 +921,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                         if (paymentTerms.PaymentTermsType == PaymentTermsType.Verzug)
                         {
                             _Writer.WriteStartElement("ram", "ApplicableTradePaymentPenaltyTerms");
+                            _writeOptionalDueDays(paymentTerms.DueDays);
                             _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount, forceCurrency: false);
                             _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
                             _writeOptionalAmount(_Writer, "ram", "ActualPenaltyAmount", paymentTerms.ActualAmount, forceCurrency: false);
@@ -1094,6 +1096,15 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         }
         _Writer.WriteEndElement();
     } // !_WriteDocumentLevelTradeAllowanceCharge()
+
+
+    private void _writeOptionalDueDays(int? dueDays)
+    {
+        if (dueDays.HasValue)
+        {
+            _writeElementWithAttribute(_Writer, "ram", "BasisPeriodMeasure", "unitCode", QuantityCodes.DAY.EnumToString(), dueDays.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    } // !_writeOptionalDueDays()
 
 
     private void _writeOptionalAmount(ProfileAwareXmlTextWriter writer, string prefix, string tagName, decimal? value, int numDecimals = 2, bool forceCurrency = false, Profile profile = Profile.Unknown)

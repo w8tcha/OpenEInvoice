@@ -413,6 +413,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                         if (paymentTerms.PaymentTermsType == PaymentTermsType.Skonto)
                         {
                             _Writer.WriteStartElement("ram", "ApplicableTradePaymentDiscountTerms");
+                            _writeOptionalDueDays(paymentTerms.DueDays);
                             _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount);
                             _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
                             _writeOptionalAmount(_Writer, "ram", "ActualDiscountAmount", paymentTerms.ActualAmount);
@@ -421,6 +422,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                         if (paymentTerms.PaymentTermsType == PaymentTermsType.Verzug)
                         {
                             _Writer.WriteStartElement("ram", "ApplicableTradePaymentPenaltyTerms");
+                            _writeOptionalDueDays(paymentTerms.DueDays);
                             _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount);
                             _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
                             _writeOptionalAmount(_Writer, "ram", "ActualPenaltyAmount", paymentTerms.ActualAmount);
@@ -809,6 +811,15 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
 
         return true;
     } // !Validate()
+
+
+    private void _writeOptionalDueDays(int? dueDays)
+    {
+        if (dueDays.HasValue)
+        {
+            _writeElementWithAttribute(_Writer, "ram", "BasisPeriodMeasure", "unitCode", QuantityCodes.DAY.EnumToString(), dueDays.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    } // !_writeOptionalDueDays()
 
 
     private void _writeOptionalAmount(ProfileAwareXmlTextWriter writer, string prefix, string tagName, decimal? value, int numDecimals = 2)

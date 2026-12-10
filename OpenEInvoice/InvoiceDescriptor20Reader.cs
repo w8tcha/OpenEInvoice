@@ -355,11 +355,11 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         foreach (XmlNode node in doc.SelectNodes("//ram:SpecifiedTradePaymentTerms", nsmgr))
         {
             var discountPercent = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentDiscountTerms/ram:CalculationPercent", nsmgr, null);
-            int? discountDueDays = null; // XmlUtils.NodeAsInt(node, ".//ram:ApplicableTradePaymentDiscountTerms/ram:BasisPeriodMeasure", nsmgr);
+            var discountDueDays = _nodeAsDueDays(node, ".//ram:ApplicableTradePaymentDiscountTerms/ram:BasisPeriodMeasure", nsmgr);
             var discountBaseAmount = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentDiscountTerms/ram:BasisAmount", nsmgr, null);
             var discountActualAmount = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentDiscountTerms/ram:ActualDiscountAmount", nsmgr, null);
             var penaltyPercent = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentPenaltyTerms/ram:CalculationPercent", nsmgr, null);
-            int? penaltyDueDays = null; // XmlUtils.NodeAsInt(node, ".//ram:ApplicableTradePaymentPenaltyTerms/ram:BasisPeriodMeasure", nsmgr);
+            var penaltyDueDays = _nodeAsDueDays(node, ".//ram:ApplicableTradePaymentPenaltyTerms/ram:BasisPeriodMeasure", nsmgr);
             var penaltyBaseAmount = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentPenaltyTerms/ram:BasisAmount", nsmgr, null);
             var penaltyActualAmount = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentPenaltyTerms/ram:ActualPenaltyAmount", nsmgr, null);
             var paymentTermsType = discountPercent.HasValue ? PaymentTermsType.Skonto :
@@ -683,6 +683,29 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
         return retval;
     } // !_nodeAsParty()
+
+
+    /// <summary>
+    /// Reads a BasisPeriodMeasure of payment discount/penalty terms as number of days.
+    /// Measures in other units than days cannot be represented by PaymentTerms.DueDays and are ignored.
+    /// </summary>
+    private static int? _nodeAsDueDays(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr)
+    {
+        var measureNode = baseNode.SelectSingleNode(xpath, nsmgr);
+        if (measureNode == null)
+        {
+            return null;
+        }
+
+        var unitCode = XmlUtils.NodeAsString(measureNode, "@unitCode", nsmgr);
+        if (!string.IsNullOrWhiteSpace(unitCode) && (unitCode.StringToNullableEnum<QuantityCodes>() != QuantityCodes.DAY))
+        {
+            return null;
+        }
+
+        var days = XmlUtils.NodeAsDecimal(measureNode, ".", nsmgr);
+        return days.HasValue ? (int)days.Value : null;
+    } // !_nodeAsDueDays()
 
     private static AdditionalReferencedDocument _getAdditionalReferencedDocument(XmlNode node, XmlNamespaceManager nsmgr)
     {
