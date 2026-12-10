@@ -69,7 +69,7 @@ public class InvoiceConverterContentTests
 
     private static InvoiceDescriptor _EmptyInvoice()
     {
-        return InvoiceDescriptor.CreateInvoice("INV-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        return InvoiceDescriptor.CreateInvoice("INV-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
     } // !_EmptyInvoice()
 
 

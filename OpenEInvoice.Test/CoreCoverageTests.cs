@@ -89,7 +89,7 @@ public class CoreCoverageTests
     [TestMethod]
     public void HeaderCommentsAndXmlCommentsAreWrittenToTheInvoice()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         descriptor.SetSeller("Seller", "12345", "City", "Street", CountryCodes.DE);
         descriptor.SetBuyer("Buyer", "12345", "City", "Street", CountryCodes.DE);
         var options = InvoiceOptionsBuilder.Create().AddHeaderXmlComment("Generated for a test").EnableXmlComments().Build();
@@ -106,14 +106,14 @@ public class CoreCoverageTests
     public void TradeCurrencyExchangeKeepsItsValues()
     {
         var withoutDate = new TradeCurrencyExchange(CurrencyCodes.USD, CurrencyCodes.EUR, 0.92m);
-        var withDate = new TradeCurrencyExchange(CurrencyCodes.USD, CurrencyCodes.EUR, 0.93m, new DateTime(2024, 5, 1));
+        var withDate = new TradeCurrencyExchange(CurrencyCodes.USD, CurrencyCodes.EUR, 0.93m, new DateTime(2024, 5, 1, 0, 0, 0, DateTimeKind.Unspecified));
 
         Assert.AreEqual(CurrencyCodes.USD, withoutDate.SourceCurrency);
         Assert.AreEqual(CurrencyCodes.EUR, withoutDate.TargetCurrency);
         Assert.AreEqual(0.92m, withoutDate.ConversionRate);
         Assert.IsNull(withoutDate.ConversionRateTimestamp);
         Assert.AreEqual(0.93m, withDate.ConversionRate);
-        Assert.AreEqual(new DateTime(2024, 5, 1), withDate.ConversionRateTimestamp);
+        Assert.AreEqual(new DateTime(2024, 5, 1, 0, 0, 0, DateTimeKind.Unspecified), withDate.ConversionRateTimestamp);
     }
 
 
@@ -156,7 +156,7 @@ public class CoreCoverageTests
         Assert.Throws<ArgumentNullException>(() => advance.AddIncludedTradeTax(null!));
         Assert.AreSame(tax, advance.IncludedTradeTaxes.Single());
 
-        advance.SetInvoiceReferencedDocument("R-0", new DateTime(2024, 1, 1), InvoiceType.PrepaymentInvoice);
+        advance.SetInvoiceReferencedDocument("R-0", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), InvoiceType.PrepaymentInvoice);
         var reference = advance.InvoiceSpecifiedReferencedDocument;
         advance.SetInvoiceReferencedDocument("R-00");
 
@@ -215,15 +215,15 @@ public class CoreCoverageTests
         var item = new TradeLineItem("2")
             .SetParentLineId("1")
             .SetLineStatus(LineStatusCodes.DocumentationClaim, LineStatusReasonCodes.DETAIL)
-            .SetDeliveryNoteReferencedDocument("DN-1", new DateTime(2024, 1, 2), "5")
-            .SetContractReferencedDocument("C-1", new DateTime(2024, 1, 3))
+            .SetDeliveryNoteReferencedDocument("DN-1", new DateTime(2024, 1, 2, 0, 0, 0, DateTimeKind.Unspecified), "5")
+            .SetContractReferencedDocument("C-1", new DateTime(2024, 1, 3, 0, 0, 0, DateTimeKind.Unspecified))
             .SetOrderReferencedDocument("PO-1", null, "7")
             .SetChargeFreeQuantity(1m, QuantityCodes.H87)
             .SetPackageQuantity(10m, QuantityCodes.C62)
-            .SetBillingPeriod(new DateTime(2024, 1, 1), new DateTime(2024, 1, 31))
+            .SetBillingPeriod(new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), new DateTime(2024, 1, 31, 0, 0, 0, DateTimeKind.Unspecified))
             .AddIncludedReferencedProduct("Part", 2m, QuantityCodes.H87)
             .AddReceivableSpecifiedTradeAccountingAccount("4711", AccountingAccountTypeCodes.Financial)
-            .AddAdditionalReferencedDocument("A-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, ReferenceTypeCodes.AAB, new DateTime(2024, 1, 4))
+            .AddAdditionalReferencedDocument("A-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, ReferenceTypeCodes.AAB, new DateTime(2024, 1, 4, 0, 0, 0, DateTimeKind.Unspecified))
             .AddAdditionalReferencedDocument("A-2", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, null, "Sheet", null, [1], "a.pdf", "https://example.org", "3");
         item.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.HS, "2024", "1234", "Class");
         item.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.HS, classCode: "9999");
@@ -240,7 +240,7 @@ public class CoreCoverageTests
         Assert.AreEqual(QuantityCodes.H87, item.ChargeFreeUnitCode);
         Assert.AreEqual(10m, item.PackageQuantity);
         Assert.AreEqual(QuantityCodes.C62, item.PackageUnitCode);
-        Assert.AreEqual(new DateTime(2024, 1, 31), item.BillingPeriodEnd);
+        Assert.AreEqual(new DateTime(2024, 1, 31, 0, 0, 0, DateTimeKind.Unspecified), item.BillingPeriodEnd);
         Assert.AreEqual("Part", item.IncludedReferencedProducts.Single().Name);
         Assert.AreEqual("4711", item.ReceivableSpecifiedTradeAccountingAccounts.Single().TradeAccountID);
         Assert.HasCount(2, item.GetAdditionalReferencedDocuments());

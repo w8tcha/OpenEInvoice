@@ -209,7 +209,7 @@ public class ReviewFixCII23WriterTests : TestBase
 
         var paymentTermsNodes = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms", nsmgr);
         Assert.AreEqual(1, paymentTermsNodes?.Count);
-        Assert.AreEqual("20180404", paymentTermsNodes[0].SelectSingleNode("ram:DueDateDateTime/udt:DateTimeString", nsmgr)?.InnerText);
+        Assert.AreEqual("20180404", paymentTermsNodes![0]!.SelectSingleNode("ram:DueDateDateTime/udt:DateTimeString", nsmgr)?.InnerText);
 
         var loadedInvoice = InvoiceDescriptor.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(doc.OuterXml)));
         Assert.HasCount(1, loadedInvoice.GetTradePaymentTerms());
@@ -338,7 +338,7 @@ public class ReviewFixCII23WriterTests : TestBase
 
         var nodes = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr);
         Assert.AreEqual(expectedCount, nodes?.Count);
-        Assert.AreEqual("4711", nodes[0].SelectSingleNode("ram:ID", nsmgr)?.InnerText);
+        Assert.AreEqual("4711", nodes![0]!.SelectSingleNode("ram:ID", nsmgr)?.InnerText);
     } // !TestReceivableSpecifiedTradeAccountingAccountCardinality()
 
     [TestMethod]

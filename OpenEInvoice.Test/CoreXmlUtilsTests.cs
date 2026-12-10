@@ -157,8 +157,8 @@ public class CoreXmlUtilsTests
     {
         var root = Root("<a format=\"102\"> 20240229 </a><b format=\"610\">202402</b>");
 
-        Assert.AreEqual(new DateTime(2024, 2, 29), XmlUtils.NodeAsDateTime(root, "a"));
-        Assert.AreEqual(new DateTime(2024, 2, 1), XmlUtils.NodeAsDateTime(root, "b"));
+        Assert.AreEqual(new DateTime(2024, 2, 29, 0, 0, 0, DateTimeKind.Unspecified), XmlUtils.NodeAsDateTime(root, "a"));
+        Assert.AreEqual(new DateTime(2024, 2, 1, 0, 0, 0, DateTimeKind.Unspecified), XmlUtils.NodeAsDateTime(root, "b"));
     }
 
 
@@ -178,7 +178,7 @@ public class CoreXmlUtilsTests
     {
         var root = Root("<a format=\"616\">202401</a><b format=\"616\">202400</b><c format=\"616\">202453</c>");
 
-        Assert.AreEqual(new DateTime(2024, 1, 1), XmlUtils.NodeAsDateTime(root, "a"));
+        Assert.AreEqual(new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), XmlUtils.NodeAsDateTime(root, "a"));
         Assert.IsNull(XmlUtils.NodeAsDateTime(root, "b"));
         // 2024 has only 52 ISO weeks
         Assert.IsNull(XmlUtils.NodeAsDateTime(root, "c"));
@@ -190,11 +190,11 @@ public class CoreXmlUtilsTests
     {
         var root = Root("<a>20240115</a><b>2024-01-15</b><c>2024-01-15+01:00</c><d>2024-01-15T13:45:30</d>");
 
-        Assert.AreEqual(new DateTime(2024, 1, 15), XmlUtils.NodeAsDateTime(root, "a"));
-        Assert.AreEqual(new DateTime(2024, 1, 15), XmlUtils.NodeAsDateTime(root, "b"));
-        Assert.AreEqual(new DateTime(2024, 1, 15), XmlUtils.NodeAsDateTime(root, "c"));
+        Assert.AreEqual(new DateTime(2024, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), XmlUtils.NodeAsDateTime(root, "a"));
+        Assert.AreEqual(new DateTime(2024, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), XmlUtils.NodeAsDateTime(root, "b"));
+        Assert.AreEqual(new DateTime(2024, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), XmlUtils.NodeAsDateTime(root, "c"));
         var withTime = XmlUtils.NodeAsDateTime(root, "d");
-        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30), withTime);
+        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30, DateTimeKind.Unspecified), withTime);
         Assert.AreEqual(DateTimeKind.Unspecified, withTime?.Kind);
     }
 
@@ -203,7 +203,7 @@ public class CoreXmlUtilsTests
     public void NodeAsDateTimeReturnsDefaultForMissingAndNullForEmptyValues()
     {
         var root = Root("<empty>  </empty>");
-        var fallback = new DateTime(2000, 1, 1);
+        var fallback = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
 
         Assert.AreEqual(fallback, XmlUtils.NodeAsDateTime(root, "missing", defaultValue: fallback));
         Assert.AreEqual(fallback, XmlUtils.NodeAsDateTime(null!, "missing", defaultValue: fallback));
@@ -241,11 +241,11 @@ public class CoreXmlUtilsTests
     {
         var root = Root("<a>2024-01-15Z</a><b>2024-01-15-05:00</b><c>2024-01-15T13:45:30Z</c><d>2024-01-15T13:45:30.123+01:00</d><e>2024-01-15T13:45:30.5</e>");
 
-        Assert.AreEqual(new DateTime(2024, 1, 15), XmlUtils.NodeAsDateTime(root, "a"));
-        Assert.AreEqual(new DateTime(2024, 1, 15), XmlUtils.NodeAsDateTime(root, "b"));
-        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30), XmlUtils.NodeAsDateTime(root, "c"));
-        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30), XmlUtils.NodeAsDateTime(root, "d"));
-        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30), XmlUtils.NodeAsDateTime(root, "e"));
+        Assert.AreEqual(new DateTime(2024, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), XmlUtils.NodeAsDateTime(root, "a"));
+        Assert.AreEqual(new DateTime(2024, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), XmlUtils.NodeAsDateTime(root, "b"));
+        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30, DateTimeKind.Unspecified), XmlUtils.NodeAsDateTime(root, "c"));
+        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30, DateTimeKind.Unspecified), XmlUtils.NodeAsDateTime(root, "d"));
+        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30, DateTimeKind.Unspecified), XmlUtils.NodeAsDateTime(root, "e"));
     }
 
 
@@ -254,7 +254,7 @@ public class CoreXmlUtilsTests
     {
         var root = Root("<a>2024/01/15 13:45:30</a>");
 
-        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30), XmlUtils.NodeAsDateTime(root, "a"));
+        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30, DateTimeKind.Unspecified), XmlUtils.NodeAsDateTime(root, "a"));
     }
 
 

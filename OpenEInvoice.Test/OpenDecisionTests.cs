@@ -146,7 +146,7 @@ public class OpenDecisionTests : TestBase
     public void TestInvoiceOptionsBuilderListOverloadIgnoresNullAndBlankComments()
     {
         var options = InvoiceOptionsBuilder.Create()
-            .AddHeaderXmlComment((List<string>)null)
+            .AddHeaderXmlComment((List<string>?)null)
             .AddHeaderXmlComment(["valid", "", "   ", null])
             .Build();
 

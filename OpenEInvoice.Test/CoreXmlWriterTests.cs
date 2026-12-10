@@ -54,7 +54,7 @@ public class CoreXmlWriterTests
     private static string Compact(string xml)
     {
         const string declaration = "<?xml version=\"1.0\" encoding=\"utf-8\"?>";
-        var compact = string.Concat(xml.Split(['\r', '\n']).Select(l => l.Trim()));
+        var compact = string.Concat(xml.Split('\r', '\n').Select(l => l.Trim()));
         return compact.StartsWith(declaration, StringComparison.Ordinal) ? compact[declaration.Length..] : compact;
     }
 

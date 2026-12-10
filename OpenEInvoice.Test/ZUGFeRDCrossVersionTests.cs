@@ -290,6 +290,10 @@ public class ZUGFeRDCrossVersionTests : TestBase
         var desc = InvoiceProvider.CreateInvoice();
         var ms = new MemoryStream();
         desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+
+        var loaded = InvoiceDescriptor.Load(ms);
+        Assert.AreEqual(Profile.XRechnung, loaded.Profile);
+        Assert.AreEqual(desc.InvoiceNo, loaded.InvoiceNo);
     } // !UBLAvailability()
 
 

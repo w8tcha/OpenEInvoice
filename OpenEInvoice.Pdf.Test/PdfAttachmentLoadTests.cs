@@ -81,7 +81,7 @@ public sealed class PdfAttachmentLoadTests : TestBase
                 else
                 {
                     document.Internals.AddObject(filespec);
-                    afArray.Elements.Add(filespec.Reference);
+                    afArray.Elements.Add(filespec.Reference!);
                 }
             }
             document.Internals.Catalog.Elements.Add("/AF", afArray);
@@ -134,7 +134,7 @@ public sealed class PdfAttachmentLoadTests : TestBase
         document.AddPage();
         document.Internals.Catalog.Elements.Add("/AF", new PdfArray());
         using var pdf = new MemoryStream();
-        document.Save(pdf, false);
+        await document.SaveAsync(pdf, false);
         pdf.Seek(0, SeekOrigin.Begin);
 
         Assert.IsNull(await InvoicePdfProcessor.LoadFromPdfAsync(pdf));

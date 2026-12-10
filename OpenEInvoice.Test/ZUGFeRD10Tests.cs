@@ -60,8 +60,12 @@ public class ZUGFeRD10Tests : TestBase
         var desc = InvoiceProvider.CreateInvoice();
         desc.Save(path, ZUGFeRDVersion.Version1, Profile.Comfort);
 
-        _ = InvoiceDescriptor.Load(path);
-        // TODO: Add more asserts
+        var loaded = InvoiceDescriptor.Load(path);
+        Assert.AreEqual(Profile.Comfort, loaded.Profile);
+        Assert.AreEqual(desc.InvoiceNo, loaded.InvoiceNo);
+        Assert.AreEqual(desc.InvoiceDate, loaded.InvoiceDate);
+        Assert.AreEqual(desc.GetTradeLineItems().Count, loaded.GetTradeLineItems().Count);
+        Assert.AreEqual(desc.GrandTotalAmount, loaded.GrandTotalAmount);
     } // !TestStoringInvoiceViaFile()
 
 
@@ -87,7 +91,10 @@ public class ZUGFeRD10Tests : TestBase
         var ms = new MemoryStream();
         desc.Save(ms, ZUGFeRDVersion.Version1, Profile.Comfort);
 
-        // TODO: Add more asserts
+        var desc3 = InvoiceDescriptor.Load(ms);
+        Assert.AreEqual(Profile.Comfort, desc3.Profile);
+        Assert.AreEqual(desc.InvoiceNo, desc3.InvoiceNo);
+        Assert.AreEqual(desc.GrandTotalAmount, desc3.GrandTotalAmount);
     } // !TestStoringInvoiceViaStream()
 
 

@@ -115,7 +115,16 @@ public class ZUGFeRD22Tests : TestBase
         desc.TaxTotalAmount = 9.9m * 0.19m;
         desc.GrandTotalAmount = 9.9m * 1.19m;
         desc.DuePayableAmount = 9.9m * 1.19m;
-    }
+
+        var ms = new MemoryStream();
+        desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Comfort);
+        var loaded = InvoiceDescriptor.Load(ms);
+
+        Assert.HasCount(2, loaded.GetTradeLineItems());
+        var commentLine = loaded.GetTradeLineItems()[1];
+        Assert.AreEqual("Note", commentLine.Name);
+        Assert.AreEqual("Dies ist ein Kommentar", commentLine.AssociatedDocument.Notes[0].Content);
+    } // !TestComment()
 
 
 
@@ -1543,12 +1552,16 @@ public class ZUGFeRD22Tests : TestBase
 
         foreach (var profile in new[] { Profile.Basic, Profile.BasicWL, Profile.Comfort, Profile.Extended, Profile.XRechnung1, Profile.XRechnung })
         {
-            invoice.Save(new MemoryStream(), version: ZUGFeRDVersion.Version23, profile: profile);
+            var ms = new MemoryStream();
+            invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: profile);
+            Assert.AreEqual(profile, InvoiceDescriptor.Load(ms).Profile);
         }
 
         // extended profile supports other tax types as well:
         invoice.TradeLineItems.ForEach(i => i.TaxType = TaxTypes.AAA);
-        invoice.Save(new MemoryStream(), version: ZUGFeRDVersion.Version23, profile: Profile.Extended);
+        var extended = new MemoryStream();
+        invoice.Save(extended, version: ZUGFeRDVersion.Version23, profile: Profile.Extended);
+        Assert.IsTrue(InvoiceDescriptor.Load(extended).GetTradeLineItems().All(i => i.TaxType == TaxTypes.AAA));
     } // !TestValidTaxTypes()
 
 
@@ -2255,9 +2268,6 @@ public class ZUGFeRD22Tests : TestBase
         Assert.AreEqual("Project 123", loadedInvoice.SpecifiedProcuringProject.Name);
 
         Assert.AreEqual("Ultimate Ship To", loadedInvoice.UltimateShipTo.Name);
-        /**
-         * @todo we can add further asserts for the remainder of properties
-         */
 
         Assert.AreEqual<string>("123", loadedInvoice.ShipTo.ID.ID);
         Assert.AreEqual(GlobalIDSchemeIdentifiers.DUNS, loadedInvoice.ShipTo.GlobalID.SchemeID);

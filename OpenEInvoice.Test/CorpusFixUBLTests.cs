@@ -324,7 +324,7 @@ namespace OpenEInvoice.Test
             var desc = InvoiceProvider.CreateInvoice();
             var line = desc.GetTradeLineItems()[0];
             line.SetOrderReferencedDocument("", null, "6171175.1");
-            line.BillingPeriodStart = new DateTime(2024, 1, 1);
+            line.BillingPeriodStart = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
 
             var doc = _SaveAsUBL(desc, out var nsmgr);
             var lineNode = doc.SelectSingleNode("(/*/cac:InvoiceLine)[1]", nsmgr)!;
@@ -353,7 +353,7 @@ namespace OpenEInvoice.Test
             var reference = desc.GetTradeLineItems()[0].BuyerOrderReferencedDocument;
             Assert.AreEqual("7", reference?.LineID);
             Assert.AreEqual("PO-1", reference?.ID);
-            Assert.AreEqual(new DateTime(2024, 1, 2), reference?.IssueDateTime);
+            Assert.AreEqual(new DateTime(2024, 1, 2, 0, 0, 0, DateTimeKind.Unspecified), reference?.IssueDateTime);
         } // !TestLineOrderLineReferenceWithOrderReferenceIsRead()
 
 
@@ -552,7 +552,7 @@ namespace OpenEInvoice.Test
             var desc = InvoiceProvider.CreateInvoice();
             desc.Type = InvoiceType.CreditNote;
             desc.PaymentTerms.Clear();
-            desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen", new DateTime(2024, 2, 15));
+            desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen", new DateTime(2024, 2, 15, 0, 0, 0, DateTimeKind.Unspecified));
             desc.PaymentReference = "REF-1";
 
             var doc = _SaveAsUBL(desc, out var nsmgr);
@@ -564,7 +564,7 @@ namespace OpenEInvoice.Test
             Assert.AreEqual(names.IndexOf("PaymentMeansCode") + 1, names.IndexOf("PaymentDueDate"));
             Assert.AreEqual(names.IndexOf("PaymentDueDate") + 1, names.IndexOf("PaymentID"));
 
-            Assert.AreEqual(new DateTime(2024, 2, 15), _RoundTrip(desc).GetTradePaymentTerms()[0].DueDate);
+            Assert.AreEqual(new DateTime(2024, 2, 15, 0, 0, 0, DateTimeKind.Unspecified), _RoundTrip(desc).GetTradePaymentTerms()[0].DueDate);
         } // !TestCreditNoteDueDateIsWrittenAsPaymentDueDate()
 
 
@@ -591,8 +591,8 @@ namespace OpenEInvoice.Test
         public void TestBillingReferenceRoundTrip()
         {
             var desc = InvoiceProvider.CreateInvoice();
-            desc.AddInvoiceReferencedDocument("RE-2023-1", new DateTime(2023, 12, 1));
-            desc.AddInvoiceReferencedDocument("RE-2023-2", new DateTime(2023, 12, 2));
+            desc.AddInvoiceReferencedDocument("RE-2023-1", new DateTime(2023, 12, 1, 0, 0, 0, DateTimeKind.Unspecified));
+            desc.AddInvoiceReferencedDocument("RE-2023-2", new DateTime(2023, 12, 2, 0, 0, 0, DateTimeKind.Unspecified));
 
             var doc = _SaveAsUBL(desc, out var nsmgr);
             // only one preceding invoice reference is allowed in UBL
@@ -601,7 +601,7 @@ namespace OpenEInvoice.Test
             var references = _RoundTrip(desc).GetInvoiceReferencedDocuments();
             Assert.HasCount(1, references);
             Assert.AreEqual("RE-2023-1", references[0].ID);
-            Assert.AreEqual(new DateTime(2023, 12, 1), references[0].IssueDateTime);
+            Assert.AreEqual(new DateTime(2023, 12, 1, 0, 0, 0, DateTimeKind.Unspecified), references[0].IssueDateTime);
         } // !TestBillingReferenceRoundTrip()
 
 

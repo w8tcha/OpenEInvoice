@@ -163,7 +163,7 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void SaveRejectsUndefinedVersion()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         using var stream = new MemoryStream();
 
         Assert.Throws<UnsupportedException>(() => descriptor.Save(stream, (ZUGFeRDVersion)999));
@@ -173,10 +173,10 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void CreateInvoiceSetsHeaderFields()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 3, 4), CurrencyCodes.CHF, "REF-1");
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 3, 4, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.CHF, "REF-1");
 
         Assert.AreEqual("R-1", descriptor.InvoiceNo);
-        Assert.AreEqual(new DateTime(2024, 3, 4), descriptor.InvoiceDate);
+        Assert.AreEqual(new DateTime(2024, 3, 4, 0, 0, 0, DateTimeKind.Unspecified), descriptor.InvoiceDate);
         Assert.AreEqual(CurrencyCodes.CHF, descriptor.Currency);
         Assert.AreEqual("REF-1", descriptor.PaymentReference);
         Assert.AreEqual(InvoiceType.Invoice, descriptor.Type);
@@ -191,7 +191,7 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void PartyAndContactSettersStoreAllValues()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         var legal = new LegalOrganization(GlobalIDSchemeIdentifiers.GLN, "4000001123452", "Legal");
 
         descriptor.SetBuyer("Buyer", "12345", "City", "Street", CountryCodes.AT, "B-1", new GlobalID(GlobalIDSchemeIdentifiers.GLN, "1"), "Receiver", legal, "Tyrol", "Line 3");
@@ -230,7 +230,7 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void TaxRegistrationsAreKeptPerParty()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         descriptor.AddBuyerTaxRegistration("DE1", TaxRegistrationSchemeID.VA);
         descriptor.AddSellerTaxRegistration("DE2", TaxRegistrationSchemeID.VA);
         descriptor.AddSellerTaxRegistration("201/113/40209", TaxRegistrationSchemeID.FC);
@@ -250,7 +250,7 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void DocumentLevelAllowancesAndChargesAreSeparated()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         descriptor.AddTradeAllowance(100m, CurrencyCodes.EUR, 10m, "Discount", TaxTypes.VAT, TaxCategoryCodes.S, 19m, AllowanceReasonCodes.Discount);
         descriptor.AddTradeAllowance(200m, CurrencyCodes.EUR, 20m, 10m, "Percent discount", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
         descriptor.AddTradeCharge(50m, CurrencyCodes.EUR, 5m, "Freight", TaxTypes.VAT, TaxCategoryCodes.S, 19m, ChargeReasonCodes.Packing);
@@ -283,8 +283,8 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void PaymentTermsCanBeAddedAndCleared()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
-        descriptor.AddTradePaymentTerms("2% Skonto", new DateTime(2024, 1, 15), PaymentTermsType.Skonto, 14, 2m, 100m, 2m, new DateTime(2024, 1, 14));
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
+        descriptor.AddTradePaymentTerms("2% Skonto", new DateTime(2024, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), PaymentTermsType.Skonto, 14, 2m, 100m, 2m, new DateTime(2024, 1, 14, 0, 0, 0, DateTimeKind.Unspecified));
 
         var terms = descriptor.GetTradePaymentTerms().Single();
         Assert.AreEqual("2% Skonto", terms.Description);
@@ -293,7 +293,7 @@ public class CoreInvoiceDescriptorTests
         Assert.AreEqual(2m, terms.Percentage);
         Assert.AreEqual(100m, terms.BaseAmount);
         Assert.AreEqual(2m, terms.ActualAmount);
-        Assert.AreEqual(new DateTime(2024, 1, 14), terms.MaturityDate);
+        Assert.AreEqual(new DateTime(2024, 1, 14, 0, 0, 0, DateTimeKind.Unspecified), terms.MaturityDate);
 
         descriptor.ClearTradePaymentTerms();
         Assert.IsEmpty(descriptor.GetTradePaymentTerms());
@@ -303,7 +303,7 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void PaymentMeansSettersReplacePreviousPaymentMeans()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
 
         descriptor.SetPaymentMeans(PaymentMeansTypeCodes.SEPACreditTransfer, "Info", "DE98ZZZ09999999999", "MANDATE");
         Assert.AreEqual(PaymentMeansTypeCodes.SEPACreditTransfer, descriptor.PaymentMeans.TypeCode);
@@ -327,7 +327,7 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void FinancialAccountsAndAccountingAccounts()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         descriptor.AddCreditorFinancialAccount("DE02120300000000202051", "BYLADEM1001", "ID", "12030000", "Bank", "Owner");
         descriptor.AddDebitorFinancialAccount("DE02500105170137075030", "INGDDEFFXXX", bankName: "Other bank");
         descriptor.AddReceivableSpecifiedTradeAccountingAccount("4711", AccountingAccountTypeCodes.Financial);
@@ -353,8 +353,8 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void ReferencedDocumentSetters()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
-        var date = new DateTime(2023, 12, 1);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
+        var date = new DateTime(2023, 12, 1, 0, 0, 0, DateTimeKind.Unspecified);
 
         descriptor.SetBuyerOrderReferenceDocument("PO-1", date);
         descriptor.SetDespatchAdviceReferencedDocument("DA-1", date);
@@ -393,14 +393,14 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void TotalsTaxesNotesAndServiceCharges()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         descriptor.SetTotals(100m, 5m, 10m, 95m, 18.05m, 113.05m, 13.05m, 100m, 0m);
         var tax = descriptor.AddApplicableTradeTax(95m, 19m, 18.05m, TaxTypes.VAT, TaxCategoryCodes.S, 5m, TaxExemptionReasonCodes.VATEX_EU_79_C, "reason", 100m);
         descriptor.AddNote("Note", SubjectCodes.AAI, ContentCodes.EEV);
         descriptor.AddLogisticsServiceCharge(5m, "Shipping", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
         descriptor.SetTaxTotalInAccountingCurrency(20m, CurrencyCodes.CHF);
-        descriptor.SetBillingPeriod(new DateTime(2024, 1, 1), new DateTime(2024, 1, 31)).SetBillingPeriod(null, new DateTime(2024, 2, 29));
-        var advance = descriptor.AddAdvancePayment(13.05m, new DateTime(2023, 12, 1));
+        descriptor.SetBillingPeriod(new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), new DateTime(2024, 1, 31, 0, 0, 0, DateTimeKind.Unspecified)).SetBillingPeriod(null, new DateTime(2024, 2, 29, 0, 0, 0, DateTimeKind.Unspecified));
+        var advance = descriptor.AddAdvancePayment(13.05m, new DateTime(2023, 12, 1, 0, 0, 0, DateTimeKind.Unspecified));
 
         Assert.AreEqual(100m, descriptor.LineTotalAmount);
         Assert.AreEqual(5m, descriptor.ChargeTotalAmount);
@@ -432,7 +432,7 @@ public class CoreInvoiceDescriptorTests
         Assert.AreEqual(CurrencyCodes.CHF, descriptor.TaxCurrency);
 
         Assert.IsNull(descriptor.BillingPeriodStart);
-        Assert.AreEqual(new DateTime(2024, 2, 29), descriptor.BillingPeriodEnd);
+        Assert.AreEqual(new DateTime(2024, 2, 29, 0, 0, 0, DateTimeKind.Unspecified), descriptor.BillingPeriodEnd);
 
         Assert.AreSame(advance, descriptor.GetAdvancePayments().Single());
         Assert.AreEqual(13.05m, advance.PaidAmount);
@@ -442,7 +442,7 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void TradeLineItemsGetSequentialIdsAfterTheHighestNumericId()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
 
         var first = descriptor.AddTradeLineItem("A", 1m, QuantityCodes.H87);
         var second = descriptor.AddTradeLineItem("B", 1m, QuantityCodes.H87);
@@ -461,7 +461,7 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void TradeLineItemIdsMustBeUniqueAndNotEmpty()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         descriptor.AddTradeLineItem("A-1", "A", 1m, QuantityCodes.H87);
 
         Assert.Throws<ArgumentException>(() => descriptor.AddTradeLineItem("a-1", "B", 1m, QuantityCodes.H87));
@@ -475,7 +475,7 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void TradeLineCommentItemIsAZeroPricedItemWithANote()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
 
         var item = descriptor.AddTradeLineCommentItemWithLineID("L1", "Just a comment", "Name", "SKU");
         var plain = descriptor.AddTradeLineCommentItemWithLineID(lineID: "L2", comment: "Other comment");
@@ -497,13 +497,13 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void AddTradeLineItemStoresAllParameters()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         var id = new GlobalID(GlobalIDSchemeIdentifiers.GLN, "4012345678901");
 
         var item = descriptor.AddTradeLineItem("Item", 9.5m, QuantityCodes.KGM, "Description", 2m, 10m, 4m, 19m,
             TaxTypes.VAT, TaxCategoryCodes.S, 19m, "comment", id, "S-1", "B-1",
-            "DN-1", new DateTime(2024, 1, 2), "PO-L1", "PO-1", new DateTime(2024, 1, 3),
-            new DateTime(2024, 1, 1), new DateTime(2024, 1, 31));
+            "DN-1", new DateTime(2024, 1, 2, 0, 0, 0, DateTimeKind.Unspecified), "PO-L1", "PO-1", new DateTime(2024, 1, 3, 0, 0, 0, DateTimeKind.Unspecified),
+            new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), new DateTime(2024, 1, 31, 0, 0, 0, DateTimeKind.Unspecified));
 
         Assert.AreEqual("Description", item.Description);
         Assert.AreEqual(2m, item.NetQuantity);
@@ -515,16 +515,16 @@ public class CoreInvoiceDescriptorTests
         Assert.AreEqual("B-1", item.BuyerAssignedID);
         Assert.AreEqual("comment", item.AssociatedDocument.Notes.Single().Content);
         Assert.AreEqual("DN-1", item.DeliveryNoteReferencedDocument.ID);
-        Assert.AreEqual(new DateTime(2024, 1, 2), item.DeliveryNoteReferencedDocument.IssueDateTime);
+        Assert.AreEqual(new DateTime(2024, 1, 2, 0, 0, 0, DateTimeKind.Unspecified), item.DeliveryNoteReferencedDocument.IssueDateTime);
         Assert.AreEqual("PO-1", item.BuyerOrderReferencedDocument.ID);
         Assert.AreEqual("PO-L1", item.BuyerOrderReferencedDocument.LineID);
-        Assert.AreEqual(new DateTime(2024, 1, 3), item.BuyerOrderReferencedDocument.IssueDateTime);
-        Assert.AreEqual(new DateTime(2024, 1, 31), item.BillingPeriodEnd);
+        Assert.AreEqual(new DateTime(2024, 1, 3, 0, 0, 0, DateTimeKind.Unspecified), item.BuyerOrderReferencedDocument.IssueDateTime);
+        Assert.AreEqual(new DateTime(2024, 1, 31, 0, 0, 0, DateTimeKind.Unspecified), item.BillingPeriodEnd);
 
         // only a date is enough to create the references
-        var dated = descriptor.AddTradeLineItem("Dated", 1m, QuantityCodes.H87, deliveryNoteDate: new DateTime(2024, 2, 1), buyerOrderDate: new DateTime(2024, 2, 2));
-        Assert.AreEqual(new DateTime(2024, 2, 1), dated.DeliveryNoteReferencedDocument.IssueDateTime);
-        Assert.AreEqual(new DateTime(2024, 2, 2), dated.BuyerOrderReferencedDocument.IssueDateTime);
+        var dated = descriptor.AddTradeLineItem("Dated", 1m, QuantityCodes.H87, deliveryNoteDate: new DateTime(2024, 2, 1, 0, 0, 0, DateTimeKind.Unspecified), buyerOrderDate: new DateTime(2024, 2, 2, 0, 0, 0, DateTimeKind.Unspecified));
+        Assert.AreEqual(new DateTime(2024, 2, 1, 0, 0, 0, DateTimeKind.Unspecified), dated.DeliveryNoteReferencedDocument.IssueDateTime);
+        Assert.AreEqual(new DateTime(2024, 2, 2, 0, 0, 0, DateTimeKind.Unspecified), dated.BuyerOrderReferencedDocument.IssueDateTime);
 
         var bare = descriptor.AddTradeLineItem("Bare", 1m, QuantityCodes.H87);
         Assert.IsNull(bare.DeliveryNoteReferencedDocument);
@@ -544,7 +544,7 @@ public class CoreInvoiceDescriptorTests
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
         var descriptor = InvoiceDescriptor.Load(stream);
 
-        Assert.AreEqual(new DateTime(2013, 8, 6), descriptor.InvoiceDate);
+        Assert.AreEqual(new DateTime(2013, 8, 6, 0, 0, 0, DateTimeKind.Unspecified), descriptor.InvoiceDate);
         Assert.IsNull(descriptor.ActualDeliveryDate);
     }
 
@@ -552,7 +552,7 @@ public class CoreInvoiceDescriptorTests
     [TestMethod]
     public void AddingItemsWorksWhenAnExistingItemHasNoLineId()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         // e.g. an item added through the list returned by GetTradeLineItems()
         descriptor.GetTradeLineItems().Add(new TradeLineItem(null!) { Name = "Without id" });
 

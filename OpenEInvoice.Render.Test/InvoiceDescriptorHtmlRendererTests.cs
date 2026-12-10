@@ -44,7 +44,7 @@ public class InvoiceDescriptorHtmlRendererTests
 
     internal static InvoiceDescriptor _CreateInvoice()
     {
-        var desc = InvoiceDescriptor.CreateInvoice("RE-2024-001", new DateTime(2024, 3, 5), CurrencyCodes.EUR);
+        var desc = InvoiceDescriptor.CreateInvoice("RE-2024-001", new DateTime(2024, 3, 5, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         desc.SetBuyer("Kunden AG", "69876", "Frankfurt", "Kundenstrasse 15", CountryCodes.DE);
         desc.SetSeller("Lieferant GmbH", "80333", "Muenchen", "Lieferantenstrasse 20", CountryCodes.DE);
         desc.AddTradeLineItem(name: "Trennblaetter A4", netUnitPrice: 9.9m, grossUnitPrice: 11m, unitCode: QuantityCodes.H87, billedQuantity: 20m, lineTotalAmount: 198m,
@@ -122,7 +122,7 @@ public class InvoiceDescriptorHtmlRendererTests
         var desc = _CreateInvoice();
         var without = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
 
-        desc.SetDeliveryNoteReferenceDocument("LS-4711", new DateTime(2024, 3, 1));
+        desc.SetDeliveryNoteReferenceDocument("LS-4711", new DateTime(2024, 3, 1, 0, 0, 0, DateTimeKind.Unspecified));
         var with = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
 
         Assert.DoesNotContain("Delivery Note", without);
@@ -148,7 +148,7 @@ public class InvoiceDescriptorHtmlRendererTests
     [TestMethod]
     public async Task MinimalInvoiceRendersWithoutPartiesItemsAndTotals()
     {
-        var desc = InvoiceDescriptor.CreateInvoice("MIN-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var desc = InvoiceDescriptor.CreateInvoice("MIN-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
 
         var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
 
@@ -162,7 +162,7 @@ public class InvoiceDescriptorHtmlRendererTests
     public async Task InvoiceTextIsHtmlEscaped()
     {
         const string payload = "<script>alert(1)</script>";
-        var desc = InvoiceDescriptor.CreateInvoice("No " + payload, new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var desc = InvoiceDescriptor.CreateInvoice("No " + payload, new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         desc.SetBuyer("Buyer " + payload, "PC " + payload, "City " + payload, "Street " + payload, CountryCodes.DE);
         desc.SetSeller("Seller & Sons " + payload, "1", "2", "3", CountryCodes.DE);
         desc.ShipTo = new Party { Name = "ShipTo " + payload };
@@ -203,7 +203,7 @@ public class InvoiceDescriptorHtmlRendererTests
     [TestMethod]
     public async Task MissingOptionalItemValuesLeaveNoEmptyPlaceholders()
     {
-        var desc = InvoiceDescriptor.CreateInvoice("RE-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var desc = InvoiceDescriptor.CreateInvoice("RE-1", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         desc.AddTradeLineItem(name: "No id", description: "", netUnitPrice: 1m, unitCode: QuantityCodes.H87, billedQuantity: 1m, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
         desc.AddTradeLineItem(name: "With id", netUnitPrice: 1m, unitCode: QuantityCodes.H87, billedQuantity: 1m, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m,
             id: new GlobalID(GlobalIDSchemeIdentifiers.EAN, "4012345001235"));

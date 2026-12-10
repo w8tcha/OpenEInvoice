@@ -89,7 +89,7 @@ public sealed class FontEmbeddingTests
     private static async Task<PdfDocument> _SaveAndOpenAsync(PdfDocument source)
     {
         using var sourceStream = new MemoryStream();
-        source.Save(sourceStream, false);
+        await source.SaveAsync(sourceStream, false);
         sourceStream.Seek(0, SeekOrigin.Begin);
 
         using var output = new MemoryStream();

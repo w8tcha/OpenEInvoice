@@ -24,7 +24,7 @@ public class CoreValidatorTests
 {
     private static InvoiceDescriptor CreateBalancedInvoice()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("RE-1", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("RE-1", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         descriptor.AddTradeLineItem(
             name: "Item",
             netUnitPrice: 100m,

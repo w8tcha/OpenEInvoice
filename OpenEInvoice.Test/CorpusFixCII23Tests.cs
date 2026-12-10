@@ -94,7 +94,7 @@ public class CorpusFixCII23Tests : TestBase
         desc.TradeLineItems[0].GrossQuantity = 1m;
         Assert.IsEmpty(desc.TradeLineItems[0].GetTradeAllowanceCharges());
 
-        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+        var doc = _SaveAndLoadXml(desc, profile, out _);
         var errors = _ValidateAgainstSchema(doc, profile);
         Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
 
@@ -153,7 +153,7 @@ public class CorpusFixCII23Tests : TestBase
         Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
         var node = doc.SelectSingleNode("//ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument/ram:AttachmentBinaryObject", nsmgr);
         Assert.IsNotNull(node);
-        Assert.AreEqual("Betriebskostenabrechnung.pdf", node.Attributes["filename"]?.Value);
+        Assert.AreEqual("Betriebskostenabrechnung.pdf", node!.Attributes!["filename"]?.Value);
         Assert.AreEqual("application/pdf", node.Attributes["mimeCode"]?.Value);
     } // !TestEmptyAttachmentBinaryObjectKeepsFilename()
 
@@ -168,7 +168,7 @@ public class CorpusFixCII23Tests : TestBase
     {
         var desc = InvoiceProvider.CreateInvoice(); // contains seller FC and VA registrations
 
-        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+        var doc = _SaveAndLoadXml(desc, profile, out _);
         var errors = _ValidateAgainstSchema(doc, profile);
         Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
 
@@ -211,7 +211,7 @@ public class CorpusFixCII23Tests : TestBase
         Assert.AreEqual(CurrencyCodes.GBP, desc.TaxApplicableTradeCurrencyExchange.SourceCurrency);
         Assert.AreEqual(CurrencyCodes.EUR, desc.TaxApplicableTradeCurrencyExchange.TargetCurrency);
         Assert.AreEqual(1.12244m, desc.TaxApplicableTradeCurrencyExchange.ConversionRate);
-        Assert.AreEqual(new DateTime(2018, 10, 31), desc.TaxApplicableTradeCurrencyExchange.ConversionRateTimestamp);
+        Assert.AreEqual(new DateTime(2018, 10, 31, 0, 0, 0, DateTimeKind.Unspecified), desc.TaxApplicableTradeCurrencyExchange.ConversionRateTimestamp);
 
         var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
         var errors = _ValidateAgainstSchema(doc, Profile.Extended);
@@ -222,7 +222,7 @@ public class CorpusFixCII23Tests : TestBase
         Assert.AreEqual(CurrencyCodes.GBP, loaded.TaxApplicableTradeCurrencyExchange?.SourceCurrency);
         Assert.AreEqual(CurrencyCodes.EUR, loaded.TaxApplicableTradeCurrencyExchange?.TargetCurrency);
         Assert.AreEqual(1.12244m, loaded.TaxApplicableTradeCurrencyExchange?.ConversionRate);
-        Assert.AreEqual(new DateTime(2018, 10, 31), loaded.TaxApplicableTradeCurrencyExchange?.ConversionRateTimestamp);
+        Assert.AreEqual(new DateTime(2018, 10, 31, 0, 0, 0, DateTimeKind.Unspecified), loaded.TaxApplicableTradeCurrencyExchange?.ConversionRateTimestamp);
 
         // not part of the other profiles
         var comfortDoc = _SaveAndLoadXml(desc, Profile.Comfort, out var comfortNsmgr);
@@ -259,7 +259,7 @@ public class CorpusFixCII23Tests : TestBase
         Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
         var uriNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:URIUniversalCommunication/ram:URIID", nsmgr);
         Assert.AreEqual("999999999", uriNode?.InnerText);
-        Assert.AreEqual("0060", uriNode?.Attributes["schemeID"]?.Value);
+        Assert.AreEqual("0060", uriNode?.Attributes?["schemeID"]?.Value);
 
         // EN16931 marks ShipToTradeParty/URIUniversalCommunication as not used
         var comfortDoc = _SaveAndLoadXml(desc, Profile.Comfort, out var comfortNsmgr);
@@ -323,8 +323,8 @@ public class CorpusFixCII23Tests : TestBase
 
         var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
         var lines = doc.SelectNodes("//ram:IncludedSupplyChainTradeLineItem", nsmgr);
-        Assert.IsNull(lines[0].SelectSingleNode("ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr));
-        Assert.AreEqual("Kleinunternehmer gemäß § 19 UStG", lines[1].SelectSingleNode("ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr)?.InnerText);
+        Assert.IsNull(lines![0]!.SelectSingleNode("ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr));
+        Assert.AreEqual("Kleinunternehmer gemäß § 19 UStG", lines![1]!.SelectSingleNode("ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr)?.InnerText);
     } // !TestNoLineTaxExemptionReasonIsInvented()
 
 
@@ -437,12 +437,12 @@ public class CorpusFixCII23Tests : TestBase
     {
         var desc = InvoiceProvider.CreateInvoice();
         desc.GetTradePaymentTerms().Clear();
-        desc.AddTradePaymentTerms("3% Skonto", dueDate: new DateTime(2018, 4, 4), paymentTermsType: PaymentTermsType.Skonto, dueDays: 10,
-            percentage: 3m, baseAmount: 100m, actualAmount: 3m, maturityDate: new DateTime(2018, 3, 15));
+        desc.AddTradePaymentTerms("3% Skonto", dueDate: new DateTime(2018, 4, 4, 0, 0, 0, DateTimeKind.Unspecified), paymentTermsType: PaymentTermsType.Skonto, dueDays: 10,
+            percentage: 3m, baseAmount: 100m, actualAmount: 3m, maturityDate: new DateTime(2018, 3, 15, 0, 0, 0, DateTimeKind.Unspecified));
         desc.AddTradePaymentTerms("Verzugszinsen", paymentTermsType: PaymentTermsType.Verzug, dueDays: 30,
-            percentage: 5m, baseAmount: 200m, actualAmount: 10m, maturityDate: new DateTime(2018, 5, 1));
+            percentage: 5m, baseAmount: 200m, actualAmount: 10m, maturityDate: new DateTime(2018, 5, 1, 0, 0, 0, DateTimeKind.Unspecified));
 
-        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out _);
         var errors = _ValidateAgainstSchema(doc, Profile.Extended);
         Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
 
@@ -454,14 +454,14 @@ public class CorpusFixCII23Tests : TestBase
         Assert.AreEqual(3m, skonto.Percentage);
         Assert.AreEqual(100m, skonto.BaseAmount);
         Assert.AreEqual(3m, skonto.ActualAmount);
-        Assert.AreEqual(new DateTime(2018, 3, 15), skonto.MaturityDate);
-        Assert.AreEqual(new DateTime(2018, 4, 4), skonto.DueDate);
+        Assert.AreEqual(new DateTime(2018, 3, 15, 0, 0, 0, DateTimeKind.Unspecified), skonto.MaturityDate);
+        Assert.AreEqual(new DateTime(2018, 4, 4, 0, 0, 0, DateTimeKind.Unspecified), skonto.DueDate);
         var verzug = terms.Single(t => t.PaymentTermsType == PaymentTermsType.Verzug);
         Assert.AreEqual(30, verzug.DueDays);
         Assert.AreEqual(5m, verzug.Percentage);
         Assert.AreEqual(200m, verzug.BaseAmount);
         Assert.AreEqual(10m, verzug.ActualAmount);
-        Assert.AreEqual(new DateTime(2018, 5, 1), verzug.MaturityDate);
+        Assert.AreEqual(new DateTime(2018, 5, 1, 0, 0, 0, DateTimeKind.Unspecified), verzug.MaturityDate);
     } // !TestExtendedPaymentTermsWithDiscountAndPenaltyRoundTrip()
 
 
@@ -521,7 +521,7 @@ public class CorpusFixCII23Tests : TestBase
         desc.SetPaymentMeans(PaymentMeansTypeCodes.BankCard, "Kreditkarte");
         desc.PaymentMeans.FinancialCard = new FinancialCard { Id = "1234", CardholderName = "Max Mustermann" };
 
-        var doc = _SaveAndLoadXml(desc, Profile.Comfort, out var nsmgr);
+        var doc = _SaveAndLoadXml(desc, Profile.Comfort, out _);
         var errors = _ValidateAgainstSchema(doc, Profile.Comfort);
         Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
 
@@ -537,15 +537,15 @@ public class CorpusFixCII23Tests : TestBase
     public void TestHeaderDeliveryNoteWithDateInExtended()
     {
         var desc = InvoiceProvider.CreateInvoice();
-        desc.SetDeliveryNoteReferenceDocument("LS-4711", new DateTime(2018, 3, 1));
+        desc.SetDeliveryNoteReferenceDocument("LS-4711", new DateTime(2018, 3, 1, 0, 0, 0, DateTimeKind.Unspecified));
 
-        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out _);
         var errors = _ValidateAgainstSchema(doc, Profile.Extended);
         Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
 
         var loaded = _RoundTrip(desc, Profile.Extended);
         Assert.AreEqual("LS-4711", loaded.DeliveryNoteReferencedDocument?.ID);
-        Assert.AreEqual(new DateTime(2018, 3, 1), loaded.DeliveryNoteReferencedDocument?.IssueDateTime);
+        Assert.AreEqual(new DateTime(2018, 3, 1, 0, 0, 0, DateTimeKind.Unspecified), loaded.DeliveryNoteReferencedDocument?.IssueDateTime);
 
         // not part of Comfort
         var comfortDoc = _SaveAndLoadXml(desc, Profile.Comfort, out var comfortNsmgr);
@@ -567,10 +567,10 @@ public class CorpusFixCII23Tests : TestBase
         var errors = _ValidateAgainstSchema(doc, Profile.Extended);
         Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
         var line = doc.SelectSingleNode("(//ram:IncludedSupplyChainTradeLineItem)[1]", nsmgr);
-        var accounts = line.SelectNodes(".//ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr);
-        Assert.AreEqual(1, accounts.Count);
-        Assert.AreEqual("4711", accounts[0].SelectSingleNode("ram:ID", nsmgr)?.InnerText);
-        Assert.AreEqual("1", accounts[0].SelectSingleNode("ram:TypeCode", nsmgr)?.InnerText);
+        var accounts = line!.SelectNodes(".//ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr);
+        Assert.AreEqual(1, accounts!.Count);
+        Assert.AreEqual("4711", accounts[0]!.SelectSingleNode("ram:ID", nsmgr)?.InnerText);
+        Assert.AreEqual("1", accounts[0]!.SelectSingleNode("ram:TypeCode", nsmgr)?.InnerText);
         Assert.IsNull(line.SelectSingleNode(".//ram:DesignatedProductClassification", nsmgr));
         Assert.IsNull(line.SelectSingleNode(".//ram:AdditionalReferencedDocument", nsmgr));
     } // !TestLineAccountingAccountsAndClassificationsAreFiltered()

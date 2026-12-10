@@ -429,10 +429,10 @@ public class CorpusFixLegacyTests : TestBase
     {
         var desc = InvoiceProvider.CreateInvoice();
         desc.Type = InvoiceType.InvoiceInformation; // the basicwl_minimum schema only allows 751
-        desc.BillingPeriodStart = new DateTime(2018, 3, 1);
-        desc.BillingPeriodEnd = new DateTime(2018, 3, 31);
+        desc.BillingPeriodStart = new DateTime(2018, 3, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        desc.BillingPeriodEnd = new DateTime(2018, 3, 31, 0, 0, 0, DateTimeKind.Unspecified);
         desc.AddAdditionalReferencedDocument("ADD-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument);
-        desc.GetApplicableTradeTaxes()[0].SetTaxPointDate(new DateTime(2018, 3, 5), null);
+        desc.GetApplicableTradeTaxes()[0].SetTaxPointDate(new DateTime(2018, 3, 5, 0, 0, 0, DateTimeKind.Unspecified), null);
         desc.PaymentMeans.Information = "Bitte überweisen";
 
         var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
@@ -471,12 +471,12 @@ public class CorpusFixLegacyTests : TestBase
         var desc = InvoiceProvider.CreateInvoice();
         desc.Seller.Description = "Sitz der Gesellschaft: Berlin";
         var item = desc.GetTradeLineItems()[0];
-        item.SetDeliveryNoteReferencedDocument("DN-LINE-1", new DateTime(2018, 3, 2), "7");
-        item.ActualDeliveryDate = new DateTime(2018, 3, 3);
+        item.SetDeliveryNoteReferencedDocument("DN-LINE-1", new DateTime(2018, 3, 2, 0, 0, 0, DateTimeKind.Unspecified), "7");
+        item.ActualDeliveryDate = new DateTime(2018, 3, 3, 0, 0, 0, DateTimeKind.Unspecified);
 
         var reloadedItem = _roundtrip(desc, ZUGFeRDVersion.Version1, profile).GetTradeLineItems()[0];
         Assert.AreEqual("DN-LINE-1", reloadedItem.DeliveryNoteReferencedDocument?.ID);
-        Assert.AreEqual(new DateTime(2018, 3, 3), reloadedItem.ActualDeliveryDate);
+        Assert.AreEqual(new DateTime(2018, 3, 3, 0, 0, 0, DateTimeKind.Unspecified), reloadedItem.ActualDeliveryDate);
     } // !TestVersion1RichInvoiceSchemaValid()
 
 

@@ -48,10 +48,10 @@ public class ReviewFixLegacyWriterTests : TestBase
     public void TestVersion20DeliveryNoteReferencedDocument(Profile profile)
     {
         var desc = InvoiceProvider.CreateInvoice();
-        desc.SetDeliveryNoteReferenceDocument("DN-1", new DateTime(2018, 3, 1));
+        desc.SetDeliveryNoteReferenceDocument("DN-1", new DateTime(2018, 3, 1, 0, 0, 0, DateTimeKind.Unspecified));
         var lineItem = desc.GetTradeLineItems()[0];
-        lineItem.SetDeliveryNoteReferencedDocument("DN-LINE-1", new DateTime(2018, 3, 2), "7");
-        lineItem.ActualDeliveryDate = new DateTime(2018, 3, 3);
+        lineItem.SetDeliveryNoteReferencedDocument("DN-LINE-1", new DateTime(2018, 3, 2, 0, 0, 0, DateTimeKind.Unspecified), "7");
+        lineItem.ActualDeliveryDate = new DateTime(2018, 3, 3, 0, 0, 0, DateTimeKind.Unspecified);
 
         var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
         _assertSchemaValid(doc, ZUGFeRDVersion.Version20, profile);
@@ -83,7 +83,7 @@ public class ReviewFixLegacyWriterTests : TestBase
     public void TestVersion20LineAdditionalReferencedDocument(Profile profile)
     {
         var desc = InvoiceProvider.CreateInvoice();
-        desc.GetTradeLineItems()[0].AddAdditionalReferencedDocument("LADD-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, ReferenceTypeCodes.AAB, new DateTime(2018, 3, 3));
+        desc.GetTradeLineItems()[0].AddAdditionalReferencedDocument("LADD-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, ReferenceTypeCodes.AAB, new DateTime(2018, 3, 3, 0, 0, 0, DateTimeKind.Unspecified));
 
         var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
         _assertSchemaValid(doc, ZUGFeRDVersion.Version20, profile);
@@ -104,7 +104,7 @@ public class ReviewFixLegacyWriterTests : TestBase
         Assert.HasCount(1, loadedItem.AdditionalReferencedDocuments);
         Assert.AreEqual("LADD-1", loadedItem.AdditionalReferencedDocuments[0].ID);
         Assert.AreEqual(ReferenceTypeCodes.AAB, loadedItem.AdditionalReferencedDocuments[0].ReferenceTypeCode);
-        Assert.AreEqual(new DateTime(2018, 3, 3), loadedItem.AdditionalReferencedDocuments[0].IssueDateTime);
+        Assert.AreEqual(new DateTime(2018, 3, 3, 0, 0, 0, DateTimeKind.Unspecified), loadedItem.AdditionalReferencedDocuments[0].IssueDateTime);
     } // !TestVersion20LineAdditionalReferencedDocument()
 
 
@@ -115,7 +115,7 @@ public class ReviewFixLegacyWriterTests : TestBase
     {
         var desc = InvoiceProvider.CreateInvoice();
         byte[] data = [0x25, 0x50, 0x44, 0x46];
-        desc.AddAdditionalReferencedDocument("ADD-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, new DateTime(2018, 3, 2),
+        desc.AddAdditionalReferencedDocument("ADD-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, new DateTime(2018, 3, 2, 0, 0, 0, DateTimeKind.Unspecified),
             referenceTypeCode: ReferenceTypeCodes.AAB, attachmentBinaryObject: data, filename: "a.pdf");
 
         var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
@@ -145,7 +145,7 @@ public class ReviewFixLegacyWriterTests : TestBase
     {
         var desc = InvoiceProvider.CreateInvoice();
         desc.ClearTradePaymentTerms();
-        desc.AddTradePaymentTerms("3% Skonto", new DateTime(2018, 3, 15), PaymentTermsType.Skonto, 10, 3m, 529.87m);
+        desc.AddTradePaymentTerms("3% Skonto", new DateTime(2018, 3, 15, 0, 0, 0, DateTimeKind.Unspecified), PaymentTermsType.Skonto, 10, 3m, 529.87m);
         desc.AddTradePaymentTerms(null, null, PaymentTermsType.Verzug, 30, 5m);
         desc.AddTradePaymentTerms("30 Tage netto");
 
@@ -254,7 +254,7 @@ public class ReviewFixLegacyWriterTests : TestBase
     public void TestVersion1HeaderAdditionalReferencedDocumentOrder()
     {
         var desc = InvoiceProvider.CreateInvoice();
-        desc.AddAdditionalReferencedDocument("ADD-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, new DateTime(2018, 3, 2), referenceTypeCode: ReferenceTypeCodes.AAB);
+        desc.AddAdditionalReferencedDocument("ADD-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, new DateTime(2018, 3, 2, 0, 0, 0, DateTimeKind.Unspecified), referenceTypeCode: ReferenceTypeCodes.AAB);
 
         var doc = _save(desc, ZUGFeRDVersion.Version1, Profile.Comfort);
         _assertSchemaValid(doc, ZUGFeRDVersion.Version1, Profile.Comfort);

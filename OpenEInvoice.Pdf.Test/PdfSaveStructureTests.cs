@@ -163,7 +163,7 @@ public sealed class PdfSaveStructureTests : TestBase
         Assert.AreSame(filespec, (names.Elements[1] as PdfReference)?.Value);
 
         // --- the invoice can be read back ---
-        var loaded = InvoicePdfProcessor.LoadFromPdf(new MemoryStream(pdf));
+        var loaded = await InvoicePdfProcessor.LoadFromPdfAsync(new MemoryStream(pdf));
         Assert.IsNotNull(loaded);
         Assert.AreEqual(descriptor.InvoiceNo, loaded.InvoiceNo);
         Assert.AreEqual(profile, loaded.Profile);
@@ -220,7 +220,7 @@ public sealed class PdfSaveStructureTests : TestBase
         source.AddPage().Width = PdfSharp.Drawing.XUnit.FromPoint(400);
         source.AddPage().Width = PdfSharp.Drawing.XUnit.FromPoint(500);
         var sourcePath = Path.Combine(Path.GetTempPath(), $"oei-three-pages-{Guid.NewGuid():N}.pdf");
-        source.Save(sourcePath);
+        await source.SaveAsync(sourcePath);
 
         try
         {
@@ -247,20 +247,20 @@ public sealed class PdfSaveStructureTests : TestBase
         var first = await _SaveAsync(ZUGFeRDVersion.Version23, Profile.Comfort, descriptor);
         var second = await _SaveAsync(ZUGFeRDVersion.Version23, Profile.Extended, descriptor);
 
-        Assert.AreEqual(Profile.Comfort, InvoicePdfProcessor.LoadFromPdf(new MemoryStream(first))!.Profile);
-        Assert.AreEqual(Profile.Extended, InvoicePdfProcessor.LoadFromPdf(new MemoryStream(second))!.Profile);
+        Assert.AreEqual(Profile.Comfort, (await InvoicePdfProcessor.LoadFromPdfAsync(new MemoryStream(first)))!.Profile);
+        Assert.AreEqual(Profile.Extended, (await InvoicePdfProcessor.LoadFromPdfAsync(new MemoryStream(second)))!.Profile);
     } // !SaveIsRepeatableOnTheSameDescriptor()
 
 
     [TestMethod]
-    public async Task SynchronousSaveToPathWritesLoadableFile()
+    public void SynchronousSaveToPathWritesLoadableFile()
     {
         var targetPath = Path.Combine(Path.GetTempPath(), $"oei-sync-{Guid.NewGuid():N}.pdf");
         try
         {
             InvoicePdfProcessor.SaveToPdf(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, _dummyPdfPath, InvoiceProvider.CreateInvoice());
 
-            var loaded = await InvoicePdfProcessor.LoadFromPdfAsync(targetPath);
+            var loaded = InvoicePdfProcessor.LoadFromPdf(targetPath);
             Assert.IsNotNull(loaded);
             Assert.AreEqual("471102", loaded.InvoiceNo);
         }

@@ -49,7 +49,7 @@ public class InvoiceConverterTests
 
     private static InvoiceDescriptor _createInvoice(bool withAllowance, bool withTax, bool withTotals)
     {
-        var desc = InvoiceDescriptor.CreateInvoice("471102", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        var desc = InvoiceDescriptor.CreateInvoice("471102", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         desc.AddTradeLineItem(name: "Item", netUnitPrice: 9.90m, unitCode: QuantityCodes.H87, billedQuantity: 20m,
             lineTotalAmount: 198m, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m, sellerAssignedID: "0815");
         if (withAllowance)
