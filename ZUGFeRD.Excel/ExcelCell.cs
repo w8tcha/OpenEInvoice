@@ -99,12 +99,13 @@ public class ExcelCell
         }
         else
         {
-            var retval = setText(value.Value.ToString(formatString));
+            // store the number itself (not a culture dependent string) so that formulas can use it
+            _worksheet.Cells[_cell].Value = value.Value;
             if (formatString.Contains(".#") || formatString.Contains(".0"))
             {
-                retval.formatWithDecimals();
+                formatWithDecimals();
             }
-            return retval;
+            return this;
         }
     } // !setValue()
 
