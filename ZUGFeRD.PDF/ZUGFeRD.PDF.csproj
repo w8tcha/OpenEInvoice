@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.0;netstandard2.1;net462;net480;net8.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;netstandard2.1;net462;net480;net10.0;net11.0</TargetFrameworks>
     <Authors>Stephan Stapel</Authors>
     <Company>STwo Industries GmbH</Company>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
@@ -43,7 +43,7 @@ Active development continues in FactoorSharp, the commercial successor: https://
 
   <ItemGroup>
     <PackageReference Include="PDFsharp-extended" Version="1.4.0" />
-    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.35.0.4138">
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>	  
@@ -52,12 +52,12 @@ Active development continues in FactoorSharp, the commercial successor: https://
 
 	<!-- netstandard: minimal & stabil -->
 	<ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' &#xD;&#xA;                      Or '$(TargetFramework)' == 'netstandard2.1'">
-		<PackageReference Include="System.Text.Encoding.CodePages" Version="10.0.12" />
+		<PackageReference Include="System.Text.Encoding.CodePages" Version="11.0.1" />
 	</ItemGroup>
 
 	<!-- .NET Framework -->
 	<ItemGroup Condition="'$(TargetFramework)' == 'net462' &#xD;&#xA;                      Or '$(TargetFramework)' == 'net480'">
-		<PackageReference Include="System.Text.Encoding.CodePages" Version="10.0.12" />
+		<PackageReference Include="System.Text.Encoding.CodePages" Version="11.0.1" />
 	</ItemGroup>
 
 	<!-- .NET -->
