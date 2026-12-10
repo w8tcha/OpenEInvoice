@@ -125,6 +125,8 @@ public sealed class PdfSaveStructureTests : TestBase
             Assert.AreEqual(xmpVersion, _XmpProperty(xmp, xmpNamespace, "Version"));
         }
         Assert.AreEqual("3", _XmpProperty(xmp, "http://www.aiim.org/pdfa/ns/id/", "part"));
+        // the output is not tagged, so it may only claim PDF/A-3b (like all official samples), not PDF/A-3a
+        Assert.AreEqual("B", _XmpProperty(xmp, "http://www.aiim.org/pdfa/ns/id/", "conformance"));
 
         // --- file specification ---
         var filespec = _GetSingleFilespec(document);
