@@ -180,6 +180,19 @@ public sealed class PdfAttachmentLoadTests : TestBase
 
 
     [TestMethod]
+    public async Task LoadFindsInvoiceInDirectFileSpecification()
+    {
+        // the /AF array may hold the file specification dictionaries directly instead of references to them
+        using var pdf = _CreatePdf(new Attachment("readme.txt", [0x41], DirectFilespec: true), new Attachment("factur-x.xml", _InvoiceXml(), DirectFilespec: true));
+
+        var desc = await InvoicePdfProcessor.LoadFromPdfAsync(pdf);
+
+        Assert.IsNotNull(desc);
+        Assert.AreEqual("471102", desc.InvoiceNo);
+    } // !LoadFindsInvoiceInDirectFileSpecification()
+
+
+    [TestMethod]
     public async Task LoadReadsUncompressedAttachment()
     {
         using var pdf = _CreatePdf(new Attachment("factur-x.xml", _InvoiceXml(), Compress: false));
