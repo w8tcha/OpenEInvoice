@@ -218,7 +218,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
         retval.TaxCurrency = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:TaxCurrencyCode", nsmgr).StringToNullableEnum<CurrencyCodes>(); // BT-6
 
-        // TODO: Multiple SpecifiedTradeSettlementPaymentMeans can exist for each account/institution (with different SEPA?)
+        // Note: the model holds a single PaymentMeans; type code and information are read from the first SpecifiedTradeSettlementPaymentMeans.
         var tempPaymentMeans = new PaymentMeans()
         {
             TypeCode = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode", nsmgr).StringToNullableEnum<PaymentMeansTypeCodes>(),
@@ -282,26 +282,6 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
             retval._AddDebitorFinancialAccount(account);
         }
-
-        //XmlNodeList debitorFinancialAccountNodes = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerPartyDebtorFinancialAccount", nsmgr);
-        //XmlNodeList debitorFinancialInstitutions = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerSpecifiedDebtorFinancialInstitution", nsmgr);
-
-        //if (debitorFinancialAccountNodes.Count == debitorFinancialInstitutions.Count)
-        //{
-        //    for (int i = 0; i < debitorFinancialAccountNodes.Count; i++)
-        //    {
-        //        BankAccount account = new BankAccount()
-        //        {
-        //            ID = XmlUtils.NodeAsString(debitorFinancialAccountNodes[0], ".//ram:ProprietaryID", nsmgr),
-        //            IBAN = XmlUtils.NodeAsString(debitorFinancialAccountNodes[0], ".//ram:IBANID", nsmgr),
-        //            BIC = XmlUtils.NodeAsString(debitorFinancialInstitutions[0], ".//ram:BICID", nsmgr),
-        //            Bankleitzahl = XmlUtils.NodeAsString(debitorFinancialInstitutions[0], ".//ram:GermanBankleitzahlID", nsmgr),
-        //            BankName = XmlUtils.NodeAsString(debitorFinancialInstitutions[0], ".//ram:Name", nsmgr),
-        //        };
-
-        //        retval.DebitorBankAccounts.Add(account);
-        //    } // !for(i)
-        //}
 
         foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax", nsmgr))
         {

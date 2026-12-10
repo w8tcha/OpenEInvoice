@@ -57,56 +57,6 @@ internal abstract class IInvoiceDescriptorReader
     } // !IsReadableByThisReaderVersion()
 
 
-    /*
-    protected XmlNamespaceManager _GenerateNamespaceManagerFromNode(XmlNode node)
-    {
-        XmlNamespaceManager nsmgr = new XmlNamespaceManager(node.OwnerDocument.NameTable);
-        foreach (XmlAttribute attr in node.Attributes)
-        {
-            if (attr.Prefix == "xmlns")
-            {
-                nsmgr.AddNamespace(attr.LocalName, attr.Value);
-            }
-            else if (attr.Name == "xmlns")
-            {
-                nsmgr.AddNamespace(string.Empty, attr.Value);
-            }
-        }
-
-        return nsmgr;
-    } // !_GenerateNamespaceManagerFromNode()
-    */
-
-    //protected XmlNamespaceManager _CreateFixedNamespaceManager(XmlDocument doc)
-    //{
-    //    var nsmgr = new XmlNamespaceManager(doc.NameTable);
-
-    //    var declared = new Dictionary<string, string>();
-
-    //    // Alle deklarierten Namespaces aus dem Dokument einlesen
-    //    if (doc.DocumentElement != null)
-    //    {
-    //        foreach (XmlAttribute attr in doc.DocumentElement.Attributes)
-    //        {
-    //            if (attr.Prefix == "xmlns")
-    //            {
-    //                declared[attr.LocalName] = attr.Value;
-    //            }
-    //            else if (attr.Name == "xmlns")
-    //            {
-    //                declared[string.Empty] = attr.Value;
-    //            }
-    //        }
-    //    }
-
-    //    // Factur-X / ZUGFeRD relevante Namespaces
-    //    foreach(KeyValuePair<string,string> ns in _Namespaces)
-    //    {
-    //        _AddNamespaceIfExists(nsmgr, declared, ns.Key, ns.Value);
-    //    }
-
-    //    return nsmgr;
-    //} // !_CreateFixedNamespaceManager()
     protected XmlNamespaceManager _CreateFixedNamespaceManager(XmlDocument doc)
     {
         var nsmgr = new XmlNamespaceManager(doc.NameTable);

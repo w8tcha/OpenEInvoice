@@ -192,7 +192,6 @@ public static class ProfileExtensions
                         default: throw new UnsupportedException($"Profile {_} is not supported by ZUGFeRD version 2.3");
                     }
                 default:
-                    // return "";
                     throw new UnsupportedException($"New ZUGFeRDVersion '{version}' defined but not implemented!");
             }
         }

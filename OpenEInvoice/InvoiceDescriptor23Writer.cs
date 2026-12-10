@@ -25,8 +25,6 @@ namespace OpenEInvoice;
 
 internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
 {
-    // Is currently unused, therefore commented out.
-    //private readonly Profile ALL_PROFILES = Profile.Minimum | Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
 
 
     /// <summary>

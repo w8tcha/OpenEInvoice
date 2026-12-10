@@ -146,10 +146,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
             if (_Descriptor.OrderDate.HasValue)
             {
                 _Writer.WriteStartElement("ram", "IssueDateTime");
-                //_Writer.WriteStartElement("udt:DateTimeString");
-                //_Writer.WriteAttributeString("format", "102");
                 _Writer.WriteValue(_formatDate(_Descriptor.OrderDate.Value, false));
-                //_Writer.WriteEndElement(); // !udt:DateTimeString
                 _Writer.WriteEndElement(); // !IssueDateTime()
             }
 
@@ -164,10 +161,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
             if (document.IssueDateTime.HasValue)
             {
                 _Writer.WriteStartElement("ram", "IssueDateTime");
-                //_Writer.WriteStartElement("udt", "DateTimeString");
-                //_Writer.WriteAttributeString("format", "102");
                 _Writer.WriteValue(_formatDate(document.IssueDateTime.Value, false));
-                //_Writer.WriteEndElement(); // !udt:DateTimeString
                 _Writer.WriteEndElement(); // !IssueDateTime()
             }
 

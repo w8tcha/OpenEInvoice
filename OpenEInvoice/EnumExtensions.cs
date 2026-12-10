@@ -166,37 +166,6 @@ internal static class EnumExtensions
     } // !EnumToInt()
 
 
-/*
-        internal static string GetDescriptionAttribute<T>(this T value) where T : Enum
-        {
-            FieldInfo field = value.GetType().GetField(value.ToString());
-            if (field == null)
-            {
-                return null;
-            }
-            DescriptionAttribute attribute = field.GetCustomAttribute<DescriptionAttribute>();
-            return attribute?.Description;
-        } // !GetDescriptionAttribute()
-
-
-        internal static T FromDescription<T>(string code) where T : Enum
-        {
-            if (string.IsNullOrEmpty(code))
-            {
-                return default;
-            }
-            foreach (T value in Enum.GetValues(typeof(T)))
-            {
-                var description = value.GetDescriptionAttribute();
-                if (description != null && description.Equals(code, StringComparison.OrdinalIgnoreCase))
-                {
-                    return value;
-                }
-            }
-            return default;
-        } // !FromDescription()
-        */
-
 
     internal static bool In<T>(this T? input, params T[] allowedValues) where T : struct, Enum
     {

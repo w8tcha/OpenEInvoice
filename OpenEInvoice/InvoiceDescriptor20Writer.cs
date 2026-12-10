@@ -1139,7 +1139,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         _Writer.WriteElementString("udt", "Indicator", tradeAllowanceCharge.ChargeIndicator ? "true" : "false");
         _Writer.WriteEndElement(); // !ram:ChargeIndicator
 
-        // TODO: SequenceNumeric
+        // Not supported: SequenceNumeric, Extended
 
         if (tradeAllowanceCharge.ChargePercentage.HasValue)
         {

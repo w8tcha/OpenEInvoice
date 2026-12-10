@@ -162,8 +162,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             };
         }
 
-        // TODO: SalesAgentTradeParty, Detaillierte Informationen über den Handelsvertreter, BG-X-49
-        // TODO: BuyerTaxRepresentativeTradeParty Detaillierte Informationen über den Steuerbevollmächtigten des Käufers, BG-X-54
+        // Not supported: SalesAgentTradeParty (BG-X-49) and BuyerTaxRepresentativeTradeParty (BG-X-54), Extended
 
         // SellerTaxRepresentativeTradeParty STEUERBEVOLLMÄCHTIGTER DES VERKÄUFERS, BG-11
         retval.SellerTaxRepresentative = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty", nsmgr);
@@ -176,7 +175,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             retval.AddSellerTaxRepresentativeTaxRegistration(id, schemeID.StringToEnum<TaxRegistrationSchemeID>());
         }
 
-        // TODO: ProductEndUserTradeParty Detailinformationen zum abweichenden Endverbraucher, BG-X-18
+        // Not supported: ProductEndUserTradeParty (BG-X-18), Extended
 
         var deliveryCodeStr = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:ApplicableTradeDeliveryTerms/ram:DeliveryTypeCode", nsmgr);
         if (!string.IsNullOrWhiteSpace(deliveryCodeStr))
@@ -316,7 +315,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                 : new TradeCurrencyExchange(sourceCurrency, targetCurrency, conversionRate);
         }
 
-        // TODO: Multiple SpecifiedTradeSettlementPaymentMeans can exist for each account/institution (with different SEPA?)
+        // Note: the model holds a single PaymentMeans; type code and information are read from the first SpecifiedTradeSettlementPaymentMeans.
         var tempPaymentMeans = new PaymentMeans()
         {
             TypeCode = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode", nsmgr).StringToNullableEnum<PaymentMeansTypeCodes>(),
@@ -356,7 +355,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                 bankleitzahl: i < creditorFinancialInstitutions.Count ? XmlUtils.NodeAsString(creditorFinancialInstitutions[i], ".//ram:GermanBankleitzahlID", nsmgr) : string.Empty,
                 bankName: i < creditorFinancialInstitutions.Count ? XmlUtils.NodeAsString(creditorFinancialInstitutions[i], ".//ram:Name", nsmgr) : string.Empty,
                 name: i < creditorFinancialAccountNodes.Count ? XmlUtils.NodeAsString(creditorFinancialAccountNodes[i], ".//ram:AccountName", nsmgr) : string.Empty);
-        } // !for(i)
+        } // !for
 
 
         var specifiedTradeSettlementPaymentMeansNodes = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans", nsmgr);
@@ -794,10 +793,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                 item.TotalAllowanceChargeAmount = XmlUtils.NodeAsDecimal(specifiedTradeSettlementLineMonetarySummationNode, "./ram:TotalAllowanceChargeAmount", nsmgr);
             }
 
-            foreach (XmlNode _ in tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeSettlement/ram:InvoiceReferencedDocument", nsmgr))
-            {
-                // TODO: process
-            }
+            // Not supported: the line InvoiceReferencedDocument (BG-X-48), Extended
         }
 
         // BG-X-3 (Extended)
@@ -886,15 +882,6 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
         {
             item.ActualDeliveryDate = DataTypeReader.ReadFormattedIssueDateTime(tradeLineItem, ".//ram:SpecifiedLineTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime", nsmgr);
         }
-
-        //if (tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeAgreement/ram:ContractReferencedDocument/ram:IssuerAssignedID", nsmgr) != null)
-        //{
-        //    item.ContractReferencedDocument = new ContractReferencedDocument()
-        //    {
-        //        ID = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedLineTradeAgreement/ram:ContractReferencedDocument/ram:IssuerAssignedID", nsmgr),
-        //        IssueDateTime = XmlUtils.NodeAsDateTime(tradeLineItem, ".//ram:SpecifiedLineTradeAgreement/ram:ContractReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString", nsmgr),
-        //    };
-        //}
 
         foreach (XmlNode designatedProductClassificationNode in tradeLineItem.SelectNodes(".//ram:DesignatedProductClassification", nsmgr))
         {

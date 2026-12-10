@@ -135,12 +135,11 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !IssueDateTime
         }
 
-        // TODO: CopyIndicator                // BT-X-3, Kopiekennzeichen, Extended
-        // TODO: LanguageID                  // BT-X-4, Sprachkennzeichen, Extended
+        // Not supported: CopyIndicator (BT-X-3) and LanguageID (BT-X-4), Extended
 
         _writeNotes(_Writer, _Descriptor.Notes, ALL_PROFILES ^ Profile.Minimum); // BG-1, BT-X-5, BT-22, BT-21
 
-        // TODO: EffectiveSpecifiedPeriod    // BT-X-6, Vertragliches Fälligkeitsdatum der Rechnung, Extended
+        // Not supported: EffectiveSpecifiedPeriod (BT-X-6), Extended
 
         _Writer.WriteEndElement(); // !rsm:ExchangedDocument
         #endregion
@@ -212,7 +211,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
             _Writer.WriteOptionalElementString("ram", "Description", tradeLineItem.Description, PROFILE_COMFORT_EXTENDED_XRECHNUNG);
 
-            // TODO: BatchID cardinality=0..n
+            // the schema allows several BatchIDs, the model holds one
             _Writer.WriteOptionalElementString("ram", "BatchID", tradeLineItem.BatchID, Profile.Extended); // BT-X-534, Kennung der Charge (des Loses) des Artikels
             _Writer.WriteOptionalElementString("ram", "BrandName", tradeLineItem.BrandName, Profile.Extended); // BT-X-535, Markenname des Artikels
             _Writer.WriteOptionalElementString("ram", "ModelName", tradeLineItem.ModelName, Profile.Extended); // BT-X-536, Modellbezeichnung des Artikels
@@ -223,9 +222,9 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 foreach (var productCharacteristic in tradeLineItem.ApplicableProductCharacteristics)
                 {
                     _Writer.WriteStartElement("ram", "ApplicableProductCharacteristic");
-                    // TODO: TypeCode        // BT-X-11, Art der Produkteigenschaft (Code), Extended
+                    // Not supported: TypeCode (BT-X-11), Extended
                     _Writer.WriteOptionalElementString("ram", "Description", productCharacteristic.Description);
-                    // TODO: ValueMeasure    // BT-X-12, Wert der Produkteigenschaft (numerische Messgröße), mit unitCode, Extended
+                    // Not supported: ValueMeasure (BT-X-12), Extended
                     _Writer.WriteOptionalElementString("ram", "Value", productCharacteristic.Value); // BT-161
                     _Writer.WriteEndElement(); // !ram:ApplicableProductCharacteristic
                 }
@@ -253,7 +252,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 _Writer.WriteEndElement(); // !ram:DesignatedProductClassification
             }
 
-            // TODO: IndividualTradeProductInstance, BG-X-84, Artikel (Handelsprodukt) Instanzen
+            // Not supported: IndividualTradeProductInstance (BG-X-84), Extended
 
             // BT-159, Detailinformationen zur Produktherkunft
             if (tradeLineItem.OriginTradeCountry != null)
@@ -435,9 +434,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 _Writer.WriteEndElement(); // ram:NetPriceProductTradePrice(Basic|Comfort|Extended|XRechnung)
                 #endregion // !NetPriceProductTradePrice(Basic|Comfort|Extended|XRechnung)
 
-                #region UltimateCustomerOrderReferencedDocument
-                // TODO: UltimateCustomerOrderReferencedDocument
-                #endregion
+                // Not supported: UltimateCustomerOrderReferencedDocument, Extended
                 _Writer.WriteEndElement(); // ram:SpecifiedLineTradeAgreement
             }
             #endregion
@@ -1474,7 +1471,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         writer.WriteElementString("udt", "Indicator", tradeAllowanceCharge.ChargeIndicator ? "true" : "false"); // BG-21-1
         writer.WriteEndElement(); // !ram:ChargeIndicator
 
-        // TODO: SequenceNumeric, BT-X-268, Berechnungsreihenfolge
+        // Not supported: SequenceNumeric (BT-X-268), Extended
 
         if (tradeAllowanceCharge.ChargePercentage.HasValue)
         {
@@ -1490,7 +1487,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             writer.WriteEndElement();
         }
 
-        // TODO: BasisQuantity (+unitCode), BT-X-269, Basismenge des Rabatts
+        // Not supported: BasisQuantity (BT-X-269), Extended
 
         writer.WriteStartElement("ram", "ActualAmount"); // BT-99
         writer.WriteValue(_formatDecimal(tradeAllowanceCharge.ActualAmount, 2));
@@ -2060,7 +2057,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             // for buyer : BT-48
             foreach (TaxRegistration taxRegistration in taxRegistrations.Where(tr => !string.IsNullOrWhiteSpace(tr.No)))
             {
-                // FC (BT-32) is allowed for SellerTradeParty in all profiles, from Minimum to Extended (and TODO: ItemSellerTradeParty)
+                // FC (BT-32) is allowed for SellerTradeParty in all profiles, from Minimum to Extended (ItemSellerTradeParty is not supported)
                 if (taxRegistration.SchemeID == TaxRegistrationSchemeID.FC
                     && partyType != PartyTypes.SellerTradeParty)
                 {

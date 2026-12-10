@@ -582,7 +582,6 @@ public class InvoiceDescriptor
 
         throw new UnsupportedException($"No ZUGFeRD invoice reader was able to parse this file '{filename}'!");
 
-        // return null;
     } // !GetVersion()
 
 
@@ -696,7 +695,6 @@ public class InvoiceDescriptor
 
         throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this stream!");
 
-        // return null;
     } // !Load()
 
 
@@ -735,7 +733,6 @@ public class InvoiceDescriptor
 
         throw new UnsupportedException($"No ZUGFeRD invoice reader was able to parse this file '{filename}'!");
 
-        // return null;
     } // !Load()
 
 
@@ -768,14 +765,12 @@ public class InvoiceDescriptor
     /// <param name="note">The note text to add</param>
     /// <param name="subjectCode">Optional subject code categorizing the note</param>
     /// <param name="contentCode">Optional content code categorizing the note</param>
+    /// <remarks>
+    /// The content codes ST1, ST2 and ST3 belong to the subject code AAK, the content codes EEV, WEB and VEV to the subject code AAJ.
+    /// The combination is not checked.
+    /// </remarks>
     public void AddNote(string note, SubjectCodes? subjectCode = null, ContentCodes? contentCode = null)
     {
-        /*
-         * @todo prüfen:
-         * ST1, ST2, ST3 nur mit AAK
-         * EEV, WEB, VEV nur mit AAJ
-         */
-
         Notes.Add(new Note(note, subjectCode, contentCode));
     } // !AddNote()
 

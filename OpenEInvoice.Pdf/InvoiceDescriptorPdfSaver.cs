@@ -278,12 +278,9 @@ internal static class InvoiceDescriptorPdfSaver
         }
             
 
-        //            var metadataEncodedBytes = PdfSharp.Pdf.Filters.Filtering.FlateDecode.Encode(metadataBytes);
-
         var metadataDictionary = new PdfDictionary();
 
         metadataDictionary.CreateStream(metadataBytes);
-        //    metadataDictionary.Elements.Add("/Filter", new PdfName("/FlateDecode"));
         metadataDictionary.Elements.Add("/Subtype", new PdfName("/XML"));
         metadataDictionary.Elements.Add("/Type", new PdfName("/Metadata"));
 

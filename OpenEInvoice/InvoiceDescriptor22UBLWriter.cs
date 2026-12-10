@@ -440,10 +440,6 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                     _Writer.WriteElementString("cbc", "ID", account.BIC);
 
                     //[UBL - CR - 664] - A UBL invoice should not include the FinancialInstitutionBranch FinancialInstitution
-                    //_Writer.WriteStartElement("cac", "FinancialInstitution");
-                    //_Writer.WriteElementString("cbc", "Name", account.BankName);
-
-                    //_Writer.WriteEndElement(); // !FinancialInstitution
                     _Writer.WriteEndElement(); // !FinancialInstitutionBranch
                 }
 
@@ -473,18 +469,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                 _Writer.WriteElementString("cbc", "ID", account.IBAN);
 
                 //[UBL-CR-440]-A UBL invoice should not include the PaymentMeans PaymentMandate PayerFinancialAccount Name
-                //_Writer.WriteElementString("cbc", "Name", account.Name);
-
                 //[UBL-CR-446]-A UBL invoice should not include the PaymentMeans PaymentMandate PayerFinancialAccount FinancialInstitutionBranch
-                //_Writer.WriteStartElement("cac", "FinancialInstitutionBranch");
-                //_Writer.WriteElementString("cbc", "ID", account.BIC);
-
                 //[UBL - CR - 664] - A UBL invoice should not include the FinancialInstitutionBranch FinancialInstitution
-                //_Writer.WriteStartElement("cac", "FinancialInstitution");
-                //_Writer.WriteElementString("cbc", "Name", account.BankName);
-
-                //_Writer.WriteEndElement(); // !FinancialInstitution
-                //_Writer.WriteEndElement(); // !FinancialInstitutionBranch
 
                 _Writer.WriteEndElement(); // !PayerFinancialAccount
                 _Writer.WriteEndElement(); // !PaymentMandate
@@ -583,7 +569,6 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         _writeOptionalAmount(_Writer, "cbc", "TaxInclusiveAmount", _Descriptor.GrandTotalAmount, forceCurrency: true);
         _writeOptionalAmount(_Writer, "cbc", "AllowanceTotalAmount", _Descriptor.AllowanceTotalAmount, forceCurrency: true);
         _writeOptionalAmount(_Writer, "cbc", "ChargeTotalAmount", _Descriptor.ChargeTotalAmount, forceCurrency: true);
-        //_writeOptionalAmount(_Writer, "cbc", "TaxAmount", this._Descriptor.TaxTotalAmount, forceCurrency: true);
         _writeOptionalAmount(_Writer, "cbc", "PrepaidAmount", _Descriptor.TotalPrepaidAmount, forceCurrency: true);
         _writeOptionalAmount(_Writer, "cbc", "PayableRoundingAmount", _Descriptor.RoundingAmount, forceCurrency: true);
         _writeOptionalAmount(_Writer, "cbc", "PayableAmount", _Descriptor.DuePayableAmount, forceCurrency: true);            
@@ -869,7 +854,6 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); //!StandardItemIdentification
         }
 
-        _writeIncludedReferencedProducts(tradeLineItem.IncludedReferencedProducts);
         _WriteCommodityClassification(_Writer, tradeLineItem.GetDesignatedProductClassifications());
 
         //[UBL-SR-48] - Invoice lines shall have one and only one classified tax category.
@@ -1058,39 +1042,6 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                 case PartyTypes.SellerTaxRepresentativeTradeParty:
                     writer.WriteStartElement("cac", "TaxRepresentativeParty", _Descriptor.Profile);
                     break;
-                //case PartyTypes.ShipToTradeParty:
-                //    writer.WriteStartElement("ram", "ShipToTradeParty", this._Descriptor.Profile);
-                //    break;
-                //case PartyTypes.UltimateShipToTradeParty:
-                //    writer.WriteStartElement("ram", "UltimateShipToTradeParty", this._Descriptor.Profile);
-                //    break;
-                //case PartyTypes.ShipFromTradeParty:
-                //    writer.WriteStartElement("ram", "ShipFromTradeParty", this._Descriptor.Profile);
-                //    break;
-                //case PartyTypes.InvoiceeTradeParty:
-                //    writer.WriteStartElement("ram", "InvoiceeTradeParty", this._Descriptor.Profile);
-                //    break;
-                //case PartyTypes.PayeeTradeParty:
-                //    writer.WriteStartElement("ram", "PayeeTradeParty", this._Descriptor.Profile);
-                //    break;
-                //case PartyTypes.PayerTradeParty:
-                //    writer.WriteStartElement("ram", "PayerTradeParty", this._Descriptor.Profile);
-                //    break;
-                //case PartyTypes.SalesAgentTradeParty:
-                //    writer.WriteStartElement("ram", "SalesAgentTradeParty", this._Descriptor.Profile);
-                //    break;
-                //case PartyTypes.BuyerTaxRepresentativeTradeParty:
-                //    writer.WriteStartElement("ram", "BuyerTaxRepresentativeTradeParty", this._Descriptor.Profile);
-                //    break;
-                //case PartyTypes.ProductEndUserTradeParty:
-                //    writer.WriteStartElement("ram", "ProductEndUserTradeParty", this._Descriptor.Profile);
-                //    break;
-                //case PartyTypes.BuyerAgentTradeParty:
-                //    writer.WriteStartElement("ram", "BuyerAgentTradeParty", this._Descriptor.Profile);
-                //    break;
-                //case PartyTypes.InvoicerTradeParty:
-                //    writer.WriteStartElement("ram", "InvoicerTradeParty", this._Descriptor.Profile);
-                //    break;
             }
 
             // TaxRepresentativeParty is already of type PartyType in UBL, no nested cac:Party needed
@@ -1310,18 +1261,6 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         writer.WriteEndElement(); // !PayeeParty
     } // !_writePayeeParty()
-
-
-    private static void _writeIncludedReferencedProducts(List<IncludedReferencedProduct> includedReferencedProducts)
-    {
-        if (includedReferencedProducts.Count > 0)
-        {
-            foreach (var _ in includedReferencedProducts)
-            {
-                //TODO:
-            }
-        }
-    }
 
     private static void _writeApplicableProductCharacteristics(ProfileAwareXmlTextWriter writer, List<ApplicableProductCharacteristic> productCharacteristics)
     {

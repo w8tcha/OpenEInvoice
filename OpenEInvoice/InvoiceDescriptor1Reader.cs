@@ -160,7 +160,7 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
         retval.PaymentReference = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableSupplyChainTradeSettlement/ram:PaymentReference", nsmgr);
         retval.Currency = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableSupplyChainTradeSettlement/ram:InvoiceCurrencyCode", nsmgr).StringToEnum<CurrencyCodes>();
 
-        // TODO: Multiple SpecifiedTradeSettlementPaymentMeans can exist for each account/institution (with different SEPA?)
+        // Note: the model holds a single PaymentMeans; type code and information are read from the first SpecifiedTradeSettlementPaymentMeans.
         var paymentMeans = new PaymentMeans()
         {
             TypeCode = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableSupplyChainTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode", nsmgr).StringToNullableEnum<PaymentMeansTypeCodes>(),
