@@ -1174,10 +1174,15 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                         dueDate ??= paymentTerms.DueDate;
                     }
 
-                    _Writer.WriteStartElement("ram", "Description");
-                    _Writer.WriteRawString(sbPaymentNotes.ToString().TrimEnd()); // BT-20
-                    _Writer.WriteRawString("\n");
-                    _Writer.WriteEndElement(); // !ram:Description
+                    string paymentNotes = sbPaymentNotes.ToString().TrimEnd();
+                    if (paymentNotes.EndsWith('#'))
+                    {
+                        // BR-DE-18: a complete #SKONTO#/#VERZUG# entry must be followed by a line break.
+                        // Plain text is written unchanged (without trailing line break or indentation)
+                        // so that it survives a round trip.
+                        paymentNotes += "\n";
+                    }
+                    _Writer.WriteOptionalElementString("ram", "Description", paymentNotes); // BT-20
                     if (dueDate.HasValue)
                     {
                         _Writer.WriteStartElement("ram", "DueDateDateTime");

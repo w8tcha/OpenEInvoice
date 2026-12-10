@@ -326,4 +326,32 @@ public class CorpusFixCII23Tests : TestBase
         Assert.IsNull(lines[0].SelectSingleNode("ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr));
         Assert.AreEqual("Kleinunternehmer gemäß § 19 UStG", lines[1].SelectSingleNode("ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr)?.InnerText);
     } // !TestNoLineTaxExemptionReasonIsInvented()
+
+
+    [TestMethod]
+    public void TestXRechnungPlainPaymentTermsHaveNoTrailingLineBreak()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.GetTradePaymentTerms().Clear();
+        desc.AddTradePaymentTerms("Zahlbar sofort rein netto");
+
+        var doc = _SaveAndLoadXml(desc, Profile.XRechnung, out var nsmgr);
+        Assert.AreEqual("Zahlbar sofort rein netto", doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:Description", nsmgr)?.InnerText);
+
+        var loaded = _RoundTrip(desc, Profile.XRechnung);
+        Assert.AreEqual("Zahlbar sofort rein netto", loaded.GetTradePaymentTerms()[0].Description);
+    } // !TestXRechnungPlainPaymentTermsHaveNoTrailingLineBreak()
+
+
+    [TestMethod]
+    public void TestXRechnungSkontoPaymentTermsEndWithLineBreak()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.GetTradePaymentTerms().Clear();
+        desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen", paymentTermsType: PaymentTermsType.Skonto, dueDays: 14, percentage: 2m);
+
+        var doc = _SaveAndLoadXml(desc, Profile.XRechnung, out var nsmgr);
+        var text = doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:Description", nsmgr)?.InnerText.Replace("\r\n", "\n");
+        StringAssert.EndsWith(text, "#SKONTO#TAGE=14#PROZENT=2.00#\n"); // BR-DE-18
+    } // !TestXRechnungSkontoPaymentTermsEndWithLineBreak()
 }
