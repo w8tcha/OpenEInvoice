@@ -137,4 +137,23 @@ public class CorpusFixCII23Tests : TestBase
         Assert.AreEqual("application/pdf", doc.MimeType);
         CollectionAssert.AreEqual(data, doc.AttachmentBinaryObject);
     } // !TestHeaderAdditionalReferencedDocumentAttachmentIsKept()
+
+
+    [TestMethod]
+    public void TestEmptyAttachmentBinaryObjectKeepsFilename()
+    {
+        // taken from EN16931_Betriebskostenabrechnung.xml: empty attachment with filename and mime code
+        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd233de\Beispiele\3. EN16931\EN16931_Betriebskostenabrechnung\EN16931_Betriebskostenabrechnung.xml");
+        var desc = InvoiceDescriptor.Load(path);
+        Assert.AreEqual("Betriebskostenabrechnung.pdf", desc.AdditionalReferencedDocuments[0].Filename);
+        Assert.IsNotNull(desc.AdditionalReferencedDocuments[0].AttachmentBinaryObject);
+
+        var doc = _SaveAndLoadXml(desc, Profile.Comfort, out var nsmgr);
+        var errors = _ValidateAgainstSchema(doc, Profile.Comfort);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+        var node = doc.SelectSingleNode("//ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument/ram:AttachmentBinaryObject", nsmgr);
+        Assert.IsNotNull(node);
+        Assert.AreEqual("Betriebskostenabrechnung.pdf", node.Attributes["filename"]?.Value);
+        Assert.AreEqual("application/pdf", node.Attributes["mimeCode"]?.Value);
+    } // !TestEmptyAttachmentBinaryObjectKeepsFilename()
 }

@@ -994,7 +994,10 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             TypeCode = XmlUtils.NodeAsString(node, "ram:TypeCode", nsmgr).StringToEnum<AdditionalReferencedDocumentTypeCode>(),
             Name = XmlUtils.NodeAsString(node, "ram:Name", nsmgr),
             IssueDateTime = DataTypeReader.ReadFormattedIssueDateTime(node, "ram:FormattedIssueDateTime", nsmgr),
-            AttachmentBinaryObject = !string.IsNullOrWhiteSpace(strBase64BinaryData) ? Convert.FromBase64String(strBase64BinaryData) : null,
+            // an empty attachment element (e.g. carrying only filename/mimeCode) is kept as an empty array
+            AttachmentBinaryObject = !string.IsNullOrWhiteSpace(strBase64BinaryData)
+                ? Convert.FromBase64String(strBase64BinaryData)
+                : (XmlUtils.NodeExists(node, "ram:AttachmentBinaryObject", nsmgr) ? [] : null),
             Filename = XmlUtils.NodeAsString(node, "ram:AttachmentBinaryObject/@filename", nsmgr),
             ReferenceTypeCode = XmlUtils.NodeAsString(node, "ram:ReferenceTypeCode", nsmgr).StringToNullableEnum<ReferenceTypeCodes>(),
             URIID = XmlUtils.NodeAsString(node, "ram:URIID", nsmgr, null),
