@@ -531,4 +531,20 @@ public class CoreInvoiceDescriptorTests
         Assert.IsNull(bare.BuyerOrderReferencedDocument);
         Assert.IsEmpty(bare.AssociatedDocument.Notes);
     }
+
+
+    [TestMethod]
+    public void AddingItemsWorksWhenAnExistingItemHasNoLineId()
+    {
+        var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        // e.g. an item added through the list returned by GetTradeLineItems()
+        descriptor.GetTradeLineItems().Add(new TradeLineItem(null!) { Name = "Without id" });
+
+        var item = descriptor.AddTradeLineItem("A", 1m, QuantityCodes.H87);
+        var comment = descriptor.AddTradeLineCommentItem(lineID: "C", comment: "comment");
+
+        Assert.AreEqual("1", item.AssociatedDocument.LineID);
+        Assert.AreEqual("C", comment.AssociatedDocument.LineID);
+        Assert.HasCount(3, descriptor.GetTradeLineItems());
+    }
 }
