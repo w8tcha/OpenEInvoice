@@ -121,18 +121,6 @@ internal abstract class IInvoiceDescriptorReader
 
 
 
-    private static void _AddNamespaceIfExists(XmlNamespaceManager mgr, Dictionary<string, string> declared, string prefix, string expectedUri)
-    {
-        // Prüfen, ob dieser Namespace im Dokument vorkommt
-        var exists = declared.ContainsValue(expectedUri);
-
-        if (exists)
-        {
-            mgr.AddNamespace(prefix, expectedUri);
-        }
-    } //!_AddNamespaceIfExists()
-
-
     protected static bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
     {
         var oldStreamPosition = stream.Position;
