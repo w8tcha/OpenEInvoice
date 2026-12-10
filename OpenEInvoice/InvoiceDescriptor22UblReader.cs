@@ -363,7 +363,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         retval.AddTradePaymentTerms(
-            description: XmlUtils.NodeAsString(doc.DocumentElement, "//cac:PaymentTerms/cbc:Note", nsmgr),
+            description: _readPaymentTermsNote(XmlUtils.NodeAsString(doc.DocumentElement, "//cac:PaymentTerms/cbc:Note", nsmgr)),
             dueDate: XmlUtils.NodeAsDateTime(doc.DocumentElement, "//cbc:DueDate", nsmgr)
         );
 
@@ -477,6 +477,23 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
         return retval;
     } // !Load()
+
+
+    /// <summary>
+    /// The payment terms note (BT-20) is usually written as indented lines, e.g. for #SKONTO# entries (BR-DE-18).
+    /// The indentation and the surrounding line breaks are formatting only and must not become part of the description,
+    /// otherwise the description grows with every save/load cycle.
+    /// </summary>
+    private static string _readPaymentTermsNote(string note)
+    {
+        if (string.IsNullOrEmpty(note))
+        {
+            return note;
+        }
+
+        var lines = note.Replace("\r\n", "\n").Split('\n').Select(line => line.Trim());
+        return string.Join("\n", lines).Trim();
+    } // !_readPaymentTermsNote()
 
 
     public override bool IsReadableByThisReaderVersion(Stream stream)

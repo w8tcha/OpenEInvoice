@@ -1,0 +1,136 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+using System.Text;
+using System.Xml;
+
+namespace OpenEInvoice.Test
+{
+    /// <summary>
+    /// Regression tests for data that got lost or altered when UBL invoices were read and written again.
+    /// </summary>
+    [TestClass]
+    public class CorpusFixUBLTests : TestBase
+    {
+        private static MemoryStream _SaveAsUBL(InvoiceDescriptor desc)
+        {
+            var ms = new MemoryStream();
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+            ms.Seek(0, SeekOrigin.Begin);
+            return ms;
+        } // !_SaveAsUBL()
+
+
+        private static XmlDocument _SaveAsUBL(InvoiceDescriptor desc, out XmlNamespaceManager nsmgr)
+        {
+            var doc = new XmlDocument();
+            doc.Load(_SaveAsUBL(desc));
+            nsmgr = new XmlNamespaceManager(doc.NameTable);
+            nsmgr.AddNamespace("cac", "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2");
+            nsmgr.AddNamespace("cbc", "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2");
+            return doc;
+        } // !_SaveAsUBL()
+
+
+        private static InvoiceDescriptor _RoundTrip(InvoiceDescriptor desc)
+        {
+            return InvoiceDescriptor.Load(_SaveAsUBL(desc));
+        } // !_RoundTrip()
+
+
+        private static InvoiceDescriptor _LoadUBL(string xml)
+        {
+            return InvoiceDescriptor.Load(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
+        } // !_LoadUBL()
+
+
+        private static string _MinimalInvoice(string headerContent, string lineContent = "")
+        {
+            return $"""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <ubl:Invoice xmlns:ubl="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+                  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID>
+                  <cbc:ID>471102</cbc:ID>
+                  <cbc:IssueDate>2024-01-01</cbc:IssueDate>
+                  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
+                  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+                {headerContent}
+                  <cac:InvoiceLine>
+                    <cbc:ID>1</cbc:ID>
+                    <cbc:InvoicedQuantity unitCode="H87">1</cbc:InvoicedQuantity>
+                    <cbc:LineExtensionAmount currencyID="EUR">10.00</cbc:LineExtensionAmount>
+                {lineContent}
+                    <cac:Item>
+                      <cbc:Name>Item</cbc:Name>
+                      <cac:ClassifiedTaxCategory>
+                        <cbc:ID>S</cbc:ID>
+                        <cbc:Percent>19</cbc:Percent>
+                        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+                      </cac:ClassifiedTaxCategory>
+                    </cac:Item>
+                    <cac:Price><cbc:PriceAmount currencyID="EUR">10.00</cbc:PriceAmount></cac:Price>
+                  </cac:InvoiceLine>
+                </ubl:Invoice>
+                """;
+        } // !_MinimalInvoice()
+
+
+        [TestMethod]
+        public void TestPaymentTermsDescriptionIsStableOverRoundTrips()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            var expected = desc.GetTradePaymentTerms()[0].Description;
+
+            var desc2 = _RoundTrip(desc);
+            var desc3 = _RoundTrip(desc2);
+
+            Assert.AreEqual(expected, desc2.GetTradePaymentTerms()[0].Description);
+            Assert.AreEqual(expected, desc3.GetTradePaymentTerms()[0].Description);
+        } // !TestPaymentTermsDescriptionIsStableOverRoundTrips()
+
+
+        [TestMethod]
+        public void TestMultiplePaymentTermsAreStableOverRoundTrips()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.AddTradePaymentTerms("#SKONTO#TAGE=7#PROZENT=2.00#");
+            var expected = $"{desc.GetTradePaymentTerms()[0].Description}\n#SKONTO#TAGE=7#PROZENT=2.00#";
+
+            var desc2 = _RoundTrip(desc);
+            var desc3 = _RoundTrip(desc2);
+
+            Assert.AreEqual(expected, desc2.GetTradePaymentTerms()[0].Description);
+            Assert.AreEqual(expected, desc3.GetTradePaymentTerms()[0].Description);
+        } // !TestMultiplePaymentTermsAreStableOverRoundTrips()
+
+
+        [TestMethod]
+        public void TestReaderTrimsFormattingWhitespaceOfPaymentTerms()
+        {
+            var desc = _LoadUBL(_MinimalInvoice("""
+                  <cac:PaymentTerms>
+                    <cbc:Note>
+                      Zahlbar sofort ohne Abzug.
+                    </cbc:Note>
+                  </cac:PaymentTerms>
+                """));
+
+            Assert.AreEqual("Zahlbar sofort ohne Abzug.", desc.GetTradePaymentTerms()[0].Description);
+        } // !TestReaderTrimsFormattingWhitespaceOfPaymentTerms()
+    }
+}
