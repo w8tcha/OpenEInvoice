@@ -403,6 +403,25 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion20MinimumAndBasicWLSchemaValid()
 
 
+    [TestMethod]
+    [DataRow(Profile.Basic)]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion20RichInvoiceSchemaValid(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddDebitorFinancialAccount("DE02120300000000202052", null, id: "DEBTOR-ID");
+        desc.AddLogisticsServiceCharge(3.00m, "Transportkosten", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version20, profile);
+
+        var reloaded = InvoiceDescriptor.Load(_toStream(doc));
+        Assert.AreEqual("DE02120300000000202052", reloaded.DebitorBankAccounts.Single().IBAN);
+        Assert.HasCount(profile == Profile.Extended ? 1 : 0, reloaded.GetLogisticsServiceCharges());
+    } // !TestVersion20RichInvoiceSchemaValid()
+
+
     private static void _assertVersion1SampleLineProductDetails(InvoiceDescriptor desc)
     {
         var items = desc.GetTradeLineItems();

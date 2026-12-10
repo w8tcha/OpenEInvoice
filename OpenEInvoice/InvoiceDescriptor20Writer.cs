@@ -800,8 +800,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 }
 
                 _Writer.WriteStartElement("ram", "PayerPartyDebtorFinancialAccount");
-                _Writer.WriteElementString("ram", "IBANID", debitorAccount.IBAN);
-                _Writer.WriteOptionalElementString("ram", "ProprietaryID", debitorAccount.ID);
+                _Writer.WriteElementString("ram", "IBANID", debitorAccount.IBAN); // DebtorFinancialAccountType of 2.0 only contains IBANID
                 _Writer.WriteEndElement(); // !PayerPartyDebtorFinancialAccount
 
                 _Writer.WriteEndElement(); // !SpecifiedTradeSettlementPaymentMeans
@@ -847,7 +846,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         //  14. SpecifiedLogisticsServiceCharge (optional)
         foreach (var serviceCharge in _Descriptor.GetLogisticsServiceCharges())
         {
-            _Writer.WriteStartElement("ram", "SpecifiedLogisticsServiceCharge");
+            _Writer.WriteStartElement("ram", "SpecifiedLogisticsServiceCharge", Profile.Extended); // only part of the Extended schema
             if (!string.IsNullOrWhiteSpace(serviceCharge.Description))
             {
                 _Writer.WriteElementString("ram", "Description", serviceCharge.Description);
