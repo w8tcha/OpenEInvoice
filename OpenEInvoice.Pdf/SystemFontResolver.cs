@@ -32,9 +32,12 @@ internal class SystemFontResolver : IFontResolver
 {
     private readonly Dictionary<string, InstalledFont> _fontsByName;
 
-    internal SystemFontResolver()
+    internal SystemFontResolver() : this(FontInfoProvider.GetInstalledFonts())
     {
-        var installedFonts = FontInfoProvider.GetInstalledFonts();
+    }
+
+    internal SystemFontResolver(IEnumerable<InstalledFont> installedFonts)
+    {
         _fontsByName = new Dictionary<string, InstalledFont>(StringComparer.OrdinalIgnoreCase);
         foreach (var font in installedFonts)
         {
@@ -48,21 +51,14 @@ internal class SystemFontResolver : IFontResolver
 
     public FontResolverInfo ResolveTypeface(string familyName, bool bold, bool italic)
     {
-        // Try exact match first, then build style-specific candidates
-        var candidates = _BuildCandidates(familyName, bold, italic);
-
-        foreach (var candidate in candidates)
+        // style-specific candidates first, the plain family last
+        foreach (var (candidate, hasBold, hasItalic) in _BuildCandidates(familyName, bold, italic))
         {
             if (_fontsByName.TryGetValue(candidate, out var font))
             {
-                return new FontResolverInfo(font.FilePath, bold, italic);
+                // only simulate the styles the matched face does not provide itself
+                return new FontResolverInfo(font.FilePath, bold && !hasBold, italic && !hasItalic);
             }
-        }
-
-        // fallback: return the base family without style suffix
-        if (_fontsByName.TryGetValue(familyName, out var fallback))
-        {
-            return new FontResolverInfo(fallback.FilePath, bold, italic);
         }
 
         return null;
@@ -79,17 +75,19 @@ internal class SystemFontResolver : IFontResolver
         return null;
     }
 
-    private static string[] _BuildCandidates(string familyName, bool isBold, bool isItalic)
+    private static (string Name, bool HasBold, bool HasItalic)[] _BuildCandidates(string familyName, bool isBold, bool isItalic)
     {
         if (isBold && isItalic)
         {
             return
             [
-                $"{familyName} Bold Italic",
-                $"{familyName} Bold Oblique",
-                $"{familyName} BoldItalic",
-                $"{familyName} Bold",
-                familyName
+                ($"{familyName} Bold Italic", true, true),
+                ($"{familyName} Bold Oblique", true, true),
+                ($"{familyName} BoldItalic", true, true),
+                ($"{familyName} Bold", true, false),
+                ($"{familyName} Italic", false, true),
+                ($"{familyName} Oblique", false, true),
+                (familyName, false, false)
             ];
         }
 
@@ -97,8 +95,8 @@ internal class SystemFontResolver : IFontResolver
         {
             return
             [
-                $"{familyName} Bold",
-                familyName
+                ($"{familyName} Bold", true, false),
+                (familyName, false, false)
             ];
         }
 
@@ -106,12 +104,12 @@ internal class SystemFontResolver : IFontResolver
         {
             return
             [
-                $"{familyName} Italic",
-                $"{familyName} Oblique",
-                familyName
+                ($"{familyName} Italic", false, true),
+                ($"{familyName} Oblique", false, true),
+                (familyName, false, false)
             ];
         }
 
-        return [familyName];
+        return [(familyName, false, false)];
     }
 }

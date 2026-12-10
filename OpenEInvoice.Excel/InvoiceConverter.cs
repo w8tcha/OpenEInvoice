@@ -128,31 +128,21 @@ public class InvoiceConverter
             }
 
 
-            new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_0, i).setValue(0m, "0.00##").formatWithDecimals();
-            new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_1, i).setValue(0m, "0.00##").formatWithDecimals();
-            new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_2, i).setValue(0m, "0.00##").formatWithDecimals();
-
+            // allowances are negative, charges positive. There are three columns, the third one
+            // takes the sum of all further allowances/ charges so that none of them gets lost
+            var allowanceChargeColumns = new[] { PosColumns.TRADE_ALLOWANCE_CHARGE_0, PosColumns.TRADE_ALLOWANCE_CHARGE_1, PosColumns.TRADE_ALLOWANCE_CHARGE_2 };
+            var allowanceChargeValues = new decimal[allowanceChargeColumns.Length];
             IList<AbstractTradeAllowanceCharge> tradeAllowanceCharges = lineItem.GetTradeAllowanceCharges();
             for (var j = 0; j < tradeAllowanceCharges.Count; j++)
             {
                 var tac = tradeAllowanceCharges[j];
-                var column = PosColumns.TRADE_ALLOWANCE_CHARGE_0;
-                if (j == 1)
-                {
-                    column = PosColumns.TRADE_ALLOWANCE_CHARGE_1;
-                }
-                else if (j == 2)
-                {
-                    column = PosColumns.TRADE_ALLOWANCE_CHARGE_2;
-                }
-                if (!tac.ChargeIndicator) // Allowance
-                {
-                    new ExcelCell(positionWorksheet, column, i).setValue(-tac.ActualAmount, "0.00##");
-                }
-                else
-                {
-                    new ExcelCell(positionWorksheet, column, i).setValue(tac.ActualAmount, "0.00##");
-                }
+                var index = Math.Min(j, allowanceChargeColumns.Length - 1);
+                allowanceChargeValues[index] += tac.ChargeIndicator ? tac.ActualAmount : -tac.ActualAmount;
+            }
+
+            for (var j = 0; j < allowanceChargeColumns.Length; j++)
+            {
+                new ExcelCell(positionWorksheet, allowanceChargeColumns[j], i).setValue(allowanceChargeValues[j], "0.00##");
             }
 
             new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, i).setFormula($"=SUM({PosColumns.TRADE_ALLOWANCE_CHARGE_0}{i}:{PosColumns.TRADE_ALLOWANCE_CHARGE_2}{i})*{PosColumns.QUANTITY}{i}")
@@ -162,11 +152,13 @@ public class InvoiceConverter
             i += 1;
         }
 
+        // without positions the range would end in the header row (e.g. G2:G1), so it covers at least the first position row
+        var lastPositionRow = Math.Max(2, i - 1);
         i += 2;
-        var cell = new ExcelCell(positionWorksheet, PosColumns.LINE_TOTAL_AMOUNT, i).setFormula($"=sum({PosColumns.LINE_TOTAL_AMOUNT}2:{PosColumns.LINE_TOTAL_AMOUNT}{i - 3})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
+        var cell = new ExcelCell(positionWorksheet, PosColumns.LINE_TOTAL_AMOUNT, i).setFormula($"=sum({PosColumns.LINE_TOTAL_AMOUNT}2:{PosColumns.LINE_TOTAL_AMOUNT}{lastPositionRow})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
         var cellForLineTotal = cell.getCellAddress();
 
-        new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, i).setFormula($"=sum({PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{2}:{PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{i - 3})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
+        new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, i).setFormula($"=sum({PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}2:{PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{lastPositionRow})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
 
         positionWorksheet.RangeUsed().SetAutoFilter();
         positionWorksheet.SheetView.FreezeRows(1);
@@ -208,7 +200,7 @@ public class InvoiceConverter
             i += 1;
 
             new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax percent");
-            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tac.Tax.Percent, "0.00");
+            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tac.Tax?.Percent, "0.00");
 
             i += 1;
         }

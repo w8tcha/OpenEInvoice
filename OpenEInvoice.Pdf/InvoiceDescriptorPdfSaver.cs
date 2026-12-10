@@ -234,12 +234,19 @@ internal static class InvoiceDescriptorPdfSaver
         outputDocument.Info.CreationDate = dateTimeNow;
         outputDocument.Info.ModificationDate = dateTimeNow;
 
-        var conformanceLevelName = profile.GetXMPName();
+        // ZUGFeRD 1.0 names its profiles BASIC, COMFORT and EXTENDED; "EN 16931" only exists from ZUGFeRD 2.0 on
+        var conformanceLevelName = (version == ZUGFeRDVersion.Version1 && profile == Profile.Comfort) ? "COMFORT" : profile.GetXMPName();
         string xmpVersion = version switch
         {
             ZUGFeRDVersion.Version1 => "1.0",
-            ZUGFeRDVersion.Version20 => "2p0",
-            ZUGFeRDVersion.Version23 => (profile == Profile.XRechnung) ? "3.0" : "1.0",// ZUGFeRD 2.3 = Factur-X 1.0
+            ZUGFeRDVersion.Version20 => "1.0", // the schema version lives in the namespace (...:invoice:2p0#), the property is 1.0
+            // ZUGFeRD 2.3 = Factur-X 1.0, the XRECHNUNG conformance level carries the XRechnung version instead
+            ZUGFeRDVersion.Version23 => profile switch
+            {
+                Profile.XRechnung => "3.0",
+                Profile.XRechnung1 => "1.2",
+                _ => "1.0"
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(version), "Unknown version")
         };
         var metadataResource = "";

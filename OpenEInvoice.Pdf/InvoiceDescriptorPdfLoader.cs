@@ -122,18 +122,18 @@ internal static class InvoiceDescriptorPdfLoader
         {
             foreach (var pdfElement in xObject.Elements)
             {
-                if (pdfElement is not PdfReference)
+                // file specifications are usually referenced, but may also be stored directly in the array
+                var dict = pdfElement switch
+                {
+                    PdfReference reference => reference.Value as PdfDictionary,
+                    PdfDictionary directDict => directDict,
+                    _ => null
+                };
+                if (dict == null)
                 {
                     continue;
                 }
 
-                var reference = (PdfReference)pdfElement;
-                if (reference.Value is not PdfDictionary)
-                {
-                    continue;
-                }
-
-                var dict = (PdfDictionary)reference.Value;
                 if (dict.Elements.ContainsKey("/EF") && dict.Elements.ContainsKey("/F"))
                 {
                     var filename = dict.Elements["/F"] as PdfString;
