@@ -473,7 +473,13 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         _WriteComment(_Writer, options, InvoiceCommentConstants.BuyerTradePartyComment);
         _writeOptionalParty(_Writer, "ram", "BuyerTradeParty", _Descriptor.Buyer, _Descriptor.BuyerContact, taxRegistrations: _Descriptor.BuyerTaxRegistration);
 
+        #region SellerTaxRepresentativeTradeParty
+        // BT-63: the tax taxRegistration of the SellerTaxRepresentativeTradeParty
+        _writeOptionalParty(_Writer, "ram", "SellerTaxRepresentativeTradeParty", _Descriptor.SellerTaxRepresentative, taxRegistrations: _Descriptor.SellerTaxRepresentativeTaxRegistration);
+        #endregion
+
         #region ApplicableTradeDeliveryTerms
+        // must follow SellerTaxRepresentativeTradeParty (and ProductEndUserTradeParty) according to HeaderTradeAgreementType
         if (_Descriptor.ApplicableTradeDeliveryTermsCode.HasValue)
         {
             // BG-X-22, BT-X-145
@@ -481,11 +487,6 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
             _Writer.WriteElementString("ram", "DeliveryTypeCode", _Descriptor.ApplicableTradeDeliveryTermsCode.EnumToString<TradeDeliveryTermCodes>());
             _Writer.WriteEndElement(); // !ApplicableTradeDeliveryTerms
         }
-        #endregion
-
-        #region SellerTaxRepresentativeTradeParty
-        // BT-63: the tax taxRegistration of the SellerTaxRepresentativeTradeParty
-        _writeOptionalParty(_Writer, "ram", "SellerTaxRepresentativeTradeParty", _Descriptor.SellerTaxRepresentative, taxRegistrations: _Descriptor.SellerTaxRepresentativeTaxRegistration);
         #endregion
 
         #region SellerOrderReferencedDocument (BT-14: Comfort, Extended)

@@ -164,6 +164,30 @@ public class ReviewFixLegacyWriterTests : TestBase
     } // !TestVersion20ComfortTypedPaymentTerms()
 
 
+    [TestMethod]
+    public void TestVersion20ExtendedSellerTaxRepresentativeBeforeDeliveryTerms()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.ApplicableTradeDeliveryTermsCode = TradeDeliveryTermCodes.FCA;
+        desc.SellerTaxRepresentative = new Party
+        {
+            Name = "Steuervertreter GmbH",
+            Street = "Hauptstraße 1",
+            Postcode = "80333",
+            City = "München",
+            Country = CountryCodes.DE
+        };
+        desc.AddSellerTaxRepresentativeTaxRegistration("DE987654321", TaxRegistrationSchemeID.VA);
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, Profile.Extended);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version20, Profile.Extended);
+
+        var loaded = InvoiceDescriptor.Load(_toStream(doc));
+        Assert.AreEqual(TradeDeliveryTermCodes.FCA, loaded.ApplicableTradeDeliveryTermsCode);
+        Assert.AreEqual("Steuervertreter GmbH", loaded.SellerTaxRepresentative?.Name);
+    } // !TestVersion20ExtendedSellerTaxRepresentativeBeforeDeliveryTerms()
+
+
     private static MemoryStream _toStream(XmlDocument doc)
     {
         var stream = new MemoryStream();
