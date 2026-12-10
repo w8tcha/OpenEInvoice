@@ -261,6 +261,12 @@ public class InvoiceDescriptor
     public Contact ShipToContact { get; set; }
 
     /// <summary>
+    /// Electronic address of the recipient (ShipToTradeParty/URIUniversalCommunication)
+    /// This is only relevant for Extended profile
+    /// </summary>
+    public ElectronicAddress ShipToElectronicAddress { get; set; }
+
+    /// <summary>
     /// This party is optional and only relevant for Extended profile
     /// </summary>
     public Party UltimateShipTo { get; set; }

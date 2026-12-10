@@ -793,7 +793,9 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !ram:RelatedSupplyChainConsignment
         }
 
-        _writeOptionalParty(_Writer, PartyTypes.ShipToTradeParty, _Descriptor.ShipTo, ALL_PROFILES ^ Profile.Minimum, _Descriptor.ShipToContact, default, _Descriptor.GetShipToTaxRegistration());
+        // the electronic address of the ShipToTradeParty is only allowed in Extended
+        _writeOptionalParty(_Writer, PartyTypes.ShipToTradeParty, _Descriptor.ShipTo, ALL_PROFILES ^ Profile.Minimum, _Descriptor.ShipToContact,
+            _EffectiveProfile == Profile.Extended ? _Descriptor.ShipToElectronicAddress : null, _Descriptor.GetShipToTaxRegistration());
         _writeOptionalParty(_Writer, PartyTypes.UltimateShipToTradeParty, _Descriptor.UltimateShipTo, Profile.Extended | Profile.XRechnung1 | Profile.XRechnung, _Descriptor.UltimateShipToContact);
         _writeOptionalParty(_Writer, PartyTypes.ShipFromTradeParty, _Descriptor.ShipFrom, Profile.Extended);
 

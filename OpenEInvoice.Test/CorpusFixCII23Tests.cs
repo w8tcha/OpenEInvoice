@@ -244,4 +244,26 @@ public class CorpusFixCII23Tests : TestBase
         Assert.AreEqual(0.93m, loaded.TaxApplicableTradeCurrencyExchange?.ConversionRate);
         Assert.IsNull(loaded.TaxApplicableTradeCurrencyExchange?.ConversionRateTimestamp);
     } // !TestTaxApplicableTradeCurrencyExchangeWithoutDate()
+
+
+    [TestMethod]
+    public void TestShipToElectronicAddressIsReadAndWrittenInExtended()
+    {
+        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd233de\Beispiele\4. EXTENDED\EXTENDED_Fremdwaehrung\EXTENDED_Fremdwaehrung.xml");
+        var desc = InvoiceDescriptor.Load(path);
+        Assert.AreEqual("999999999", desc.ShipToElectronicAddress?.Address);
+        Assert.AreEqual(ElectronicAddressSchemeIdentifiers.DunsNumber, desc.ShipToElectronicAddress?.ElectronicAddressSchemeID);
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var errors = _ValidateAgainstSchema(doc, Profile.Extended);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+        var uriNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:URIUniversalCommunication/ram:URIID", nsmgr);
+        Assert.AreEqual("999999999", uriNode?.InnerText);
+        Assert.AreEqual("0060", uriNode?.Attributes["schemeID"]?.Value);
+
+        // EN16931 marks ShipToTradeParty/URIUniversalCommunication as not used
+        var comfortDoc = _SaveAndLoadXml(desc, Profile.Comfort, out var comfortNsmgr);
+        Assert.IsNotNull(comfortDoc.SelectSingleNode("//ram:ShipToTradeParty", comfortNsmgr));
+        Assert.IsNull(comfortDoc.SelectSingleNode("//ram:ShipToTradeParty/ram:URIUniversalCommunication", comfortNsmgr));
+    } // !TestShipToElectronicAddressIsReadAndWrittenInExtended()
 }
