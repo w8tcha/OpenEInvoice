@@ -108,6 +108,38 @@ public class ReviewFixLegacyWriterTests : TestBase
     } // !TestVersion20LineAdditionalReferencedDocument()
 
 
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion20HeaderAdditionalReferencedDocumentOrder(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        byte[] data = [0x25, 0x50, 0x44, 0x46];
+        desc.AddAdditionalReferencedDocument("ADD-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, new DateTime(2018, 3, 2),
+            referenceTypeCode: ReferenceTypeCodes.AAB, attachmentBinaryObject: data, filename: "a.pdf");
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version20, profile);
+
+        var nsmgr = _createNamespaceManager(doc);
+        var node = doc.SelectSingleNode("//ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);
+        Assert.IsNotNull(node);
+        var childNames = node.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
+        var expected = new List<string> { "IssuerAssignedID", "TypeCode", "AttachmentBinaryObject", "ReferenceTypeCode" };
+        if (profile == Profile.Extended)
+        {
+            expected.Add("FormattedIssueDateTime");
+        }
+        CollectionAssert.AreEqual(expected, childNames);
+
+        var loaded = InvoiceDescriptor.Load(_toStream(doc));
+        Assert.HasCount(1, loaded.AdditionalReferencedDocuments);
+        Assert.AreEqual("ADD-1", loaded.AdditionalReferencedDocuments[0].ID);
+        Assert.AreEqual(ReferenceTypeCodes.AAB, loaded.AdditionalReferencedDocuments[0].ReferenceTypeCode);
+        CollectionAssert.AreEqual(data, loaded.AdditionalReferencedDocuments[0].AttachmentBinaryObject);
+    } // !TestVersion20HeaderAdditionalReferencedDocumentOrder()
+
+
     private static MemoryStream _toStream(XmlDocument doc)
     {
         var stream = new MemoryStream();

@@ -531,25 +531,12 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
             foreach (var document in _Descriptor.AdditionalReferencedDocuments)
             {
                 _Writer.WriteStartElement("ram", "AdditionalReferencedDocument");
+                // order of ReferencedDocumentType: IssuerAssignedID, URIID, LineID, TypeCode, Name, AttachmentBinaryObject, ReferenceTypeCode, FormattedIssueDateTime
                 _Writer.WriteElementString("ram", "IssuerAssignedID", document.ID);
-                if (document.IssueDateTime.HasValue)
-                {
-                    _Writer.WriteStartElement("ram", "FormattedIssueDateTime");
-                    _Writer.WriteStartElement("qdt", "DateTimeString");
-                    _Writer.WriteAttributeString("format", "102");
-                    _Writer.WriteValue(_formatDate(document.IssueDateTime.Value));
-                    _Writer.WriteEndElement(); // !udt:DateTimeString
-                    _Writer.WriteEndElement(); // !FormattedIssueDateTime
-                }
 
                 if (document.TypeCode.HasValue)
                 {
                     _Writer.WriteElementString("ram", "TypeCode", document.TypeCode.Value.EnumToString());
-                }
-
-                if (document.ReferenceTypeCode.HasValue)
-                {
-                    _Writer.WriteElementString("ram", "ReferenceTypeCode", document.ReferenceTypeCode.Value.EnumToString());
                 }
 
                 if (document.AttachmentBinaryObject != null)
@@ -559,6 +546,21 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                     _Writer.WriteAttributeString("mimeCode", MimeTypeMapper.GetMimeType(document.Filename));
                     _Writer.WriteValue(Convert.ToBase64String(document.AttachmentBinaryObject));
                     _Writer.WriteEndElement(); // !AttachmentBinaryObject()
+                }
+
+                if (document.ReferenceTypeCode.HasValue)
+                {
+                    _Writer.WriteElementString("ram", "ReferenceTypeCode", document.ReferenceTypeCode.Value.EnumToString());
+                }
+
+                if (document.IssueDateTime.HasValue)
+                {
+                    _Writer.WriteStartElement("ram", "FormattedIssueDateTime", Profile.Extended); // EN16931 has no issue date for additional supporting documents (BG-24)
+                    _Writer.WriteStartElement("qdt", "DateTimeString");
+                    _Writer.WriteAttributeString("format", "102");
+                    _Writer.WriteValue(_formatDate(document.IssueDateTime.Value));
+                    _Writer.WriteEndElement(); // !qdt:DateTimeString
+                    _Writer.WriteEndElement(); // !FormattedIssueDateTime
                 }
 
                 _Writer.WriteEndElement(); // !ram:AdditionalReferencedDocument
