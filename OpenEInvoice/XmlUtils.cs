@@ -116,7 +116,8 @@ internal static class XmlUtils
         }
 
         var temp = NodeAsString(node, xpath, nsmgr, "");
-        if (decimal.TryParse(temp, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var retval))
+        // xs:decimal has no group separators, currency symbols or parentheses: NumberStyles.Any would read "1,5" as 15
+        if (decimal.TryParse(temp, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var retval))
         {
             return retval;
         }

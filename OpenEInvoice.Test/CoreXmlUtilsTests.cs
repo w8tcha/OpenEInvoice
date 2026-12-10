@@ -134,6 +134,25 @@ public class CoreXmlUtilsTests
 
 
     [TestMethod]
+    public void NodeAsDecimalDoesNotTreatCommaAsThousandsSeparator()
+    {
+        // xs:decimal knows no group separators; "1,5" must not silently become 15
+        var root = Root("<a>1,5</a><b>1,234.50</b><c>(5)</c><d>¤5</d>");
+
+        foreach (var culture in new[] { "de-DE", "en-US" })
+        {
+            RunInCulture(culture, () =>
+            {
+                Assert.IsNull(XmlUtils.NodeAsDecimal(root, "a"), culture);
+                Assert.IsNull(XmlUtils.NodeAsDecimal(root, "b"), culture);
+                Assert.IsNull(XmlUtils.NodeAsDecimal(root, "c"), culture);
+                Assert.IsNull(XmlUtils.NodeAsDecimal(root, "d"), culture);
+            });
+        }
+    }
+
+
+    [TestMethod]
     public void NodeAsDateTimeReadsFormat102And610()
     {
         var root = Root("<a format=\"102\"> 20240229 </a><b format=\"610\">202402</b>");
