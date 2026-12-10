@@ -9,6 +9,8 @@
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>..\OpenEInvoice\OpenEInvoice.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>
