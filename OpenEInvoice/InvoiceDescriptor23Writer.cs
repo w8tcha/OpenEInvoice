@@ -64,12 +64,6 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
 
     internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
     {
-        if (descriptor.Profile == Profile.BasicWL)
-        {
-            if (throwExceptions) { throw new UnsupportedException("Invalid profile used for ZUGFeRD 2.x invoice."); }
-            return false;
-        }
-
         // check tax types, only extended profile allows tax types other than vat
         if (descriptor.Profile != Profile.Extended && !descriptor.GetTradeLineItems().All(l => !l.TaxType.HasValue || l.TaxType.Equals(TaxTypes.VAT)))
         {

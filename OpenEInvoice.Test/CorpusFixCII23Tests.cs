@@ -372,4 +372,39 @@ public class CorpusFixCII23Tests : TestBase
         Assert.IsInstanceOfType<TradeCharge>(loaded.TradeAllowanceCharges[0]);
         Assert.IsInstanceOfType<TradeAllowance>(loaded.TradeAllowanceCharges[1]);
     } // !TestDocumentLevelAllowanceChargeOrderIsKept()
+
+
+    [TestMethod]
+    [DataRow(Profile.Minimum)]
+    [DataRow(Profile.BasicWL)]
+    [DataRow(Profile.Basic)]
+    public void TestSaveToFileSupportsAllFacturXProfiles(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        var filename = Path.Combine(Path.GetTempPath(), $"cii23_{profile}_{Guid.NewGuid():N}.xml");
+        try
+        {
+            desc.Save(filename, ZUGFeRDVersion.Version23, profile);
+            var loaded = InvoiceDescriptor.Load(filename);
+            Assert.AreEqual(profile, loaded.Profile);
+            Assert.AreEqual("471102", loaded.InvoiceNo);
+        }
+        finally
+        {
+            File.Delete(filename);
+        }
+    } // !TestSaveToFileSupportsAllFacturXProfiles()
+
+
+    [TestMethod]
+    [DataRow(Profile.Minimum)]
+    [DataRow(Profile.BasicWL)]
+    public void TestNoLineItemsInMinimumAndBasicWL(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+        Assert.IsNull(doc.SelectSingleNode("//ram:IncludedSupplyChainTradeLineItem", nsmgr));
+        var errors = _ValidateAgainstSchema(doc, profile);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+    } // !TestNoLineItemsInMinimumAndBasicWL()
 }
