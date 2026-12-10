@@ -299,6 +299,26 @@ public class CorpusFixLegacyTests : TestBase
 
 
     [TestMethod]
+    public void TestVersion20ShipToElectronicAddressExtended()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.ShipTo = new Party { Name = "Lager Süd", Street = "Lagerweg 1", Postcode = "80333", City = "München", Country = CountryCodes.DE };
+        desc.ShipToElectronicAddress = new ElectronicAddress { Address = "999999999", ElectronicAddressSchemeID = ElectronicAddressSchemeIdentifiers.GermanyVatNumber };
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, Profile.Extended);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version20, Profile.Extended);
+
+        var reloaded = InvoiceDescriptor.Load(_toStream(doc));
+        Assert.AreEqual("999999999", reloaded.ShipToElectronicAddress?.Address);
+        Assert.AreEqual(ElectronicAddressSchemeIdentifiers.GermanyVatNumber, reloaded.ShipToElectronicAddress?.ElectronicAddressSchemeID);
+
+        // EN16931 does not use the deliver-to electronic address
+        var comfort = _save(desc, ZUGFeRDVersion.Version20, Profile.Comfort);
+        Assert.IsNull(comfort.SelectSingleNode("//*[local-name()='ShipToTradeParty']/*[local-name()='URIUniversalCommunication']"));
+    } // !TestVersion20ShipToElectronicAddressExtended()
+
+
+    [TestMethod]
     public void TestVersion20LineTaxExemptionReasonFromSample()
     {
         const string reason = "Kein Ausweis der Umsatzsteuer bei innergemeinschaftlichen Lieferungen";
