@@ -429,9 +429,13 @@ public class CorpusFixLegacyTests : TestBase
     {
         var desc = InvoiceProvider.CreateInvoice();
         desc.Seller.Description = "Sitz der Gesellschaft: Berlin";
+        var item = desc.GetTradeLineItems()[0];
+        item.SetDeliveryNoteReferencedDocument("DN-LINE-1", new DateTime(2018, 3, 2), "7");
+        item.ActualDeliveryDate = new DateTime(2018, 3, 3);
 
-        var reloaded = _roundtrip(desc, ZUGFeRDVersion.Version1, profile);
-        Assert.AreEqual(desc.Seller.Name, reloaded.Seller.Name);
+        var reloadedItem = _roundtrip(desc, ZUGFeRDVersion.Version1, profile).GetTradeLineItems()[0];
+        Assert.AreEqual("DN-LINE-1", reloadedItem.DeliveryNoteReferencedDocument?.ID);
+        Assert.AreEqual(new DateTime(2018, 3, 3), reloadedItem.ActualDeliveryDate);
     } // !TestVersion1RichInvoiceSchemaValid()
 
 

@@ -625,6 +625,19 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                     _writeOptionalParty(_Writer, "ram", "ShipToTradeParty", tradeLineItem.ShipTo);
                 }
 
+                // SupplyChainTradeDeliveryType order: ..., ActualDeliverySupplyChainEvent, ..., DeliveryNoteReferencedDocument
+                if (tradeLineItem.ActualDeliveryDate.HasValue)
+                {
+                    _Writer.WriteStartElement("ram", "ActualDeliverySupplyChainEvent");
+                    _Writer.WriteStartElement("ram", "OccurrenceDateTime");
+                    _Writer.WriteStartElement("udt", "DateTimeString");
+                    _Writer.WriteAttributeString("format", "102");
+                    _Writer.WriteValue(_formatDate(tradeLineItem.ActualDeliveryDate.Value));
+                    _Writer.WriteEndElement(); // !udt:DateTimeString
+                    _Writer.WriteEndElement(); // !OccurrenceDateTime()
+                    _Writer.WriteEndElement(); // !ActualDeliverySupplyChainEvent
+                }
+
                 if (tradeLineItem.DeliveryNoteReferencedDocument != null)
                 {
                     _Writer.WriteStartElement("ram", "DeliveryNoteReferencedDocument");
@@ -637,18 +650,6 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                     _Writer.WriteOptionalElementString("ram", "LineID", tradeLineItem.DeliveryNoteReferencedDocument.LineID);
                     _Writer.WriteOptionalElementString("ram", "ID", tradeLineItem.DeliveryNoteReferencedDocument.ID);
                     _Writer.WriteEndElement(); // !ram:DeliveryNoteReferencedDocument
-                }
-
-                if (tradeLineItem.ActualDeliveryDate.HasValue)
-                {
-                    _Writer.WriteStartElement("ram", "ActualDeliverySupplyChainEvent");
-                    _Writer.WriteStartElement("ram", "OccurrenceDateTime");
-                    _Writer.WriteStartElement("udt", "DateTimeString");
-                    _Writer.WriteAttributeString("format", "102");
-                    _Writer.WriteValue(_formatDate(tradeLineItem.ActualDeliveryDate.Value));
-                    _Writer.WriteEndElement(); // !udt:DateTimeString
-                    _Writer.WriteEndElement(); // !OccurrenceDateTime()
-                    _Writer.WriteEndElement(); // !ActualDeliverySupplyChainEvent
                 }
 
                 _Writer.WriteEndElement(); // !ram:SpecifiedSupplyChainTradeDelivery
