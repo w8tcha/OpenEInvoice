@@ -853,7 +853,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
         {
             if (throwExceptions)
             {
-                throw new UnsupportedException("Invalid profile used for ZUGFeRD 2.0 invoice.");
+                throw new UnsupportedException("Profile BasicWL is not supported by ZUGFeRD version 1.0.");
             }
             return false;
         }

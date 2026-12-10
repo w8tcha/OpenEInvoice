@@ -156,7 +156,7 @@ public static class ProfileExtensions
                         Profile.Basic => "urn:ferd:CrossIndustryDocument:invoice:1p0:basic",
                         Profile.Comfort => "urn:ferd:CrossIndustryDocument:invoice:1p0:comfort",
                         Profile.Extended => "urn:ferd:CrossIndustryDocument:invoice:1p0:extended",
-                        _ => throw new Exception("Unsupported profile for ZUGFeRD version 1")
+                        _ => throw new UnsupportedException($"Profile {_} is not supported by ZUGFeRD version 1.0")
                     };
                 case ZUGFeRDVersion.Version20:
                     return _ switch
@@ -166,7 +166,7 @@ public static class ProfileExtensions
                         Profile.BasicWL => "urn:zugferd.de:2p0:basicwl",
                         Profile.Comfort => "urn:cen.eu:en16931:2017",
                         Profile.Extended => "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended",
-                        _ => throw new Exception("Unsupported profile for ZUGFeRD version 20")
+                        _ => throw new UnsupportedException($"Profile {_} is not supported by ZUGFeRD version 2.0")
                     };
                 case ZUGFeRDVersion.Version23:
                     switch (_)
@@ -189,7 +189,7 @@ public static class ProfileExtensions
                             }
                         }
                         case Profile.EReporting: return "urn.cpro.gouv.fr:1p0:ereporting";
-                        default: throw new Exception("Unsupported profile for ZUGFeRD version 21");
+                        default: throw new UnsupportedException($"Profile {_} is not supported by ZUGFeRD version 2.3");
                     }
                 default:
                     // return "";

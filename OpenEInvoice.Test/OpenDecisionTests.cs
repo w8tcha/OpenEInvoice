@@ -152,4 +152,12 @@ public class OpenDecisionTests : TestBase
 
         CollectionAssert.AreEqual(new List<string> { "valid" }, options.XmlHeaderComments);
     } // !TestInvoiceOptionsBuilderListOverloadIgnoresNullAndBlankComments()
+
+
+    [TestMethod]
+    public void TestUnsupportedProfileMessageNamesVersion()
+    {
+        var ex = Assert.ThrowsExactly<UnsupportedException>(() => Profile.Unknown.EnumToString(ZUGFeRDVersion.Version23));
+        StringAssert.Contains(ex.Message, "2.3");
+    } // !TestUnsupportedProfileMessageNamesVersion()
 }
