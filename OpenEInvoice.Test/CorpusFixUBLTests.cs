@@ -199,5 +199,22 @@ namespace OpenEInvoice.Test
             Assert.IsNull(desc.Notes[1].SubjectCode);
             Assert.AreEqual("Ref#123#Lieferung", desc.Notes[1].Content);
         } // !TestNoteContainingHashIsReadCompletely()
+
+
+        [TestMethod]
+        public void TestEmptyContractDocumentReferenceIsNotRead()
+        {
+            var xml = _MinimalInvoice("""
+                  <cac:ContractDocumentReference>
+                    <cbc:ID/>
+                  </cac:ContractDocumentReference>
+                """);
+            var desc = _LoadUBL(xml);
+            Assert.IsNull(desc.ContractReferencedDocument);
+
+            desc = _LoadUBL(xml.Replace("<cbc:ID/>", "<cbc:ID>C-42</cbc:ID>"));
+            Assert.AreEqual("C-42", desc.ContractReferencedDocument?.ID);
+            Assert.AreEqual("C-42", _RoundTrip(desc).ContractReferencedDocument?.ID);
+        } // !TestEmptyContractDocumentReferenceIsNotRead()
     }
 }

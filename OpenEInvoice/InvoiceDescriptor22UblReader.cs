@@ -428,11 +428,13 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // Read ContractReferencedDocument
-        if (doc.SelectSingleNode("//cac:ContractDocumentReference/cbc:ID", nsmgr) != null)
+        // BT-12: an empty identifier is no reference (and cannot be written again, empty elements are not allowed)
+        var contractReferenceID = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:ContractDocumentReference/cbc:ID", nsmgr);
+        if (!string.IsNullOrWhiteSpace(contractReferenceID))
         {
             retval.ContractReferencedDocument = new ContractReferencedDocument
             {
-                ID = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:ContractDocumentReference/cbc:ID", nsmgr)
+                ID = contractReferenceID
                 // TODO: Find value //IssueDateTime = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:ContractReferencedDocument/ram:FormattedIssueDateTime", nsmgr)
             };
         }
