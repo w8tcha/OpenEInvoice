@@ -21,6 +21,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 
@@ -77,14 +78,17 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         {
             var content = XmlUtils.NodeAsString(node, ".", nsmgr);
             if (string.IsNullOrWhiteSpace(content)) continue;
-            var contentParts = content.Split(['#'], StringSplitOptions.RemoveEmptyEntries);
-            var subjectCodeAsString = string.Empty;
-            if (contentParts.Length > 1 && contentParts[0].Length == 3)
+            // BT-21 is transported as prefix of the note text: #ADU#text (Peppol BIS 3 / XRechnung)
+            SubjectCodes? subjectCode = null;
+            var match = Regex.Match(content, "^#([A-Za-z0-9]{3})#(.*)$", RegexOptions.Singleline);
+            if (match.Success)
             {
-                subjectCodeAsString = contentParts[0];
-                content = contentParts[1];
+                subjectCode = match.Groups[1].Value.StringToNullableEnum<SubjectCodes>();
+                if (subjectCode.HasValue)
+                {
+                    content = match.Groups[2].Value;
+                }
             }
-            var subjectCode = subjectCodeAsString.StringToNullableEnum<SubjectCodes>();
             retval.AddNote(content, subjectCode);
         }
 

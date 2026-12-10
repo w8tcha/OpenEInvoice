@@ -163,5 +163,41 @@ namespace OpenEInvoice.Test
             Assert.AreEqual(GlobalIDSchemeIdentifiers.GLN, desc2.Payee.GlobalID.SchemeID);
             Assert.AreEqual("4000001987658", desc2.Payee.SpecifiedLegalOrganization.ID.ID);
         } // !TestPayeeIsWrittenAndRead()
+
+
+        [TestMethod]
+        public void TestNoteSubjectCodeIsWrittenAndRead()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.Notes.Clear();
+            desc.AddNote("Das ist eine Testrechnung", SubjectCodes.ADU);
+            desc.AddNote("Ohne Betreff");
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            var notes = doc.SelectNodes("/*/cbc:Note", nsmgr)!;
+            Assert.AreEqual("#ADU#Das ist eine Testrechnung", notes[0]!.InnerText);
+            Assert.AreEqual("Ohne Betreff", notes[1]!.InnerText);
+
+            var desc2 = _RoundTrip(desc);
+            Assert.AreEqual(SubjectCodes.ADU, desc2.Notes[0].SubjectCode);
+            Assert.AreEqual("Das ist eine Testrechnung", desc2.Notes[0].Content);
+            Assert.IsNull(desc2.Notes[1].SubjectCode);
+            Assert.AreEqual("Ohne Betreff", desc2.Notes[1].Content);
+        } // !TestNoteSubjectCodeIsWrittenAndRead()
+
+
+        [TestMethod]
+        public void TestNoteContainingHashIsReadCompletely()
+        {
+            var desc = _LoadUBL(_MinimalInvoice("""
+                  <cbc:Note>#AAI#Bestellung #4711 vom 01.01.2024</cbc:Note>
+                  <cbc:Note>Ref#123#Lieferung</cbc:Note>
+                """));
+
+            Assert.AreEqual(SubjectCodes.AAI, desc.Notes[0].SubjectCode);
+            Assert.AreEqual("Bestellung #4711 vom 01.01.2024", desc.Notes[0].Content);
+            Assert.IsNull(desc.Notes[1].SubjectCode);
+            Assert.AreEqual("Ref#123#Lieferung", desc.Notes[1].Content);
+        } // !TestNoteContainingHashIsReadCompletely()
     }
 }

@@ -1256,7 +1256,11 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         {
             foreach (var note in notes)
             {
-                writer.WriteElementString("cbc", "Note", note.Content);
+                // BT-21: UBL has no element for the subject code, it is prefixed to the text (Peppol BIS 3 / XRechnung)
+                var content = note.SubjectCode.HasValue
+                    ? $"#{note.SubjectCode.Value.EnumToString()}#{note.Content}"
+                    : note.Content;
+                writer.WriteElementString("cbc", "Note", content);
             }
         }
     } // !_writeNotes()
