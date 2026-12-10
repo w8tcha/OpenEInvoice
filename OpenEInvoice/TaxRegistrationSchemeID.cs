@@ -58,11 +58,8 @@ internal static class TaxRegistrationSchemeIDExtensions
     {
         public TaxRegistrationSchemeID FromString(string s)
         {
-            if (Enum.TryParse(s, true, out TaxRegistrationSchemeID result))
-            {
-                return result;
-            }
-            return TaxRegistrationSchemeID.Unknown;
+            // StringToNullableEnum only accepts member names, Enum.TryParse would map "1" to VA
+            return s.StringToNullableEnum<TaxRegistrationSchemeID>() ?? TaxRegistrationSchemeID.Unknown;
         }
 
         public string EnumToString()

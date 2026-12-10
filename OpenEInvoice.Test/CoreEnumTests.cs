@@ -143,5 +143,17 @@ public class CoreEnumTests
         Assert.AreEqual(TaxRegistrationSchemeID.VA, default(TaxRegistrationSchemeID).FromString("VA"));
         Assert.AreEqual(TaxRegistrationSchemeID.FC, default(TaxRegistrationSchemeID).FromString("fc"));
         Assert.AreEqual(TaxRegistrationSchemeID.Unknown, default(TaxRegistrationSchemeID).FromString("XX"));
+        Assert.AreEqual(TaxRegistrationSchemeID.Unknown, default(TaxRegistrationSchemeID).FromString(null!));
+        Assert.AreEqual("VA", TaxRegistrationSchemeID.VA.EnumToString());
+    }
+
+
+    [TestMethod]
+    public void TaxRegistrationSchemeIDFromStringRejectsNumbersAndTrims()
+    {
+        // "1" is not a scheme; it must not become the member with ordinal 1 (VA)
+        Assert.AreEqual(TaxRegistrationSchemeID.Unknown, default(TaxRegistrationSchemeID).FromString("1"));
+        Assert.AreEqual(TaxRegistrationSchemeID.Unknown, default(TaxRegistrationSchemeID).FromString("7"));
+        Assert.AreEqual(TaxRegistrationSchemeID.VA, default(TaxRegistrationSchemeID).FromString(" VA "));
     }
 }
