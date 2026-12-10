@@ -270,8 +270,8 @@ public class CodeListTests : TestBase
     public void ReferenceTypeCodesKeepTheirValuesAndAreComplete()
     {
         // members defined before the list was completed keep their numeric values
-        Assert.AreEqual(0, (int)ReferenceTypeCodes.AAA);
-        Assert.AreEqual(37, (int)ReferenceTypeCodes.VN);
+        Assert.AreEqual(0, (int)"AAA".StringToEnum<ReferenceTypeCodes>());
+        Assert.AreEqual(37, (int)"VN".StringToEnum<ReferenceTypeCodes>());
         Assert.AreEqual(818, Enum.GetValues<ReferenceTypeCodes>().Length);
         Assert.AreEqual(ReferenceTypeCodes.BD, "BD".StringToNullableEnum<ReferenceTypeCodes>());
         Assert.AreEqual("AAD", ReferenceTypeCodes.AAD.EnumToString());
@@ -316,5 +316,36 @@ public class CodeListTests : TestBase
         // UBL is written for XRechnung only, where BR-DE-17 does not allow 935, so only reading is checked
         var desc = _LoadModified(UBLPath, "<cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>", "<cbc:InvoiceTypeCode>935</cbc:InvoiceTypeCode>");
         Assert.AreEqual(InvoiceType.CustomsInvoice, desc.Type);
+    }
+
+
+    [TestMethod]
+    [DataRow("CNH")]
+    [DataRow("HRK")]
+    [DataRow("XCG")]
+    public void NewCurrencyCodesAreReadAndWritten(string code)
+    {
+        var xml = _ReadDemo(ZUGFeRD23Path).Replace("currencyID=\"EUR\"", $"currencyID=\"{code}\"")
+            .Replace("<ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>", $"<ram:InvoiceCurrencyCode>{code}</ram:InvoiceCurrencyCode>");
+        var desc = _Load(xml);
+        Assert.AreEqual(code, desc.Currency.EnumToString());
+
+        var output = _SaveToString(desc, ZUGFeRDVersion.Version23, Profile.Comfort);
+        Assert.Contains($"<ram:InvoiceCurrencyCode>{code}</ram:InvoiceCurrencyCode>", output);
+
+        var ubl = InvoiceProvider.CreateInvoice();
+        ubl.Currency = desc.Currency;
+        Assert.AreEqual(desc.Currency, _Load(_SaveToString(ubl, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL)).Currency);
+    }
+
+
+    [TestMethod]
+    public void CurrencyCodesKeepTheirValues()
+    {
+        Assert.AreEqual(0, (int)"AED".StringToEnum<CurrencyCodes>());
+        Assert.AreEqual(177, (int)"ZWG".StringToEnum<CurrencyCodes>());
+        Assert.AreEqual(-1, (int)"???".StringToEnum<CurrencyCodes>());
+        var codes = Enum.GetValues<CurrencyCodes>().Where(c => c != CurrencyCodes.Unknown).Select(c => c.EnumToString()).ToList();
+        Assert.AreEqual(codes.Count, codes.Distinct().Count());
     }
 }
