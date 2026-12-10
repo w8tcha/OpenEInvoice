@@ -271,34 +271,29 @@ internal static class XmlUtils
     } // !NodeAsEnum<T>()
 
 
+    private static bool _TryParseDigits(string value, out int result)
+    {
+        // digits only: no signs, no white space, independent of the current culture
+        return int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out result);
+    } // !_TryParseDigits()
+
+
     private static DateTime? _safeParseDateTime(string year, string month, string day, string hour = "0", string minute = "0", string second = "0")
     {
-        if (!int.TryParse(year, out var yearParsed))
+        if (!_TryParseDigits(year, out var yearParsed)
+            || !_TryParseDigits(month, out var monthParsed)
+            || !_TryParseDigits(day, out var dayParsed)
+            || !_TryParseDigits(hour, out var hourParsed)
+            || !_TryParseDigits(minute, out var minuteParsed)
+            || !_TryParseDigits(second, out var secondParsed))
         {
             return null;
         }
 
-        if (!int.TryParse(month, out var monthParsed))
-        {
-            return null;
-        }
-
-        if (!int.TryParse(day, out var dayParsed))
-        {
-            return null;
-        }
-
-        if (!int.TryParse(hour, out var hourParsed))
-        {
-            return null;
-        }
-
-        if (!int.TryParse(minute, out var minuteParsed))
-        {
-            return null;
-        }
-
-        if (!int.TryParse(second, out var secondParsed))
+        // impossible dates such as 2024-02-30 or month 13 are treated like unreadable values
+        if (yearParsed < 1 || monthParsed < 1 || monthParsed > 12
+            || dayParsed < 1 || dayParsed > DateTime.DaysInMonth(yearParsed, monthParsed)
+            || hourParsed > 23 || minuteParsed > 59 || secondParsed > 59)
         {
             return null;
         }

@@ -223,6 +223,20 @@ public class CoreXmlUtilsTests
 
 
     [TestMethod]
+    public void NodeAsDateTimeReturnsNullForImpossibleDates()
+    {
+        var root = Root("<a format=\"102\">20240230</a><b>20241301</b><c>2024-1-5</c><d format=\"610\">202400</d><e>2024-02-30</e><f>2024-01-15T25:00:00</f>");
+
+        Assert.IsNull(XmlUtils.NodeAsDateTime(root, "a"));
+        Assert.IsNull(XmlUtils.NodeAsDateTime(root, "b"));
+        Assert.IsNull(XmlUtils.NodeAsDateTime(root, "c"));
+        Assert.IsNull(XmlUtils.NodeAsDateTime(root, "d"));
+        Assert.IsNull(XmlUtils.NodeAsDateTime(root, "e"));
+        Assert.IsNull(XmlUtils.NodeAsDateTime(root, "f"));
+    }
+
+
+    [TestMethod]
     public void NodeAsDateTimeRejectsUnsupportedLengths()
     {
         var root = Root("<a>2024-01-5</a>");
