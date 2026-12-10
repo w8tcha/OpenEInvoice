@@ -465,6 +465,22 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             projectReferenceID = XmlUtils.NodeAsString(creditNoteProjectReferenceNode, "cbc:ID", nsmgr);
         }
 
+        // BT-17: the tender or lot reference is an additional referenced document with type code 50 in the model
+        foreach (XmlNode node in doc.SelectNodes("/*/cac:OriginatorDocumentReference", nsmgr))
+        {
+            var id = XmlUtils.NodeAsString(node, "cbc:ID", nsmgr);
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                continue;
+            }
+
+            retval.AdditionalReferencedDocuments.Add(new AdditionalReferencedDocument()
+            {
+                ID = id,
+                TypeCode = AdditionalReferencedDocumentTypeCode.PriceSalesCatalogueResponse
+            });
+        }
+
         // Read AdditionalReferencedDocument
         foreach (XmlNode node in doc.SelectNodes("//cac:AdditionalDocumentReference", nsmgr))
         {

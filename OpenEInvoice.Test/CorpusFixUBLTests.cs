@@ -471,5 +471,32 @@ namespace OpenEInvoice.Test
             Assert.AreEqual("DE999999999", desc2.SellerTaxRepresentativeTaxRegistration[0].No);
             Assert.AreEqual(TaxRegistrationSchemeID.VA, desc2.SellerTaxRepresentativeTaxRegistration[0].SchemeID);
         } // !TestTaxRepresentativeNameAndVatIdentifierAreWritten()
+
+
+        [TestMethod]
+        [DataRow(InvoiceType.Invoice)]
+        [DataRow(InvoiceType.CreditNote)]
+        public void TestTenderOrLotReferenceIsWrittenAsOriginatorDocumentReference(InvoiceType type)
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.Type = type;
+            desc.SpecifiedProcuringProject = new SpecifiedProcuringProject() { ID = "P1", Name = "Project 1" };
+            desc.AddAdditionalReferencedDocument("Vergabe-und Losreferenz", AdditionalReferencedDocumentTypeCode.PriceSalesCatalogueResponse);
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            Assert.AreEqual("Vergabe-und Losreferenz", doc.SelectSingleNode("/*/cac:OriginatorDocumentReference/cbc:ID", nsmgr)?.InnerText);
+            Assert.IsNull(doc.SelectSingleNode("/*/cac:AdditionalDocumentReference[cbc:ID='Vergabe-und Losreferenz']", nsmgr));
+
+            // UBL sequence: ..., OriginatorDocumentReference, ContractDocumentReference, AdditionalDocumentReference, ...
+            var names = doc.DocumentElement!.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
+            Assert.IsLessThan(names.IndexOf("AccountingSupplierParty"), names.IndexOf("OriginatorDocumentReference"));
+            Assert.IsGreaterThan(names.IndexOf("BuyerReference"), names.IndexOf("OriginatorDocumentReference"));
+
+            var desc2 = _RoundTrip(desc);
+            var tenderReferences = desc2.AdditionalReferencedDocuments.Where(d => d.TypeCode == AdditionalReferencedDocumentTypeCode.PriceSalesCatalogueResponse).ToList();
+            Assert.HasCount(1, tenderReferences);
+            Assert.AreEqual("Vergabe-und Losreferenz", tenderReferences[0].ID);
+            Assert.AreEqual("P1", desc2.SpecifiedProcuringProject?.ID);
+        } // !TestTenderOrLotReferenceIsWrittenAsOriginatorDocumentReference()
     }
 }

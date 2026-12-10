@@ -219,6 +219,15 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !ReceiptDocumentReference
         }
 
+        // OriginatorDocumentReference: the tender or lot reference (BT-17) is an additional referenced document
+        // with type code 50 in the model (as in CII), UBL has a dedicated element for it
+        foreach (var document in _Descriptor.AdditionalReferencedDocuments.Where(_IsTenderOrLotReference))
+        {
+            _Writer.WriteStartElement("cac", "OriginatorDocumentReference");
+            _Writer.WriteElementString("cbc", "ID", document.ID); // BT-17
+            _Writer.WriteEndElement(); // !OriginatorDocumentReference
+        }
+
         // ContractDocumentReference
         if (_Descriptor.ContractReferencedDocument != null)
         {
@@ -229,7 +238,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         if (_Descriptor.AdditionalReferencedDocuments.Count > 0)
         {
-            foreach (var document in _Descriptor.AdditionalReferencedDocuments)
+            foreach (var document in _Descriptor.AdditionalReferencedDocuments.Where(d => !_IsTenderOrLotReference(d)))
             {
                 _Writer.WriteStartElement("cac", "AdditionalDocumentReference");
                 _Writer.WriteStartElement("cbc", "ID"); // BT-18, BT-22
@@ -275,9 +284,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         // BT-11: the UBL CreditNote schema has no cac:ProjectReference, so the project reference
         // is transported as AdditionalDocumentReference with DocumentTypeCode 50 (Peppol BIS 3 / XRechnung)
-        if (!isInvoice
-            && !string.IsNullOrWhiteSpace(_Descriptor.SpecifiedProcuringProject?.ID)
-            && !_Descriptor.AdditionalReferencedDocuments.Any(d => d.TypeCode == AdditionalReferencedDocumentTypeCode.PriceSalesCatalogueResponse && d.ID == _Descriptor.SpecifiedProcuringProject.ID))
+        if (!isInvoice && !string.IsNullOrWhiteSpace(_Descriptor.SpecifiedProcuringProject?.ID))
         {
             _Writer.WriteStartElement("cac", "AdditionalDocumentReference");
             _Writer.WriteElementString("cbc", "ID", _Descriptor.SpecifiedProcuringProject.ID);
@@ -598,6 +605,14 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         stream.Seek(streamPosition, SeekOrigin.Begin);
 
     }
+
+
+    private static bool _IsTenderOrLotReference(AdditionalReferencedDocument document)
+    {
+        return document.TypeCode == AdditionalReferencedDocumentTypeCode.PriceSalesCatalogueResponse
+               && document.AttachmentBinaryObject == null
+               && !string.IsNullOrWhiteSpace(document.ID);
+    } // !_IsTenderOrLotReference()
 
 
     /// <summary>
