@@ -307,4 +307,23 @@ public class CorpusFixCII23Tests : TestBase
             Assert.IsNull(doc.SelectSingleNode("//ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument", nsmgr), profile.ToString());
         }
     } // !TestPlainLineInvoiceDataSheetStaysInSettlement()
+
+
+    [TestMethod]
+    [DataRow(TaxCategoryCodes.E)]
+    [DataRow(TaxCategoryCodes.AE)]
+    [DataRow(TaxCategoryCodes.Z)]
+    public void TestNoLineTaxExemptionReasonIsInvented(TaxCategoryCodes categoryCode)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.TradeLineItems[0].TaxCategoryCode = categoryCode;
+        desc.TradeLineItems[0].TaxExemptionReason = null;
+        desc.TradeLineItems[1].TaxCategoryCode = categoryCode;
+        desc.TradeLineItems[1].TaxExemptionReason = "Kleinunternehmer gemäß § 19 UStG";
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var lines = doc.SelectNodes("//ram:IncludedSupplyChainTradeLineItem", nsmgr);
+        Assert.IsNull(lines[0].SelectSingleNode("ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr));
+        Assert.AreEqual("Kleinunternehmer gemäß § 19 UStG", lines[1].SelectSingleNode("ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr)?.InnerText);
+    } // !TestNoLineTaxExemptionReasonIsInvented()
 }
