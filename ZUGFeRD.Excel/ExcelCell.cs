@@ -18,21 +18,20 @@
  */
 
 using System;
-using System.Drawing;
 using System.Text.RegularExpressions;
 
-using OfficeOpenXml;
+using ClosedXML.Excel;
 
 namespace s2industries.ZUGFeRD.Excel;
 
 public class ExcelCell
 {
-    private readonly ExcelWorksheet _worksheet;
+    private readonly IXLWorksheet _worksheet;
     private readonly string _cell;
     private readonly int _row;
 
 
-    public ExcelCell(ExcelWorksheet worksheet, string column, int row)
+    public ExcelCell(IXLWorksheet worksheet, string column, int row)
     {
         _worksheet = worksheet;
         _row = row;
@@ -40,7 +39,7 @@ public class ExcelCell
     }
 
 
-    public ExcelCell(ExcelWorksheet worksheet, string cell)
+    public ExcelCell(IXLWorksheet worksheet, string cell)
     {
         _worksheet = worksheet;
         var rowValue = Regex.Match(cell, @"\d+", RegexOptions.None, TimeSpan.FromSeconds(1)).Value;
@@ -49,11 +48,14 @@ public class ExcelCell
     }
 
 
+    private IXLCell _xlCell => _worksheet.Cell(_cell);
+
+
     public ExcelCell setText(string text)
     {
         // keep text as text: identifiers like "0815" must not be converted to numbers.
         // Use setValue() for numeric values.
-        _worksheet.Cells[_cell].Value = text ?? "";
+        _xlCell.Value = text ?? "";
         return this;
     } // !setText()
 
@@ -62,11 +64,11 @@ public class ExcelCell
     {
         if (isArrayFormula)
         {
-            _worksheet.Cells[_cell].CreateArrayFormula(formula);
+            _worksheet.Range(_cell).FormulaArrayA1 = formula;
         }
         else
         {
-            _worksheet.Cells[_cell].Formula = formula;
+            _xlCell.FormulaA1 = formula;
         }
         return this;
     } // !setFormula()
@@ -82,7 +84,7 @@ public class ExcelCell
         else
         {
             // store the number itself (not a culture dependent string) so that formulas can use it
-            _worksheet.Cells[_cell].Value = value.Value;
+            _xlCell.Value = (double)value.Value;
             if (formatString.Contains(".#") || formatString.Contains(".0"))
             {
                 formatWithDecimals();
@@ -94,49 +96,49 @@ public class ExcelCell
 
     public ExcelCell setIndent(int indent = 5)
     {
-        _worksheet.Cells[_cell].Style.Indent = indent;
+        _xlCell.Style.Alignment.Indent = indent;
         return this;
     }
 
 
     public ExcelCell formatWithDecimals()
     {
-        _worksheet.Cells[_cell].Style.Numberformat.Format = "#,##0.00";
+        _xlCell.Style.NumberFormat.Format = "#,##0.00";
         return this;
     }
 
 
     public ExcelCell setBold(bool isBold = true)
     {
-        _worksheet.Cells[_cell].Style.Font.Bold = isBold;
+        _xlCell.Style.Font.Bold = isBold;
         return this;
     }
 
 
     public ExcelCell setItalic(bool isItalic = true)
     {
-        _worksheet.Cells[_cell].Style.Font.Italic = isItalic;
+        _xlCell.Style.Font.Italic = isItalic;
         return this;
-    }        
+    }
 
 
     public ExcelCell setFontSize(int fontSize = 10)
     {
-        _worksheet.Cells[_cell].Style.Font.Size = fontSize;
+        _xlCell.Style.Font.FontSize = fontSize;
         return this;
     }
 
 
     public ExcelCell setAlignRight()
     {
-        _worksheet.Cells[_cell].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Right;
+        _xlCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
         return this;
     }
 
 
     public ExcelCell setAlignCenter()
     {
-        _worksheet.Cells[_cell].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
+        _xlCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         return this;
     } // !setAlignCenter()
 
@@ -155,21 +157,22 @@ public class ExcelCell
 
     public ExcelCell setBorder(bool top = true, bool right = true, bool bottom = true, bool left = true)
     {
+        var border = _xlCell.Style.Border;
         if (top)
         {
-            _worksheet.Cells[_cell].Style.Border.Top.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+            border.TopBorder = XLBorderStyleValues.Thin;
         }
         if (right)
         {
-            _worksheet.Cells[_cell].Style.Border.Right.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+            border.RightBorder = XLBorderStyleValues.Thin;
         }
         if (bottom)
         {
-            _worksheet.Cells[_cell].Style.Border.Bottom.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+            border.BottomBorder = XLBorderStyleValues.Thin;
         }
         if (left)
         {
-            _worksheet.Cells[_cell].Style.Border.Left.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+            border.LeftBorder = XLBorderStyleValues.Thin;
         }
         return this;
     } // !setBorder()
@@ -177,46 +180,46 @@ public class ExcelCell
 
     public string getCellAddress()
     {
-        return $"{_worksheet.Name}!{_worksheet.Cells[_cell].Address}";
+        return $"{_worksheet.Name}!{_xlCell.Address.ToStringRelative()}";
     } // !getCellAddress()
 
 
     public ExcelCell setColor(ExcelColors color)
     {
-        _worksheet.Cells[_cell].Style.Font.Color.SetColor(_translateColor(color));
+        _xlCell.Style.Font.FontColor = _translateColor(color);
         return this;
     }
 
 
     public ExcelCell setBackground(ExcelColors color)
     {
-        _worksheet.Cells[_cell].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
-        _worksheet.Cells[_cell].Style.Fill.BackgroundColor.SetColor(_translateColor(color));
+        _xlCell.Style.Fill.PatternType = XLFillPatternValues.Solid;
+        _xlCell.Style.Fill.BackgroundColor = _translateColor(color);
         return this;
     }
 
 
     public ExcelCell joinColumns(string untilColumn)
     {
-        _worksheet.Cells[$"{_cell}:{$"{untilColumn}{_row}"}"].Merge = true;
+        _worksheet.Range($"{_cell}:{untilColumn}{_row}").Merge();
         return this;
     } // !joinColumns()
 
 
-    private static Color _translateColor(ExcelColors color)
+    private static XLColor _translateColor(ExcelColors color)
     {
         switch (color)
         {
             case ExcelColors.Yellow:
             {
-                return Color.FromArgb(255, 192, 0);
+                return XLColor.FromArgb(255, 192, 0);
             }
             case ExcelColors.Green:
             {
-                return Color.FromArgb(0, 128, 0);
+                return XLColor.FromArgb(0, 128, 0);
             }
         }
 
-        return Color.FromArgb(255, 255, 255);
+        return XLColor.FromArgb(255, 255, 255);
     } // !_translateColor()
 }

@@ -18,7 +18,7 @@
  */
 
 using System.Globalization;
-using OfficeOpenXml;
+using ClosedXML.Excel;
 
 namespace s2industries.ZUGFeRD.Excel.UnitTest;
 
@@ -27,18 +27,6 @@ public class InvoiceConverterTests
 {
     private CultureInfo _originalCulture = CultureInfo.CurrentCulture;
     private readonly List<string> _files = [];
-
-
-    [ClassInitialize]
-    public static void ClassInitialize(TestContext _)
-    {
-        // EPPlus refuses to work without a license; tests run under the noncommercial license
-        // unless one is configured through the EPPlusLicense environment variable
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("EPPlusLicense")))
-        {
-            ExcelPackage.License.SetNonCommercialOrganization("ZUGFeRD-csharp unit tests");
-        }
-    } // !ClassInitialize()
 
 
     [TestInitialize]
@@ -111,12 +99,13 @@ public class InvoiceConverterTests
 
         var path = _convert(_createInvoice(withAllowance, withTax, withTotals));
 
-        using var package = new ExcelPackage(new FileInfo(path));
-        var head = package.Workbook.Worksheets["Head"];
-        head.Calculate();
-        foreach (var cell in head.Cells[head.Dimension.Address].Where(c => !string.IsNullOrEmpty(c.Formula)))
+        using var workbook = new XLWorkbook(path);
+        var head = workbook.Worksheet("Head");
+        var formulaCells = head.CellsUsed(c => c.HasFormula).ToList();
+        Assert.IsNotEmpty(formulaCells);
+        foreach (var cell in formulaCells)
         {
-            Assert.IsNotInstanceOfType<ExcelErrorValue>(cell.Value, $"Head!{cell.Address} '{cell.Formula}' -> {cell.Value}");
+            Assert.IsFalse(cell.Value.IsError, $"Head!{cell.Address} '{cell.FormulaA1}' -> {cell.Value}");
         }
     } // !TestToExcelFormulasEvaluateWithoutErrors()
 
@@ -131,33 +120,25 @@ public class InvoiceConverterTests
 
         var path = _convert(_createInvoice(true, true, true));
 
-        using var package = new ExcelPackage(new FileInfo(path));
-        var positions = package.Workbook.Worksheets["Positions"];
-        var head = package.Workbook.Worksheets["Head"];
+        using var workbook = new XLWorkbook(path);
+        var positions = workbook.Worksheet("Positions");
+        var head = workbook.Worksheet("Head");
 
-        Assert.AreEqual(9.90, Convert.ToDouble(positions.Cells["D2"].Value, CultureInfo.InvariantCulture), 1e-9);
-        Assert.IsNotInstanceOfType<string>(positions.Cells["D2"].Value);
-        Assert.AreEqual(20.0, Convert.ToDouble(positions.Cells["F2"].Value, CultureInfo.InvariantCulture), 1e-9);
-        Assert.AreEqual("#,##0.00", positions.Cells["D2"].Style.Numberformat.Format);
+        Assert.IsTrue(positions.Cell("D2").Value.IsNumber);
+        Assert.AreEqual(9.90, positions.Cell("D2").Value.GetNumber(), 1e-9);
+        Assert.AreEqual(20.0, positions.Cell("F2").Value.GetNumber(), 1e-9);
+        Assert.AreEqual("#,##0.00", positions.Cell("D2").Style.NumberFormat.Format);
 
         // identifiers keep leading zeros
-        Assert.AreEqual("0815", positions.Cells["C2"].Value);
-        Assert.AreEqual("1", positions.Cells["A2"].Value);
+        Assert.AreEqual("0815", positions.Cell("C2").Value.GetText());
+        Assert.AreEqual("1", positions.Cell("A2").Value.GetText());
 
         // SUM formulas see real numbers
-        positions.Calculate();
-        Assert.AreEqual(198.0, Convert.ToDouble(positions.Cells["G5"].Value, CultureInfo.InvariantCulture), 1e-9);
+        Assert.IsTrue(positions.Cell("G5").HasFormula);
+        Assert.AreEqual(198.0, positions.Cell("G5").Value.GetNumber(), 1e-9);
 
         // large amounts are not rounded through float (Excel stores doubles, so expect the nearest double)
-        object? grandTotal = null;
-        foreach (var cell in head.Cells["A1:A40"])
-        {
-            if (cell.Value as string == "Grand total amount")
-            {
-                grandTotal = head.Cells[cell.Start.Row, 2].Value;
-            }
-        }
-        Assert.IsNotNull(grandTotal);
-        Assert.AreEqual(1234567.89, Convert.ToDouble(grandTotal, CultureInfo.InvariantCulture));
+        var grandTotalLabel = head.CellsUsed(c => c.Value.IsText && c.Value.GetText() == "Grand total amount").Single();
+        Assert.AreEqual(1234567.89, head.Cell(grandTotalLabel.Address.RowNumber, 2).Value.GetNumber());
     } // !TestToExcelWritesNumbersAsNumbersAndIdentifiersAsText()
 }

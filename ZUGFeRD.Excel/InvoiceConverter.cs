@@ -20,7 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-using OfficeOpenXml;
+using ClosedXML.Excel;
 
 namespace s2industries.ZUGFeRD.Excel;
 
@@ -79,10 +79,10 @@ public class InvoiceConverter
         }
 
         // create/ open  Excel file
-        var pck = new ExcelPackage(new FileInfo(outputPath));
+        using var workbook = new XLWorkbook();
 
 
-        var positionWorksheet = pck.Workbook.Worksheets.Add("Positions");
+        var positionWorksheet = workbook.Worksheets.Add("Positions");
 
         new ExcelCell(positionWorksheet, PosColumns.LINE_ITEM_NO, 1).setText("No").setBold().setBorderBottom();
         new ExcelCell(positionWorksheet, PosColumns.DESCRIPTION, 1).setText("Name").setBold().setBorderBottom();
@@ -168,12 +168,12 @@ public class InvoiceConverter
 
         new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, i).setFormula($"=sum({PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{2}:{PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{i - 3})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
 
-        positionWorksheet.Cells[positionWorksheet.Dimension.Address].AutoFilter = true;
-        positionWorksheet.View.FreezePanes(2, 1);
-        positionWorksheet.Cells[positionWorksheet.Dimension.Address].AutoFitColumns();
+        positionWorksheet.RangeUsed().SetAutoFilter();
+        positionWorksheet.SheetView.FreezeRows(1);
+        positionWorksheet.Columns().AdjustToContents();
 
         // ---- head area ----
-        var headWorksheet = pck.Workbook.Worksheets.Add("Head");
+        var headWorksheet = workbook.Worksheets.Add("Head");
 
 
         i = 1;
@@ -301,8 +301,8 @@ public class InvoiceConverter
         new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(
             $"={cellForTaxBasisAmount}+{cellForTaxTotalAmount}").formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
 
-        headWorksheet.Cells[headWorksheet.Dimension.Address].AutoFitColumns();
+        headWorksheet.Columns().AdjustToContents();
 
-        pck.Save();
+        workbook.SaveAs(outputPath);
     } // !ToExcel()
 }

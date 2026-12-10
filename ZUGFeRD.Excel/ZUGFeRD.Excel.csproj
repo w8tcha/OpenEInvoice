@@ -6,7 +6,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="EPPlus" Version="8.7.3" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <!-- SixLabors.Fonts 2.x uses the Six Labors Split License (commercial for some users), 1.x is Apache-2.0 -->
+    <PackageReference Include="SixLabors.Fonts" Version="[1.0.1]" />
     <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

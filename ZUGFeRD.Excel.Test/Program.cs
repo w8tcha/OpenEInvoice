@@ -71,13 +71,6 @@ public static class Program
         {
             Application.Run(options);
         }
-        catch (OfficeOpenXml.LicenseNotSetException)
-        {
-            Console.Error.WriteLine("The EPPlus license is not configured. Create an Appsettings.json next to the executable, e.g.");
-            Console.Error.WriteLine("""  { "EPPlus": { "ExcelPackage": { "License": "NonCommercialPersonal:<your name>" } } }""");
-            Console.Error.WriteLine("or set the environment variable EPPlusLicense. See https://epplussoftware.com/developers/licensenotsetexception");
-            return 1;
-        }
         catch (FileNotFoundException ex)
         {
             Console.Error.WriteLine($"Input file not found: {ex.FileName ?? options.InputFile}");
