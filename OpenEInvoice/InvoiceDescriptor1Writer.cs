@@ -366,7 +366,10 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
         {
             _Writer.WriteStartElement("ram", "SpecifiedLogisticsServiceCharge");
             _Writer.WriteOptionalElementString("ram", "Description", serviceCharge.Description, Profile.Comfort | Profile.Extended);
-            _Writer.WriteElementString("ram", "AppliedAmount", _formatDecimal(serviceCharge.Amount), Profile.Comfort | Profile.Extended);
+            _Writer.WriteStartElement("ram", "AppliedAmount", Profile.Comfort | Profile.Extended);
+            _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
+            _Writer.WriteValue(_formatDecimal(serviceCharge.Amount));
+            _Writer.WriteEndElement(); // !ram:AppliedAmount
             if (serviceCharge.Tax != null)
             {
                 _Writer.WriteStartElement("ram", "AppliedTradeTax");

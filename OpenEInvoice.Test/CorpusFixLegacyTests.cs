@@ -101,6 +101,24 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion1ExtendedHeaderAllowanceCalculationPercent()
 
 
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion1LogisticsServiceChargeCurrency(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddLogisticsServiceCharge(3.00m, "Transportkosten", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+
+        var doc = _save(desc, ZUGFeRDVersion.Version1, profile);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version1, profile);
+        var nsmgr = _createNamespaceManager(doc);
+        var amountNode = doc.SelectSingleNode("//ram:SpecifiedLogisticsServiceCharge/ram:AppliedAmount", nsmgr);
+        Assert.IsNotNull(amountNode);
+        Assert.AreEqual("EUR", amountNode.Attributes?["currencyID"]?.Value);
+        Assert.AreEqual("3.00", amountNode.InnerText);
+    } // !TestVersion1LogisticsServiceChargeCurrency()
+
+
     private static InvoiceDescriptor _roundtrip(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
     {
         var doc = _save(desc, version, profile);
