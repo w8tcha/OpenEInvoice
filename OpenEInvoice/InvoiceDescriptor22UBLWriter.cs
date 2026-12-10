@@ -507,15 +507,11 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
 
         #region AllowanceCharge
-        foreach (var allowance in descriptor.GetTradeAllowances())
+        // keep the order in which the allowances and charges were added / read
+        foreach (var allowanceCharge in descriptor.TradeAllowanceCharges.Where(t => t is TradeAllowance { ChargeIndicator: false } or TradeCharge { ChargeIndicator: true }))
         {
-            _WriteDocumentLevelAllowanceCharges(allowance);
-        } // !foreach(allowance)
-
-        foreach (var charge in descriptor.GetTradeCharges())
-        {
-            _WriteDocumentLevelAllowanceCharges(charge);
-        } // !foreach(charge)            
+            _WriteDocumentLevelAllowanceCharges(allowanceCharge);
+        } // !foreach(allowanceCharge)
         #endregion
 
         // Tax Total

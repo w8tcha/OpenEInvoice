@@ -374,5 +374,23 @@ namespace OpenEInvoice.Test
             var names = lineNode.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
             Assert.AreEqual(names.IndexOf("LineExtensionAmount") + 1, names.IndexOf("AccountingCost"));
         } // !TestLineAccountingCostStaysOnLineLevel()
+
+
+        [TestMethod]
+        public void TestDocumentLevelAllowancesAndChargesKeepTheirOrder()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.TradeAllowanceCharges.Clear();
+            desc.AddTradeCharge(null, CurrencyCodes.EUR, 5m, null, "Fracht", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+            desc.AddTradeAllowance(null, CurrencyCodes.EUR, 2m, "Rabatt", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            var indicators = doc.SelectNodes("/*/cac:AllowanceCharge/cbc:ChargeIndicator", nsmgr)!.Cast<XmlNode>().Select(n => n.InnerText).ToList();
+            CollectionAssert.AreEqual(new[] { "true", "false" }, indicators);
+
+            var desc2 = _RoundTrip(desc);
+            Assert.IsInstanceOfType<TradeCharge>(desc2.TradeAllowanceCharges[0]);
+            Assert.IsInstanceOfType<TradeAllowance>(desc2.TradeAllowanceCharges[1]);
+        } // !TestDocumentLevelAllowancesAndChargesKeepTheirOrder()
     }
 }
