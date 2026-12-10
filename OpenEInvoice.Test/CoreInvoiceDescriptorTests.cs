@@ -534,6 +534,22 @@ public class CoreInvoiceDescriptorTests
 
 
     [TestMethod]
+    public void Version1InvoiceWithImpossibleDeliveryDateCanBeLoaded()
+    {
+        // the official sample ZUGFeRD_1p0_EXTENDED_Kostenrechnung.pdf contains the date 20139102 (month 91)
+        var path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_EXTENDED_Warenrechnung.xml".Replace('\\', Path.DirectorySeparatorChar);
+        var xml = File.ReadAllText(path).Replace(">20130805<", ">20139102<");
+        Assert.Contains(">20139102<", xml);
+
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        var descriptor = InvoiceDescriptor.Load(stream);
+
+        Assert.AreEqual(new DateTime(2013, 8, 6), descriptor.InvoiceDate);
+        Assert.IsNull(descriptor.ActualDeliveryDate);
+    }
+
+
+    [TestMethod]
     public void AddingItemsWorksWhenAnExistingItemHasNoLineId()
     {
         var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
