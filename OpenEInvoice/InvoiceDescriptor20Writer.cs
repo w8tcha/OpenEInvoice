@@ -409,11 +409,18 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 _Writer.WriteElementString("ram", "TypeCode", tradeLineItem.TaxType.EnumToString());
             }
 
+            _Writer.WriteOptionalElementString("ram", "ExemptionReason", tradeLineItem.TaxExemptionReason, Profile.Extended); // BT-X-96
+
             if (tradeLineItem.TaxCategoryCode.HasValue)
             {
                 _Writer.WriteElementString("ram", "CategoryCode", tradeLineItem.TaxCategoryCode.EnumToString());
             }
-                
+
+            if (tradeLineItem.TaxExemptionReasonCode.HasValue)
+            {
+                _Writer.WriteElementString("ram", "ExemptionReasonCode", tradeLineItem.TaxExemptionReasonCode.EnumToString(), Profile.Extended); // BT-X-97
+            }
+
             _Writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(tradeLineItem.TaxPercent));
             _Writer.WriteEndElement(); // !ram:ApplicableTradeTax
 

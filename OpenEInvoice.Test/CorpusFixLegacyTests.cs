@@ -294,6 +294,43 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion20PartyElectronicAddress()
 
 
+    [TestMethod]
+    public void TestVersion20LineTaxExemptionReasonFromSample()
+    {
+        const string reason = "Kein Ausweis der Umsatzsteuer bei innergemeinschaftlichen Lieferungen";
+        var desc = InvoiceDescriptor.Load(_makeSurePathIsCrossPlatformCompatible(ZUGFeRD20NonRsmSample));
+        Assert.AreEqual(reason, desc.GetTradeLineItems()[0].TaxExemptionReason);
+
+        var reloaded = _roundtrip(desc, ZUGFeRDVersion.Version20, Profile.Extended);
+        Assert.AreEqual(reason, reloaded.GetTradeLineItems()[0].TaxExemptionReason);
+    } // !TestVersion20LineTaxExemptionReasonFromSample()
+
+
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion20LineTaxExemptionReasonRoundtrip(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        var item = desc.GetTradeLineItems()[0];
+        item.TaxExemptionReason = "Steuerfreie innergemeinschaftliche Lieferung";
+        item.TaxExemptionReasonCode = TaxExemptionReasonCodes.VATEX_EU_IC;
+
+        var reloadedItem = _roundtrip(desc, ZUGFeRDVersion.Version20, profile).GetTradeLineItems()[0];
+        if (profile == Profile.Extended)
+        {
+            Assert.AreEqual("Steuerfreie innergemeinschaftliche Lieferung", reloadedItem.TaxExemptionReason);
+            Assert.AreEqual(TaxExemptionReasonCodes.VATEX_EU_IC, reloadedItem.TaxExemptionReasonCode);
+        }
+        else
+        {
+            // line level exemption reasons are Extended only (BT-X-96, BT-X-97)
+            Assert.IsTrue(string.IsNullOrEmpty(reloadedItem.TaxExemptionReason));
+            Assert.IsNull(reloadedItem.TaxExemptionReasonCode);
+        }
+    } // !TestVersion20LineTaxExemptionReasonRoundtrip()
+
+
     private static void _assertVersion1SampleLineProductDetails(InvoiceDescriptor desc)
     {
         var items = desc.GetTradeLineItems();
