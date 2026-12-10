@@ -407,4 +407,189 @@ public class CorpusFixCII23Tests : TestBase
         var errors = _ValidateAgainstSchema(doc, profile);
         Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
     } // !TestNoLineItemsInMinimumAndBasicWL()
+
+
+    private sealed class NonSeekableStream(Stream inner) : Stream
+    {
+        public override bool CanRead => inner.CanRead;
+        public override bool CanSeek => false;
+        public override bool CanWrite => inner.CanWrite;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() => inner.Flush();
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
+    }
+
+
+    [TestMethod]
+    public void TestSaveToNonSeekableStreamThrows()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        Assert.ThrowsExactly<IllegalStreamException>(() => desc.Save(new NonSeekableStream(new MemoryStream()), ZUGFeRDVersion.Version23, Profile.Comfort));
+    } // !TestSaveToNonSeekableStreamThrows()
+
+
+    [TestMethod]
+    public void TestExtendedPaymentTermsWithDiscountAndPenaltyRoundTrip()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.GetTradePaymentTerms().Clear();
+        desc.AddTradePaymentTerms("3% Skonto", dueDate: new DateTime(2018, 4, 4), paymentTermsType: PaymentTermsType.Skonto, dueDays: 10,
+            percentage: 3m, baseAmount: 100m, actualAmount: 3m, maturityDate: new DateTime(2018, 3, 15));
+        desc.AddTradePaymentTerms("Verzugszinsen", paymentTermsType: PaymentTermsType.Verzug, dueDays: 30,
+            percentage: 5m, baseAmount: 200m, actualAmount: 10m, maturityDate: new DateTime(2018, 5, 1));
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var errors = _ValidateAgainstSchema(doc, Profile.Extended);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+
+        var loaded = _RoundTrip(desc, Profile.Extended);
+        var terms = loaded.GetTradePaymentTerms();
+        Assert.HasCount(2, terms);
+        var skonto = terms.Single(t => t.PaymentTermsType == PaymentTermsType.Skonto);
+        Assert.AreEqual(10, skonto.DueDays);
+        Assert.AreEqual(3m, skonto.Percentage);
+        Assert.AreEqual(100m, skonto.BaseAmount);
+        Assert.AreEqual(3m, skonto.ActualAmount);
+        Assert.AreEqual(new DateTime(2018, 3, 15), skonto.MaturityDate);
+        Assert.AreEqual(new DateTime(2018, 4, 4), skonto.DueDate);
+        var verzug = terms.Single(t => t.PaymentTermsType == PaymentTermsType.Verzug);
+        Assert.AreEqual(30, verzug.DueDays);
+        Assert.AreEqual(5m, verzug.Percentage);
+        Assert.AreEqual(200m, verzug.BaseAmount);
+        Assert.AreEqual(10m, verzug.ActualAmount);
+        Assert.AreEqual(new DateTime(2018, 5, 1), verzug.MaturityDate);
+    } // !TestExtendedPaymentTermsWithDiscountAndPenaltyRoundTrip()
+
+
+    [TestMethod]
+    public void TestXRechnungPenaltyTermsWithBaseAmountRoundTrip()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.GetTradePaymentTerms().Clear();
+        desc.AddTradePaymentTerms("Verzug", paymentTermsType: PaymentTermsType.Verzug, dueDays: 30, percentage: 5m, baseAmount: 123.45m);
+
+        var doc = _SaveAndLoadXml(desc, Profile.XRechnung, out var nsmgr);
+        StringAssert.Contains(doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:Description", nsmgr)?.InnerText, "#VERZUG#TAGE=30#PROZENT=5.00#BASISBETRAG=123.45#");
+
+        var loaded = _RoundTrip(desc, Profile.XRechnung);
+        var verzug = loaded.GetTradePaymentTerms().Single(t => t.PaymentTermsType == PaymentTermsType.Verzug);
+        Assert.AreEqual(30, verzug.DueDays);
+        Assert.AreEqual(5m, verzug.Percentage);
+        Assert.AreEqual(123.45m, verzug.BaseAmount);
+    } // !TestXRechnungPenaltyTermsWithBaseAmountRoundTrip()
+
+
+    [TestMethod]
+    public void TestExtendedPriceChargeAndLineChargeReasonCodesRoundTrip()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        var item = desc.TradeLineItems[0];
+        item.GrossUnitPrice = 9.9m;
+        item.AddTradeCharge(CurrencyCodes.EUR, 9.9m, 0.5m, 5m, "Zuschlag", ChargeReasonCodes.Miscellaneous);
+        item.AddSpecifiedTradeCharge(CurrencyCodes.EUR, 198m, 2m, "Fracht", ChargeReasonCodes.Miscellaneous);
+        item.AddSpecifiedTradeAllowance(CurrencyCodes.EUR, 198m, 1m, "Rabatt", AllowanceReasonCodes.Discount);
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var errors = _ValidateAgainstSchema(doc, Profile.Extended);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+        var applied = doc.SelectSingleNode("(//ram:IncludedSupplyChainTradeLineItem)[1]//ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge", nsmgr);
+        Assert.AreEqual("true", applied?.SelectSingleNode("ram:ChargeIndicator/udt:Indicator", nsmgr)?.InnerText);
+        Assert.AreEqual("5.00", applied?.SelectSingleNode("ram:CalculationPercent", nsmgr)?.InnerText);
+        Assert.AreEqual("ABK", applied?.SelectSingleNode("ram:ReasonCode", nsmgr)?.InnerText);
+
+        var loaded = _RoundTrip(desc, Profile.Extended);
+        var loadedItem = loaded.TradeLineItems[0];
+        var priceCharge = loadedItem.GetTradeAllowanceCharges().Single();
+        Assert.IsInstanceOfType<TradeCharge>(priceCharge);
+        Assert.AreEqual(0.5m, priceCharge.ActualAmount);
+        Assert.AreEqual(5m, priceCharge.ChargePercentage);
+        Assert.AreEqual("Zuschlag", priceCharge.Reason);
+        Assert.AreEqual(ChargeReasonCodes.Miscellaneous, loadedItem.GetSpecifiedTradeCharges().Single().ReasonCode);
+        Assert.AreEqual(AllowanceReasonCodes.Discount, loadedItem.GetSpecifiedTradeAllowances().Single().ReasonCode);
+    } // !TestExtendedPriceChargeAndLineChargeReasonCodesRoundTrip()
+
+
+    [TestMethod]
+    public void TestPaymentCardWithoutFinancialAccountRoundTrip()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.CreditorBankAccounts.Clear();
+        desc.SetPaymentMeans(PaymentMeansTypeCodes.BankCard, "Kreditkarte");
+        desc.PaymentMeans.FinancialCard = new FinancialCard { Id = "1234", CardholderName = "Max Mustermann" };
+
+        var doc = _SaveAndLoadXml(desc, Profile.Comfort, out var nsmgr);
+        var errors = _ValidateAgainstSchema(doc, Profile.Comfort);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+
+        var loaded = _RoundTrip(desc, Profile.Comfort);
+        Assert.AreEqual(PaymentMeansTypeCodes.BankCard, loaded.PaymentMeans.TypeCode);
+        Assert.AreEqual("Kreditkarte", loaded.PaymentMeans.Information);
+        Assert.AreEqual("1234", loaded.PaymentMeans.FinancialCard?.Id);
+        Assert.AreEqual("Max Mustermann", loaded.PaymentMeans.FinancialCard?.CardholderName);
+    } // !TestPaymentCardWithoutFinancialAccountRoundTrip()
+
+
+    [TestMethod]
+    public void TestHeaderDeliveryNoteWithDateInExtended()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.SetDeliveryNoteReferenceDocument("LS-4711", new DateTime(2018, 3, 1));
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var errors = _ValidateAgainstSchema(doc, Profile.Extended);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+
+        var loaded = _RoundTrip(desc, Profile.Extended);
+        Assert.AreEqual("LS-4711", loaded.DeliveryNoteReferencedDocument?.ID);
+        Assert.AreEqual(new DateTime(2018, 3, 1), loaded.DeliveryNoteReferencedDocument?.IssueDateTime);
+
+        // not part of Comfort
+        var comfortDoc = _SaveAndLoadXml(desc, Profile.Comfort, out var comfortNsmgr);
+        Assert.IsNull(comfortDoc.SelectSingleNode("//ram:DeliveryNoteReferencedDocument", comfortNsmgr));
+    } // !TestHeaderDeliveryNoteWithDateInExtended()
+
+
+    [TestMethod]
+    public void TestLineAccountingAccountsAndClassificationsAreFiltered()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        var item = desc.TradeLineItems[0];
+        item.AddReceivableSpecifiedTradeAccountingAccount("", AccountingAccountTypeCodes.Financial); // skipped
+        item.AddReceivableSpecifiedTradeAccountingAccount("4711", AccountingAccountTypeCodes.Financial);
+        item.DesignatedProductClassifications.Add(new DesignatedProductClassification { ListID = null, ClassCode = "skipped" }); // skipped: no list id
+        item.AddAdditionalReferencedDocument("", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, ReferenceTypeCodes.AAB); // skipped: no ID
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var errors = _ValidateAgainstSchema(doc, Profile.Extended);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+        var line = doc.SelectSingleNode("(//ram:IncludedSupplyChainTradeLineItem)[1]", nsmgr);
+        var accounts = line.SelectNodes(".//ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr);
+        Assert.AreEqual(1, accounts.Count);
+        Assert.AreEqual("4711", accounts[0].SelectSingleNode("ram:ID", nsmgr)?.InnerText);
+        Assert.AreEqual("1", accounts[0].SelectSingleNode("ram:TypeCode", nsmgr)?.InnerText);
+        Assert.IsNull(line.SelectSingleNode(".//ram:DesignatedProductClassification", nsmgr));
+        Assert.IsNull(line.SelectSingleNode(".//ram:AdditionalReferencedDocument", nsmgr));
+    } // !TestLineAccountingAccountsAndClassificationsAreFiltered()
+
+
+    [TestMethod]
+    public void TestInvalidAdvancePaymentsAreRejected()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddAdvancePayment(100m);
+        Assert.ThrowsExactly<MissingDataException>(() => _Save(desc, Profile.Extended)); // no included trade tax
+
+        desc = InvoiceProvider.CreateInvoice();
+        desc.AddAdvancePayment(100m).AddIncludedTradeTax(new Tax { TypeCode = TaxTypes.VAT, CategoryCode = null });
+        Assert.ThrowsExactly<MissingDataException>(() => _Save(desc, Profile.Extended)); // no category code
+
+        desc = InvoiceProvider.CreateInvoice();
+        var advancePayment = desc.AddAdvancePayment(100m);
+        advancePayment.PaidAmount = null;
+        Assert.ThrowsExactly<MissingDataException>(() => _Save(desc, Profile.Extended)); // no paid amount
+    } // !TestInvalidAdvancePaymentsAreRejected()
 }
