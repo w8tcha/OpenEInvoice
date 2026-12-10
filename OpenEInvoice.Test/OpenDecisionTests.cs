@@ -126,4 +126,30 @@ public class OpenDecisionTests : TestBase
         Assert.AreEqual("Third comment", explicitId.AssociatedDocument.Notes[0].Content);
         Assert.AreEqual("Name 3", explicitId.Name);
     } // !TestTradeLineCommentItemOverloadsAreUnambiguous()
+
+
+    [TestMethod]
+    public void TestInvoiceOptionsBuilderBuildReturnsIndependentOptions()
+    {
+        var builder = InvoiceOptionsBuilder.Create().AddHeaderXmlComment("first");
+        var built = builder.Build();
+
+        builder.AddHeaderXmlComment("second").EnableXmlComments();
+
+        CollectionAssert.AreEqual(new List<string> { "first" }, built.XmlHeaderComments);
+        Assert.IsFalse(built.IncludeXmlComments);
+        CollectionAssert.AreEqual(new List<string> { "first", "second" }, builder.Build().XmlHeaderComments);
+    } // !TestInvoiceOptionsBuilderBuildReturnsIndependentOptions()
+
+
+    [TestMethod]
+    public void TestInvoiceOptionsBuilderListOverloadIgnoresNullAndBlankComments()
+    {
+        var options = InvoiceOptionsBuilder.Create()
+            .AddHeaderXmlComment((List<string>)null)
+            .AddHeaderXmlComment(["valid", "", "   ", null])
+            .Build();
+
+        CollectionAssert.AreEqual(new List<string> { "valid" }, options.XmlHeaderComments);
+    } // !TestInvoiceOptionsBuilderListOverloadIgnoresNullAndBlankComments()
 }

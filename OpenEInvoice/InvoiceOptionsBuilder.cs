@@ -69,11 +69,12 @@ public sealed class InvoiceOptionsBuilder
 
 
     /// <summary>
-    /// Returns the configured options
+    /// Returns the configured options. Each call returns a new copy, so later changes to the builder
+    /// do not affect options that were already built.
     /// </summary>
     public InvoiceFormatOptions Build()
     {
-        return _options;
+        return _options.Clone();
     } // !Build()
 
 
@@ -89,12 +90,16 @@ public sealed class InvoiceOptionsBuilder
 
 
     /// <summary>
-    /// Adds comments that are written at the beginning of the XML document
+    /// Adds comments that are written at the beginning of the XML document.
+    /// Empty comments are ignored, like in the single comment overload.
     /// </summary>
-    /// <param name="comments">Comments to add</param>
+    /// <param name="comments">Comments to add, null adds nothing</param>
     public InvoiceOptionsBuilder AddHeaderXmlComment(List<string> comments)
     {
-        _options.XmlHeaderComments.AddRange(comments);
+        foreach (var comment in comments ?? [])
+        {
+            AddHeaderXmlComment(comment);
+        }
         return this;
     } // !AddHeaderXmlComment()
 
