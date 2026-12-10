@@ -89,6 +89,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         retval.ReferenceOrderNo = XmlUtils.NodeAsString(doc, "//ram:ApplicableHeaderTradeAgreement/ram:BuyerReference", nsmgr);
 
         retval.Seller = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty", nsmgr);
+        retval.SellerElectronicAddress = _nodeAsElectronicAddress(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:URIUniversalCommunication/ram:URIID", nsmgr);
         foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
         {
             var id = XmlUtils.NodeAsString(node, ".//ram:ID", nsmgr);
@@ -110,6 +111,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         }
 
         retval.Buyer = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty", nsmgr);
+        retval.BuyerElectronicAddress = _nodeAsElectronicAddress(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:URIUniversalCommunication/ram:URIID", nsmgr);
         foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
         {
             var id = XmlUtils.NodeAsString(node, ".//ram:ID", nsmgr);
@@ -686,6 +688,33 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
         return retval;
     } // !_nodeAsParty()
+
+
+    /// <summary>
+    /// Reads URIUniversalCommunication/URIID (BT-34, BT-49). Addresses with a scheme that is not
+    /// part of ElectronicAddressSchemeIdentifiers cannot be represented and are ignored.
+    /// </summary>
+    private static ElectronicAddress _nodeAsElectronicAddress(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr)
+    {
+        var node = baseNode?.SelectSingleNode(xpath, nsmgr);
+        var address = node?.InnerText;
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            return null;
+        }
+
+        var schemeID = XmlUtils.NodeAsString(node, "@schemeID", nsmgr).StringToNullableEnum<ElectronicAddressSchemeIdentifiers>();
+        if (!schemeID.HasValue)
+        {
+            return null;
+        }
+
+        return new ElectronicAddress()
+        {
+            Address = address,
+            ElectronicAddressSchemeID = schemeID.Value
+        };
+    } // !_nodeAsElectronicAddress()
 
 
     private static Contact _nodeAsContact(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr)

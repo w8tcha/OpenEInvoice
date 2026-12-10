@@ -469,10 +469,10 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         _Writer.WriteOptionalElementString("ram", "BuyerReference", _Descriptor.ReferenceOrderNo);
 
         _WriteComment(_Writer, options, InvoiceCommentConstants.SellerTradePartyComment);
-        _writeOptionalParty(_Writer, "ram", "SellerTradeParty", _Descriptor.Seller, _Descriptor.SellerContact, taxRegistrations: _Descriptor.SellerTaxRegistration);
+        _writeOptionalParty(_Writer, "ram", "SellerTradeParty", _Descriptor.Seller, _Descriptor.SellerContact, _Descriptor.SellerElectronicAddress, _Descriptor.SellerTaxRegistration);
 
         _WriteComment(_Writer, options, InvoiceCommentConstants.BuyerTradePartyComment);
-        _writeOptionalParty(_Writer, "ram", "BuyerTradeParty", _Descriptor.Buyer, _Descriptor.BuyerContact, taxRegistrations: _Descriptor.BuyerTaxRegistration);
+        _writeOptionalParty(_Writer, "ram", "BuyerTradeParty", _Descriptor.Buyer, _Descriptor.BuyerContact, _Descriptor.BuyerElectronicAddress, _Descriptor.BuyerTaxRegistration);
 
         #region SellerTaxRepresentativeTradeParty
         // BT-63: the tax taxRegistration of the SellerTaxRepresentativeTradeParty
@@ -1260,7 +1260,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
     } // !_writeNotes()
 
 
-    private void _writeOptionalParty(ProfileAwareXmlTextWriter writer, string prefix, string partyTag, Party party, Contact contact = null, List<TaxRegistration> taxRegistrations = null)
+    private void _writeOptionalParty(ProfileAwareXmlTextWriter writer, string prefix, string partyTag, Party party, Contact contact = null, ElectronicAddress electronicAddress = null, List<TaxRegistration> taxRegistrations = null)
     {
         if (party != null)
         {
@@ -1310,6 +1310,17 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
 
             writer.WriteOptionalElementString("ram", "CountrySubDivisionName", party.CountrySubdivisionName); // BT-79
             writer.WriteEndElement(); // !PostalTradeAddress
+
+            if (!string.IsNullOrWhiteSpace(electronicAddress?.Address))
+            {
+                // BT-34, BT-49: not part of the MINIMUM profile
+                writer.WriteStartElement("ram", "URIUniversalCommunication", ALL_PROFILES ^ Profile.Minimum);
+                writer.WriteStartElement("ram", "URIID");
+                writer.WriteAttributeString("schemeID", electronicAddress.ElectronicAddressSchemeID.EnumToString());
+                writer.WriteValue(electronicAddress.Address);
+                writer.WriteEndElement(); // !ram:URIID
+                writer.WriteEndElement(); // !ram:URIUniversalCommunication
+            }
 
             if (taxRegistrations != null)
             {

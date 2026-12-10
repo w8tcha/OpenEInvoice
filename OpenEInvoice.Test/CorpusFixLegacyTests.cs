@@ -276,6 +276,24 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion1LineProductDetailsRoundtrip()
 
 
+    [TestMethod]
+    [DataRow(Profile.Basic)]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion20PartyElectronicAddress(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.SetSellerElectronicAddress("seller@example.com", ElectronicAddressSchemeIdentifiers.ElectronicMailSmtp);
+        desc.SetBuyerElectronicAddress("991-12345-67", ElectronicAddressSchemeIdentifiers.LeitwegId);
+
+        var reloaded = _roundtrip(desc, ZUGFeRDVersion.Version20, profile);
+        Assert.AreEqual("seller@example.com", reloaded.SellerElectronicAddress?.Address);
+        Assert.AreEqual(ElectronicAddressSchemeIdentifiers.ElectronicMailSmtp, reloaded.SellerElectronicAddress?.ElectronicAddressSchemeID);
+        Assert.AreEqual("991-12345-67", reloaded.BuyerElectronicAddress?.Address);
+        Assert.AreEqual(ElectronicAddressSchemeIdentifiers.LeitwegId, reloaded.BuyerElectronicAddress?.ElectronicAddressSchemeID);
+    } // !TestVersion20PartyElectronicAddress()
+
+
     private static void _assertVersion1SampleLineProductDetails(InvoiceDescriptor desc)
     {
         var items = desc.GetTradeLineItems();
