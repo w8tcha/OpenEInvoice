@@ -51,27 +51,9 @@ public class ExcelCell
 
     public ExcelCell setText(string text)
     {
-        text ??= "";
-
-        // see if we need to convert the input text            
-        if (text.Contains(","))
-        {
-            if (float.TryParse(text, out float f))
-            {
-                _worksheet.Cells[_cell].Value = f;
-                return this;
-            }
-        }
-        else
-        {
-            if (int.TryParse(text, out int i))
-            {
-                _worksheet.Cells[_cell].Value = i;
-                return this;
-            }
-        }
-
-        _worksheet.Cells[_cell].Value = text;
+        // keep text as text: identifiers like "0815" must not be converted to numbers.
+        // Use setValue() for numeric values.
+        _worksheet.Cells[_cell].Value = text ?? "";
         return this;
     } // !setText()
 
