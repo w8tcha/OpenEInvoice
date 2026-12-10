@@ -347,11 +347,11 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 _writeElementWithAttribute(_Writer, "ram", "BilledQuantity", "unitCode", tradeLineItem.UnitCode.EnumToString(), _formatDecimal(tradeLineItem.BilledQuantity, 4));
                 if ((tradeLineItem.ChargeFreeQuantity.HasValue) && (descriptor.Profile == Profile.Extended))
                 {
-                    _writeElementWithAttribute(_Writer, "ram", "ChargeFreeQuantity", "unitCode", tradeLineItem.ChargeFreeUnitCode.EnumToString(), _formatDecimal(tradeLineItem.ChargeFreeQuantity, 4));
+                    _writeQuantity(_Writer, "ChargeFreeQuantity", tradeLineItem.ChargeFreeQuantity.Value, tradeLineItem.ChargeFreeUnitCode);
                 }
                 if ((tradeLineItem.PackageQuantity.HasValue) && (descriptor.Profile == Profile.Extended))
                 {
-                    _writeElementWithAttribute(_Writer, "ram", "PackageQuantity", "unitCode", tradeLineItem.PackageUnitCode.EnumToString(), _formatDecimal(tradeLineItem.PackageQuantity, 4));
+                    _writeQuantity(_Writer, "PackageQuantity", tradeLineItem.PackageQuantity.Value, tradeLineItem.PackageUnitCode);
                 }
 
                 if (_Descriptor.Profile == Profile.Extended)
@@ -1096,6 +1096,21 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         }
         _Writer.WriteEndElement();
     } // !_WriteDocumentLevelTradeAllowanceCharge()
+
+
+    /// <summary>
+    /// Writes a quantity, the unitCode attribute is only written if a unit code is given.
+    /// </summary>
+    private static void _writeQuantity(ProfileAwareXmlTextWriter writer, string tagName, decimal quantity, QuantityCodes? unitCode)
+    {
+        writer.WriteStartElement("ram", tagName);
+        if (unitCode.HasValue)
+        {
+            writer.WriteAttributeString("unitCode", unitCode.Value.EnumToString());
+        }
+        writer.WriteValue(_formatDecimal(quantity, 4));
+        writer.WriteEndElement(); // !tagName
+    } // !_writeQuantity()
 
 
     private void _writeOptionalDueDays(int? dueDays)

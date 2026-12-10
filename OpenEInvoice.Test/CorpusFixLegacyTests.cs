@@ -215,6 +215,32 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion1AdditionalReferencedDocumentReferenceTypeCode()
 
 
+    [TestMethod]
+    public void TestVersion20PackageQuantityUnitCode()
+    {
+        var desc = InvoiceDescriptor.Load(_makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\zugferd20\zugferd_2p0_EXTENDED_Warenrechnung.xml"));
+        var item = desc.GetTradeLineItems()[0];
+        Assert.AreEqual(4m, item.PackageQuantity);
+        Assert.AreEqual(QuantityCodes.XCT, item.PackageUnitCode);
+
+        var reloaded = _roundtrip(desc, ZUGFeRDVersion.Version20, Profile.Extended);
+        Assert.AreEqual(4m, reloaded.GetTradeLineItems()[0].PackageQuantity);
+        Assert.AreEqual(QuantityCodes.XCT, reloaded.GetTradeLineItems()[0].PackageUnitCode);
+    } // !TestVersion20PackageQuantityUnitCode()
+
+
+    [TestMethod]
+    public void TestVersion20ChargeFreeQuantityUnitCode()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.GetTradeLineItems()[0].SetChargeFreeQuantity(2m, QuantityCodes.H87);
+
+        var reloaded = _roundtrip(desc, ZUGFeRDVersion.Version20, Profile.Extended);
+        Assert.AreEqual(2m, reloaded.GetTradeLineItems()[0].ChargeFreeQuantity);
+        Assert.AreEqual(QuantityCodes.H87, reloaded.GetTradeLineItems()[0].ChargeFreeUnitCode);
+    } // !TestVersion20ChargeFreeQuantityUnitCode()
+
+
     private static InvoiceDescriptor _roundtrip(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
     {
         var doc = _save(desc, version, profile);
