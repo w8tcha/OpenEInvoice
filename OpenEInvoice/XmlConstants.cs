@@ -22,7 +22,7 @@ namespace OpenEInvoice;
 /// <summary>
 /// Constants used when writing XML
 /// </summary>
-public class XmlConstants
+public static class XmlConstants
 {
     /// <summary>
     /// Xml new line. Works just like Environment.NewLine.

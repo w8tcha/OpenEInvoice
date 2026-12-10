@@ -25,7 +25,7 @@ using Scriban;
 
 namespace OpenEInvoice.Render;
 
-public class InvoiceDescriptorHtmlRenderer
+public static class InvoiceDescriptorHtmlRenderer
 {
     public static async Task<string> RenderAsync(InvoiceDescriptor invoice)
     {

@@ -35,10 +35,10 @@ public class LegalOrganization
     /// <summary>
     /// Create a new LegalOrganization instance
     /// </summary>
-    /// <param name="id"></param>
-    /// <param name="schemeID"></param>
-    /// <param name="tradingBusinessName"></param>
-    public LegalOrganization(GlobalIDSchemeIdentifiers? schemeID = null, string id = "", string tradingBusinessName = "")
+    /// <param name="schemeID">Scheme of the legal registration identifier (BT-30-1, BT-47-1)</param>
+    /// <param name="id">Legal registration identifier (BT-30, BT-47)</param>
+    /// <param name="tradingBusinessName">Trading name (BT-28, BT-45)</param>
+    public LegalOrganization(GlobalIDSchemeIdentifiers? schemeID, string id = "", string tradingBusinessName = "")
     {
         ID = new GlobalID(schemeID, id);
         TradingBusinessName = tradingBusinessName;

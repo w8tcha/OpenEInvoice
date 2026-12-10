@@ -24,7 +24,7 @@ using ClosedXML.Excel;
 
 namespace OpenEInvoice.Excel;
 
-public class InvoiceConverter
+public static class InvoiceConverter
 {
     internal static class PosColumns
     {

@@ -22,7 +22,7 @@ using System.Threading.Tasks;
 
 namespace OpenEInvoice.Pdf;
 
-public class InvoicePdfProcessor
+public static class InvoicePdfProcessor
 {
     public static async Task<InvoiceDescriptor> LoadFromPdfAsync(Stream pdfStream)
     {
