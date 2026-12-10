@@ -256,24 +256,25 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                 }
                 _Writer.WriteOptionalElementString("cbc", "DocumentDescription", document.Name); // BT-123
 
-                if (document.AttachmentBinaryObject != null)
+                if (document.AttachmentBinaryObject != null || !string.IsNullOrWhiteSpace(document.URIID))
                 {
                     _Writer.WriteStartElement("cac", "Attachment");
 
-                    _Writer.WriteStartElement("cbc", "EmbeddedDocumentBinaryObject"); // BT-125
-                    _Writer.WriteAttributeString("filename", document.Filename);
-                    _Writer.WriteAttributeString("mimeCode", MimeTypeMapper.GetMimeType(document.Filename));
-                    _Writer.WriteValue(Convert.ToBase64String(document.AttachmentBinaryObject));
-                    _Writer.WriteEndElement(); // !cbc:EmbeddedDocumentBinaryObject
+                    if (document.AttachmentBinaryObject != null)
+                    {
+                        _Writer.WriteStartElement("cbc", "EmbeddedDocumentBinaryObject"); // BT-125
+                        _Writer.WriteAttributeString("filename", document.Filename);
+                        _Writer.WriteAttributeString("mimeCode", MimeTypeMapper.GetMimeType(document.Filename));
+                        _Writer.WriteValue(Convert.ToBase64String(document.AttachmentBinaryObject));
+                        _Writer.WriteEndElement(); // !cbc:EmbeddedDocumentBinaryObject
+                    }
 
-                    /*
-                     // not supported yet
-                    _Writer.WriteStartElement("cac", "ExternalReference");
-                    _Writer.WriteStartElement("cbc", "URI"); // BT-124
-                    _Writer.WriteValue("");
-                    _Writer.WriteEndElement(); // !cbc:URI
-                    _Writer.WriteEndElement(); // !cac:ExternalReference
-                    */
+                    if (!string.IsNullOrWhiteSpace(document.URIID))
+                    {
+                        _Writer.WriteStartElement("cac", "ExternalReference");
+                        _Writer.WriteElementString("cbc", "URI", document.URIID); // BT-124
+                        _Writer.WriteEndElement(); // !cac:ExternalReference
+                    }
 
                     _Writer.WriteEndElement(); // !cac:Attachment
                 }

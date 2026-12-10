@@ -496,7 +496,8 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
                 ID = XmlUtils.NodeAsString(node, ".//cbc:ID", nsmgr),
                 ReferenceTypeCode = XmlUtils.NodeAsString(node, ".//cbc:ID/@schemeID", nsmgr).StringToNullableEnum<ReferenceTypeCodes>(),
                 TypeCode = XmlUtils.NodeAsString(node, ".//cbc:DocumentTypeCode", nsmgr).StringToNullableEnum<AdditionalReferencedDocumentTypeCode>(),
-                Name = XmlUtils.NodeAsString(node, ".//cbc:DocumentDescription", nsmgr)
+                Name = XmlUtils.NodeAsString(node, ".//cbc:DocumentDescription", nsmgr),
+                URIID = XmlUtils.NodeAsString(node, "./cac:Attachment/cac:ExternalReference/cbc:URI", nsmgr, null) // BT-124
             };
 
             var binaryObjectNode = node.SelectSingleNode(".//cac:Attachment/cbc:EmbeddedDocumentBinaryObject", nsmgr);
