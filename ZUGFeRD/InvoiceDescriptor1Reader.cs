@@ -76,9 +76,9 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
         {
             var content = XmlUtils.NodeAsString(node, ".//ram:Content", nsmgr);
             var subjectCodeAsString = XmlUtils.NodeAsString(node, ".//ram:SubjectCode", nsmgr);
-            var subjectCode = subjectCodeAsString.StringToEnum<SubjectCodes>();
+            var subjectCode = subjectCodeAsString.StringToNullableEnum<SubjectCodes>();
             var contentCodeAsString = XmlUtils.NodeAsString(node, ".//ram:ContentCode", nsmgr);
-            var contentCode = contentCodeAsString.StringToEnum<ContentCodes>();
+            var contentCode = contentCodeAsString.StringToNullableEnum<ContentCodes>();
             retval.AddNote(content, subjectCode, contentCode);
         }
 

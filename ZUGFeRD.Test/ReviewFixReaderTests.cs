@@ -226,4 +226,28 @@ public class ReviewFixReaderTests : TestBase
         Assert.AreEqual("DE98ZZZ09999999999", loaded.PaymentMeans.SEPACreditorIdentifier);
         Assert.AreEqual("REF A-123", loaded.PaymentMeans.SEPAMandateReference);
     } // !TestZugferd1SepaCreditorIdentifierAndMandateReference()
+
+
+    [TestMethod]
+    public void TestZugferd1NoteWithoutCodes()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Notes.Clear();
+        desc.AddNote("plain");
+        desc.AddNote("coded", SubjectCodes.REG, ContentCodes.EEV);
+
+        var xml = _save(desc, ZUGFeRDVersion.Version1, Profile.Extended);
+        var loaded = _load(xml);
+
+        Assert.AreEqual(2, loaded.Notes.Count);
+        Assert.AreEqual("plain", loaded.Notes[0].Content);
+        Assert.IsNull(loaded.Notes[0].SubjectCode);
+        Assert.IsNull(loaded.Notes[0].ContentCode);
+        Assert.AreEqual(SubjectCodes.REG, loaded.Notes[1].SubjectCode);
+        Assert.AreEqual(ContentCodes.EEV, loaded.Notes[1].ContentCode);
+
+        // re-saving must not add codes to the plain note
+        var resaved = _save(loaded, ZUGFeRDVersion.Version1, Profile.Extended);
+        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(resaved, "<ram:SubjectCode>").Count);
+    } // !TestZugferd1NoteWithoutCodes()
 }
