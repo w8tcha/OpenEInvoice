@@ -107,4 +107,21 @@ public class ReviewFixReaderTests : TestBase
             Assert.AreEqual(CurrencyCodes.USD, loaded.TradeLineItems[1].GetSpecifiedTradeCharges().Single().Currency);
         }
     } // !TestLineAllowanceChargeCurrencyFallsBackToInvoiceCurrency()
+
+
+    [TestMethod]
+    [DataRow(ZUGFeRDVersion.Version20)]
+    [DataRow(ZUGFeRDVersion.Version23)]
+    public void TestTaxCurrencyAedIsKept(ZUGFeRDVersion version)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Currency = CurrencyCodes.USD;
+        desc.TaxCurrency = CurrencyCodes.AED;
+        desc.TaxTotalAmountInAccountingCurrency = 200m;
+
+        var loaded = _roundTrip(desc, version, Profile.Extended);
+
+        Assert.AreEqual(CurrencyCodes.AED, loaded.TaxCurrency);
+        Assert.AreEqual(200m, loaded.TaxTotalAmountInAccountingCurrency);
+    } // !TestTaxCurrencyAedIsKept()
 }

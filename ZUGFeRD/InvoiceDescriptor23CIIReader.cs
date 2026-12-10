@@ -292,11 +292,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
         retval.Currency = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:InvoiceCurrencyCode", nsmgr).StringToEnum<CurrencyCodes>();
         retval.SellerReferenceNo = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:InvoiceIssuerReference", nsmgr);
 
-        var optionalTaxCurrency = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:TaxCurrencyCode", nsmgr).StringToEnum<CurrencyCodes>(); // BT-6
-        if (optionalTaxCurrency != default)
-        {
-            retval.TaxCurrency = optionalTaxCurrency;
-        }
+        retval.TaxCurrency = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:TaxCurrencyCode", nsmgr).StringToNullableEnum<CurrencyCodes>(); // BT-6
 
         // TODO: Multiple SpecifiedTradeSettlementPaymentMeans can exist for each account/institution (with different SEPA?)
         var tempPaymentMeans = new PaymentMeans()
