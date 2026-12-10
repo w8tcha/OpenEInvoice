@@ -978,6 +978,7 @@ namespace OpenEInvoice.Test
                 TaxCategoryCodes.S);
 
             using var stream = new MemoryStream();
+            d.SetSellerContact(name: "Max Mustermann", emailAddress: "max@example.com", phoneno: "+49891234567"); // BR-DE-2, -5, -6, -7
             d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             stream.Seek(0, SeekOrigin.Begin);
 
@@ -1064,6 +1065,7 @@ namespace OpenEInvoice.Test
                 TaxCategoryCodes.S);
 
             using var stream = new MemoryStream();
+            d.SetSellerContact(name: "Max Mustermann", emailAddress: "max@example.com", phoneno: "+49891234567"); // BR-DE-2, -5, -6, -7
             d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             stream.Seek(0, SeekOrigin.Begin);
 
@@ -1149,6 +1151,7 @@ namespace OpenEInvoice.Test
                 TaxCategoryCodes.S);
 
             using var stream = new MemoryStream();
+            d.SetSellerContact(name: "Max Mustermann", emailAddress: "max@example.com", phoneno: "+49891234567"); // BR-DE-2, -5, -6, -7
             d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             stream.Seek(0, SeekOrigin.Begin);
 

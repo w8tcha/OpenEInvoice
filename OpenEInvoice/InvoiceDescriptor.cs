@@ -1653,10 +1653,14 @@ public class InvoiceDescriptor
     /// <param name="profile">ZUGFeRD profile to use</param>
     /// <param name="format">Output format (CII or UBL)</param>
     /// <param name="options">Optional `InvoiceFormatOptions`</param>
+    /// <exception cref="UnsupportedException">The invoice cannot be written with the given version and profile.</exception>
+    /// <exception cref="MissingDataException">Data required by the given profile is missing.</exception>
     public void Save(Stream stream, ZUGFeRDVersion version = ZUGFeRDVersion.Version23, Profile profile = Profile.Basic, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
     {
         Profile = profile;
         var writer = _SelectInvoiceDescriptorWriter(version);
+        // same checks as when saving to a file, so both overloads accept and reject the same invoices
+        writer.Validate(this, true);
         writer.Save(this, stream, format, options);
     } // !Save()
 

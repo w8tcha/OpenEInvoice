@@ -1541,46 +1541,30 @@ public class ZUGFeRD22Tests : TestBase
         var invoice = InvoiceProvider.CreateInvoice();
         invoice.TradeLineItems.ForEach(i => i.TaxType = TaxTypes.VAT);
 
-        var ms = new MemoryStream();
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.Basic);
-
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.BasicWL);
-
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.Comfort);
-
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.Extended);
-
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.XRechnung1);
-
-        invoice.TradeLineItems.ForEach(i => i.TaxType = TaxTypes.AAA);
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.XRechnung);
+        foreach (var profile in new[] { Profile.Basic, Profile.BasicWL, Profile.Comfort, Profile.Extended, Profile.XRechnung1, Profile.XRechnung })
+        {
+            invoice.Save(new MemoryStream(), version: ZUGFeRDVersion.Version23, profile: profile);
+        }
 
         // extended profile supports other tax types as well:
         invoice.TradeLineItems.ForEach(i => i.TaxType = TaxTypes.AAA);
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.Extended);
+        invoice.Save(new MemoryStream(), version: ZUGFeRDVersion.Version23, profile: Profile.Extended);
     } // !TestValidTaxTypes()
 
 
     [TestMethod]
-    public void TestInvalidTaxTypes()
+    [DataRow(Profile.Basic)]
+    [DataRow(Profile.BasicWL)]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.XRechnung1)]
+    [DataRow(Profile.XRechnung)]
+    public void TestInvalidTaxTypes(Profile profile)
     {
         var invoice = InvoiceProvider.CreateInvoice();
         invoice.TradeLineItems.ForEach(i => i.TaxType = TaxTypes.AAA);
 
-        var ms = new MemoryStream();
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.Basic);
-
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.BasicWL);
-
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.Comfort);
-
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.Comfort);
-
-        // allowed in extended profile
-
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.XRechnung1);
-
-        invoice.Save(ms, version: ZUGFeRDVersion.Version23, profile: Profile.XRechnung);
+        // only the extended profile allows tax types other than VAT, for streams as well as for files
+        Assert.ThrowsExactly<UnsupportedException>(() => invoice.Save(new MemoryStream(), version: ZUGFeRDVersion.Version23, profile: profile));
     } // !TestInvalidTaxTypes()
 
 
@@ -3538,6 +3522,7 @@ public class ZUGFeRD22Tests : TestBase
             TaxCategoryCodes.S);
 
         using var stream = new MemoryStream();
+        d.SetSellerContact(name: "Max Mustermann", emailAddress: "max@example.com", phoneno: "+49891234567"); // BR-DE-2, -5, -6, -7
         d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung);
         stream.Seek(0, SeekOrigin.Begin);
 
@@ -3625,6 +3610,7 @@ public class ZUGFeRD22Tests : TestBase
             TaxCategoryCodes.S);
 
         using var stream = new MemoryStream();
+        d.SetSellerContact(name: "Max Mustermann", emailAddress: "max@example.com", phoneno: "+49891234567"); // BR-DE-2, -5, -6, -7
         d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung);
         stream.Seek(0, SeekOrigin.Begin);
 

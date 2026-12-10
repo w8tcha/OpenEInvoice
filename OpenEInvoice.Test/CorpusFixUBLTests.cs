@@ -438,6 +438,7 @@ namespace OpenEInvoice.Test
             Assert.AreEqual(TaxRegistrationSchemeID.FC, desc.SellerTaxRegistration[1].SchemeID);
             Assert.AreEqual("201/113/40209", desc.SellerTaxRegistration[1].No);
 
+            desc.SetSellerContact(name: "Max Mustermann", emailAddress: "max@example.com", phoneno: "+49891234567"); // required by XRechnung (BR-DE-2)
             var doc = _SaveAsUBL(desc, out var nsmgr);
             var schemes = doc.SelectNodes("//cac:AccountingSupplierParty//cac:PartyTaxScheme/cac:TaxScheme/cbc:ID", nsmgr)!.Cast<XmlNode>().Select(n => n.InnerText).ToList();
             CollectionAssert.DoesNotContain(schemes, "Unknown");
