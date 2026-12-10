@@ -144,6 +144,20 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestPaymentDiscountTermsBasisPeriodMeasure()
 
 
+    [TestMethod]
+    public void TestVersion1LineNoteSubjectCode()
+    {
+        var desc = InvoiceDescriptor.Load(_makeSurePathIsCrossPlatformCompatible(ZUGFeRD1ExtendedSample));
+        var notes = desc.GetTradeLineItems().SelectMany(i => i.AssociatedDocument.Notes).ToList();
+        Assert.IsTrue(notes.Any(n => n.SubjectCode == SubjectCodes.AAY));
+
+        var doc = _save(desc, ZUGFeRDVersion.Version1, Profile.Extended);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version1, Profile.Extended);
+        var nsmgr = _createNamespaceManager(doc);
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:AssociatedDocumentLineDocument/ram:IncludedNote[ram:SubjectCode='AAY']", nsmgr));
+    } // !TestVersion1LineNoteSubjectCode()
+
+
     private static InvoiceDescriptor _roundtrip(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
     {
         var doc = _save(desc, version, profile);

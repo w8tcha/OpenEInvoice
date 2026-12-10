@@ -208,5 +208,24 @@ public enum SubjectCodes
     /// Other service information
     /// OSI is a code from the UNTDID 4451 code list.
     /// </summary>
-    OSI
+    OSI,
+
+    /// <summary>
+    /// Certification statements
+    ///
+    /// Zertifizierungsinformation
+    ///
+    /// Angabe von Informationen zu Zertifizierungen (ZUGFeRD 1.0, Freitexte auf Positionsebene)
+    /// </summary>
+    AAY,
+
+    /// <summary>
+    /// Product information
+    ///
+    /// Produktinformation
+    ///
+    /// Angabe von Produktinformationen wie Seriennummer/Charge,
+    /// WEEE-Nummer, Modellnr. etc. (ZUGFeRD 1.0, Freitexte auf Positionsebene)
+    /// </summary>
+    PRD
 }
