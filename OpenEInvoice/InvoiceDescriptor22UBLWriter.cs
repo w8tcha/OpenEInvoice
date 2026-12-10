@@ -329,9 +329,17 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             {
                 _Writer.WriteStartElement("cac", "DeliveryLocation");
 
-                if (_Descriptor.ShipTo.ID != null) // despite this is a mandatory field, the component should not throw an exception if this is not the case
+                // BT-71, despite this is a mandatory field, the component should not throw an exception if this is not the case
+                var locationID = !string.IsNullOrWhiteSpace(_Descriptor.ShipTo.ID?.ID) ? _Descriptor.ShipTo.ID : _Descriptor.ShipTo.GlobalID;
+                if (!string.IsNullOrWhiteSpace(locationID?.ID))
                 {
-                    _Writer.WriteOptionalElementString("cbc", "ID", _Descriptor.ShipTo.ID.ID);
+                    _Writer.WriteStartElement("cbc", "ID");
+                    if (locationID.SchemeID.HasValue)
+                    {
+                        _Writer.WriteAttributeString("schemeID", locationID.SchemeID.Value.EnumToString()); // BT-71-1
+                    }
+                    _Writer.WriteValue(locationID.ID);
+                    _Writer.WriteEndElement(); // !ID
                 }
                 _Writer.WriteStartElement("cac", "Address");
                 _Writer.WriteOptionalElementString("cbc", "StreetName", _Descriptor.ShipTo.Street);

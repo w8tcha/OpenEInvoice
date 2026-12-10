@@ -244,5 +244,34 @@ namespace OpenEInvoice.Test
             Assert.AreEqual("4. OG", desc2.ShipTo.Street2);
             Assert.AreEqual("Hintereingang", desc2.ShipTo.AddressLine3);
         } // !TestShipToAddressLinesAreWrittenToTheirOwnElements()
+
+
+        [TestMethod]
+        public void TestShipToLocationIdentifierKeepsScheme()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.ShipTo = new Party()
+            {
+                Name = "Lager",
+                ID = new GlobalID(GlobalIDSchemeIdentifiers.GLN, "4000001123452"),
+                City = "München",
+                Country = CountryCodes.DE
+            };
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            var idNode = doc.SelectSingleNode("/*/cac:Delivery/cac:DeliveryLocation/cbc:ID", nsmgr);
+            Assert.AreEqual("4000001123452", idNode?.InnerText);
+            Assert.AreEqual("0088", idNode?.Attributes?["schemeID"]?.Value);
+
+            var desc2 = _RoundTrip(desc);
+            Assert.AreEqual("4000001123452", desc2.ShipTo.ID.ID);
+            Assert.AreEqual(GlobalIDSchemeIdentifiers.GLN, desc2.ShipTo.ID.SchemeID);
+
+            // a location identifier only given as global id is written as well
+            desc.ShipTo.ID = null;
+            desc.ShipTo.GlobalID = new GlobalID(GlobalIDSchemeIdentifiers.GLN, "4000001987658");
+            doc = _SaveAsUBL(desc, out nsmgr);
+            Assert.AreEqual("4000001987658", doc.SelectSingleNode("/*/cac:Delivery/cac:DeliveryLocation/cbc:ID", nsmgr)?.InnerText);
+        } // !TestShipToLocationIdentifierKeepsScheme()
     }
 }
