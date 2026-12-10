@@ -466,8 +466,8 @@ public class CoreInvoiceDescriptorTests
 
         Assert.Throws<ArgumentException>(() => descriptor.AddTradeLineItem("a-1", "B", 1m, QuantityCodes.H87));
         Assert.Throws<ArgumentException>(() => descriptor.AddTradeLineItem(" ", "B", 1m, QuantityCodes.H87));
-        Assert.Throws<ArgumentException>(() => descriptor.AddTradeLineCommentItem(lineID: "A-1", comment: "comment"));
-        Assert.Throws<ArgumentException>(() => descriptor.AddTradeLineCommentItem(lineID: "", comment: "comment"));
+        Assert.Throws<ArgumentException>(() => descriptor.AddTradeLineCommentItemWithLineID(lineID: "A-1", comment: "comment"));
+        Assert.Throws<ArgumentException>(() => descriptor.AddTradeLineCommentItemWithLineID(lineID: "", comment: "comment"));
         Assert.HasCount(1, descriptor.GetTradeLineItems());
     }
 
@@ -477,8 +477,8 @@ public class CoreInvoiceDescriptorTests
     {
         var descriptor = InvoiceDescriptor.CreateInvoice("R-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
 
-        var item = descriptor.AddTradeLineCommentItem("L1", "Just a comment", "Name", "SKU");
-        var plain = descriptor.AddTradeLineCommentItem(lineID: "L2", comment: "Other comment");
+        var item = descriptor.AddTradeLineCommentItemWithLineID("L1", "Just a comment", "Name", "SKU");
+        var plain = descriptor.AddTradeLineCommentItemWithLineID(lineID: "L2", comment: "Other comment");
 
         Assert.AreEqual("L1", item.AssociatedDocument.LineID);
         Assert.AreEqual("Just a comment", item.AssociatedDocument.Notes.Single().Content);
@@ -557,7 +557,7 @@ public class CoreInvoiceDescriptorTests
         descriptor.GetTradeLineItems().Add(new TradeLineItem(null!) { Name = "Without id" });
 
         var item = descriptor.AddTradeLineItem("A", 1m, QuantityCodes.H87);
-        var comment = descriptor.AddTradeLineCommentItem(lineID: "C", comment: "comment");
+        var comment = descriptor.AddTradeLineCommentItemWithLineID(lineID: "C", comment: "comment");
 
         Assert.AreEqual("1", item.AssociatedDocument.LineID);
         Assert.AreEqual("C", comment.AssociatedDocument.LineID);

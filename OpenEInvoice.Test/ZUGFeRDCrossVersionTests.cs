@@ -236,7 +236,7 @@ public class ZUGFeRDCrossVersionTests : TestBase
         // test with manual line id
         desc = InvoiceProvider.CreateInvoice();
         numberOfTradeLineItems = desc.TradeLineItems.Count;
-        desc.AddTradeLineCommentItem(lineID: expectedCustomLineId, comment: expectedComment);
+        desc.AddTradeLineCommentItemWithLineID(lineID: expectedCustomLineId, comment: expectedComment);
 
         Assert.HasCount(numberOfTradeLineItems + 1, desc.TradeLineItems);
         Assert.IsNotNull(desc.TradeLineItems[^1].AssociatedDocument);

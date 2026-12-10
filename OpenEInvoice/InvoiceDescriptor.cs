@@ -1695,20 +1695,23 @@ public class InvoiceDescriptor
     /// <returns>Created trade line item</returns>
     public TradeLineItem AddTradeLineCommentItem(string comment, string name = "", string sellerAssignedID = "")
     {
-        return AddTradeLineCommentItem(_getNextLineId(), comment, name, sellerAssignedID);
+        return AddTradeLineCommentItemWithLineID(_getNextLineId(), comment, name, sellerAssignedID);
     } // !AddTradeLineCommentItem()
 
 
     /// <summary>
     /// Adds a new comment as a dedicated line of the invoice.
     ///
-    /// The line id is passed as a parameter
+    /// The line id is passed as a parameter. This method has its own name because an overload of
+    /// AddTradeLineCommentItem with the same leading string parameters made calls ambiguous: with three
+    /// arguments the line id silently became the comment text.
     /// </summary>
-    /// <param name="lineID"></param>
-    /// <param name="comment"></param>
+    /// <param name="lineID">Line id of the comment line, must be unique within the invoice</param>
+    /// <param name="comment">Comment text</param>
     /// <param name="name">The item name (could e.g. be TEXT or COMMENT for comment items)</param>
-    /// <param name="sellerAssignedID">ID of the comment, same as item no for regular invoice lines. Could e.g. bei TEXT or COMMENT</param>
-    public TradeLineItem AddTradeLineCommentItem(string lineID, string comment, string name = "", string sellerAssignedID = "")
+    /// <param name="sellerAssignedID">ID of the comment, same as item no for regular invoice lines. Could e.g. be TEXT or COMMENT</param>
+    /// <returns>Created trade line item</returns>
+    public TradeLineItem AddTradeLineCommentItemWithLineID(string lineID, string comment, string name = "", string sellerAssignedID = "")
     {
         if (string.IsNullOrWhiteSpace(lineID))
         {

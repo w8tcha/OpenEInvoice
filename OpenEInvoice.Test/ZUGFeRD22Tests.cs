@@ -1384,8 +1384,8 @@ public class ZUGFeRD22Tests : TestBase
         // Modifiy trade line settlement data
         originalInvoiceDescriptor.TradeLineItems.RemoveAll(_ => true);
 
-        originalInvoiceDescriptor.AddTradeLineCommentItem(lineID: "2", comment: "Comment_2");
-        originalInvoiceDescriptor.AddTradeLineCommentItem(lineID: "3", comment: "Comment_3");
+        originalInvoiceDescriptor.AddTradeLineCommentItemWithLineID(lineID: "2", comment: "Comment_2");
+        originalInvoiceDescriptor.AddTradeLineCommentItemWithLineID(lineID: "3", comment: "Comment_3");
         originalInvoiceDescriptor.IsTest = false;
 
         using var memoryStream = new MemoryStream();

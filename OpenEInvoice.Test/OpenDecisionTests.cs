@@ -102,4 +102,28 @@ public class OpenDecisionTests : TestBase
         desc.Profile = Profile.Comfort;
         Assert.IsFalse(InvoiceValidator.Validate(desc, ZUGFeRDVersion.Version20).Messages.Any(m => m.Contains("751")));
     } // !TestValidatorReportsWrongTypeForVersion20MinimumAndBasicWL()
+
+
+    [TestMethod]
+    public void TestTradeLineCommentItemOverloadsAreUnambiguous()
+    {
+        var desc = new InvoiceDescriptor();
+
+        // positional calls always mean (comment, name, sellerAssignedID) with an automatic line id
+        var auto = desc.AddTradeLineCommentItem("Comment text", "Name", "TEXT");
+        Assert.AreEqual("Comment text", auto.AssociatedDocument.Notes[0].Content);
+        Assert.AreEqual("Name", auto.Name);
+        Assert.AreEqual("TEXT", auto.SellerAssignedID);
+        Assert.AreEqual("1", auto.AssociatedDocument.LineID);
+
+        var twoArgs = desc.AddTradeLineCommentItem("Second comment", "Name 2");
+        Assert.AreEqual("Second comment", twoArgs.AssociatedDocument.Notes[0].Content);
+        Assert.AreEqual("2", twoArgs.AssociatedDocument.LineID);
+
+        // an explicit line id needs the dedicated method
+        var explicitId = desc.AddTradeLineCommentItemWithLineID("C-10", "Third comment", "Name 3");
+        Assert.AreEqual("C-10", explicitId.AssociatedDocument.LineID);
+        Assert.AreEqual("Third comment", explicitId.AssociatedDocument.Notes[0].Content);
+        Assert.AreEqual("Name 3", explicitId.Name);
+    } // !TestTradeLineCommentItemOverloadsAreUnambiguous()
 }
