@@ -1095,11 +1095,21 @@ public class InvoiceDescriptor
 
 
     /// <summary>
-    /// The logistics service charge (ram:SpecifiedLogisticsServiceCharge) is part of the ZUGFeRD specification.
-    /// Please note that it is not part of the XRechnung specification, thus, everything passed to this function will not
-    /// be written when using XRechnung format.
+    /// Adds a logistics service charge (ram:SpecifiedLogisticsServiceCharge).
     ///
-    /// You might use AddTradeAllowanceCharge() instead.
+    /// How the charge is written depends on version, profile and format:
+    /// <list type="bullet">
+    /// <item>ZUGFeRD 2.3 / Factur-X CII, Extended profile: as ram:SpecifiedLogisticsServiceCharge.</item>
+    /// <item>ZUGFeRD 2.3 / Factur-X CII, BasicWL, Basic, EN16931 and XRechnung profiles: ram:SpecifiedLogisticsServiceCharge
+    /// only exists in the Extended schema, so the charge is written as a document level charge
+    /// (ram:SpecifiedTradeAllowanceCharge with ChargeIndicator=true, BG-21) instead. When such an invoice is loaded again,
+    /// the charge is returned as a trade charge (see GetTradeCharges()), not as a logistics service charge.</item>
+    /// <item>ZUGFeRD 2.3 / Factur-X CII, Minimum profile: not written, as the profile has no document level charges.</item>
+    /// <item>ZUGFeRD 1.0 and 2.0: as ram:SpecifiedLogisticsServiceCharge.</item>
+    /// <item>UBL: not written.</item>
+    /// </list>
+    ///
+    /// Unless you need ram:SpecifiedLogisticsServiceCharge in the Extended profile, consider using AddTradeCharge() instead.
     /// </summary>
     /// <param name="amount">Charge amount</param>
     /// <param name="description">Description of the charge</param>
