@@ -267,6 +267,27 @@ public class ReviewFixLegacyWriterTests : TestBase
     } // !TestVersion1HeaderAdditionalReferencedDocumentOrder()
 
 
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion1PaymentReferenceFirst(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.PaymentReference = "Verwendungszweck 471102";
+
+        var doc = _save(desc, ZUGFeRDVersion.Version1, profile);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version1, profile);
+
+        var nsmgr = _createNamespaceManager(doc);
+        var settlement = doc.SelectSingleNode("//ram:ApplicableSupplyChainTradeSettlement", nsmgr);
+        Assert.IsNotNull(settlement);
+        Assert.AreEqual("PaymentReference", settlement.ChildNodes.OfType<XmlElement>().First().LocalName);
+
+        var loaded = InvoiceDescriptor.Load(_toStream(doc));
+        Assert.AreEqual("Verwendungszweck 471102", loaded.PaymentReference);
+    } // !TestVersion1PaymentReferenceFirst()
+
+
     private static MemoryStream _toStream(XmlDocument doc)
     {
         var stream = new MemoryStream();

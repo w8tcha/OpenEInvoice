@@ -239,6 +239,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
         _Writer.WriteEndElement(); // !ApplicableSupplyChainTradeDelivery
 
         _Writer.WriteStartElement("ram", "ApplicableSupplyChainTradeSettlement");
+        _Writer.WriteOptionalElementString("ram", "PaymentReference", _Descriptor.PaymentReference); // first child of SupplyChainTradeSettlementType
         _Writer.WriteElementString("ram", "InvoiceCurrencyCode", _Descriptor.Currency.EnumToString());
 
         if (_Descriptor.Profile != Profile.Basic)
@@ -249,8 +250,6 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
         {
             _writeOptionalParty(_Writer, "ram", "PayeeTradeParty", _Descriptor.Payee);
         }
-
-        _Writer.WriteOptionalElementString("ram", "PaymentReference", _Descriptor.PaymentReference);
 
         if (!_Descriptor.AnyCreditorFinancialAccount() && ! _Descriptor.AnyDebitorFinancialAccount())
         {
