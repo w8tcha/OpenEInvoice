@@ -797,7 +797,6 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                 TradeAccountID = XmlUtils.NodeAsString(receivableSpecifiedTradeAccountingAccountNode, "./ram:ID", nsmgr),
                 TradeAccountTypeCode = XmlUtils.NodeAsString(receivableSpecifiedTradeAccountingAccountNode, ".//ram:TypeCode", nsmgr).StringToNullableEnum<AccountingAccountTypeCodes>()
             });
-            break;
         }
 
         if (tradeLineItem.SelectSingleNode(".//ram:AssociatedDocumentLineDocument", nsmgr) != null)

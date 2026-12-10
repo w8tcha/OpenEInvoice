@@ -267,4 +267,25 @@ public class ReviewFixReaderTests : TestBase
         Assert.IsTrue(documents.Any(d => d.ID == "OBJ-130" && d.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet));
         Assert.AreEqual(0, loaded.TradeLineItems[1].AdditionalReferencedDocuments.Count);
     } // !TestZugferd23LineAdditionalReferencedDocumentsInTradeAgreement()
+
+
+    [TestMethod]
+    [DataRow(Profile.Extended, 2)]
+    [DataRow(Profile.Comfort, 1)]
+    public void TestZugferd23MultipleLineAccountingAccounts(Profile profile, int expectedCount)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.TradeLineItems[0].AddReceivableSpecifiedTradeAccountingAccount("ACC1");
+        desc.TradeLineItems[0].AddReceivableSpecifiedTradeAccountingAccount("ACC2");
+
+        var loaded = _roundTrip(desc, ZUGFeRDVersion.Version23, profile);
+
+        var accounts = loaded.TradeLineItems[0].ReceivableSpecifiedTradeAccountingAccounts;
+        Assert.AreEqual(expectedCount, accounts.Count);
+        Assert.AreEqual("ACC1", accounts[0].TradeAccountID);
+        if (expectedCount > 1)
+        {
+            Assert.AreEqual("ACC2", accounts[1].TradeAccountID);
+        }
+    } // !TestZugferd23MultipleLineAccountingAccounts()
 }
