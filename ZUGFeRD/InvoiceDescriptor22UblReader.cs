@@ -346,7 +346,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
                     XmlUtils.NodeAsString(node, ".//cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr).StringToNullableEnum<TaxTypes>(),
                     XmlUtils.NodeAsString(node, ".//cac:TaxCategory/cbc:ID", nsmgr).StringToNullableEnum<TaxCategoryCodes>(),
                     XmlUtils.NodeAsDecimal(node, ".//cac:TaxCategory/cbc:Percent", nsmgr, 0).Value,
-                    XmlUtils.NodeAsString(node, "./cbc:AllowanceChargeReasonCode", nsmgr).StringToEnum<ChargeReasonCodes>());
+                    XmlUtils.NodeAsString(node, "./cbc:AllowanceChargeReasonCode", nsmgr).StringToNullableEnum<ChargeReasonCodes>());
             }
             else // allowance
             {
@@ -358,7 +358,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
                     XmlUtils.NodeAsString(node, ".//cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr).StringToNullableEnum<TaxTypes>(),
                     XmlUtils.NodeAsString(node, ".//cac:TaxCategory/cbc:ID", nsmgr).StringToNullableEnum<TaxCategoryCodes>(),
                     XmlUtils.NodeAsDecimal(node, ".//cac:TaxCategory/cbc:Percent", nsmgr, 0).Value,
-                    XmlUtils.NodeAsString(node, "./cbc:AllowanceChargeReasonCode", nsmgr).StringToEnum<AllowanceReasonCodes>());
+                    XmlUtils.NodeAsString(node, "./cbc:AllowanceChargeReasonCode", nsmgr).StringToNullableEnum<AllowanceReasonCodes>());
             }
         }
 
@@ -714,7 +714,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
                     actualAmount,
                     chargePercentage,
                     reason,
-                    reasonCode.StringToEnum<ChargeReasonCodes>());
+                    reasonCode.StringToNullableEnum<ChargeReasonCodes>());
             }
             else // allowance
             {
@@ -723,7 +723,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
                     actualAmount,
                     chargePercentage,
                     reason,
-                    reasonCode.StringToEnum<AllowanceReasonCodes>());
+                    reasonCode.StringToNullableEnum<AllowanceReasonCodes>());
             }
         }
 
@@ -742,7 +742,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
                     priceBasisAmount,
                     actualAmount,
                     reason,
-                    reasonCode.StringToEnum<ChargeReasonCodes>());
+                    reasonCode.StringToNullableEnum<ChargeReasonCodes>());
             }
             else // allowance
             {
@@ -750,7 +750,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
                     priceBasisAmount,
                     actualAmount,
                     reason,
-                    reasonCode.StringToEnum<AllowanceReasonCodes>());
+                    reasonCode.StringToNullableEnum<AllowanceReasonCodes>());
             }
         }
 

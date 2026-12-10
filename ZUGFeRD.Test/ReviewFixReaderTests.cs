@@ -1,0 +1,82 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+using System.Text;
+
+namespace s2industries.ZUGFeRD.Test;
+
+/// <summary>
+/// Regression tests for reader bugs found during code review
+/// </summary>
+[TestClass]
+public class ReviewFixReaderTests : TestBase
+{
+    private static InvoiceDescriptor _roundTrip(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format = ZUGFeRDFormats.CII)
+    {
+        return _load(_save(desc, version, profile, format));
+    } // !_roundTrip()
+
+
+    private static string _save(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format = ZUGFeRDFormats.CII)
+    {
+        using MemoryStream ms = new();
+        desc.Save(ms, version, profile, format);
+        return Encoding.UTF8.GetString(ms.ToArray());
+    } // !_save()
+
+
+    private static InvoiceDescriptor _load(string xml)
+    {
+        using MemoryStream ms = new(Encoding.UTF8.GetBytes(xml));
+        return InvoiceDescriptor.Load(ms);
+    } // !_load()
+
+
+    [TestMethod]
+    [DataRow(ZUGFeRDVersion.Version20, Profile.Extended, ZUGFeRDFormats.CII)]
+    [DataRow(ZUGFeRDVersion.Version23, Profile.Extended, ZUGFeRDFormats.CII)]
+    [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL)]
+    public void TestMissingAllowanceChargeReasonCodeStaysNull(ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddTradeAllowance(null, CurrencyCodes.EUR, 10m, "Rabatt", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+        desc.AddTradeCharge(null, CurrencyCodes.EUR, 5m, "Fracht", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+        desc.TradeLineItems[0].AddSpecifiedTradeAllowance(CurrencyCodes.EUR, 100m, 10m, "Line allowance");
+        desc.TradeLineItems[0].AddSpecifiedTradeCharge(CurrencyCodes.EUR, 100m, 5m, "Line charge");
+
+        var xml = _save(desc, version, profile, format);
+        var loaded = _load(xml);
+
+        Assert.AreEqual(1, loaded.GetTradeAllowances().Count);
+        Assert.IsNull(loaded.GetTradeAllowances()[0].ReasonCode);
+        Assert.AreEqual(1, loaded.GetTradeCharges().Count);
+        Assert.IsNull(loaded.GetTradeCharges()[0].ReasonCode);
+
+        if (version != ZUGFeRDVersion.Version20) // ZUGFeRD 2.0 has no line-level SpecifiedTradeAllowanceCharge
+        {
+            Assert.AreEqual(1, loaded.TradeLineItems[0].GetSpecifiedTradeAllowances().Count);
+            Assert.IsNull(loaded.TradeLineItems[0].GetSpecifiedTradeAllowances()[0].ReasonCode);
+            Assert.AreEqual(1, loaded.TradeLineItems[0].GetSpecifiedTradeCharges().Count);
+            Assert.IsNull(loaded.TradeLineItems[0].GetSpecifiedTradeCharges()[0].ReasonCode);
+        }
+
+        // re-saving must not invent a reason code
+        var resaved = _save(loaded, version, profile, format);
+        Assert.IsFalse(resaved.Contains("ReasonCode>"));
+    } // !TestMissingAllowanceChargeReasonCodeStaysNull()
+}

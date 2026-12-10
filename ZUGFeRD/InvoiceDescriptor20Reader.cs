@@ -331,7 +331,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
                     XmlUtils.NodeAsString(node, ".//ram:CategoryTradeTax/ram:TypeCode", nsmgr).StringToNullableEnum<TaxTypes>(),
                     XmlUtils.NodeAsString(node, ".//ram:CategoryTradeTax/ram:CategoryCode", nsmgr).StringToNullableEnum<TaxCategoryCodes>(),
                     XmlUtils.NodeAsDecimal(node, ".//ram:CategoryTradeTax/ram:RateApplicablePercent", nsmgr, 0).Value,
-                    XmlUtils.NodeAsString(node, "./ram:ReasonCode", nsmgr).StringToEnum<ChargeReasonCodes>());
+                    XmlUtils.NodeAsString(node, "./ram:ReasonCode", nsmgr).StringToNullableEnum<ChargeReasonCodes>());
             }
             else // allowance
             {
@@ -343,7 +343,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
                     XmlUtils.NodeAsString(node, ".//ram:CategoryTradeTax/ram:TypeCode", nsmgr).StringToNullableEnum<TaxTypes>(),
                     XmlUtils.NodeAsString(node, ".//ram:CategoryTradeTax/ram:CategoryCode", nsmgr).StringToNullableEnum<TaxCategoryCodes>(),
                     XmlUtils.NodeAsDecimal(node, ".//ram:CategoryTradeTax/ram:RateApplicablePercent", nsmgr, 0).Value,
-                    XmlUtils.NodeAsString(node, "./ram:ReasonCode", nsmgr).StringToEnum<AllowanceReasonCodes>());
+                    XmlUtils.NodeAsString(node, "./ram:ReasonCode", nsmgr).StringToNullableEnum<AllowanceReasonCodes>());
             }
         }
 
