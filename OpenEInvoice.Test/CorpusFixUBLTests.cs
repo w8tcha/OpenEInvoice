@@ -297,5 +297,24 @@ namespace OpenEInvoice.Test
             Assert.AreEqual("4012345001235", line2.GlobalID.ID);
             Assert.AreEqual(GlobalIDSchemeIdentifiers.EAN, line2.GlobalID.SchemeID);
         } // !TestLineStandardItemIdentificationIsWritten()
+
+
+        [TestMethod]
+        public void TestPaymentMeansInformationIsWrittenAsName()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            Assert.IsTrue(desc.AnyCreditorFinancialAccount());
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            var code = doc.SelectSingleNode("/*/cac:PaymentMeans/cbc:PaymentMeansCode", nsmgr);
+            Assert.AreEqual("58", code?.InnerText);
+            Assert.AreEqual("Zahlung per SEPA Überweisung.", code?.Attributes?["name"]?.Value);
+            Assert.AreEqual("Zahlung per SEPA Überweisung.", _RoundTrip(desc).PaymentMeans.Information);
+
+            // without any account
+            desc.CreditorBankAccounts.Clear();
+            desc.SetPaymentMeans(PaymentMeansTypeCodes.InCash, "Barzahlung");
+            Assert.AreEqual("Barzahlung", _RoundTrip(desc).PaymentMeans.Information);
+        } // !TestPaymentMeansInformationIsWrittenAsName()
     }
 }

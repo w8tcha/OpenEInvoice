@@ -385,7 +385,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             {
                 _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementPaymentMeansComment);
                 _Writer.WriteStartElement("cac", "PaymentMeans", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
-                _Writer.WriteElementString("cbc", "PaymentMeansCode", _Descriptor.PaymentMeans.TypeCode.EnumToString());
+                _writePaymentMeansCode();
                 _Writer.WriteOptionalElementString("cbc", "PaymentID", _Descriptor.PaymentReference);
 
                 if (_Descriptor.PaymentMeans.FinancialCard != null)
@@ -407,7 +407,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
                 if (_Descriptor.PaymentMeans?.TypeCode != null)
                 {
-                    _Writer.WriteElementString("cbc", "PaymentMeansCode", _Descriptor.PaymentMeans.TypeCode.EnumToString());
+                    _writePaymentMeansCode();
                     _Writer.WriteOptionalElementString("cbc", "PaymentID", _Descriptor.PaymentReference);
 
                     if (_Descriptor.PaymentMeans.FinancialCard != null)
@@ -449,7 +449,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
                 if (_Descriptor.PaymentMeans?.TypeCode != null)
                 {
-                    _Writer.WriteElementString("cbc", "PaymentMeansCode", _Descriptor.PaymentMeans.TypeCode.EnumToString());
+                    _writePaymentMeansCode();
                     _Writer.WriteOptionalElementString("cbc", "PaymentID", _Descriptor.PaymentReference);
                 }
 
@@ -600,6 +600,22 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         stream.Seek(streamPosition, SeekOrigin.Begin);
 
     }
+
+
+    /// <summary>
+    /// Writes the payment means type code (BT-81) together with the payment means text (BT-82),
+    /// which UBL carries as name attribute of the code.
+    /// </summary>
+    private void _writePaymentMeansCode()
+    {
+        _Writer.WriteStartElement("cbc", "PaymentMeansCode");
+        if (!string.IsNullOrWhiteSpace(_Descriptor.PaymentMeans.Information))
+        {
+            _Writer.WriteAttributeString("name", _Descriptor.PaymentMeans.Information); // BT-82
+        }
+        _Writer.WriteValue(_Descriptor.PaymentMeans.TypeCode.EnumToString()); // BT-81
+        _Writer.WriteEndElement(); // !PaymentMeansCode
+    } // !_writePaymentMeansCode()
 
 
     private void _WriteDocumentLevelAllowanceCharges(AbstractTradeAllowanceCharge tradeAllowanceCharge)
