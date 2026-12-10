@@ -264,4 +264,34 @@ public class CodeListTests : TestBase
         Assert.IsFalse(new InvoiceDescriptor1Writer().Validate(new InvoiceDescriptor { Currency = CurrencyCodes.Unknown }, false));
         Assert.IsFalse(new InvoiceDescriptor20Writer().Validate(new InvoiceDescriptor { Type = InvoiceType.Unknown }, false));
     }
+
+
+    [TestMethod]
+    public void ReferenceTypeCodesKeepTheirValuesAndAreComplete()
+    {
+        // members defined before the list was completed keep their numeric values
+        Assert.AreEqual(0, (int)ReferenceTypeCodes.AAA);
+        Assert.AreEqual(37, (int)ReferenceTypeCodes.VN);
+        Assert.AreEqual(818, Enum.GetValues<ReferenceTypeCodes>().Length);
+        Assert.AreEqual(ReferenceTypeCodes.BD, "BD".StringToNullableEnum<ReferenceTypeCodes>());
+        Assert.AreEqual("AAD", ReferenceTypeCodes.AAD.EnumToString());
+    }
+
+
+    [TestMethod]
+    [DataRow(ReferenceTypeCodes.AAD, ZUGFeRDFormats.CII)]
+    [DataRow(ReferenceTypeCodes.BD, ZUGFeRDFormats.CII)]
+    [DataRow(ReferenceTypeCodes.AAD, ZUGFeRDFormats.UBL)]
+    [DataRow(ReferenceTypeCodes.BD, ZUGFeRDFormats.UBL)]
+    public void NewReferenceTypeCodesRoundTrip(ReferenceTypeCodes code, ZUGFeRDFormats format)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddAdditionalReferencedDocument("REF-4711", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, referenceTypeCode: code);
+
+        var output = _SaveToString(desc, ZUGFeRDVersion.Version23, format == ZUGFeRDFormats.UBL ? Profile.XRechnung : Profile.Comfort, format);
+        var reloaded = _Load(output);
+
+        var document = reloaded.GetAdditionalReferencedDocuments().Single(d => d.ID == "REF-4711");
+        Assert.AreEqual(code, document.ReferenceTypeCode);
+    }
 }
