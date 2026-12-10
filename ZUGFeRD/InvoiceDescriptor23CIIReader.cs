@@ -778,6 +778,13 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             }
         }
 
+        // BG-X-3 (Extended)
+        foreach (XmlNode additionalReferencedDocumentNode in tradeLineItem.SelectNodes("./ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument", nsmgr))
+        {
+            item.AdditionalReferencedDocuments.Add(_readAdditionalReferencedDocument(additionalReferencedDocumentNode, nsmgr));
+        }
+
+        // BT-128
         foreach (XmlNode additionalReferencedDocumentNode in tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument", nsmgr))
         {
             item.AdditionalReferencedDocuments.Add(_readAdditionalReferencedDocument(additionalReferencedDocumentNode, nsmgr));

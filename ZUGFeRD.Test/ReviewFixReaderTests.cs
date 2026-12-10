@@ -250,4 +250,21 @@ public class ReviewFixReaderTests : TestBase
         var resaved = _save(loaded, ZUGFeRDVersion.Version1, Profile.Extended);
         Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(resaved, "<ram:SubjectCode>").Count);
     } // !TestZugferd1NoteWithoutCodes()
+
+
+    [TestMethod]
+    public void TestZugferd23LineAdditionalReferencedDocumentsInTradeAgreement()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.TradeLineItems[0].AddAdditionalReferencedDocument("REF-916", AdditionalReferencedDocumentTypeCode.ReferenceDocument, code: null);
+        desc.TradeLineItems[0].AddAdditionalReferencedDocument("OBJ-130", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, ReferenceTypeCodes.AAB);
+
+        var loaded = _roundTrip(desc, ZUGFeRDVersion.Version23, Profile.Extended);
+
+        var documents = loaded.TradeLineItems[0].AdditionalReferencedDocuments;
+        Assert.AreEqual(2, documents.Count);
+        Assert.IsTrue(documents.Any(d => d.ID == "REF-916" && d.TypeCode == AdditionalReferencedDocumentTypeCode.ReferenceDocument));
+        Assert.IsTrue(documents.Any(d => d.ID == "OBJ-130" && d.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet));
+        Assert.AreEqual(0, loaded.TradeLineItems[1].AdditionalReferencedDocuments.Count);
+    } // !TestZugferd23LineAdditionalReferencedDocumentsInTradeAgreement()
 }

@@ -2208,7 +2208,7 @@ public class ZUGFeRD22Tests : TestBase
         lineItem.SetDeliveryNoteReferencedDocument("12345", timestamp, "1");
         lineItem.SetContractReferencedDocument("12345", timestamp, "1");
 
-        lineItem.AddAdditionalReferencedDocument("xyz", AdditionalReferencedDocumentTypeCode.ReferenceDocument, ReferenceTypeCodes.AAB, timestamp); // To align with PEPPOL-EN16931-R101, this shall be ignored
+        lineItem.AddAdditionalReferencedDocument("xyz", AdditionalReferencedDocumentTypeCode.ReferenceDocument, ReferenceTypeCodes.AAB, timestamp); // PEPPOL-EN16931-R101: not written as BT-128, but as BG-X-3 in Extended
         lineItem.AddAdditionalReferencedDocument("abc", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, ReferenceTypeCodes.PP, timestamp);
 
         lineItem.NetQuantity = 3m;
@@ -2426,8 +2426,9 @@ public class ZUGFeRD22Tests : TestBase
         Assert.AreEqual("12345", loadedLineItem.ContractReferencedDocument.ID);
         Assert.AreEqual(timestamp, loadedLineItem.ContractReferencedDocument.IssueDateTime);
 
-        Assert.HasCount(1, loadedLineItem.GetAdditionalReferencedDocuments());
-        var lineItemReferencedDoc = loadedLineItem.GetAdditionalReferencedDocuments().FirstOrDefault();
+        Assert.HasCount(2, loadedLineItem.GetAdditionalReferencedDocuments());
+        Assert.AreEqual(AdditionalReferencedDocumentTypeCode.ReferenceDocument, loadedLineItem.GetAdditionalReferencedDocuments().Single(d => d.ID == "xyz").TypeCode);
+        var lineItemReferencedDoc = loadedLineItem.GetAdditionalReferencedDocuments().FirstOrDefault(d => d.ID == "abc");
         Assert.IsNotNull(lineItemReferencedDoc);
         Assert.AreEqual("abc", lineItemReferencedDoc.ID);
         Assert.AreEqual(AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, lineItemReferencedDoc.TypeCode);
