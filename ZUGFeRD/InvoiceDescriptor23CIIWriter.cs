@@ -1324,8 +1324,8 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
                 _Writer.WriteEndElement(); // !ram:ReceivableSpecifiedTradeAccountingAccount
 
-                // Only BasicWL and Extended allow multiple accounts
-                if (!_Descriptor.Profile.In(Profile.BasicWL, Profile.Extended))
+                // Only Extended allows multiple accounts (BasicWL is limited to one since ZUGFeRD 2.2 / Factur-X 1.0.06)
+                if (_Descriptor.Profile != Profile.Extended)
                 {
                     break;
                 }

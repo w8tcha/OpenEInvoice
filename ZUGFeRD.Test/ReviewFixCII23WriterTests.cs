@@ -320,4 +320,24 @@ public class ReviewFixCII23WriterTests : TestBase
         var loadedInvoice = InvoiceDescriptor.Load(ms);
         Assert.AreEqual(new DateTime(2018, 03, 05, 0, 0, 0, DateTimeKind.Unspecified), loadedInvoice.InvoiceDate);
     } // !TestDatesAreWrittenWithGregorianCalendar()
+
+    [TestMethod]
+    [DataRow(Profile.BasicWL, 1)]
+    [DataRow(Profile.Basic, 1)]
+    [DataRow(Profile.Comfort, 1)]
+    [DataRow(Profile.Extended, 2)]
+    public void TestReceivableSpecifiedTradeAccountingAccountCardinality(Profile profile, int expectedCount)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddReceivableSpecifiedTradeAccountingAccount("4711");
+        desc.AddReceivableSpecifiedTradeAccountingAccount("4712");
+
+        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+        var validationErrors = _ValidateAgainstSchema(doc, profile);
+        Assert.IsEmpty(validationErrors, string.Join(Environment.NewLine, validationErrors));
+
+        var nodes = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr);
+        Assert.AreEqual(expectedCount, nodes?.Count);
+        Assert.AreEqual("4711", nodes[0].SelectSingleNode("ram:ID", nsmgr)?.InnerText);
+    } // !TestReceivableSpecifiedTradeAccountingAccountCardinality()
 }
