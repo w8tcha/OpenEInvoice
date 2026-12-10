@@ -275,17 +275,17 @@ public class InvoiceConverter
 
         i += 1;
         new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Charge total amount");
-        new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.ChargeTotalAmount.Value, "0.00");
+        new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.ChargeTotalAmount, "0.00");
 
         i += 1;
         new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Allowance total amount");
-        new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.AllowanceTotalAmount.Value, "0.00");
+        new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.AllowanceTotalAmount, "0.00");
         var cellForAllowanceTotal = new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(
             $"={cellForAllowanceAnalysis}").formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
 
         i += 1;
         new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax basis amount");
-        new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.TaxBasisAmount.Value, "0.00");
+        new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.TaxBasisAmount, "0.00");
         var cellForTaxBasisAmount = new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(
             $"={cellForLineTotalAmount}+{cellForAllowanceTotal}").formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
 
