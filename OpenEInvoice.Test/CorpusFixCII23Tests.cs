@@ -114,4 +114,27 @@ public class CorpusFixCII23Tests : TestBase
         var loaded = _RoundTrip(desc, Profile.XRechnung);
         Assert.IsNull(loaded.TradeLineItems[0].GrossUnitPrice);
     } // !TestGrossUnitPriceWithoutPriceAllowancesIsDroppedForXRechnung()
+
+
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.XRechnung1)]
+    [DataRow(Profile.XRechnung)]
+    [DataRow(Profile.Extended)]
+    public void TestHeaderAdditionalReferencedDocumentAttachmentIsKept(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        byte[] data = [0x25, 0x50, 0x44, 0x46];
+        desc.AddAdditionalReferencedDocument("Abrechnung 2010", AdditionalReferencedDocumentTypeCode.ReferenceDocument,
+            name: "Betriebskostenabrechnung", attachmentBinaryObject: data, filename: "Betriebskostenabrechnung.pdf");
+
+        var loaded = _RoundTrip(desc, profile);
+        Assert.HasCount(1, loaded.AdditionalReferencedDocuments);
+        var doc = loaded.AdditionalReferencedDocuments[0];
+        Assert.AreEqual("Abrechnung 2010", doc.ID);
+        Assert.AreEqual("Betriebskostenabrechnung", doc.Name);
+        Assert.AreEqual("Betriebskostenabrechnung.pdf", doc.Filename);
+        Assert.AreEqual("application/pdf", doc.MimeType);
+        CollectionAssert.AreEqual(data, doc.AttachmentBinaryObject);
+    } // !TestHeaderAdditionalReferencedDocumentAttachmentIsKept()
 }

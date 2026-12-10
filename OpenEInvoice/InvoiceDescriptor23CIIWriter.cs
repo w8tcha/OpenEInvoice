@@ -1622,7 +1622,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         {
             case "BT-18-00":
             case "BG-24":
-                subProfile = Profile.Comfort | Profile.Extended | Profile.XRechnung;
+                subProfile = PROFILE_COMFORT_EXTENDED_XRECHNUNG;
                 break;
             case "BG-X-3":
                 subProfile = Profile.Extended;
