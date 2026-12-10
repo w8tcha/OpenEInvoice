@@ -164,7 +164,22 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             };
         }
             
-        retval.SellerTaxRepresentative = _nodeAsParty(doc.DocumentElement, "//cac:TaxRepresentativeParty", nsmgr);
+        retval.SellerTaxRepresentative = _nodeAsParty(doc.DocumentElement, "/*/cac:TaxRepresentativeParty", nsmgr);
+        if (retval.SellerTaxRepresentative != null)
+        {
+            if (string.IsNullOrWhiteSpace(retval.SellerTaxRepresentative.Name))
+            {
+                // BT-62 is the party name, the tax representative has no legal entity
+                retval.SellerTaxRepresentative.Name = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:TaxRepresentativeParty/cac:PartyName/cbc:Name", nsmgr);
+            }
+
+            // BT-63
+            foreach (XmlNode node in doc.SelectNodes("/*/cac:TaxRepresentativeParty/cac:PartyTaxScheme", nsmgr))
+            {
+                retval.AddSellerTaxRepresentativeTaxRegistration(XmlUtils.NodeAsString(node, "cbc:CompanyID", nsmgr),
+                    UBLTaxRegistrationSchemeIDMapper.Map(XmlUtils.NodeAsString(node, "cac:TaxScheme/cbc:ID", nsmgr)));
+            }
+        }
 
         //Get all referenced and embedded documents (BG-24)
         // TODO //XmlNodeList referencedDocNodes = doc.SelectNodes(".//ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);

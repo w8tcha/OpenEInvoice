@@ -311,7 +311,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         if (_Descriptor.SellerTaxRepresentative != null)
         {
-            _writeOptionalParty(_Writer, PartyTypes.SellerTaxRepresentativeTradeParty, _Descriptor.SellerTaxRepresentative);
+            // BG-11 with the tax representative's VAT identifier (BT-63, BR-56)
+            _writeOptionalParty(_Writer, PartyTypes.SellerTaxRepresentativeTradeParty, _Descriptor.SellerTaxRepresentative, taxRegistrations: _Descriptor.SellerTaxRepresentativeTaxRegistration);
         }
 
         // Delivery = ShipToTradeParty
@@ -1136,11 +1137,18 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                 }
             }
 
-            if (!string.IsNullOrWhiteSpace(party.SpecifiedLegalOrganization?.TradingBusinessName))
+            // the tax representative has no legal entity in UBL, its name (BT-62) is the party name (BR-18)
+            var partyName = party.SpecifiedLegalOrganization?.TradingBusinessName;
+            if (partyType == PartyTypes.SellerTaxRepresentativeTradeParty && !string.IsNullOrWhiteSpace(party.Name))
+            {
+                partyName = party.Name;
+            }
+
+            if (!string.IsNullOrWhiteSpace(partyName))
             {
                 writer.WriteStartElement("cac", "PartyName");
                 writer.WriteStartElement("cbc", "Name");
-                writer.WriteValue(party.SpecifiedLegalOrganization.TradingBusinessName);
+                writer.WriteValue(partyName);
                 writer.WriteEndElement();//!Name
                 writer.WriteEndElement();//!PartyName
             }
@@ -1181,7 +1189,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                 }
             }
                 
-            if ((party.SpecifiedLegalOrganization != null) || !string.IsNullOrWhiteSpace(party.Description) || !string.IsNullOrWhiteSpace(party.Name))
+            if ((partyType != PartyTypes.SellerTaxRepresentativeTradeParty)
+                && ((party.SpecifiedLegalOrganization != null) || !string.IsNullOrWhiteSpace(party.Description) || !string.IsNullOrWhiteSpace(party.Name)))
             {
                 writer.WriteStartElement("cac", "PartyLegalEntity");
 

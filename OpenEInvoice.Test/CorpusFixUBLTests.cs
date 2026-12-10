@@ -442,5 +442,34 @@ namespace OpenEInvoice.Test
             var schemes = doc.SelectNodes("//cac:AccountingSupplierParty//cac:PartyTaxScheme/cac:TaxScheme/cbc:ID", nsmgr)!.Cast<XmlNode>().Select(n => n.InnerText).ToList();
             CollectionAssert.DoesNotContain(schemes, "Unknown");
         } // !TestNonVatTaxSchemeIsReadAsTaxRegistration()
+
+
+        [TestMethod]
+        public void TestTaxRepresentativeNameAndVatIdentifierAreWritten()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.SellerTaxRepresentative = new Party()
+            {
+                Name = "Tax Rep GmbH",
+                Postcode = "12345",
+                City = "Berlin",
+                Country = CountryCodes.DE
+            };
+            desc.AddSellerTaxRepresentativeTaxRegistration("DE999999999", TaxRegistrationSchemeID.VA);
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            var taxRep = doc.SelectSingleNode("/*/cac:TaxRepresentativeParty", nsmgr)!;
+            Assert.AreEqual("Tax Rep GmbH", taxRep.SelectSingleNode("cac:PartyName/cbc:Name", nsmgr)?.InnerText); // BR-18
+            Assert.AreEqual("DE999999999", taxRep.SelectSingleNode("cac:PartyTaxScheme[cac:TaxScheme/cbc:ID='VAT']/cbc:CompanyID", nsmgr)?.InnerText); // BR-56
+            Assert.IsNull(taxRep.SelectSingleNode("cac:PartyLegalEntity", nsmgr));
+            var names = taxRep.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
+            CollectionAssert.AreEqual(new[] { "PartyName", "PostalAddress", "PartyTaxScheme" }, names);
+
+            var desc2 = _RoundTrip(desc);
+            Assert.AreEqual("Tax Rep GmbH", desc2.SellerTaxRepresentative.Name);
+            Assert.AreEqual(1, desc2.SellerTaxRepresentativeTaxRegistration.Count);
+            Assert.AreEqual("DE999999999", desc2.SellerTaxRepresentativeTaxRegistration[0].No);
+            Assert.AreEqual(TaxRegistrationSchemeID.VA, desc2.SellerTaxRepresentativeTaxRegistration[0].SchemeID);
+        } // !TestTaxRepresentativeNameAndVatIdentifierAreWritten()
     }
 }
