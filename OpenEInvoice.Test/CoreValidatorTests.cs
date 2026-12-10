@@ -187,6 +187,25 @@ public class CoreValidatorTests
 
 
     [TestMethod]
+    public void AllowancesAndChargesWithoutTaxDoNotCrashTheValidator()
+    {
+        var descriptor = CreateBalancedInvoice();
+        descriptor.AddTradeAllowance(200m, CurrencyCodes.EUR, 20m, "Discount", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+        descriptor.AddTradeCharge(200m, CurrencyCodes.EUR, 20m, "Freight", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+        // Charge.Tax is publicly settable
+        descriptor.GetTradeAllowances()[0].Tax = null!;
+        descriptor.GetTradeCharges()[0].Tax = null!;
+        descriptor.SetTotals(200m, 20m, 20m, 200m, 38m, 238m, 0m, 238m);
+
+        var result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
+
+        Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
+        Assert.Contains(m => m.StartsWith("==> added", StringComparison.Ordinal), result.Messages);
+        Assert.Contains(m => m.StartsWith("==> subtracted", StringComparison.Ordinal), result.Messages);
+    }
+
+
+    [TestMethod]
     public void ValidateAndPrintWritesMessagesToFileAndConsole()
     {
         var path = Path.Combine(Path.GetTempPath(), $"oei-validation-{Guid.NewGuid():N}.txt");
