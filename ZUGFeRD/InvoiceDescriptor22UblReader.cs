@@ -856,16 +856,23 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         var retval = _nodeAsAddressParty(node, $"{xpath}/cac:PostalAddress", nsmgr) ?? new Party();
-        var id = new GlobalID(XmlUtils.NodeAsString(node, "cac:PartyIdentification/cbc:ID/@schemeID", nsmgr).StringToNullableEnum<GlobalIDSchemeIdentifiers>(), XmlUtils.NodeAsString(node, "cac:PartyIdentification/cbc:ID", nsmgr));
-        if (id.SchemeID == GlobalIDSchemeIdentifiers.GLN)
+        retval.ID = new GlobalID();
+        retval.GlobalID = new GlobalID();
+        // the SEPA creditor identifier (BT-90) is also transported in the seller's PartyIdentification, it is read separately
+        foreach (XmlNode idNode in node.SelectNodes("cac:PartyIdentification/cbc:ID[not(@schemeID='SEPA')]", nsmgr))
         {
-            retval.ID = new GlobalID();
-            retval.GlobalID = id;
-        }
-        else
-        {
-            retval.ID = id;
-            retval.GlobalID = new GlobalID();
+            var id = new GlobalID(XmlUtils.NodeAsString(idNode, "@schemeID", nsmgr).StringToNullableEnum<GlobalIDSchemeIdentifiers>(), idNode.InnerText);
+            if (id.SchemeID == GlobalIDSchemeIdentifiers.GLN)
+            {
+                if (string.IsNullOrEmpty(retval.GlobalID.ID))
+                {
+                    retval.GlobalID = id;
+                }
+            }
+            else if (string.IsNullOrEmpty(retval.ID.ID))
+            {
+                retval.ID = id;
+            }
         }
         retval.Name = XmlUtils.NodeAsString(node, "cac:PartyLegalEntity/cbc:RegistrationName", nsmgr);
         retval.SpecifiedLegalOrganization = _nodeAsLegalOrganization(node, "cac:PartyLegalEntity", nsmgr);

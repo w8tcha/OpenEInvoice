@@ -124,4 +124,20 @@ public class ReviewFixReaderTests : TestBase
         Assert.AreEqual(CurrencyCodes.AED, loaded.TaxCurrency);
         Assert.AreEqual(200m, loaded.TaxTotalAmountInAccountingCurrency);
     } // !TestTaxCurrencyAedIsKept()
+
+
+    [TestMethod]
+    public void TestUblSellerIdIsKeptWithSepaCreditorIdentifier()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Seller.ID = new GlobalID(null, "SELLER-123");
+        desc.SetPaymentMeansSepaDirectDebit("DE98ZZZ09999999999", "REF A-123");
+        desc.AddDebitorFinancialAccount(iban: "DE21860000000086001055", bic: null);
+
+        var loaded = _roundTrip(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+
+        Assert.AreEqual("SELLER-123", loaded.Seller.ID.ID);
+        Assert.IsNull(loaded.Seller.ID.SchemeID);
+        Assert.AreEqual("DE98ZZZ09999999999", loaded.PaymentMeans.SEPACreditorIdentifier);
+    } // !TestUblSellerIdIsKeptWithSepaCreditorIdentifier()
 }
