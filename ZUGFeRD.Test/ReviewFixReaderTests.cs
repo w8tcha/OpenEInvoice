@@ -211,4 +211,19 @@ public class ReviewFixReaderTests : TestBase
         var demo = InvoiceDescriptor.Load(path);
         Assert.AreEqual("L87654321012345", demo.DeliveryNoteReferencedDocument?.ID);
     } // !TestZugferd20DeliveryNoteReferencedDocumentIsRead()
+
+
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestZugferd1SepaCreditorIdentifierAndMandateReference(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.SetPaymentMeansSepaDirectDebit("DE98ZZZ09999999999", "REF A-123");
+
+        var loaded = _roundTrip(desc, ZUGFeRDVersion.Version1, profile);
+
+        Assert.AreEqual("DE98ZZZ09999999999", loaded.PaymentMeans.SEPACreditorIdentifier);
+        Assert.AreEqual("REF A-123", loaded.PaymentMeans.SEPAMandateReference);
+    } // !TestZugferd1SepaCreditorIdentifierAndMandateReference()
 }
