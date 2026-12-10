@@ -46,6 +46,69 @@ public class CoreInvoiceDescriptorTests
     }
 
 
+    private const string MinimalCii = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<rsm:CrossIndustryInvoice xmlns:rsm=""urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"" xmlns:ram=""urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"">
+  <rsm:ExchangedDocumentContext>
+    <ram:GuidelineSpecifiedDocumentContextParameter>
+      <ram:ID>urn:factur-x.eu:1p0:minimum</ram:ID>
+    </ram:GuidelineSpecifiedDocumentContextParameter>
+  </rsm:ExchangedDocumentContext>
+  <rsm:ExchangedDocument>
+    <ram:ID>R-1</ram:ID>
+  </rsm:ExchangedDocument>
+</rsm:CrossIndustryInvoice>";
+
+
+    /// <summary>
+    /// A readable stream that cannot seek, like a network or decompression stream
+    /// </summary>
+    private sealed class ForwardOnlyStream(byte[] data) : Stream
+    {
+        private readonly MemoryStream _Inner = new(data);
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => _Inner.Read(buffer, offset, count);
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+
+    [TestMethod]
+    public void LoadAndGetVersionRejectClosedStreamsWithIllegalStreamException()
+    {
+        var stream = new MemoryStream(Encoding.UTF8.GetBytes(MinimalCii));
+        stream.Dispose();
+
+        Assert.Throws<IllegalStreamException>(() => InvoiceDescriptor.Load(stream));
+        Assert.Throws<IllegalStreamException>(() => InvoiceDescriptor.GetVersion(stream));
+    }
+
+
+    [TestMethod]
+    public void LoadAndGetVersionRejectNullStream()
+    {
+        Assert.Throws<ArgumentNullException>(() => InvoiceDescriptor.Load((Stream)null!));
+        Assert.Throws<ArgumentNullException>(() => InvoiceDescriptor.GetVersion((Stream)null!));
+    }
+
+
+    [TestMethod]
+    public void LoadAndGetVersionAcceptNonSeekableStreams()
+    {
+        var bytes = Encoding.UTF8.GetBytes(MinimalCii);
+
+        Assert.AreEqual(ZUGFeRDVersion.Version23, InvoiceDescriptor.GetVersion(new ForwardOnlyStream(bytes)));
+        var descriptor = InvoiceDescriptor.Load(new ForwardOnlyStream(bytes));
+        Assert.AreEqual("R-1", descriptor.InvoiceNo);
+        Assert.AreEqual(Profile.Minimum, descriptor.Profile);
+    }
+
+
     [TestMethod]
     public void LoadAndGetVersionOfMissingFileNameTheFile()
     {
