@@ -21,45 +21,69 @@ using Mono.Options;
 
 namespace s2industries.ZUGFeRD.Excel.Test;
 
-public class Program
+public static class Program
 {
-    public static void Main(string[] args)
+    public static int Main(string[] args)
     {
         var options = new Options();
 
-        OptionSet? set = null;
+        var set = new OptionSet
+        {
+            { "?|help|h", "Outputs help", m => options.Help = true },
+            { "i|inputfile=", "ZUGFeRD input file. Might also be a file pattern", i => options.InputFile = i },
+            { "o|outputfile=", "Excel output file", o => options.OutputFile = o },
+            { "r|recursive", "In case you pass a pattern as inputfile, recursive determines if sub directories are recursively iterated", c => options.Recursive = true }
+        };
+
+        List<string> unknownArguments;
         try
         {
-            set = new OptionSet
-            {
-                { "?|help|h", "Outputs help", m => options.Help = true },
-                { "i|inputfile=", "ZUGFeRD input file. Might also be a file pattern", i => options.InputFile = i },
-                { "o|outputfile=", "Excel output file", o => options.OutputFile = o },
-                { "r|recursive", "In case you pass a pattern as inputfile, recursive determines if sub directories are recursively iterated", c => options.Recursive = true }
-            };
+            unknownArguments = set.Parse(args);
         }
-        catch (FormatException)
+        catch (OptionException ex)
         {
-            System.Console.WriteLine("Error parsing arguments.");
-            Environment.Exit(-1);
+            Console.Error.WriteLine($"Error parsing arguments: {ex.Message}");
+            set.WriteOptionDescriptions(Console.Error);
+            return 1;
         }
-
-        try
-        {
-            set.Parse(args);
-        }
-        catch (OptionException)
-        {
-            set.WriteOptionDescriptions(Console.Out);
-        }
-
 
         if (options.Help)
         {
             set.WriteOptionDescriptions(Console.Out);
-            Environment.Exit(0);
+            return 0;
         }
 
-        Application.Run(options);
+        if (unknownArguments.Count > 0)
+        {
+            Console.Error.WriteLine($"Unknown arguments: {string.Join(" ", unknownArguments)}");
+            set.WriteOptionDescriptions(Console.Error);
+            return 1;
+        }
+
+        if (string.IsNullOrWhiteSpace(options.InputFile))
+        {
+            Console.Error.WriteLine("Missing input file.");
+            set.WriteOptionDescriptions(Console.Error);
+            return 1;
+        }
+
+        try
+        {
+            Application.Run(options);
+        }
+        catch (OfficeOpenXml.LicenseNotSetException)
+        {
+            Console.Error.WriteLine("The EPPlus license is not configured. Create an Appsettings.json next to the executable, e.g.");
+            Console.Error.WriteLine("""  { "EPPlus": { "ExcelPackage": { "License": "NonCommercialPersonal:<your name>" } } }""");
+            Console.Error.WriteLine("or set the environment variable EPPlusLicense. See https://epplussoftware.com/developers/licensenotsetexception");
+            return 1;
+        }
+        catch (FileNotFoundException ex)
+        {
+            Console.Error.WriteLine($"Input file not found: {ex.FileName ?? options.InputFile}");
+            return 1;
+        }
+
+        return 0;
     }
 }

@@ -23,7 +23,7 @@ internal static class InvoiceProvider
 {
     internal static InvoiceDescriptor CreateInvoice()
     {
-        var desc = InvoiceDescriptor.CreateInvoice("471102", new DateTime(2018, 03, 05), CurrencyCodes.EUR);
+        var desc = InvoiceDescriptor.CreateInvoice("471102", new DateTime(2018, 03, 05, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         desc.BusinessProcess = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
         desc.Name = "WARENRECHNUNG";
         desc.AddNote("Rechnung gemäß Bestellung vom 01.03.2018.");
@@ -83,10 +83,9 @@ internal static class InvoiceProvider
         );
         desc.SetBuyerElectronicAddress("DE2020211", ElectronicAddressSchemeIdentifiers.GermanyVatNumber);
 
-        desc.ActualDeliveryDate = new DateTime(2018, 03, 05);
+        desc.ActualDeliveryDate = new DateTime(2018, 03, 05, 0, 0, 0, DateTimeKind.Unspecified);
         desc.SetPaymentMeans(PaymentMeansTypeCodes.SEPACreditTransfer, "Zahlung per SEPA Überweisung.");
         desc.AddCreditorFinancialAccount(iban: "DE02120300000000202051", bic: "BYLADEM1001", name: "Kunden AG");
-        //desc.AddDebitorFinancialAccount(iban: "DB02120300000000202051", bic: "DBBYLADEM1001", bankName: "KundenDB AG");
         desc.AddApplicableTradeTax(basisAmount: 275.0m,
             percent: 7m,
             typeCode: TaxTypes.VAT,

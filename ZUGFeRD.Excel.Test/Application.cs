@@ -19,13 +19,18 @@
 
 namespace s2industries.ZUGFeRD.Excel.Test;
 
-internal class Application
+internal static class Application
 {
     internal static void Run(Options options)
     {
         if (options.InputFile.Contains('*'))
         {
-            var baseDirectory = System.IO.Path.GetDirectoryName(options.InputFile) ?? ".";
+            var baseDirectory = System.IO.Path.GetDirectoryName(options.InputFile);
+            if (string.IsNullOrEmpty(baseDirectory))
+            {
+                baseDirectory = ".";
+            }
+
             var searchPattern = System.IO.Path.GetFileName(options.InputFile);
             foreach (var inputPath in System.IO.Directory.GetFiles(baseDirectory, searchPattern, options.Recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly))
             {
@@ -36,6 +41,11 @@ internal class Application
         }
         else
         {
+            if (!File.Exists(options.InputFile))
+            {
+                throw new FileNotFoundException("Input file not found", options.InputFile);
+            }
+
             var outputFile = options.OutputFile;
             if (string.IsNullOrEmpty(outputFile))
             {

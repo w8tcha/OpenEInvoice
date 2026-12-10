@@ -38,7 +38,7 @@ public sealed class SaveTests : TestBase
         var descriptor = InvoiceProvider.CreateInvoice();
         await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
 
-        /* how to test? */
+        await _AssertEmbeddedInvoiceAsync(targetPath, descriptor);
     } // !BasicSaveExampleFile()
 
 
@@ -199,7 +199,7 @@ public sealed class SaveTests : TestBase
         using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read);
         await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
 
-        /* how to test? */
+        await _AssertEmbeddedInvoiceAsync(targetStream, descriptor);
     } // !BasicSaveExampleAsStream()
 
 
@@ -227,7 +227,15 @@ public sealed class SaveTests : TestBase
         targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
         var descriptor = InvoiceProvider.CreateInvoice();
-        await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor, password: "SecretPassw.rd");
+        const string password = "SecretPassw.rd";
+        await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor, password: password);
+
+        // the output stays encrypted and InvoicePdfProcessor cannot load encrypted PDFs, so check with PDFsharp directly
+        Assert.ThrowsExactly<PdfReaderException>(() => PdfReader.Open(targetPath));
+
+        using var document = PdfReader.Open(targetPath, password);
+        Assert.IsGreaterThan(0, document.Pages.Count);
+        Assert.IsTrue(document.Internals.Catalog.Elements.ContainsKey("/AF"), "Invoice is not attached as associated file.");
     } // !TestFileWithPassword()
 
 
@@ -332,8 +340,30 @@ public sealed class SaveTests : TestBase
         var descriptor = InvoiceProvider.CreateInvoice();
         var targetStream = new MemoryStream();
         using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read);
+        // no exception shall be thrown here, even if the source PDF is missing the BaseFont entry in its font definitions. The save process should be able to handle this gracefully and embed the necessary fonts as needed.
         await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Extended, ZUGFeRDFormats.CII, sourceStream, descriptor);
 
-        // no exception shall be thrown here, even if the source PDF is missing the BaseFont entry in its font definitions. The save process should be able to handle this gracefully and embed the necessary fonts as needed.
+        await _AssertEmbeddedInvoiceAsync(targetStream, descriptor);
     } // !TestWithoutBasefont()
+
+
+    private static async Task _AssertEmbeddedInvoiceAsync(string pdfPath, InvoiceDescriptor expected)
+    {
+        Assert.IsTrue(File.Exists(pdfPath), "Output PDF was not created.");
+
+        var loaded = await InvoicePdfProcessor.LoadFromPdfAsync(pdfPath);
+        Assert.IsNotNull(loaded, "No invoice found in output PDF.");
+        Assert.AreEqual(expected.InvoiceNo, loaded.InvoiceNo);
+    } // !_AssertEmbeddedInvoiceAsync()
+
+
+    private static async Task _AssertEmbeddedInvoiceAsync(Stream pdfStream, InvoiceDescriptor expected)
+    {
+        Assert.IsGreaterThan(0L, pdfStream.Length, "Output PDF is empty.");
+        pdfStream.Seek(0, SeekOrigin.Begin);
+
+        var loaded = await InvoicePdfProcessor.LoadFromPdfAsync(pdfStream);
+        Assert.IsNotNull(loaded, "No invoice found in output PDF.");
+        Assert.AreEqual(expected.InvoiceNo, loaded.InvoiceNo);
+    } // !_AssertEmbeddedInvoiceAsync()
 }

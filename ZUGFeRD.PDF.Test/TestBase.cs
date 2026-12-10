@@ -19,7 +19,7 @@
 
 namespace s2industries.ZUGFeRD.PDF.Test;
 
-public class TestBase
+public abstract class TestBase
 {
     protected static string _makeSurePathIsCrossPlatformCompatible(string path)
     {
