@@ -250,6 +250,15 @@ public class CoreXmlUtilsTests
 
 
     [TestMethod]
+    public void NodeAsDateTimeAcceptsNineteenCharacterDateTimesWithOtherSeparators()
+    {
+        var root = Root("<a>2024/01/15 13:45:30</a>");
+
+        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30), XmlUtils.NodeAsDateTime(root, "a"));
+    }
+
+
+    [TestMethod]
     public void NodeAsDateTimeRejectsUnsupportedLengths()
     {
         var root = Root("<a>2024-01-5</a>");
