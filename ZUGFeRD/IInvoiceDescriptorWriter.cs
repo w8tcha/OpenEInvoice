@@ -21,7 +21,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 internal abstract class IInvoiceDescriptorWriter
 {

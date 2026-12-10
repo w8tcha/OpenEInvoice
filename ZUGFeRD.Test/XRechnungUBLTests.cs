@@ -21,7 +21,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 
-namespace s2industries.ZUGFeRD.Test
+namespace OpenEInvoice.Test
 {
     [TestClass]
     public partial class XRechnungUBLTests : TestBase

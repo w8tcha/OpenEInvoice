@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// ISO 3166-1 alpha-2 country codes

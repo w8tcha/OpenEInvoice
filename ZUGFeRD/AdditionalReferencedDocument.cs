@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Reference documents are supposed to hold additional data you might want to show on item level.

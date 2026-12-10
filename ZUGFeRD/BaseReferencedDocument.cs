@@ -18,7 +18,7 @@
  */
 using System;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Base class for reference documents of all kinds.

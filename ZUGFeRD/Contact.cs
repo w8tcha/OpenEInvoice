@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Detail information of a contact person of e.g. a party

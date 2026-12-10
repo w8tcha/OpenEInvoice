@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-namespace s2industries.ZUGFeRD.PDF;
+namespace OpenEInvoice.Pdf;
 
 internal class InstalledFont
 {

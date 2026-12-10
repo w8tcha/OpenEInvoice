@@ -19,7 +19,7 @@
 
 using System.Collections.Generic;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Class for mapping between file extensions and mime types

@@ -18,7 +18,7 @@
  */
 using System.Text;
 
-namespace s2industries.ZUGFeRD.Test;
+namespace OpenEInvoice.Test;
 
 [TestClass]
 public class Format616DateTests

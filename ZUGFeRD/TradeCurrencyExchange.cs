@@ -18,7 +18,7 @@
  */
 using System;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Specification of the invoice currency, local currency and exchange rate

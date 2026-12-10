@@ -18,7 +18,7 @@
  */
 using System.Text;
 
-namespace s2industries.ZUGFeRD.Test;
+namespace OpenEInvoice.Test;
 
 /// <summary>
 /// Regression tests for reader bugs found during code review

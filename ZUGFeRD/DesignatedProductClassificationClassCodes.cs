@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// A code for the classification of an item according to type or kind or nature.

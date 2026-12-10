@@ -18,7 +18,7 @@
  */
 using System;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Maps an enum field to its string representation in the invoice XML

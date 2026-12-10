@@ -21,7 +21,7 @@
 
 // see http://iso6523.info/icd_list.pdf
 //
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Identification schemes according to ISO/IEC 6523

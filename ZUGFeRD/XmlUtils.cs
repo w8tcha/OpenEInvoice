@@ -20,7 +20,7 @@ using System;
 using System.Xml;
 using System.Xml.XPath;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 internal static class XmlUtils
 {

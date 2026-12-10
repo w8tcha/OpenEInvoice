@@ -22,7 +22,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
 {

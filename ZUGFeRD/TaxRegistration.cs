@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 ///  Structure for holding detailed information on tax information for sender, businss partner and recipient

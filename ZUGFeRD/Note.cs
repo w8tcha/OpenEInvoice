@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// An aggregation of business terms to disclose free text which is invoice-relevant, as well as their qualification.

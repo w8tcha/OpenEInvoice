@@ -19,7 +19,7 @@
 using System;
 using System.Xml;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Common reader for both qdt and udt data types

@@ -20,7 +20,7 @@
 using System.IO;
 using System.Threading.Tasks;
 
-namespace s2industries.ZUGFeRD.PDF;
+namespace OpenEInvoice.Pdf;
 
 public class InvoicePdfProcessor
 {

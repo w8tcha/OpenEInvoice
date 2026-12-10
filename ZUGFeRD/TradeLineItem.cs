@@ -21,7 +21,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 ///  Structure holding item information

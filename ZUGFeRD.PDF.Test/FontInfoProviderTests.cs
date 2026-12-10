@@ -18,7 +18,7 @@
  */
 using System.Runtime.InteropServices;
 
-namespace s2industries.ZUGFeRD.PDF.Test;
+namespace OpenEInvoice.Pdf.Test;
 
 [TestClass]
 public class FontInfoProviderTests

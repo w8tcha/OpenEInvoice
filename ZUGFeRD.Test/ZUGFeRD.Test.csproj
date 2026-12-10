@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <RootNamespace>s2industries.ZUGFeRD.Test</RootNamespace>
+    <RootNamespace>OpenEInvoice.Test</RootNamespace>
+    <AssemblyName>OpenEInvoice.Test</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 

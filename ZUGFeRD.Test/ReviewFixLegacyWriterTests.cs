@@ -20,7 +20,7 @@
 using System.Xml;
 using System.Xml.Schema;
 
-namespace s2industries.ZUGFeRD.Test;
+namespace OpenEInvoice.Test;
 
 /// <summary>
 /// Regression tests for schema problems in the ZUGFeRD 1.0 and 2.0 writers.

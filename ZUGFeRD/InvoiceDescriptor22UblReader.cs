@@ -24,7 +24,7 @@ using System.Text;
 using System.Xml;
 
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 {

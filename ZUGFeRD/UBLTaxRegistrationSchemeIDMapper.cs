@@ -18,7 +18,7 @@
  */
 using System;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 internal static class UBLTaxRegistrationSchemeIDMapper
 {

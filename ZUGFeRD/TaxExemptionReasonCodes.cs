@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// VATEX code from PEPPOL BIS Billing 3.0 / EN16931 (CEF).

@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD.Excel.Test;
+namespace OpenEInvoice.Excel.Test;
 
 internal static class Application
 {

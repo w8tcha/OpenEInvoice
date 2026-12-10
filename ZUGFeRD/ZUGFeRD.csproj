@@ -2,33 +2,27 @@
   <PropertyGroup>
     <TargetFrameworks>netstandard2.0;netstandard2.1;net480;net10.0;net11.0</TargetFrameworks>
     <Version>18.0.1</Version>
-    <Authors>Stephan Stapel</Authors>
-    <Company>STwo Industries GmbH</Company>
-    <Description>Open-source .NET library for reading and creating ZUGFeRD, Factur-X and XRechnung documents. Maintainer support ends on November 30, 2026. From December 1, 2026, this package will be deprecated (Legacy). Existing versions remain available under their existing open-source license. 
-Active development continues in FactoorSharp, the commercial successor: https://www.factoorsharp.de</Description>
+    <Authors>OpenEInvoice contributors</Authors>
+    <Company>OpenEInvoice</Company>
+    <Description>Community-maintained open-source .NET library for reading and creating e-invoices in the ZUGFeRD, Factur-X and XRechnung formats (EN 16931, CII and UBL). OpenEInvoice is a fork of ZUGFeRD-csharp by Stephan Stapel and is not affiliated with STwo Industries GmbH.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/stephanstapel/ZUGFeRD-csharp/</PackageProjectUrl>
-    <PackageTags>zugferd xml xrechnung pdf invoice</PackageTags>
-    <Copyright>STwo Industries GmbH, 2026</Copyright>
+    <PackageProjectUrl>https://github.com/w8tcha/ZUGFeRD-csharp/</PackageProjectUrl>
+    <PackageTags>einvoice e-invoice zugferd factur-x facturx xrechnung en16931 cii ubl xml pdf invoice</PackageTags>
+    <Copyright>Copyright OpenEInvoice contributors. Based on ZUGFeRD-csharp, copyright STwo Industries GmbH and contributors.</Copyright>
     <AssemblyVersion>18.0.1</AssemblyVersion>
-    <AssemblyTrademark>http://www.s2-industries.com</AssemblyTrademark>
     <FileVersion>18.0.1</FileVersion>
     <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
-    <AssemblyName>s2industries.ZUGFeRD</AssemblyName>
+    <AssemblyName>OpenEInvoice</AssemblyName>
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>ZUGFeRD.snk</AssemblyOriginatorKeyFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <PackageReleaseNotes>18.0.0
-* Removed obsolete functions
-* Added optional GrossQuantity, renaming normal quantity to NetQuantity
-* Replaced some ElectronicAddressSchemeIdentifiers values for more readable alternatives
-* Lots of bugfixes
-
-This is the last major version of ZUGFeRD-csharp. For new features, go to https://www.factoorsharp.de</PackageReleaseNotes>
+    <PackageReleaseNotes>First release as OpenEInvoice, the community-maintained continuation of ZUGFeRD-csharp 18.0.1.
+* Breaking: package, assembly and namespace renamed from ZUGFeRD-csharp / s2industries.ZUGFeRD to OpenEInvoice
+* Many reader, writer and validator bugfixes</PackageReleaseNotes>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <PackageId>ZUGFeRD-csharp</PackageId>
+    <PackageId>OpenEInvoice</PackageId>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <RepositoryUrl>https://github.com/stephanstapel/ZUGFeRD-csharp/</RepositoryUrl>
+    <RepositoryUrl>https://github.com/w8tcha/ZUGFeRD-csharp/</RepositoryUrl>
     <UserSecretsId>ceeaa3c6-7c48-4061-b8f6-da26a9de5879</UserSecretsId>
     <RepositoryType>git</RepositoryType>
     <IncludeSymbols>True</IncludeSymbols>
@@ -36,7 +30,7 @@ This is the last major version of ZUGFeRD-csharp. For new features, go to https:
 	<PublishRepositoryUrl>true</PublishRepositoryUrl>
 	<EmbedUntrackedSources>true</EmbedUntrackedSources>
 	<ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
-	<RootNamespace>s2industries.ZUGFeRD</RootNamespace>
+	<RootNamespace>OpenEInvoice</RootNamespace>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
     <OutputPath>bin\Debug</OutputPath>

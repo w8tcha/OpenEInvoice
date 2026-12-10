@@ -21,7 +21,7 @@ using System.Xml;
 using System.Xml.Linq;
 using System.Xml.Schema;
 
-namespace s2industries.ZUGFeRD.Test;
+namespace OpenEInvoice.Test;
 
 [TestClass]
 public class ZUGFeRD22Tests : TestBase

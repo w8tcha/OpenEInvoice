@@ -19,7 +19,7 @@
 
 using System.Linq;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 internal enum PartyTypes
 {

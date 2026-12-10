@@ -21,7 +21,7 @@ using System.Linq;
 using System.Reflection;
 
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 internal static class EnumExtensions
 {

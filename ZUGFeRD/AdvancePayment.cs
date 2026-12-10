@@ -19,7 +19,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Detailangaben zu einer Vorauszahlung im Extended-Profil (BG-X-45).

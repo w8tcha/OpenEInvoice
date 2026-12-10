@@ -32,7 +32,7 @@ using PdfSharp.Pdf.IO;
 
 
 
-namespace s2industries.ZUGFeRD.PDF;
+namespace OpenEInvoice.Pdf;
 
 internal static class InvoiceDescriptorPdfSaver
 {
@@ -40,7 +40,7 @@ internal static class InvoiceDescriptorPdfSaver
     /// Creator tool written to both the document information dictionary (/Creator) and the XMP metadata (xmp:CreatorTool).
     /// PDF/A requires both values to be identical.
     /// </summary>
-    private const string CreatorTool = "s2industries.ZUGFeRD.PDF";
+    private const string CreatorTool = "OpenEInvoice.Pdf";
 
     internal static async Task SaveAsync(Stream targetStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
     {
@@ -245,9 +245,9 @@ internal static class InvoiceDescriptorPdfSaver
         var metadataResource = "";
         switch (version)
         {
-            case ZUGFeRDVersion.Version1: metadataResource = "s2industries.ZUGFeRD.PDF.Resources.PdfMetadataTemplate-1.0.xml"; break;
-            case ZUGFeRDVersion.Version20: metadataResource = "s2industries.ZUGFeRD.PDF.Resources.PdfMetadataTemplate-2.0.xml"; break;
-            case ZUGFeRDVersion.Version23: metadataResource = "s2industries.ZUGFeRD.PDF.Resources.PdfMetadataTemplate-2.3.xml"; break;
+            case ZUGFeRDVersion.Version1: metadataResource = "OpenEInvoice.Pdf.Resources.PdfMetadataTemplate-1.0.xml"; break;
+            case ZUGFeRDVersion.Version20: metadataResource = "OpenEInvoice.Pdf.Resources.PdfMetadataTemplate-2.0.xml"; break;
+            case ZUGFeRDVersion.Version23: metadataResource = "OpenEInvoice.Pdf.Resources.PdfMetadataTemplate-2.3.xml"; break;
         }
 
         var pdfMetadataTemplate = System.Text.Encoding.Default.GetString(_LoadEmbeddedResource(metadataResource));
@@ -318,7 +318,7 @@ internal static class InvoiceDescriptorPdfSaver
 
         // Profile
         var rgbProfileDict = new PdfDictionary();
-        rgbProfileDict.CreateStream(_LoadEmbeddedResource("s2industries.ZUGFeRD.PDF.Resources.sRGB-IEC61966-2.1.icc"));
+        rgbProfileDict.CreateStream(_LoadEmbeddedResource("OpenEInvoice.Pdf.Resources.sRGB-IEC61966-2.1.icc"));
         rgbProfileDict.Elements.Add("/N", new PdfInteger(3));
         outputDocument.Internals.AddObject(rgbProfileDict);
 

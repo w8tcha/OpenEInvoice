@@ -18,7 +18,7 @@
  */
 using System;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// A certain value or setting is not supported, e.g. in the selected version of ZUGFeRD

@@ -19,7 +19,7 @@
 
 using System.Collections.Generic;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Representation for general information on item level

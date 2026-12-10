@@ -18,7 +18,7 @@
  */
 using System.Xml;
 
-namespace s2industries.ZUGFeRD.Test
+namespace OpenEInvoice.Test
 {
     [TestClass]
     public class ReviewFixUBLWriterTests : TestBase

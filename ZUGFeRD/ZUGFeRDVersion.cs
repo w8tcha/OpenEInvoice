@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Enumeration of the different ZUGFeRD versions supported by ZUGFeRD-csharp

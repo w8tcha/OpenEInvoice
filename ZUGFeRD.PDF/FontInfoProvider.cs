@@ -25,7 +25,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace s2industries.ZUGFeRD.PDF;
+namespace OpenEInvoice.Pdf;
 
 public static class FontInfoProvider
 {

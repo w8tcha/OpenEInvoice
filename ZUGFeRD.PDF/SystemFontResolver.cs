@@ -22,7 +22,7 @@ using System.IO;
 
 using PdfSharp.Fonts;
 
-namespace s2industries.ZUGFeRD.PDF;
+namespace OpenEInvoice.Pdf;
 
 /// <summary>
 /// Cross-platform font resolver that uses installed system fonts

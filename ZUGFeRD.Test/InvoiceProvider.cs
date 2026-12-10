@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD.Test;
+namespace OpenEInvoice.Test;
 
 internal static class InvoiceProvider
 {

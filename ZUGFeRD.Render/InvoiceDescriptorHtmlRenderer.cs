@@ -23,7 +23,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Scriban;
 
-namespace s2industries.ZUGFeRD.Render;
+namespace OpenEInvoice.Render;
 
 public class InvoiceDescriptorHtmlRenderer
 {

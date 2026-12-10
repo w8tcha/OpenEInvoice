@@ -19,7 +19,7 @@
 
 using Mono.Options;
 
-namespace s2industries.ZUGFeRD.Excel.Test;
+namespace OpenEInvoice.Excel.Test;
 
 public static class Program
 {

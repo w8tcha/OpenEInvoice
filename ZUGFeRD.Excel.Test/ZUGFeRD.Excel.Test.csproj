@@ -5,7 +5,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>s2industries.ZUGFeRD.Excel.Test</RootNamespace>
+    <RootNamespace>OpenEInvoice.Excel.Test</RootNamespace>
+    <AssemblyName>OpenEInvoice.Excel.Test</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

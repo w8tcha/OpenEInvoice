@@ -20,7 +20,7 @@
 using System.Globalization;
 using ClosedXML.Excel;
 
-namespace s2industries.ZUGFeRD.Excel.UnitTest;
+namespace OpenEInvoice.Excel.UnitTest;
 
 [TestClass]
 public class InvoiceConverterTests

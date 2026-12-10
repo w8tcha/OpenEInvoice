@@ -19,12 +19,12 @@
 using System.Reflection;
 using System.Xml;
 
-namespace s2industries.ZUGFeRD.Test;
+namespace OpenEInvoice.Test;
 
 [TestClass]
 public class DataTypeReaderTests
 {
-    private readonly Type? _DataTypeReader = typeof(InvoiceDescriptor).Assembly.GetType("s2industries.ZUGFeRD.DataTypeReader");
+    private readonly Type? _DataTypeReader = typeof(InvoiceDescriptor).Assembly.GetType("OpenEInvoice.DataTypeReader");
 
     [TestMethod]
     public void ReadFormattedIssueDateTime_ReturnsCorrectDateTime_WhenNodeContainsQdt()

@@ -26,7 +26,7 @@ using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.IO;
 using static PdfSharp.Pdf.PdfDictionary;
 
-namespace s2industries.ZUGFeRD.PDF;
+namespace OpenEInvoice.Pdf;
 
 internal static class InvoiceDescriptorPdfLoader
 {

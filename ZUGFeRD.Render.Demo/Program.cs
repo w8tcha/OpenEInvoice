@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-namespace s2industries.ZUGFeRD.Render.Demo;
+namespace OpenEInvoice.Render.Demo;
 
 internal static class Program
 {

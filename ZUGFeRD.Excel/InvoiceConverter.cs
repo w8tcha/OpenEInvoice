@@ -22,7 +22,7 @@ using System.IO;
 
 using ClosedXML.Excel;
 
-namespace s2industries.ZUGFeRD.Excel;
+namespace OpenEInvoice.Excel;
 
 public class InvoiceConverter
 {

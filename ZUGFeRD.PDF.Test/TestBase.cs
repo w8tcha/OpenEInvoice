@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD.PDF.Test;
+namespace OpenEInvoice.Pdf.Test;
 
 public abstract class TestBase
 {

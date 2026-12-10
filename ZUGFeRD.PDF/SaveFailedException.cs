@@ -18,7 +18,7 @@
  */
 using System;
 
-namespace s2industries.ZUGFeRD.PDF;
+namespace OpenEInvoice.Pdf;
 
 public class SaveFailedException : Exception
 {

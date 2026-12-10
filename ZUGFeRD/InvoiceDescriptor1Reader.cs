@@ -21,7 +21,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Xml;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
 {

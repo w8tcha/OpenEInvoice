@@ -46,7 +46,7 @@ Subject to the Apache license http://www.apache.org/licenses/LICENSE-2.0.html
 
 # Installation
 
-Just use nuget or Visual Studio Package Manager and download 'ZUGFeRD-csharp'.
+Just use nuget or Visual Studio Package Manager and download 'OpenEInvoice'.
 
 
 
@@ -54,11 +54,11 @@ You can find more information about the nuget package here:
 
 
 
-[![NuGet](https://img.shields.io/nuget/v/ZUGFeRD-csharp?color=blue)](https://www.nuget.org/packages/ZUGFeRD-csharp/)
+[![NuGet](https://img.shields.io/nuget/v/OpenEInvoice?color=blue)](https://www.nuget.org/packages/OpenEInvoice/)
 
 
 
-https://www.nuget.org/packages/ZUGFeRD-csharp/
+https://www.nuget.org/packages/OpenEInvoice/
 
 
 
@@ -238,11 +238,11 @@ stream.Close();
 
 
 # Working with ZUGFeRD PDF files
-The ZUGFeRD-csharp component has a sister component which relies on [PDFSharp](https://github.com/empira/PDFsharp) to read and write PDF files.
+The OpenEInvoice component has a sister component (OpenEInvoice.Pdf) which relies on [PDFSharp](https://github.com/empira/PDFsharp) to read and write PDF files.
 
 Download the package here:
 
-[![NuGet](https://img.shields.io/nuget/v/ZUGFeRD.PDF-csharp?color=blue)](https://www.nuget.org/packages/ZUGFeRD.PDF-csharp/)
+[![NuGet](https://img.shields.io/nuget/v/OpenEInvoice.Pdf?color=blue)](https://www.nuget.org/packages/OpenEInvoice.Pdf/)
 
 The component makes loading the invoice from a pdf as easy as this:
 

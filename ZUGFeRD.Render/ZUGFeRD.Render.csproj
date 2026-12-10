@@ -2,11 +2,12 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
-    <RootNamespace>s2industries.ZUGFeRD.Render</RootNamespace>
+    <RootNamespace>OpenEInvoice.Render</RootNamespace>
+    <AssemblyName>OpenEInvoice.Render</AssemblyName>
 	<PreserveCompilationContext>true</PreserveCompilationContext>
 	<Version>18.0.0</Version>
-	<Copyright>STwo Industries GmbH, 2026</Copyright>
-	<Company>STwo Industries GmbH</Company>
+	<Copyright>Copyright OpenEInvoice contributors. Based on ZUGFeRD-csharp, copyright STwo Industries GmbH and contributors.</Copyright>
+	<Company>OpenEInvoice</Company>
   </PropertyGroup>
 
   <ItemGroup>

@@ -18,7 +18,7 @@
  */
 
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Payment means codes according to PEPPOL/UN/EDIFACT standard (UNCL4461).

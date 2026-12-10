@@ -19,7 +19,7 @@
 using System;
 using System.Linq;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Validator for ZUGFeRD invoice descriptor.

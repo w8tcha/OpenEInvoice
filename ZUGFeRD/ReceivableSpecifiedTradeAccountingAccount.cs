@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>Detailinformationen zur Buchungsreferenz</summary>
 public class ReceivableSpecifiedTradeAccountingAccount

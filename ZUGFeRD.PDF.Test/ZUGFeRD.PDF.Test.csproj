@@ -5,7 +5,8 @@
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>s2industries.ZUGFeRD.PDF.Test</RootNamespace>
+    <RootNamespace>OpenEInvoice.Pdf.Test</RootNamespace>
+    <AssemblyName>OpenEInvoice.Pdf.Test</AssemblyName>
     <SignAssembly>True</SignAssembly>
     <AssemblyOriginatorKeyFile>ZUGFeRD.PDF.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>

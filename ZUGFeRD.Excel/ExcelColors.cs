@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD.Excel;
+namespace OpenEInvoice.Excel;
 
 public enum ExcelColors
 {

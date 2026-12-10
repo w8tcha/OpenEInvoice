@@ -19,7 +19,7 @@
 using System;
 using System.Diagnostics;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Condition that surrounds the payment part of an invoice, describing the specific details and the due date of the invoice.

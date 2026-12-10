@@ -19,7 +19,7 @@
 using System.Xml;
 using System.Xml.Schema;
 
-namespace s2industries.ZUGFeRD.Test;
+namespace OpenEInvoice.Test;
 
 /// <summary>
 /// Regression tests for fixes in InvoiceDescriptor23CIIWriter

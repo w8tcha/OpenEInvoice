@@ -21,7 +21,7 @@ using PdfSharp.Pdf;
 using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.IO;
 
-namespace s2industries.ZUGFeRD.PDF.Test;
+namespace OpenEInvoice.Pdf.Test;
 
 [TestClass]
 public sealed class SaveTests : TestBase

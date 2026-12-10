@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD.PDF.Test;
+namespace OpenEInvoice.Pdf.Test;
 
 [TestClass]
 public sealed class LoadTests : TestBase
@@ -65,7 +65,7 @@ public sealed class LoadTests : TestBase
         var ex = await Assert.ThrowsExactlyAsync<Exception>(async () => await InvoicePdfProcessor.LoadFromPdfAsync(path));
 
         Assert.IsFalse(string.IsNullOrWhiteSpace(ex.Source));
-        Assert.IsTrue(ex.Source.Equals("s2industries.ZUGFeRD.PDF"));
+        Assert.IsTrue(ex.Source.Equals("OpenEInvoice.Pdf"));
         Assert.IsTrue(ex.Message.Trim().Equals("Could not find PDF Element AF containing"));
     } // BasicLoadPdfFileWithPassword()
 }

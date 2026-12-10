@@ -5,7 +5,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>s2industries.ZUGFeRD.Render.Demo</RootNamespace>
+    <RootNamespace>OpenEInvoice.Render.Demo</RootNamespace>
+    <AssemblyName>OpenEInvoice.Render.Demo</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

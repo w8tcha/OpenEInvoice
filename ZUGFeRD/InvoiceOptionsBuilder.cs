@@ -19,7 +19,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Fluent builder for <see cref="InvoiceFormatOptions"/>

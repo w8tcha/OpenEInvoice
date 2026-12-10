@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Represents standardized Electronic Address Scheme (EAS) identifiers used in electronic business documents.

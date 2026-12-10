@@ -18,7 +18,7 @@
  */
 using System;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// The stream where the ZUGFeRD data shall be saved is not valid, e.g. closed.

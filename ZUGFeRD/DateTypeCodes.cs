@@ -21,7 +21,7 @@
 
 // UNTID 2475 codes
 //
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// Date type codes (UNTDID 2475)

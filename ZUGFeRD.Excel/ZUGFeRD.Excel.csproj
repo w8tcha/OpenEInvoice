@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
-    <RootNamespace>s2industries.ZUGFeRD.Excel</RootNamespace>
+    <RootNamespace>OpenEInvoice.Excel</RootNamespace>
+    <AssemblyName>OpenEInvoice.Excel</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

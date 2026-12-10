@@ -22,7 +22,7 @@ using System.Text.RegularExpressions;
 
 using ClosedXML.Excel;
 
-namespace s2industries.ZUGFeRD.Excel;
+namespace OpenEInvoice.Excel;
 
 public class ExcelCell
 {

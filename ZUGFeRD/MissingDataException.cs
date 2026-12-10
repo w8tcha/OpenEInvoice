@@ -18,7 +18,7 @@
  */
 using System;
 
-namespace s2industries.ZUGFeRD;
+namespace OpenEInvoice;
 
 /// <summary>
 /// This exception is thrown when data is missing that is mandatory for a certain ZUGFeRD version or profile.

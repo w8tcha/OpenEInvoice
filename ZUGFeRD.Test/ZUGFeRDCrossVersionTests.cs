@@ -20,7 +20,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace s2industries.ZUGFeRD.Test;
+namespace OpenEInvoice.Test;
 
 [TestClass]
 public class ZUGFeRDCrossVersionTests : TestBase
