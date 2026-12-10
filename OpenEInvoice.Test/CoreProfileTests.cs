@@ -117,6 +117,16 @@ public class CoreProfileTests
 
 
     [TestMethod]
+    public void GuidelineIdentifierOnItsOwnLineIsDetected()
+    {
+        var descriptor = LoadCii("\r\n        urn:cen.eu:en16931:2017\r\n\t");
+
+        Assert.AreEqual(Profile.Comfort, descriptor.Profile);
+        Assert.AreEqual("471102", descriptor.InvoiceNo);
+    }
+
+
+    [TestMethod]
     public void FromStringIgnoresSurroundingWhiteSpaceAndNull()
     {
         Assert.AreEqual(Profile.Comfort, default(Profile).FromString(" urn:cen.eu:en16931:2017\r\n "));
