@@ -572,7 +572,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         _Writer.WriteEndElement(); // !ApplicableHeaderTradeAgreement
 
         _WriteComment(_Writer, options, InvoiceCommentConstants.ApplicableHeaderTradeDeliveryComment);
-        _Writer.WriteStartElement("ram", "ApplicableHeaderTradeDelivery"); // Pflichteintrag
+        _Writer.WriteStartElement("ram", "ApplicableHeaderTradeDelivery", forceWrite: true); // Pflichteintrag, mandatory in all profiles even if empty
 
         //RelatedSupplyChainConsignment --> SpecifiedLogisticsTransportMovement --> ModeCode // Only in extended profile
         if (_Descriptor.TransportMode != null)

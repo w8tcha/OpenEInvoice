@@ -337,6 +337,27 @@ public class ReviewFixLegacyWriterTests : TestBase
     } // !TestVersion1ExtendedWithoutDirectDebitMandateID()
 
 
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion20EmptyApplicableHeaderTradeDeliveryIsWritten(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.ActualDeliveryDate = null;
+        desc.ShipTo = null;
+        desc.DeliveryNoteReferencedDocument = null;
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version20, profile);
+
+        var nsmgr = _createNamespaceManager(doc);
+        var deliveryNode = doc.SelectSingleNode("/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery", nsmgr);
+        Assert.IsNotNull(deliveryNode);
+        Assert.AreEqual("ApplicableHeaderTradeAgreement", deliveryNode.PreviousSibling?.LocalName);
+        Assert.AreEqual("ApplicableHeaderTradeSettlement", deliveryNode.NextSibling?.LocalName);
+    } // !TestVersion20EmptyApplicableHeaderTradeDeliveryIsWritten()
+
+
     private static MemoryStream _toStream(XmlDocument doc)
     {
         var stream = new MemoryStream();
