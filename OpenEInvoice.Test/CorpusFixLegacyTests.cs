@@ -422,6 +422,19 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion20RichInvoiceSchemaValid()
 
 
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion1RichInvoiceSchemaValid(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Seller.Description = "Sitz der Gesellschaft: Berlin";
+
+        var reloaded = _roundtrip(desc, ZUGFeRDVersion.Version1, profile);
+        Assert.AreEqual(desc.Seller.Name, reloaded.Seller.Name);
+    } // !TestVersion1RichInvoiceSchemaValid()
+
+
     private static void _assertVersion1SampleLineProductDetails(InvoiceDescriptor desc)
     {
         var items = desc.GetTradeLineItems();

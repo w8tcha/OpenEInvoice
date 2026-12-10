@@ -29,7 +29,6 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
 {
     private ProfileAwareXmlTextWriter _Writer;
     private InvoiceDescriptor _Descriptor;
-    private readonly Profile PROFILE_COMFORT_EXTENDED_XRECHNUNG = Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
 
 
     public InvoiceDescriptor1Writer()
@@ -1053,7 +1052,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
         }
 
         _Writer.WriteOptionalElementString("ram", "Name", Party.Name);
-        writer.WriteOptionalElementString("ram", "Description", Party.Description, PROFILE_COMFORT_EXTENDED_XRECHNUNG); // BT-33
+        // no Description (BT-33): the ZUGFeRD 1.0 TradePartyType does not contain it
         _writeOptionalContact(writer, "ram", "DefinedTradeContact", Contact);
         writer.WriteStartElement("ram", "PostalTradeAddress");
         writer.WriteOptionalElementString("ram", "PostcodeCode", Party.Postcode);
