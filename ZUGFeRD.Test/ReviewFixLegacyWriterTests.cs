@@ -310,6 +310,33 @@ public class ReviewFixLegacyWriterTests : TestBase
     } // !TestVersion1LineAllowanceCalculationPercentWithoutCurrency()
 
 
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void TestVersion1ExtendedWithoutDirectDebitMandateID(bool withPaymentTerms)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.SetPaymentMeansSepaDirectDebit("DE98ZZZ09999999999", "MANDATE1");
+        if (!withPaymentTerms)
+        {
+            desc.ClearTradePaymentTerms();
+        }
+
+        var doc = _save(desc, ZUGFeRDVersion.Version1, Profile.Extended);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version1, Profile.Extended);
+
+        var nsmgr = _createNamespaceManager(doc);
+        Assert.IsNull(doc.SelectSingleNode("//ram:DirectDebitMandateID", nsmgr));
+        Assert.AreEqual(withPaymentTerms ? 1 : 0, doc.SelectNodes("//ram:SpecifiedTradePaymentTerms", nsmgr)!.Count);
+
+        // the mandate is still carried in the payment means
+        var idNode = doc.SelectSingleNode("//ram:SpecifiedTradeSettlementPaymentMeans/ram:ID", nsmgr) as XmlElement;
+        Assert.IsNotNull(idNode);
+        Assert.AreEqual("MANDATE1", idNode.InnerText);
+        Assert.AreEqual("DE98ZZZ09999999999", idNode.GetAttribute("schemeAgencyID"));
+    } // !TestVersion1ExtendedWithoutDirectDebitMandateID()
+
+
     private static MemoryStream _toStream(XmlDocument doc)
     {
         var stream = new MemoryStream();

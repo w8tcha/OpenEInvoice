@@ -398,7 +398,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                         _writeElementWithAttribute(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(paymentTerms.DueDate.Value));
                         _Writer.WriteEndElement(); // !ram:DueDateDateTime
                     }
-                    _Writer.WriteOptionalElementString("ram", "DirectDebitMandateID", _Descriptor.PaymentMeans?.SEPAMandateReference);
+                    // ZUGFeRD 1.0 has no DirectDebitMandateID, the mandate is written to SpecifiedTradeSettlementPaymentMeans/ID
                     if (paymentTerms.PaymentTermsType.HasValue)
                     {
                         if (paymentTerms.PaymentTermsType == PaymentTermsType.Skonto)
@@ -418,12 +418,6 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                             _Writer.WriteEndElement(); // !ram:ApplicableTradePaymentPenaltyTerms
                         }
                     }
-                    _Writer.WriteEndElement();
-                }
-                if (_Descriptor.GetTradePaymentTerms().Count == 0 && !string.IsNullOrWhiteSpace(_Descriptor.PaymentMeans?.SEPAMandateReference))
-                {
-                    _Writer.WriteStartElement("ram", "SpecifiedTradePaymentTerms");
-                    _Writer.WriteOptionalElementString("ram", "DirectDebitMandateID", _Descriptor.PaymentMeans?.SEPAMandateReference);
                     _Writer.WriteEndElement();
                 }
                 break;
