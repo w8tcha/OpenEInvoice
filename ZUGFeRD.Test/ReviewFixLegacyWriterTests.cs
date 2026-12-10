@@ -77,6 +77,46 @@ public class ReviewFixLegacyWriterTests : TestBase
     } // !TestVersion20DeliveryNoteReferencedDocument()
 
 
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion20LineAdditionalReferencedDocument(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.GetTradeLineItems()[0].AddAdditionalReferencedDocument("LADD-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, ReferenceTypeCodes.AAB, new DateTime(2018, 3, 3));
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version20, profile);
+
+        var nsmgr = _createNamespaceManager(doc);
+        var node = doc.SelectSingleNode("//ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);
+        if (profile != Profile.Extended)
+        {
+            Assert.IsNull(node);
+            return;
+        }
+
+        Assert.IsNotNull(node);
+        Assert.IsNull(node.SelectSingleNode("ram:LineID", nsmgr));
+        Assert.AreEqual("20180303", node.SelectSingleNode("ram:FormattedIssueDateTime/qdt:DateTimeString[@format='102']", nsmgr)?.InnerText);
+
+        var loadedItem = InvoiceDescriptor.Load(_toStream(doc)).GetTradeLineItems()[0];
+        Assert.HasCount(1, loadedItem.AdditionalReferencedDocuments);
+        Assert.AreEqual("LADD-1", loadedItem.AdditionalReferencedDocuments[0].ID);
+        Assert.AreEqual(ReferenceTypeCodes.AAB, loadedItem.AdditionalReferencedDocuments[0].ReferenceTypeCode);
+        Assert.AreEqual(new DateTime(2018, 3, 3), loadedItem.AdditionalReferencedDocuments[0].IssueDateTime);
+    } // !TestVersion20LineAdditionalReferencedDocument()
+
+
+    private static MemoryStream _toStream(XmlDocument doc)
+    {
+        var stream = new MemoryStream();
+        doc.Save(stream);
+        stream.Position = 0;
+        return stream;
+    } // !_toStream()
+
+
     private static XmlDocument _save(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
     {
         using var stream = new MemoryStream();

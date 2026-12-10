@@ -256,18 +256,10 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
 
             foreach (var document in tradeLineItem.AdditionalReferencedDocuments)
             {
-                _Writer.WriteStartElement("ram", "AdditionalReferencedDocument");
-                if (document.IssueDateTime.HasValue)
-                {
-                    _Writer.WriteStartElement("ram", "FormattedIssueDateTime");
-                    _Writer.WriteStartElement("qdt", "DateTimeString");
-                    _Writer.WriteValue(_formatDate(document.IssueDateTime.Value));
-                    _Writer.WriteEndElement(); // !qdt:DateTimeString
-                    _Writer.WriteEndElement(); // !ram:FormattedIssueDateTime
-                }
-
-                _Writer.WriteElementString("ram", "LineID", $"{tradeLineItem.AssociatedDocument?.LineID}");
+                // line-level AdditionalReferencedDocument only exists in the Extended LineTradeAgreementType
+                _Writer.WriteStartElement("ram", "AdditionalReferencedDocument", Profile.Extended);
                 _Writer.WriteOptionalElementString("ram", "IssuerAssignedID", document.ID);
+                // no LineID: the model has no line id of the referenced document (AssociatedDocument.LineID is this invoice line's own id)
 
                 if (document.TypeCode.HasValue)
                 {
@@ -277,6 +269,16 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 if (document.ReferenceTypeCode.HasValue)
                 {
                     _Writer.WriteElementString("ram", "ReferenceTypeCode", document.ReferenceTypeCode.Value.EnumToString());
+                }
+
+                if (document.IssueDateTime.HasValue)
+                {
+                    _Writer.WriteStartElement("ram", "FormattedIssueDateTime");
+                    _Writer.WriteStartElement("qdt", "DateTimeString");
+                    _Writer.WriteAttributeString("format", "102");
+                    _Writer.WriteValue(_formatDate(document.IssueDateTime.Value));
+                    _Writer.WriteEndElement(); // !qdt:DateTimeString
+                    _Writer.WriteEndElement(); // !ram:FormattedIssueDateTime
                 }
 
                 _Writer.WriteEndElement(); // !ram:AdditionalReferencedDocument
