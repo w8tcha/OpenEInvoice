@@ -137,5 +137,21 @@ namespace s2industries.ZUGFeRD.Test
             var standardDoc = _SaveAsUBL(standard, out nsmgr);
             Assert.IsNotNull(standardDoc.SelectSingleNode("//cac:InvoiceLine/cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", nsmgr));
         } // !TestCategoryONoPercentOnLinesAndAllowanceCharges()
+
+
+        [TestMethod]
+        public void TestDebitorAccountWithoutPaymentMeansDoesNotThrow()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.PaymentMeans = null;
+            desc.AddDebitorFinancialAccount("DE02120300000000202051", "BYLADEM1001");
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+
+            var mandate = doc.SelectSingleNode("//cac:PaymentMeans/cac:PaymentMandate", nsmgr);
+            Assert.IsNotNull(mandate);
+            Assert.IsNull(mandate.SelectSingleNode("cbc:ID", nsmgr));
+            Assert.AreEqual("DE02120300000000202051", mandate.SelectSingleNode("cac:PayerFinancialAccount/cbc:ID", nsmgr)?.InnerText);
+        } // !TestDebitorAccountWithoutPaymentMeansDoesNotThrow()
     }
 }

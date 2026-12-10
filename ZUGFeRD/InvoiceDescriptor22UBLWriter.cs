@@ -440,7 +440,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                 _Writer.WriteStartElement("cac", "PaymentMandate");
 
                 //PEPPOL-EN16931-R061: Mandate reference MUST be provided for direct debit.
-                _Writer.WriteElementString("cbc", "ID", _Descriptor.PaymentMeans.SEPAMandateReference);
+                _Writer.WriteOptionalElementString("cbc", "ID", _Descriptor.PaymentMeans?.SEPAMandateReference);
 
                 _Writer.WriteStartElement("cac", "PayerFinancialAccount");
 
