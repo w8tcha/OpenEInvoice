@@ -132,5 +132,36 @@ namespace OpenEInvoice.Test
 
             Assert.AreEqual("Zahlbar sofort ohne Abzug.", desc.GetTradePaymentTerms()[0].Description);
         } // !TestReaderTrimsFormattingWhitespaceOfPaymentTerms()
+
+
+        [TestMethod]
+        public void TestPayeeIsWrittenAndRead()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.Payee = new Party()
+            {
+                Name = "Abweichender Zahlungsempfänger",
+                ID = new GlobalID(GlobalIDSchemeIdentifiers.GLN, "4000001123452"),
+                SpecifiedLegalOrganization = new LegalOrganization(GlobalIDSchemeIdentifiers.GLN, "4000001987658")
+            };
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            var payeeNode = doc.SelectSingleNode("/*/cac:PayeeParty", nsmgr);
+            Assert.IsNotNull(payeeNode);
+            Assert.AreEqual("Abweichender Zahlungsempfänger", payeeNode.SelectSingleNode("cac:PartyName/cbc:Name", nsmgr)?.InnerText);
+            Assert.AreEqual("0088", payeeNode.SelectSingleNode("cac:PartyIdentification/cbc:ID/@schemeID", nsmgr)?.Value);
+            Assert.AreEqual("4000001987658", payeeNode.SelectSingleNode("cac:PartyLegalEntity/cbc:CompanyID", nsmgr)?.InnerText);
+
+            // UBL sequence: AccountingCustomerParty, PayeeParty, ..., Delivery
+            var names = doc.DocumentElement!.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
+            Assert.AreEqual(names.IndexOf("AccountingCustomerParty") + 1, names.IndexOf("PayeeParty"));
+
+            var desc2 = _RoundTrip(desc);
+            Assert.IsNotNull(desc2.Payee);
+            Assert.AreEqual("Abweichender Zahlungsempfänger", desc2.Payee.Name);
+            Assert.AreEqual("4000001123452", desc2.Payee.GlobalID.ID);
+            Assert.AreEqual(GlobalIDSchemeIdentifiers.GLN, desc2.Payee.GlobalID.SchemeID);
+            Assert.AreEqual("4000001987658", desc2.Payee.SpecifiedLegalOrganization.ID.ID);
+        } // !TestPayeeIsWrittenAndRead()
     }
 }

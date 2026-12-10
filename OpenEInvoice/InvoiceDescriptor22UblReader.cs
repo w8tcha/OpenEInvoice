@@ -237,7 +237,12 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         //}
 
         // TODO: Find value //retval.Invoicee = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:InvoiceeTradeParty", nsmgr);
-        retval.Payee = _nodeAsParty(doc.DocumentElement, "//cac:PayeeParty", nsmgr);
+        retval.Payee = _nodeAsParty(doc.DocumentElement, "/*/cac:PayeeParty", nsmgr);
+        if (retval.Payee != null && string.IsNullOrWhiteSpace(retval.Payee.Name))
+        {
+            // BT-59: the payee has no RegistrationName, its name is carried in cac:PartyName
+            retval.Payee.Name = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:PayeeParty/cac:PartyName/cbc:Name", nsmgr);
+        }
 
         retval.PaymentReference = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:PaymentMeans/cbc:PaymentID", nsmgr);
         // Der öffentliche Enum-Standard AED ist kein Präsenznachweis für BT-5.

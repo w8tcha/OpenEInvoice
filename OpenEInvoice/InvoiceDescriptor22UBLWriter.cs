@@ -306,6 +306,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         _writeOptionalParty(_Writer, PartyTypes.BuyerTradeParty, _Descriptor.Buyer, _Descriptor.BuyerContact, _Descriptor.BuyerElectronicAddress, _Descriptor.BuyerTaxRegistration);
         #endregion
 
+        _writePayeeParty(_Writer, _Descriptor.Payee);
+
         if (_Descriptor.SellerTaxRepresentative != null)
         {
             _writeOptionalParty(_Writer, PartyTypes.SellerTaxRepresentativeTradeParty, _Descriptor.SellerTaxRepresentative);
@@ -1169,6 +1171,58 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); //!*TradeParty
         }
     } // !_writeOptionalParty()
+
+    /// <summary>
+    /// Writes the payee (BG-10). In UBL the payee only carries its identifier (BT-60),
+    /// its name (BT-59) and its legal registration identifier (BT-61).
+    /// </summary>
+    private static void _writePayeeParty(ProfileAwareXmlTextWriter writer, Party payee)
+    {
+        if (payee == null)
+        {
+            return;
+        }
+
+        writer.WriteStartElement("cac", "PayeeParty");
+
+        var id = !string.IsNullOrWhiteSpace(payee.GlobalID?.ID) ? payee.GlobalID : payee.ID;
+        if (!string.IsNullOrWhiteSpace(id?.ID))
+        {
+            writer.WriteStartElement("cac", "PartyIdentification");
+            writer.WriteStartElement("cbc", "ID"); // BT-60
+            if (id.SchemeID.HasValue)
+            {
+                writer.WriteAttributeString("schemeID", id.SchemeID.Value.EnumToString()); // BT-60-1
+            }
+            writer.WriteValue(id.ID);
+            writer.WriteEndElement(); // !ID
+            writer.WriteEndElement(); // !PartyIdentification
+        }
+
+        if (!string.IsNullOrWhiteSpace(payee.Name))
+        {
+            writer.WriteStartElement("cac", "PartyName");
+            writer.WriteElementString("cbc", "Name", payee.Name); // BT-59
+            writer.WriteEndElement(); // !PartyName
+        }
+
+        var legalId = payee.SpecifiedLegalOrganization?.ID;
+        if (!string.IsNullOrWhiteSpace(legalId?.ID))
+        {
+            writer.WriteStartElement("cac", "PartyLegalEntity");
+            writer.WriteStartElement("cbc", "CompanyID"); // BT-61
+            if (legalId.SchemeID.HasValue)
+            {
+                writer.WriteAttributeString("schemeID", legalId.SchemeID.Value.EnumToString()); // BT-61-1
+            }
+            writer.WriteValue(legalId.ID);
+            writer.WriteEndElement(); // !CompanyID
+            writer.WriteEndElement(); // !PartyLegalEntity
+        }
+
+        writer.WriteEndElement(); // !PayeeParty
+    } // !_writePayeeParty()
+
 
     private static void _writeIncludedReferencedProducts(List<IncludedReferencedProduct> includedReferencedProducts)
     {
