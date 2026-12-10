@@ -390,7 +390,7 @@ internal class InvoiceDescriptorPdfSaver
                     continue;
                 }
 
-                baseFont = baseFont.Split('+').Last();
+                baseFont = baseFont.Substring(baseFont.LastIndexOf('+') + 1);
                 _ExtractFontValues(baseFont, fonts, out var fontFamily, out _);
 
                 if (!installedFonts.Any(f => f.FamilyName.Equals(fontFamily, StringComparison.OrdinalIgnoreCase)) &&
@@ -491,7 +491,8 @@ internal class InvoiceDescriptorPdfSaver
                     continue;
                 }
 
-                var baseFont = font.Elements.GetString("/BaseFont").Split('+').Last();
+                var baseFont = font.Elements.GetString("/BaseFont");
+                baseFont = baseFont.Substring(baseFont.LastIndexOf('+') + 1);
 
                 _ExtractFontValues(baseFont, fonts, out var fontFamily, out var fontStyle);
 

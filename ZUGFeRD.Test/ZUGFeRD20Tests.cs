@@ -246,7 +246,7 @@ public class ZUGFeRD20Tests : TestBase
         Assert.AreEqual("DE21860000000086001055", invoiceDescriptor.DebitorBankAccounts[0].IBAN);
 
         Assert.AreEqual("Der Betrag in Höhe von EUR 529,87 wird am 20.03.2018 von Ihrem Konto per SEPA-Lastschrift eingezogen.",
-            invoiceDescriptor.GetTradePaymentTerms().First().Description.Trim());
+            invoiceDescriptor.GetTradePaymentTerms()[0].Description.Trim());
     } // !TestLoadingSepaPreNotification()
 
 
@@ -610,7 +610,7 @@ public class ZUGFeRD20Tests : TestBase
         desc.AddTradeCharge(5m, CurrencyCodes.EUR, 15m, "Reason for charge", TaxTypes.AAB, TaxCategoryCodes.AB, 19m, ChargeReasonCodes.HeatTreatment);
         desc.AddLogisticsServiceCharge(10m, "Logistics service charge", TaxTypes.AAC, TaxCategoryCodes.AC, 7m);
 
-        desc.GetTradePaymentTerms().First().DueDate = timestamp.AddDays(14);
+        desc.GetTradePaymentTerms()[0].DueDate = timestamp.AddDays(14);
         desc.AddInvoiceReferencedDocument("RE-12345", timestamp);
 
 
@@ -797,8 +797,8 @@ public class ZUGFeRD20Tests : TestBase
         Assert.AreEqual(529.87m, loadedInvoice.DuePayableAmount);
 
         //InvoiceReferencedDocument
-        Assert.AreEqual("RE-12345", loadedInvoice.GetInvoiceReferencedDocuments().First().ID);
-        Assert.AreEqual(timestamp, loadedInvoice.GetInvoiceReferencedDocuments().First().IssueDateTime);
+        Assert.AreEqual("RE-12345", loadedInvoice.GetInvoiceReferencedDocuments()[0].ID);
+        Assert.AreEqual(timestamp, loadedInvoice.GetInvoiceReferencedDocuments()[0].IssueDateTime);
 
 
         //Line items

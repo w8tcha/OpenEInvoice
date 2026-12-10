@@ -139,8 +139,8 @@ public class ZUGFeRD10Tests : TestBase
         path = _makeSurePathIsCrossPlatformCompatible(path);
 
         var desc = InvoiceDescriptor.Load(path);
-        Assert.IsNotNull(desc.GetTradePaymentTerms().First().Description);
-        Assert.AreEqual("Bei Zahlung innerhalb 14 Tagen gewähren wir 2,0% Skonto.", desc.GetTradePaymentTerms().First().Description);
+        Assert.IsNotNull(desc.GetTradePaymentTerms()[0].Description);
+        Assert.AreEqual("Bei Zahlung innerhalb 14 Tagen gewähren wir 2,0% Skonto.", desc.GetTradePaymentTerms()[0].Description);
     } // !TestSpecifiedTradePaymentTermsDescription()
 
 
@@ -152,7 +152,7 @@ public class ZUGFeRD10Tests : TestBase
 
         var desc = InvoiceDescriptor.Load(path);
 
-        Assert.IsNotNull(desc.GetTradePaymentTerms().First().Percentage);
-        Assert.AreEqual(2m, desc.GetTradePaymentTerms().First().Percentage);
+        Assert.IsNotNull(desc.GetTradePaymentTerms()[0].Percentage);
+        Assert.AreEqual(2m, desc.GetTradePaymentTerms()[0].Percentage);
     } // !TestSpecifiedTradePaymentTermsCalculationPercent()
 }

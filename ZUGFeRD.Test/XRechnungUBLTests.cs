@@ -398,7 +398,7 @@ namespace s2industries.ZUGFeRD.Test
 
             var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-            var loadedItem = loadedInvoice.GetTradeLineItems().First();
+            var loadedItem = loadedInvoice.GetTradeLineItems()[0];
             var loadedAllowance = loadedItem.GetSpecifiedTradeAllowances().FirstOrDefault();
 
             Assert.IsNotNull(loadedAllowance);
@@ -452,7 +452,7 @@ namespace s2industries.ZUGFeRD.Test
 
             var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-            var loadedItem = loadedInvoice.GetTradeLineItems().First();
+            var loadedItem = loadedInvoice.GetTradeLineItems()[0];
 
             Assert.AreEqual(netUnitPrice, loadedItem.NetUnitPrice, message: "netUnitPrice"); // BT-146
             Assert.AreEqual(grossUnitPrice, loadedItem.GrossUnitPrice, message: "grossUnitPrice"); // BT-148
@@ -1174,8 +1174,8 @@ namespace s2industries.ZUGFeRD.Test
             Assert.IsNotNull(loadedInvoice);
 
             Assert.AreEqual(loadedInvoice.Taxes.Count, taxCount + 1);
-            Assert.AreEqual("Tax exemption reason", loadedInvoice.Taxes.Last().ExemptionReason);
-            Assert.AreEqual(TaxExemptionReasonCodes.VATEX_EU_132, loadedInvoice.Taxes.Last().ExemptionReasonCode);
+            Assert.AreEqual("Tax exemption reason", loadedInvoice.Taxes[^1].ExemptionReason);
+            Assert.AreEqual(TaxExemptionReasonCodes.VATEX_EU_132, loadedInvoice.Taxes[^1].ExemptionReasonCode);
         } // !TestApplicableTradeTaxWithExemption()
 
 
@@ -1194,7 +1194,7 @@ namespace s2industries.ZUGFeRD.Test
             Assert.IsNotNull(loadedInvoice);
 
             Assert.HasCount(3, loadedInvoice.Notes); // 2 notes are already added by the _InvoiceProvider
-            Assert.AreEqual(loadedInvoice.Notes.Last().Content, note);
+            Assert.AreEqual(loadedInvoice.Notes[^1].Content, note);
         } // !TestNote()
 
 
@@ -1260,12 +1260,12 @@ namespace s2industries.ZUGFeRD.Test
 
             Assert.AreEqual(InvoiceType.PartialInvoice, desc.Type);
             Assert.HasCount(1, desc.Notes);
-            Assert.AreEqual("Invoice Note Description", desc.Notes.First().Content);
+            Assert.AreEqual("Invoice Note Description", desc.Notes[0].Content);
             Assert.HasCount(2, desc.TradeLineItems);
-            Assert.AreEqual("Beratung", desc.TradeLineItems.First().Name);
-            Assert.AreEqual("Anforderungmanagament", desc.TradeLineItems.First().Description);
-            Assert.AreEqual("Beratung", desc.TradeLineItems.Last().Name);
-            Assert.AreEqual(desc.TradeLineItems.Last().Description, string.Empty);
+            Assert.AreEqual("Beratung", desc.TradeLineItems[0].Name);
+            Assert.AreEqual("Anforderungmanagament", desc.TradeLineItems[0].Description);
+            Assert.AreEqual("Beratung", desc.TradeLineItems[^1].Name);
+            Assert.AreEqual(desc.TradeLineItems[^1].Description, string.Empty);
         } // !TestSampleCreditNote326()
         
 
@@ -1281,12 +1281,12 @@ namespace s2industries.ZUGFeRD.Test
 
             Assert.AreEqual(InvoiceType.Correction, desc.Type);
             Assert.HasCount(1, desc.Notes);
-            Assert.AreEqual("Invoice Note Description", desc.Notes.First().Content);
+            Assert.AreEqual("Invoice Note Description", desc.Notes[0].Content);
             Assert.HasCount(2, desc.TradeLineItems);
-            Assert.AreEqual("Beratung", desc.TradeLineItems.First().Name);
-            Assert.AreEqual("Anforderungmanagament", desc.TradeLineItems.First().Description);
-            Assert.AreEqual("Beratung", desc.TradeLineItems.Last().Name);
-            Assert.AreEqual(desc.TradeLineItems.Last().Description, string.Empty);
+            Assert.AreEqual("Beratung", desc.TradeLineItems[0].Name);
+            Assert.AreEqual("Anforderungmanagament", desc.TradeLineItems[0].Description);
+            Assert.AreEqual("Beratung", desc.TradeLineItems[^1].Name);
+            Assert.AreEqual(desc.TradeLineItems[^1].Description, string.Empty);
         } // !TestSampleCreditNote326()
 
 
@@ -1362,7 +1362,7 @@ namespace s2industries.ZUGFeRD.Test
             Assert.AreEqual(TaxTypes.VAT, desc.Taxes[1].TypeCode);
             Assert.AreEqual(TaxCategoryCodes.S, desc.Taxes[1].CategoryCode);
 
-            Assert.AreEqual(desc.GetTradePaymentTerms().First().DueDate, new DateTime(2020, 6, 21));
+            Assert.AreEqual(desc.GetTradePaymentTerms()[0].DueDate, new DateTime(2020, 6, 21));
 
             Assert.AreEqual("DE12500105170648489890", desc.CreditorBankAccounts[0].IBAN);
             Assert.AreEqual("INGDDEFFXXX", desc.CreditorBankAccounts[0].BIC);
@@ -1412,7 +1412,7 @@ namespace s2industries.ZUGFeRD.Test
             // PriceAmount might have 4 decimals
             Assert.DoesNotContain($">{Math.Round(netUnitPrice, 2, MidpointRounding.AwayFromZero).ToString("F2", CultureInfo.InvariantCulture)}<", invoiceAsString);
             Assert.Contains($">{Math.Round(netUnitPrice, 4, MidpointRounding.AwayFromZero).ToString("F4", CultureInfo.InvariantCulture)}<", invoiceAsString);
-            Assert.AreEqual(desc.TradeLineItems.First().NetUnitPrice, Math.Round(netUnitPrice, 4, MidpointRounding.AwayFromZero));
+            Assert.AreEqual(desc.TradeLineItems[0].NetUnitPrice, Math.Round(netUnitPrice, 4, MidpointRounding.AwayFromZero));
 
             // Grand total, due payable etc. must have two decimals max
             Assert.Contains($">{Math.Round(lineTotalTotalAmount, 2, MidpointRounding.AwayFromZero).ToString("F2", CultureInfo.InvariantCulture)}<", invoiceAsString);
@@ -1437,7 +1437,7 @@ namespace s2industries.ZUGFeRD.Test
         public void TestDesignatedProductClassificationWithFullClassification()
         {
             var desc = InvoiceProvider.CreateInvoice();
-            desc.TradeLineItems.First().AddDesignatedProductClassification(
+            desc.TradeLineItems[0].AddDesignatedProductClassification(
                 DesignatedProductClassificationClassCodes.HS,
                 "List Version ID Value",
                 "Class Code",
@@ -1462,10 +1462,10 @@ namespace s2industries.ZUGFeRD.Test
             ms.Seek(0, SeekOrigin.Begin);
             var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-            Assert.AreEqual(DesignatedProductClassificationClassCodes.HS, loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ListID);
-            Assert.AreEqual("List Version ID Value", loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ListVersionID);
-            Assert.AreEqual("Class Code", loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassCode);
-            Assert.AreEqual(string.Empty, loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassName);
+            Assert.AreEqual(DesignatedProductClassificationClassCodes.HS, loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ListID);
+            Assert.AreEqual("List Version ID Value", loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ListVersionID);
+            Assert.AreEqual("Class Code", loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ClassCode);
+            Assert.AreEqual(string.Empty, loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ClassName);
         } // !TestDesignatedProductClassificationWithFullClassification()
 
 
@@ -1481,10 +1481,10 @@ namespace s2industries.ZUGFeRD.Test
             var desc = InvoiceDescriptor.Load(path);
             Assert.AreEqual(InvoiceType.Correction, desc.Type);
             Assert.HasCount(2, desc.GetTradeLineItems());
-            Assert.AreEqual(33, desc.GetTradeLineItems().First().BilledQuantity);
-            Assert.AreEqual(QuantityCodes.XPP, desc.GetTradeLineItems().First().UnitCode);
-            Assert.AreEqual(42, desc.GetTradeLineItems().Last().BilledQuantity);
-            Assert.AreEqual(QuantityCodes.XPP, desc.GetTradeLineItems().Last().UnitCode);
+            Assert.AreEqual(33, desc.GetTradeLineItems()[0].BilledQuantity);
+            Assert.AreEqual(QuantityCodes.XPP, desc.GetTradeLineItems()[0].UnitCode);
+            Assert.AreEqual(42, desc.GetTradeLineItems()[^1].BilledQuantity);
+            Assert.AreEqual(QuantityCodes.XPP, desc.GetTradeLineItems()[^1].UnitCode);
         } // !TestBasicCreditNote()
 
 

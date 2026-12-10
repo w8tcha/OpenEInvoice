@@ -1305,7 +1305,7 @@ public class ZUGFeRDCrossVersionTests : TestBase
     public void TestShipToTradePartyOnItemLevel(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile, bool shallBePresent)
     {
         var desc = InvoiceProvider.CreateInvoice();
-        desc.TradeLineItems.First().ShipTo = new Party()
+        desc.TradeLineItems[0].ShipTo = new Party()
         {
             Name = "ShipTo",
             City = "ShipToCity"
@@ -1320,17 +1320,17 @@ public class ZUGFeRDCrossVersionTests : TestBase
 
         if (shallBePresent)
         {                
-            Assert.IsNotNull(loadedInvoice.TradeLineItems.First().ShipTo);
-            Assert.IsNull(loadedInvoice.TradeLineItems.First().UltimateShipTo);
+            Assert.IsNotNull(loadedInvoice.TradeLineItems[0].ShipTo);
+            Assert.IsNull(loadedInvoice.TradeLineItems[0].UltimateShipTo);
 
-            Assert.AreEqual("ShipTo", loadedInvoice.TradeLineItems.First().ShipTo.Name);
-            Assert.AreEqual("ShipToCity", loadedInvoice.TradeLineItems.First().ShipTo.City);
+            Assert.AreEqual("ShipTo", loadedInvoice.TradeLineItems[0].ShipTo.Name);
+            Assert.AreEqual("ShipToCity", loadedInvoice.TradeLineItems[0].ShipTo.City);
         }
         else
         {
             if (profile != Profile.Minimum) // no tradelineitems in Minimum
             {
-                Assert.IsNull(loadedInvoice.TradeLineItems.First().ShipTo);
+                Assert.IsNull(loadedInvoice.TradeLineItems[0].ShipTo);
             }
         }
     } // !TestShipToTradePartyOnItemLevel()

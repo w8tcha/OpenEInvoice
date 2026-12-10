@@ -1420,7 +1420,7 @@ public class ZUGFeRD22Tests : TestBase
         Assert.AreEqual("DE21860000000086001055", invoiceDescriptor.DebitorBankAccounts[0].IBAN);
 
         Assert.AreEqual("Der Betrag in Höhe von EUR 529,87 wird am 20.03.2018 von Ihrem Konto per SEPA-Lastschrift eingezogen.",
-            invoiceDescriptor.GetTradePaymentTerms().First().Description.Trim());
+            invoiceDescriptor.GetTradePaymentTerms()[0].Description.Trim());
     } // !TestLoadingSepaPreNotification()
 
 
@@ -1892,11 +1892,11 @@ public class ZUGFeRD22Tests : TestBase
 
         Assert.IsNotNull(loadedInvoice.ShipTo);
         Assert.HasCount(1, loadedInvoice.GetShipToTaxRegistration());
-        Assert.AreEqual("DE123456789", loadedInvoice.GetShipToTaxRegistration().First().No);
+        Assert.AreEqual("DE123456789", loadedInvoice.GetShipToTaxRegistration()[0].No);
 
         Assert.IsNotNull(loadedInvoice.Invoicee);
         Assert.HasCount(1, loadedInvoice.GetInvoiceeTaxRegistration());
-        Assert.AreEqual("DE987654321", loadedInvoice.GetInvoiceeTaxRegistration().First().No);
+        Assert.AreEqual("DE987654321", loadedInvoice.GetInvoiceeTaxRegistration()[0].No);
     }
 
 
@@ -1922,7 +1922,7 @@ public class ZUGFeRD22Tests : TestBase
         // Buyer: only VA, FC was filtered out
         Assert.HasCount(1, loadedInvoice.BuyerTaxRegistration,
             "Buyer should have only 1 TaxRegistration (VA), FC is filtered");
-        Assert.AreEqual(TaxRegistrationSchemeID.VA, loadedInvoice.BuyerTaxRegistration.First().SchemeID);
+        Assert.AreEqual(TaxRegistrationSchemeID.VA, loadedInvoice.BuyerTaxRegistration[0].SchemeID);
     }
 
 
@@ -1930,7 +1930,7 @@ public class ZUGFeRD22Tests : TestBase
     public void TestUltimateShipToTradePartyOnItemLevel()
     {
         var desc = InvoiceProvider.CreateInvoice();
-        desc.TradeLineItems.First().UltimateShipTo = new Party()
+        desc.TradeLineItems[0].UltimateShipTo = new Party()
         {
             Name = "ShipTo",
             City = "ShipToCity"
@@ -1952,8 +1952,8 @@ public class ZUGFeRD22Tests : TestBase
         loadedInvoice = InvoiceDescriptor.Load(ms);
 
         Assert.IsNotNull(loadedInvoice.TradeLineItems);
-        Assert.IsNull(loadedInvoice.TradeLineItems.First().ShipTo);
-        Assert.IsNull(loadedInvoice.TradeLineItems.First().UltimateShipTo);
+        Assert.IsNull(loadedInvoice.TradeLineItems[0].ShipTo);
+        Assert.IsNull(loadedInvoice.TradeLineItems[0].UltimateShipTo);
 
         // test comfort
         ms = new MemoryStream();
@@ -1962,8 +1962,8 @@ public class ZUGFeRD22Tests : TestBase
         loadedInvoice = InvoiceDescriptor.Load(ms);
 
         Assert.IsNotNull(loadedInvoice.TradeLineItems);
-        Assert.IsNull(loadedInvoice.TradeLineItems.First().ShipTo);
-        Assert.IsNull(loadedInvoice.TradeLineItems.First().UltimateShipTo);
+        Assert.IsNull(loadedInvoice.TradeLineItems[0].ShipTo);
+        Assert.IsNull(loadedInvoice.TradeLineItems[0].UltimateShipTo);
 
         // test extended
         ms = new MemoryStream();
@@ -1972,11 +1972,11 @@ public class ZUGFeRD22Tests : TestBase
         loadedInvoice = InvoiceDescriptor.Load(ms);
 
         Assert.IsNotNull(loadedInvoice.TradeLineItems);
-        Assert.IsNull(loadedInvoice.TradeLineItems.First().ShipTo);
-        Assert.IsNotNull(loadedInvoice.TradeLineItems.First().UltimateShipTo);
+        Assert.IsNull(loadedInvoice.TradeLineItems[0].ShipTo);
+        Assert.IsNotNull(loadedInvoice.TradeLineItems[0].UltimateShipTo);
 
-        Assert.AreEqual("ShipTo", loadedInvoice.TradeLineItems.First().UltimateShipTo.Name);
-        Assert.AreEqual("ShipToCity", loadedInvoice.TradeLineItems.First().UltimateShipTo.City);
+        Assert.AreEqual("ShipTo", loadedInvoice.TradeLineItems[0].UltimateShipTo.Name);
+        Assert.AreEqual("ShipToCity", loadedInvoice.TradeLineItems[0].UltimateShipTo.City);
     } // !TestUltimateShipToTradePartyOnItemLevel()
 
 
@@ -2195,7 +2195,7 @@ public class ZUGFeRD22Tests : TestBase
         desc.AddTradeCharge(5m, CurrencyCodes.EUR, 15m, "Reason for charge", TaxTypes.AAB, TaxCategoryCodes.AB, 19m, ChargeReasonCodes.HeatTreatment);
         desc.AddLogisticsServiceCharge(10m, "Logistics service charge", TaxTypes.AAC, TaxCategoryCodes.AC, 7m);
 
-        desc.GetTradePaymentTerms().First().DueDate = timestamp.AddDays(14);
+        desc.GetTradePaymentTerms()[0].DueDate = timestamp.AddDays(14);
         desc.AddInvoiceReferencedDocument("RE-12344", timestamp, InvoiceType.PartialInvoice);
 
 
@@ -2385,9 +2385,9 @@ public class ZUGFeRD22Tests : TestBase
         Assert.AreEqual(529.87m, loadedInvoice.DuePayableAmount);
 
         //InvoiceReferencedDocument
-        Assert.AreEqual("RE-12344", loadedInvoice.GetInvoiceReferencedDocuments().First().ID);
-        Assert.AreEqual(timestamp, loadedInvoice.GetInvoiceReferencedDocuments().First().IssueDateTime);
-        Assert.AreEqual(InvoiceType.PartialInvoice, loadedInvoice.GetInvoiceReferencedDocuments().First().TypeCode);
+        Assert.AreEqual("RE-12344", loadedInvoice.GetInvoiceReferencedDocuments()[0].ID);
+        Assert.AreEqual(timestamp, loadedInvoice.GetInvoiceReferencedDocuments()[0].IssueDateTime);
+        Assert.AreEqual(InvoiceType.PartialInvoice, loadedInvoice.GetInvoiceReferencedDocuments()[0].TypeCode);
 
 
         //Line items
@@ -2580,8 +2580,8 @@ public class ZUGFeRD22Tests : TestBase
 
         var loadedInvoice = InvoiceDescriptor.Load(ms);
         Assert.IsNull(loadedInvoice.Invoicee);
-        Assert.AreEqual(SubjectCodes.ADU, loadedInvoice.GetNotes().First().SubjectCode);
-        Assert.IsNull(loadedInvoice.GetNotes().First().ContentCode);
+        Assert.AreEqual(SubjectCodes.ADU, loadedInvoice.GetNotes()[0].SubjectCode);
+        Assert.IsNull(loadedInvoice.GetNotes()[0].ContentCode);
     } // !TestAltteilSteuer()
 
     [TestMethod]
@@ -2788,7 +2788,7 @@ public class ZUGFeRD22Tests : TestBase
         ms.Position = 0;
 
         var loadedInvoice = InvoiceDescriptor.Load(ms);
-        var allowance = loadedInvoice.TradeLineItems[0].GetSpecifiedTradeAllowances().First();
+        var allowance = loadedInvoice.TradeLineItems[0].GetSpecifiedTradeAllowances()[0];
 
         Assert.IsFalse(allowance.ChargeIndicator);//false = discount
         //CurrencyCodes are not written bei InvoiceDescriptor22Writer
@@ -2908,7 +2908,7 @@ public class ZUGFeRD22Tests : TestBase
     public void TestDesignatedProductClassificationWithFullClassification()
     {
         var desc = InvoiceProvider.CreateInvoice();
-        desc.TradeLineItems.First().AddDesignatedProductClassification(
+        desc.TradeLineItems[0].AddDesignatedProductClassification(
             DesignatedProductClassificationClassCodes.HS,
             "List Version ID Value",
             "Class Code",
@@ -2930,10 +2930,10 @@ public class ZUGFeRD22Tests : TestBase
         ms.Seek(0, SeekOrigin.Begin);
         var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-        Assert.AreEqual(DesignatedProductClassificationClassCodes.HS, loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ListID);
-        Assert.AreEqual("List Version ID Value", loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ListVersionID);
-        Assert.AreEqual("Class Code", loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassCode);
-        Assert.AreEqual("Class Name", loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassName);
+        Assert.AreEqual(DesignatedProductClassificationClassCodes.HS, loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ListID);
+        Assert.AreEqual("List Version ID Value", loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ListVersionID);
+        Assert.AreEqual("Class Code", loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ClassCode);
+        Assert.AreEqual("Class Name", loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ClassName);
     } // !TestDesignatedProductClassificationWithFullClassification()
 
 
@@ -2946,7 +2946,7 @@ public class ZUGFeRD22Tests : TestBase
     public void TestExpandedDesignatedProductClassificationCodes(DesignatedProductClassificationClassCodes classificationCode)
     {
         var desc = InvoiceProvider.CreateInvoice();
-        desc.TradeLineItems.First().AddDesignatedProductClassification(classificationCode);
+        desc.TradeLineItems[0].AddDesignatedProductClassification(classificationCode);
 
         using MemoryStream ms = new();
         desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung);
@@ -2954,7 +2954,7 @@ public class ZUGFeRD22Tests : TestBase
 
         var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-        Assert.AreEqual(classificationCode, loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ListID);
+        Assert.AreEqual(classificationCode, loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ListID);
     } // !TestExpandedDesignatedProductClassificationCodes()
 
 
@@ -2963,7 +2963,7 @@ public class ZUGFeRD22Tests : TestBase
     {
         // test with empty _Version id value
         var desc = InvoiceProvider.CreateInvoice();
-        desc.TradeLineItems.First().AddDesignatedProductClassification(
+        desc.TradeLineItems[0].AddDesignatedProductClassification(
             DesignatedProductClassificationClassCodes.HS,
             null,
             "Class Code",
@@ -2977,10 +2977,10 @@ public class ZUGFeRD22Tests : TestBase
         ms.Seek(0, SeekOrigin.Begin);
         _ = InvoiceDescriptor.Load(ms);
 
-        Assert.AreEqual(DesignatedProductClassificationClassCodes.HS, desc.TradeLineItems.First().GetDesignatedProductClassifications().First().ListID);
-        Assert.IsNull(desc.TradeLineItems.First().GetDesignatedProductClassifications().First().ListVersionID);
-        Assert.AreEqual("Class Code", desc.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassCode);
-        Assert.AreEqual("Class Name", desc.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassName);
+        Assert.AreEqual(DesignatedProductClassificationClassCodes.HS, desc.TradeLineItems[0].GetDesignatedProductClassifications()[0].ListID);
+        Assert.IsNull(desc.TradeLineItems[0].GetDesignatedProductClassifications()[0].ListVersionID);
+        Assert.AreEqual("Class Code", desc.TradeLineItems[0].GetDesignatedProductClassifications()[0].ClassCode);
+        Assert.AreEqual("Class Name", desc.TradeLineItems[0].GetDesignatedProductClassifications()[0].ClassName);
     } // !TestDesignatedProductClassificationWithEmptyVersionId()
 
 
@@ -2990,7 +2990,7 @@ public class ZUGFeRD22Tests : TestBase
     {
         // test with empty _Version id value
         var desc = InvoiceProvider.CreateInvoice();
-        desc.TradeLineItems.First().AddDesignatedProductClassification(
+        desc.TradeLineItems[0].AddDesignatedProductClassification(
             DesignatedProductClassificationClassCodes.HS,
             null,
             "Class Code"
@@ -3003,10 +3003,10 @@ public class ZUGFeRD22Tests : TestBase
         ms.Seek(0, SeekOrigin.Begin);
         var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-        Assert.AreEqual(DesignatedProductClassificationClassCodes.HS, loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ListID);
-        Assert.AreEqual(string.Empty, loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ListVersionID);
-        Assert.AreEqual("Class Code", loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassCode);
-        Assert.AreEqual(string.Empty, loadedInvoice.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassName);
+        Assert.AreEqual(DesignatedProductClassificationClassCodes.HS, loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ListID);
+        Assert.AreEqual(string.Empty, loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ListVersionID);
+        Assert.AreEqual("Class Code", loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ClassCode);
+        Assert.AreEqual(string.Empty, loadedInvoice.TradeLineItems[0].GetDesignatedProductClassifications()[0].ClassName);
     } // !TestDesignatedProductClassificationWithEmptyListIdAndVersionId()
 
 
@@ -3015,7 +3015,7 @@ public class ZUGFeRD22Tests : TestBase
     {
         // test with empty _Version id value
         var desc = InvoiceProvider.CreateInvoice();
-        desc.TradeLineItems.First().AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.HS);
+        desc.TradeLineItems[0].AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.HS);
 
         var ms = new MemoryStream();
 
@@ -3024,10 +3024,10 @@ public class ZUGFeRD22Tests : TestBase
         ms.Seek(0, SeekOrigin.Begin);
         _ = InvoiceDescriptor.Load(ms);
 
-        Assert.AreEqual(DesignatedProductClassificationClassCodes.HS, desc.TradeLineItems.First().GetDesignatedProductClassifications().First().ListID);
-        Assert.IsNull(desc.TradeLineItems.First().GetDesignatedProductClassifications().First().ListVersionID);
-        Assert.IsNull(desc.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassCode);
-        Assert.IsNull(desc.TradeLineItems.First().GetDesignatedProductClassifications().First().ClassName);
+        Assert.AreEqual(DesignatedProductClassificationClassCodes.HS, desc.TradeLineItems[0].GetDesignatedProductClassifications()[0].ListID);
+        Assert.IsNull(desc.TradeLineItems[0].GetDesignatedProductClassifications()[0].ListVersionID);
+        Assert.IsNull(desc.TradeLineItems[0].GetDesignatedProductClassifications()[0].ClassCode);
+        Assert.IsNull(desc.TradeLineItems[0].GetDesignatedProductClassifications()[0].ClassName);
     } // !TestDesignatedProductClassificationWithoutAnyOptionalInformation()
 
 
@@ -3087,7 +3087,7 @@ public class ZUGFeRD22Tests : TestBase
         desc.GetTradePaymentTerms().Clear();
         desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018", new DateTime(2018, 4, 4));
         desc.AddTradePaymentTerms("3% Skonto innerhalb 10 Tagen bis 15.03.2018", new DateTime(2018, 3, 15), PaymentTermsType.Skonto, 10, 3m);
-        desc.GetTradePaymentTerms().First().DueDate = timestamp.AddDays(14);
+        desc.GetTradePaymentTerms()[0].DueDate = timestamp.AddDays(14);
 
         var ms = new MemoryStream();
         desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Basic);
@@ -3131,7 +3131,7 @@ public class ZUGFeRD22Tests : TestBase
         desc.GetTradePaymentTerms().Clear();
         desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018", new DateTime(2018, 4, 4));
         desc.AddTradePaymentTerms("3% Skonto innerhalb 10 Tagen bis 15.03.2018", new DateTime(2018, 3, 15), PaymentTermsType.Skonto, 10, 3m);
-        desc.GetTradePaymentTerms().First().DueDate = timestamp.AddDays(14);
+        desc.GetTradePaymentTerms()[0].DueDate = timestamp.AddDays(14);
 
         var ms = new MemoryStream();
         desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Minimum);
@@ -3159,7 +3159,7 @@ public class ZUGFeRD22Tests : TestBase
         var desc = InvoiceProvider.CreateInvoice();
         desc.GetTradePaymentTerms().Clear();
         desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018", new DateTime(2018, 4, 4));
-        desc.GetTradePaymentTerms().First().DueDate = timestamp.AddDays(14);
+        desc.GetTradePaymentTerms()[0].DueDate = timestamp.AddDays(14);
 
         var ms = new MemoryStream();
         desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Comfort);
@@ -3269,7 +3269,7 @@ public class ZUGFeRD22Tests : TestBase
         var desc = InvoiceProvider.CreateInvoice();
         desc.GetTradePaymentTerms().Clear();
         desc.AddTradePaymentTerms(string.Empty, null, PaymentTermsType.Skonto, 14, 2.25m);
-        desc.GetTradePaymentTerms().First().DueDate = timestamp.AddDays(14);
+        desc.GetTradePaymentTerms()[0].DueDate = timestamp.AddDays(14);
         desc.AddTradePaymentTerms("Description2", null, PaymentTermsType.Skonto, 28, 1m);
 
         var ms = new MemoryStream();
@@ -3314,7 +3314,7 @@ public class ZUGFeRD22Tests : TestBase
         var desc = InvoiceProvider.CreateInvoice();
         desc.GetTradePaymentTerms().Clear();
         desc.AddTradePaymentTerms(string.Empty, null, PaymentTermsType.Skonto, 14, 2.25m);
-        desc.GetTradePaymentTerms().First().DueDate = timestamp.AddDays(14);
+        desc.GetTradePaymentTerms()[0].DueDate = timestamp.AddDays(14);
         desc.AddTradePaymentTerms("Description2", null, PaymentTermsType.Skonto, 28, 1m);
 
         var ms = new MemoryStream();
@@ -3451,8 +3451,8 @@ public class ZUGFeRD22Tests : TestBase
         var desc = InvoiceDescriptor.Load(s);
         s.Close();
 
-        Assert.AreEqual("1", desc.GetTradeLineItems().First().BuyerOrderReferencedDocument.LineID);
-        Assert.AreEqual("ORDER84359", desc.GetTradeLineItems().First().BuyerOrderReferencedDocument.ID);
+        Assert.AreEqual("1", desc.GetTradeLineItems()[0].BuyerOrderReferencedDocument.LineID);
+        Assert.AreEqual("ORDER84359", desc.GetTradeLineItems()[0].BuyerOrderReferencedDocument.ID);
     }
         
     [TestMethod]
@@ -3655,8 +3655,8 @@ public class ZUGFeRD22Tests : TestBase
         path = _makeSurePathIsCrossPlatformCompatible(path);
 
         var desc = InvoiceDescriptor.Load(path);
-        Assert.IsTrue(desc.GetTradePaymentTerms().First().DueDate.HasValue);
-        Assert.AreEqual(new DateTime(2024, 12, 15), desc.GetTradePaymentTerms().First().DueDate);
+        Assert.IsTrue(desc.GetTradePaymentTerms()[0].DueDate.HasValue);
+        Assert.AreEqual(new DateTime(2024, 12, 15), desc.GetTradePaymentTerms()[0].DueDate);
     } // !TestSpecifiedTradePaymentTermsDueDate()
 
 
@@ -3667,8 +3667,8 @@ public class ZUGFeRD22Tests : TestBase
         path = _makeSurePathIsCrossPlatformCompatible(path);
 
         var desc = InvoiceDescriptor.Load(path);
-        Assert.IsNotNull(desc.GetTradePaymentTerms().First().Description);
-        Assert.AreEqual("Bei Zahlung innerhalb 14 Tagen gewähren wir 2,0% Skonto.", desc.GetTradePaymentTerms().First().Description);
+        Assert.IsNotNull(desc.GetTradePaymentTerms()[0].Description);
+        Assert.AreEqual("Bei Zahlung innerhalb 14 Tagen gewähren wir 2,0% Skonto.", desc.GetTradePaymentTerms()[0].Description);
     } // !TestSpecifiedTradePaymentTermsDescription()
 
 
@@ -3679,8 +3679,8 @@ public class ZUGFeRD22Tests : TestBase
         path = _makeSurePathIsCrossPlatformCompatible(path);
 
         var desc = InvoiceDescriptor.Load(path);
-        Assert.IsNotNull(desc.GetTradePaymentTerms().First().Percentage);
-        Assert.AreEqual(2m, desc.GetTradePaymentTerms().First().Percentage);
+        Assert.IsNotNull(desc.GetTradePaymentTerms()[0].Percentage);
+        Assert.AreEqual(2m, desc.GetTradePaymentTerms()[0].Percentage);
     } // !TestSpecifiedTradePaymentTermsCalculationPercent()
 
     [TestMethod]
@@ -3690,9 +3690,9 @@ public class ZUGFeRD22Tests : TestBase
         path = _makeSurePathIsCrossPlatformCompatible(path);
 
         var desc = InvoiceDescriptor.Load(path);
-        Assert.IsNull(desc.GetTradeLineItems().First().NetQuantity);
-        Assert.IsNull(desc.GetTradeLineItems().First().ChargeFreeQuantity);
-        Assert.IsNotNull(desc.GetTradeLineItems().First().PackageQuantity);
+        Assert.IsNull(desc.GetTradeLineItems()[0].NetQuantity);
+        Assert.IsNull(desc.GetTradeLineItems()[0].ChargeFreeQuantity);
+        Assert.IsNotNull(desc.GetTradeLineItems()[0].PackageQuantity);
     } // !TestTradeLineItemUnitChargeFreePackageQuantity()
 
     [TestMethod]
@@ -3735,7 +3735,7 @@ public class ZUGFeRD22Tests : TestBase
 
         var desc = InvoiceDescriptor.Load(path);
 
-        var tax = desc.GetApplicableTradeTaxes().First();
+        var tax = desc.GetApplicableTradeTaxes()[0];
 
         Assert.AreEqual("Kein Ausweis der Umsatzsteuer bei innergemeinschaftlichen Lieferungen", tax.ExemptionReason);
         Assert.AreEqual(TaxCategoryCodes.K, tax.CategoryCode);
@@ -3767,7 +3767,7 @@ public class ZUGFeRD22Tests : TestBase
 
         var loadedInvoice = InvoiceDescriptor.Load(ms);
 
-        var taxLoaded = loadedInvoice.GetApplicableTradeTaxes().First();
+        var taxLoaded = loadedInvoice.GetApplicableTradeTaxes()[0];
 
         Assert.AreEqual("Steuerfreie innergemeinschaftlichen Lieferung", taxLoaded.ExemptionReason);
         Assert.AreEqual(TaxCategoryCodes.K, taxLoaded.CategoryCode);
