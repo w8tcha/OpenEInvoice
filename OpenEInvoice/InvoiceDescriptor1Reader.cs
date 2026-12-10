@@ -215,9 +215,10 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
             var chargeIndicator = XmlUtils.NodeAsBool(node, ".//ram:ChargeIndicator", nsmgr);
             if (chargeIndicator) // charge
             {
-                retval._AddTradeCharge(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr, 0).Value,
+                retval._AddTradeCharge(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr),
                     retval.Currency,
                     XmlUtils.NodeAsDecimal(node, ".//ram:ActualAmount", nsmgr, 0).Value,
+                    XmlUtils.NodeAsDecimal(node, "./ram:CalculationPercent", nsmgr),
                     XmlUtils.NodeAsString(node, ".//ram:Reason", nsmgr),
                     XmlUtils.NodeAsString(node, ".//ram:CategoryTradeTax/ram:TypeCode", nsmgr).StringToNullableEnum<TaxTypes>(),
                     XmlUtils.NodeAsString(node, ".//ram:CategoryTradeTax/ram:CategoryCode", nsmgr).StringToNullableEnum<TaxCategoryCodes>(),
@@ -226,9 +227,10 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
             }
             else // allowance
             {
-                retval._AddTradeAllowance(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr, 0).Value,
+                retval._AddTradeAllowance(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr),
                     retval.Currency,
                     XmlUtils.NodeAsDecimal(node, ".//ram:ActualAmount", nsmgr, 0).Value,
+                    XmlUtils.NodeAsDecimal(node, "./ram:CalculationPercent", nsmgr),
                     XmlUtils.NodeAsString(node, ".//ram:Reason", nsmgr),
                     XmlUtils.NodeAsString(node, ".//ram:CategoryTradeTax/ram:TypeCode", nsmgr).StringToNullableEnum<TaxTypes>(),
                     XmlUtils.NodeAsString(node, ".//ram:CategoryTradeTax/ram:CategoryCode", nsmgr).StringToNullableEnum<TaxCategoryCodes>(),

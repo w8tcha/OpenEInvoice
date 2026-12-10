@@ -71,6 +71,36 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion1AccountsWithoutFinancialInstitution()
 
 
+    [TestMethod]
+    public void TestVersion1ComfortHeaderAllowanceBasisAmount()
+    {
+        var desc = InvoiceDescriptor.Load(_makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_COMFORT_Rabatte.xml"));
+        Assert.AreEqual(10.00m, desc.GetTradeAllowances()[0].BasisAmount);
+
+        var reloaded = _roundtrip(desc, ZUGFeRDVersion.Version1, Profile.Comfort);
+        var allowances = reloaded.GetTradeAllowances();
+        Assert.AreEqual(10.00m, allowances[0].BasisAmount);
+        Assert.AreEqual(137.30m, allowances[1].BasisAmount);
+        Assert.IsNull(allowances[0].ChargePercentage);
+    } // !TestVersion1ComfortHeaderAllowanceBasisAmount()
+
+
+    [TestMethod]
+    public void TestVersion1ExtendedHeaderAllowanceCalculationPercent()
+    {
+        var desc = InvoiceDescriptor.Load(_makeSurePathIsCrossPlatformCompatible(ZUGFeRD1ExtendedSample));
+        Assert.AreEqual(2.00m, desc.GetTradeAllowances()[0].ChargePercentage);
+        Assert.IsNull(desc.GetTradeAllowances()[2].ChargePercentage);
+
+        var reloaded = _roundtrip(desc, ZUGFeRDVersion.Version1, Profile.Extended);
+        var allowances = reloaded.GetTradeAllowances();
+        Assert.AreEqual(2.00m, allowances[0].ChargePercentage);
+        Assert.AreEqual(280.00m, allowances[0].BasisAmount);
+        Assert.AreEqual(5.60m, allowances[0].ActualAmount);
+        Assert.IsNull(allowances[2].ChargePercentage);
+    } // !TestVersion1ExtendedHeaderAllowanceCalculationPercent()
+
+
     private static InvoiceDescriptor _roundtrip(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
     {
         var doc = _save(desc, version, profile);

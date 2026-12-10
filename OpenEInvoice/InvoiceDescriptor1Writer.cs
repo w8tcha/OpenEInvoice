@@ -734,9 +734,16 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
         _Writer.WriteElementString("udt", "Indicator", tradeAllowanceCharge.ChargeIndicator ? "true" : "false");
         _Writer.WriteEndElement(); // !ram:ChargeIndicator
 
+        if (tradeAllowanceCharge.ChargePercentage.HasValue)
+        {
+            // udt:PercentType, no currencyID
+            _Writer.WriteElementString("ram", "CalculationPercent", _formatDecimal(tradeAllowanceCharge.ChargePercentage.Value), Profile.Extended);
+        }
+
         if (tradeAllowanceCharge.BasisAmount.HasValue)
         {
-            _Writer.WriteStartElement("ram", "BasisAmount", Profile.Extended);
+            // used in the official COMFORT samples, e.g. ZUGFeRD_1p0_COMFORT_Rabatte.xml
+            _Writer.WriteStartElement("ram", "BasisAmount", Profile.Comfort | Profile.Extended);
             _Writer.WriteAttributeString("currencyID", tradeAllowanceCharge.Currency.EnumToString());
             _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.BasisAmount.Value));
             _Writer.WriteEndElement();
