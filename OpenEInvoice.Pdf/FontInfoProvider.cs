@@ -31,9 +31,7 @@ public static class FontInfoProvider
 {
     private const int MacOsPlatformId = 1;
     private const int MacRomanEncodingId = 0;
-    private const int Ucs4EncodingId = 10;
     private const int UnicodePlatformId = 0;
-    private const int Utf16BigEndianEncodingId = 1;
     private const int WindowsPlatformId = 3;
 
     private static readonly Encoding _iso88591;
@@ -121,8 +119,9 @@ public static class FontInfoProvider
     {
         switch (platformId)
         {
+            // all strings of the Windows platform are UTF-16BE, whatever the encoding id (Symbol, Unicode BMP, ShiftJIS, ...)
             case UnicodePlatformId:
-            case WindowsPlatformId when encodingId == Utf16BigEndianEncodingId || encodingId == Ucs4EncodingId:
+            case WindowsPlatformId:
                 return _utf16Be;
 
             case MacOsPlatformId when encodingId == MacRomanEncodingId:

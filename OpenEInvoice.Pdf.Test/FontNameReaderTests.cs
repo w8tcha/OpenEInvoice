@@ -133,6 +133,7 @@ public sealed class FontNameReaderTests
     [DataRow((ushort)0, (ushort)3)] // Unicode platform, Unicode 2.0 BMP
     [DataRow((ushort)3, (ushort)1)] // Windows platform, Unicode BMP
     [DataRow((ushort)3, (ushort)10)] // Windows platform, Unicode full repertoire
+    [DataRow((ushort)3, (ushort)0)] // Windows platform, Symbol (strings are UTF-16BE as well)
     public void ReadsUtf16Names(ushort platformId, ushort encodingId)
     {
         var path = _WriteFontFile(_BuildFont([new NameRecord(platformId, encodingId, 4, _Utf16Be("Test Symbol Ä"))]));
