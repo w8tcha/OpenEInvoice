@@ -1067,14 +1067,11 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         #endregion
 
         //  13. SpecifiedTradeAllowanceCharge (optional)
-        foreach (TradeAllowance tradeAllowance in _Descriptor.GetTradeAllowances())
+        // keep the original order of allowances and charges (same filter as GetTradeAllowances()/GetTradeCharges())
+        foreach (AbstractTradeAllowanceCharge tradeAllowanceCharge in _Descriptor.TradeAllowanceCharges
+                     .Where(t => t is TradeAllowance { ChargeIndicator: false } or TradeCharge { ChargeIndicator: true }))
         {
-            _WriteDocumentLevelSpecifiedTradeAllowanceCharge(_Writer, tradeAllowance);
-        }
-
-        foreach (TradeCharge tradeCharge in _Descriptor.GetTradeCharges())
-        {
-            _WriteDocumentLevelSpecifiedTradeAllowanceCharge(_Writer, tradeCharge);
+            _WriteDocumentLevelSpecifiedTradeAllowanceCharge(_Writer, tradeAllowanceCharge);
         }
 
         // SpecifiedLogisticsServiceCharge only exists in Extended profile.

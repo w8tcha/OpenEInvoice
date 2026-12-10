@@ -354,4 +354,22 @@ public class CorpusFixCII23Tests : TestBase
         var text = doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:Description", nsmgr)?.InnerText.Replace("\r\n", "\n");
         StringAssert.EndsWith(text, "#SKONTO#TAGE=14#PROZENT=2.00#\n"); // BR-DE-18
     } // !TestXRechnungSkontoPaymentTermsEndWithLineBreak()
+
+
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestDocumentLevelAllowanceChargeOrderIsKept(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.TradeAllowanceCharges.Clear();
+        desc.AddTradeCharge(null, CurrencyCodes.EUR, 5m, "Fracht", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+        desc.AddTradeAllowance(null, CurrencyCodes.EUR, 2m, "Rabatt", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+        desc.AddTradeCharge(null, CurrencyCodes.EUR, 1m, "Verpackung", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+
+        var loaded = _RoundTrip(desc, profile);
+        CollectionAssert.AreEqual(new[] { "Fracht", "Rabatt", "Verpackung" }, loaded.TradeAllowanceCharges.Select(t => t.Reason).ToArray());
+        Assert.IsInstanceOfType<TradeCharge>(loaded.TradeAllowanceCharges[0]);
+        Assert.IsInstanceOfType<TradeAllowance>(loaded.TradeAllowanceCharges[1]);
+    } // !TestDocumentLevelAllowanceChargeOrderIsKept()
 }
