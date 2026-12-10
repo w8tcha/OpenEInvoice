@@ -140,4 +140,18 @@ public class ReviewFixReaderTests : TestBase
         Assert.IsNull(loaded.Seller.ID.SchemeID);
         Assert.AreEqual("DE98ZZZ09999999999", loaded.PaymentMeans.SEPACreditorIdentifier);
     } // !TestUblSellerIdIsKeptWithSepaCreditorIdentifier()
+
+
+    [TestMethod]
+    public void TestUblLineDocumentReferenceStaysOnItsLine()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.TradeLineItems[0].AddAdditionalReferencedDocument("OBJ-1", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, ReferenceTypeCodes.AAB);
+
+        var loaded = _roundTrip(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+
+        Assert.AreEqual(1, loaded.TradeLineItems[0].AdditionalReferencedDocuments.Count);
+        Assert.AreEqual("OBJ-1", loaded.TradeLineItems[0].AdditionalReferencedDocuments[0].ID);
+        Assert.AreEqual(0, loaded.TradeLineItems[1].AdditionalReferencedDocuments.Count);
+    } // !TestUblLineDocumentReferenceStaysOnItsLine()
 }

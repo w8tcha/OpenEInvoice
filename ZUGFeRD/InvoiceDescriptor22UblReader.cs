@@ -621,7 +621,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // Read AdditionalReferencedDocument
-        foreach (XmlNode node in tradeLineItem.SelectNodes("//cac:DocumentReference", nsmgr))
+        foreach (XmlNode node in tradeLineItem.SelectNodes("./cac:DocumentReference", nsmgr))
         {
             var document = new AdditionalReferencedDocument()
             {
