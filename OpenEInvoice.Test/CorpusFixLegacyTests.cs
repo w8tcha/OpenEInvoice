@@ -367,6 +367,20 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion20OriginTradeCountryRoundtrip()
 
 
+    [TestMethod]
+    [DataRow(Profile.Minimum)]
+    [DataRow(Profile.BasicWL)]
+    public void TestVersion20MinimumAndBasicWLWithoutLineItems(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
+        var nsmgr = _createNamespaceManager(doc);
+        Assert.IsNull(doc.SelectSingleNode("//ram:IncludedSupplyChainTradeLineItem", nsmgr));
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:SpecifiedTradeSettlementHeaderMonetarySummation", nsmgr));
+    } // !TestVersion20MinimumAndBasicWLWithoutLineItems()
+
+
     private static void _assertVersion1SampleLineProductDetails(InvoiceDescriptor desc)
     {
         var items = desc.GetTradeLineItems();

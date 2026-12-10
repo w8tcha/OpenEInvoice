@@ -133,7 +133,9 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         #region SupplyChainTradeTransaction
         _Writer.WriteStartElement("rsm", "SupplyChainTradeTransaction");
 
-        foreach (var tradeLineItem in _Descriptor.GetTradeLineItems())
+        // MINIMUM and BASIC WL contain no line items (zugferd2p0_basicwl_minimum.xsd)
+        var tradeLineItems = (_Descriptor.Profile == Profile.Minimum) || (_Descriptor.Profile == Profile.BasicWL) ? [] : _Descriptor.GetTradeLineItems();
+        foreach (var tradeLineItem in tradeLineItems)
         {
             _WriteComment(_Writer, options, InvoiceCommentConstants.IncludedSupplyChainTradeLineItemComment);
             _Writer.WriteStartElement("ram", "IncludedSupplyChainTradeLineItem");
