@@ -114,4 +114,35 @@ public class ReviewFixCII23WriterTests : TestBase
         var validationErrors = _ValidateAgainstSchema(doc, profile);
         Assert.IsEmpty(validationErrors, string.Join(Environment.NewLine, validationErrors));
     } // !TestEmptyApplicableHeaderTradeDeliveryValidatesAgainstSchema()
+
+    [TestMethod]
+    public void TestMinimumProfileValidatesAgainstSchema()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.SetContractReferencedDocument("CONTRACT-1", new DateTime(2018, 1, 1, 0, 0, 0, DateTimeKind.Unspecified));
+        desc.SellerTaxRepresentative = new Party { Name = "Tax Rep", Country = CountryCodes.DE };
+        desc.AddSellerTaxRepresentativeTaxRegistration("DE123456789", TaxRegistrationSchemeID.VA);
+        desc.TotalPrepaidAmount = 0m;
+
+        var doc = _SaveAndLoadXml(desc, Profile.Minimum, out var nsmgr);
+        var validationErrors = _ValidateAgainstSchema(doc, Profile.Minimum);
+        Assert.IsEmpty(validationErrors, string.Join(Environment.NewLine, validationErrors));
+
+        // still contains the minimum information
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:SellerTradeParty/ram:Name", nsmgr));
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:SellerTradeParty/ram:PostalTradeAddress/ram:CountryID", nsmgr));
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:SellerTradeParty/ram:SpecifiedTaxRegistration", nsmgr));
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:DuePayableAmount", nsmgr));
+
+        // full information is still written for other profiles
+        doc = _SaveAndLoadXml(desc, Profile.Comfort, out nsmgr);
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:SellerTradeParty/ram:GlobalID", nsmgr));
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:SellerTradeParty/ram:URIUniversalCommunication", nsmgr));
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:SellerTradeParty/ram:PostalTradeAddress/ram:CityName", nsmgr));
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax", nsmgr));
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent", nsmgr));
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:ContractReferencedDocument", nsmgr));
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:SellerTaxRepresentativeTradeParty", nsmgr));
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TotalPrepaidAmount", nsmgr));
+    } // !TestMinimumProfileValidatesAgainstSchema()
 }

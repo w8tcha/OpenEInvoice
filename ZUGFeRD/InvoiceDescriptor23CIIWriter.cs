@@ -680,7 +680,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         #region SellerTaxRepresentativeTradeParty
         // BT-63: the tax taxRegistration of the SellerTaxRepresentativeTradeParty
         // BG-11 (SellerTaxRepresentativeTradeParty)
-        _writeOptionalParty(_Writer, PartyTypes.SellerTaxRepresentativeTradeParty, _Descriptor.SellerTaxRepresentative, ALL_PROFILES, null, null, _Descriptor.SellerTaxRepresentativeTaxRegistration);
+        _writeOptionalParty(_Writer, PartyTypes.SellerTaxRepresentativeTradeParty, _Descriptor.SellerTaxRepresentative, ALL_PROFILES ^ Profile.Minimum, null, null, _Descriptor.SellerTaxRepresentativeTaxRegistration);
         #endregion
 
         #region 1. SellerOrderReferencedDocument (BT-14-00: Comfort+)
@@ -726,7 +726,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         // BT-12
         if (_Descriptor.ContractReferencedDocument != null)
         {
-            _Writer.WriteStartElement("ram", "ContractReferencedDocument");
+            _Writer.WriteStartElement("ram", "ContractReferencedDocument", ALL_PROFILES ^ Profile.Minimum);
             _Writer.WriteElementString("ram", "IssuerAssignedID", _Descriptor.ContractReferencedDocument.ID);
             if (_Descriptor.ContractReferencedDocument.IssueDateTime.HasValue)
             {
@@ -788,7 +788,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         #region ActualDeliverySupplyChainEvent
         if (_Descriptor.ActualDeliveryDate.HasValue)
         {
-            _Writer.WriteStartElement("ram", "ActualDeliverySupplyChainEvent");
+            _Writer.WriteStartElement("ram", "ActualDeliverySupplyChainEvent", ALL_PROFILES ^ Profile.Minimum); // content model of ApplicableHeaderTradeDelivery is empty in Minimum
             _Writer.WriteStartElement("ram", "OccurrenceDateTime");
             _Writer.WriteStartElement("udt", "DateTimeString");
             _Writer.WriteAttributeString("format", "102");
@@ -1252,7 +1252,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
         _writeOptionalAmount(_Writer, "ram", "RoundingAmount", _Descriptor.RoundingAmount, profile: Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);  // RoundingAmount  //Rundungsbetrag
         _writeOptionalAmount(_Writer, "ram", "GrandTotalAmount", _Descriptor.GrandTotalAmount);                                // Rechnungsgesamtbetrag einschließlich Umsatzsteuer
-        _writeOptionalAmount(_Writer, "ram", "TotalPrepaidAmount", _Descriptor.TotalPrepaidAmount);                            // Vorauszahlungsbetrag
+        _writeOptionalAmount(_Writer, "ram", "TotalPrepaidAmount", _Descriptor.TotalPrepaidAmount, profile: ALL_PROFILES ^ Profile.Minimum);                            // Vorauszahlungsbetrag
         _writeOptionalAmount(_Writer, "ram", "DuePayableAmount", _Descriptor.DuePayableAmount);                                // Fälliger Zahlungsbetrag
         _Writer.WriteEndElement(); // !ram:SpecifiedTradeSettlementMonetarySummation
         #endregion
@@ -1725,7 +1725,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         _Descriptor.GetApplicableTradeTaxes()?.ForEach(tax =>
         {
             _WriteComment(writer, options, InvoiceCommentConstants.ApplicableTradeTaxComment);
-            writer.WriteStartElement("ram", "ApplicableTradeTax");
+            writer.WriteStartElement("ram", "ApplicableTradeTax", ALL_PROFILES ^ Profile.Minimum);
 
             writer.WriteStartElement("ram", "CalculatedAmount");
             writer.WriteValue(_formatDecimal(tax.TaxAmount));
@@ -1922,12 +1922,12 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
         if (!string.IsNullOrWhiteSpace(party.ID?.ID))
         {
-            writer.WriteOptionalElementString("ram", "ID", party.ID.ID);
+            writer.WriteOptionalElementString("ram", "ID", party.ID.ID, ALL_PROFILES ^ Profile.Minimum);
         }
 
         if (!string.IsNullOrWhiteSpace(party.GlobalID?.ID) && party.GlobalID.SchemeID.HasValue)
         {
-            writer.WriteStartElement("ram", "GlobalID");
+            writer.WriteStartElement("ram", "GlobalID", ALL_PROFILES ^ Profile.Minimum);
             writer.WriteAttributeString("schemeID", party.GlobalID.SchemeID.Value.EnumToString());
             writer.WriteValue(party.GlobalID.ID);
             writer.WriteEndElement();
@@ -1939,30 +1939,30 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         _writeOptionalLegalOrganization(writer, "ram", "SpecifiedLegalOrganization", party.SpecifiedLegalOrganization, partyType);
         _writeOptionalContact(writer, "ram", "DefinedTradeContact", contact, PROFILE_COMFORT_EXTENDED_XRECHNUNG);
 
-        // spec 2.3 says: Minimum/BuyerTradeParty does not include PostalTradeAddress
+        // Minimum only allows CountryID within PostalTradeAddress
         if ((_Descriptor.Profile == Profile.Extended) || partyType.In(PartyTypes.BuyerTradeParty, PartyTypes.SellerTradeParty, PartyTypes.SellerTaxRepresentativeTradeParty, PartyTypes.BuyerTaxRepresentativeTradeParty, PartyTypes.ShipToTradeParty, PartyTypes.ShipToTradeParty, PartyTypes.UltimateShipToTradeParty, PartyTypes.SalesAgentTradeParty))
         {
             writer.WriteStartElement("ram", "PostalTradeAddress");
-            writer.WriteOptionalElementString("ram", "PostcodeCode", party.Postcode); // buyer: BT-53
+            writer.WriteOptionalElementString("ram", "PostcodeCode", party.Postcode, ALL_PROFILES ^ Profile.Minimum); // buyer: BT-53
             string lineOneValue = !string.IsNullOrWhiteSpace(party.Street2) ? party.Street2 : (!string.IsNullOrWhiteSpace(party.ContactName) ? party.ContactName : party.Street);
             string lineTwoValue = (!string.IsNullOrWhiteSpace(party.Street2) || !string.IsNullOrWhiteSpace(party.ContactName)) ? party.Street : null;
-            writer.WriteOptionalElementString("ram", "LineOne", lineOneValue); // buyer: BT-50
-            writer.WriteOptionalElementString("ram", "LineTwo", lineTwoValue); // buyer: BT-51
-            writer.WriteOptionalElementString("ram", "LineThree", party.AddressLine3); // buyer: BT-163
-            writer.WriteOptionalElementString("ram", "CityName", party.City); // buyer: BT-52
+            writer.WriteOptionalElementString("ram", "LineOne", lineOneValue, ALL_PROFILES ^ Profile.Minimum); // buyer: BT-50
+            writer.WriteOptionalElementString("ram", "LineTwo", lineTwoValue, ALL_PROFILES ^ Profile.Minimum); // buyer: BT-51
+            writer.WriteOptionalElementString("ram", "LineThree", party.AddressLine3, ALL_PROFILES ^ Profile.Minimum); // buyer: BT-163
+            writer.WriteOptionalElementString("ram", "CityName", party.City, ALL_PROFILES ^ Profile.Minimum); // buyer: BT-52
 
             if (party.Country != null)
             {
                 writer.WriteElementString("ram", "CountryID", party.Country.Value.EnumToString()); // buyer: BT-55
             }
 
-            writer.WriteOptionalElementString("ram", "CountrySubDivisionName", party.CountrySubdivisionName); // BT-79
+            writer.WriteOptionalElementString("ram", "CountrySubDivisionName", party.CountrySubdivisionName, ALL_PROFILES ^ Profile.Minimum); // BT-79
             writer.WriteEndElement(); // !PostalTradeAddress
         }
 
         if (!string.IsNullOrWhiteSpace(electronicAddress?.Address))
         {
-            writer.WriteStartElement("ram", "URIUniversalCommunication");
+            writer.WriteStartElement("ram", "URIUniversalCommunication", ALL_PROFILES ^ Profile.Minimum);
             writer.WriteStartElement("ram", "URIID");
             writer.WriteAttributeString("schemeID", electronicAddress.ElectronicAddressSchemeID.EnumToString());
             writer.WriteValue(electronicAddress.Address);
