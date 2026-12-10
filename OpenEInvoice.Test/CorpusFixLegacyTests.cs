@@ -223,6 +223,10 @@ public class CorpusFixLegacyTests : TestBase
         Assert.AreEqual(4m, item.PackageQuantity);
         Assert.AreEqual(QuantityCodes.XCT, item.PackageUnitCode);
 
+        var doc = _save(desc, ZUGFeRDVersion.Version20, Profile.Extended);
+        var nsmgr = _createNamespaceManager(doc);
+        Assert.AreEqual("CT", doc.SelectSingleNode("(//ram:SpecifiedLineTradeDelivery/ram:PackageQuantity)[1]/@unitCode", nsmgr)?.Value);
+
         var reloaded = _roundtrip(desc, ZUGFeRDVersion.Version20, Profile.Extended);
         Assert.AreEqual(4m, reloaded.GetTradeLineItems()[0].PackageQuantity);
         Assert.AreEqual(QuantityCodes.XCT, reloaded.GetTradeLineItems()[0].PackageUnitCode);

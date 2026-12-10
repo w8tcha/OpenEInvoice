@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 
 namespace OpenEInvoice;
@@ -362,7 +363,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 }
                 if ((tradeLineItem.PackageQuantity.HasValue) && (descriptor.Profile == Profile.Extended))
                 {
-                    _writeQuantity(_Writer, "PackageQuantity", tradeLineItem.PackageQuantity.Value, tradeLineItem.PackageUnitCode);
+                    _writeQuantity(_Writer, "PackageQuantity", tradeLineItem.PackageQuantity.Value, tradeLineItem.PackageUnitCode, isPackageUnit: true);
                 }
 
                 if (_Descriptor.Profile == Profile.Extended)
@@ -1118,12 +1119,22 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
     /// <summary>
     /// Writes a quantity, the unitCode attribute is only written if a unit code is given.
     /// </summary>
-    private static void _writeQuantity(ProfileAwareXmlTextWriter writer, string tagName, decimal quantity, QuantityCodes? unitCode)
+    /// <param name="isPackageUnit">
+    /// The ZUGFeRD 2.0 samples use the two-letter UNTDID 7065 package codes (e.g. CT), which the library
+    /// maps to the UN/ECE Rec. 21 codes with an X prefix (e.g. XCT). Those are written in their 2.0 form.
+    /// </param>
+    private static void _writeQuantity(ProfileAwareXmlTextWriter writer, string tagName, decimal quantity, QuantityCodes? unitCode, bool isPackageUnit = false)
     {
         writer.WriteStartElement("ram", tagName);
         if (unitCode.HasValue)
         {
-            writer.WriteAttributeString("unitCode", unitCode.Value.EnumToString());
+            var unitCodeAsString = unitCode.Value.EnumToString();
+            if (isPackageUnit && (unitCodeAsString.Length == 3) && unitCodeAsString.StartsWith("X"))
+            {
+                var legacyValues = typeof(QuantityCodes).GetField(unitCode.Value.ToString())?.GetCustomAttribute<EnumStringValueAttribute>()?.LegacyValues ?? [];
+                unitCodeAsString = legacyValues.FirstOrDefault(v => v == unitCodeAsString.Substring(1)) ?? unitCodeAsString;
+            }
+            writer.WriteAttributeString("unitCode", unitCodeAsString);
         }
         writer.WriteValue(_formatDecimal(quantity, 4));
         writer.WriteEndElement(); // !tagName
