@@ -804,6 +804,19 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); //!SellersItemIdentification
         }
 
+        if (!string.IsNullOrWhiteSpace(tradeLineItem.GlobalID?.ID))
+        {
+            _Writer.WriteStartElement("cac", "StandardItemIdentification");
+            _Writer.WriteStartElement("cbc", "ID"); // BT-157
+            if (tradeLineItem.GlobalID.SchemeID.HasValue)
+            {
+                _Writer.WriteAttributeString("schemeID", tradeLineItem.GlobalID.SchemeID.Value.EnumToString()); // BT-157-1
+            }
+            _Writer.WriteValue(tradeLineItem.GlobalID.ID);
+            _Writer.WriteEndElement(); // !ID
+            _Writer.WriteEndElement(); //!StandardItemIdentification
+        }
+
         _writeIncludedReferencedProducts(tradeLineItem.IncludedReferencedProducts);
         _WriteCommodityClassification(_Writer, tradeLineItem.GetDesignatedProductClassifications());
 

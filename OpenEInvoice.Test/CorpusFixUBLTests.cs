@@ -273,5 +273,29 @@ namespace OpenEInvoice.Test
             doc = _SaveAsUBL(desc, out nsmgr);
             Assert.AreEqual("4000001987658", doc.SelectSingleNode("/*/cac:Delivery/cac:DeliveryLocation/cbc:ID", nsmgr)?.InnerText);
         } // !TestShipToLocationIdentifierKeepsScheme()
+
+
+        [TestMethod]
+        public void TestLineStandardItemIdentificationIsWritten()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            var line = desc.GetTradeLineItems()[0];
+            Assert.AreEqual("4012345001235", line.GlobalID.ID);
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            var item = doc.SelectSingleNode("(/*/cac:InvoiceLine)[1]/cac:Item", nsmgr)!;
+            var idNode = item.SelectSingleNode("cac:StandardItemIdentification/cbc:ID", nsmgr);
+            Assert.AreEqual("4012345001235", idNode?.InnerText);
+            Assert.AreEqual("0160", idNode?.Attributes?["schemeID"]?.Value);
+
+            // UBL sequence: ..., SellersItemIdentification, StandardItemIdentification, ..., ClassifiedTaxCategory
+            var names = item.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
+            Assert.IsLessThan(names.IndexOf("StandardItemIdentification"), names.IndexOf("SellersItemIdentification"));
+            Assert.IsLessThan(names.IndexOf("ClassifiedTaxCategory"), names.IndexOf("StandardItemIdentification"));
+
+            var line2 = _RoundTrip(desc).GetTradeLineItems()[0];
+            Assert.AreEqual("4012345001235", line2.GlobalID.ID);
+            Assert.AreEqual(GlobalIDSchemeIdentifiers.EAN, line2.GlobalID.SchemeID);
+        } // !TestLineStandardItemIdentificationIsWritten()
     }
 }
