@@ -1,64 +1,83 @@
-## Maintenance ends on November 30, 2026
+# ZUGFeRD-CSharp – Next Chapter
 
-ZUGFeRD-csharp is entering its final maintenance phase. My maintenance of this project will end on November 30, 2026.
+[![NuGet Version](https://img.shields.io/nuget/v/ZUGFeRD-CSharp.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/ZUGFeRD-CSharp)
+![Model](https://img.shields.io/badge/model-open%20core-blue)
+![Status](https://img.shields.io/badge/status-active-success)
 
-Until that date, maintenance will be limited to selected significant bug fixes and the review of reported security issues. No new features or support for new versions of invoicing standards are planned. There are no guaranteed response or resolution times.
+## Deutsch
 
-From December 1, 2026, the NuGet packages will be marked as deprecated (Legacy), and this repository will be archived.
+### Ein neues Kapitel für ZUGFeRD-CSharp!
 
-Existing releases and source code will remain available under their existing open-source license. You may continue using them or maintain an independent fork. This does not imply compatibility with future standards, validators, or runtime versions.
+ZUGFeRD-CSharp wurde 2013 als Hobbyprojekt gestartet – mit dem Ziel, die Erstellung und Verarbeitung von ZUGFeRD-Rechnungen zu vereinfachen.  
+Heute setzen hunderte Unternehmen diese Bibliothek produktiv ein.
 
-Active development, support for evolving standards, and commercial support continue in FactoorSharp, the commercial successor:
+Mit dieser Verbreitung wächst auch die Verantwortung:  
+Die Stabilität und Zukunftssicherheit der Bibliothek müssen langfristig gewährleistet sein.
 
-https://www.factoorsharp.de
+### Das neue Modell
 
-Migration guide:
-https://www.factoorsharp.de/en/Home/GettingStarted
+ZUGFeRD-CSharp wird künftig als Open-Core-Modell weitergeführt:
 
-Thank you to everyone who has contributed code, reported issues, sponsored development, or supported this project since 2013.
+- Open Source bleibt bestehen  
+  - Bugfixes  
+  - Stabilitätsverbesserungen  
+- Kommerzielle Version (FactoorSharp)  
+  - Neue Features  
+  - Erweiterte Funktionalitäten  
+  - Professioneller Support  
 
-## FactoorSharp — the commercial successor
+### Warum dieser Schritt?
 
-FactoorSharp builds on the experience gained from ZUGFeRD-csharp since 2013 and continues its active development as a commercial .NET SDK.
+Dieses Modell stellt sicher, dass:
 
-For new projects and existing applications that need ongoing updates, support for evolving standards, and professional support, we recommend FactoorSharp.
+- die bestehende Community weiterhin profitiert  
+- Unternehmen auf eine stabile Basis vertrauen können  
+- Risiken im produktiven Einsatz durch kontinuierliche Weiterentwicklung reduziert werden  
+- gleichzeitig eine nachhaltige Weiterentwicklung ermöglicht wird  
 
-### Why choose FactoorSharp?
+### Dank an die Community
 
-- **Current and evolving invoicing standards**  
-  Create and read ZUGFeRD, Factur-X, XRechnung, and Peppol BIS Billing 3.0 documents in CII and UBL format. Receive updates for supported standards during your active subscription.
+Ein großes Dankeschön an alle Contributors und Nutzer, die dieses Projekt seit 2013 begleitet haben.  
+Eure Beiträge, Bugreports und Ideen sind ein wesentlicher Bestandteil dieses Erfolgs.
 
-- **Advanced validation**  
-  Check electronic invoices and PDF documents using validation tools such as Mustang, Valitool, and veraPDF, with actionable results to help identify issues early.
+## English
 
-- **PDF processing and invoice visualization**  
-  Embed invoice XML into PDF/A-3 documents and generate human-readable invoice representations from structured invoice data.
+### A New Chapter for ZUGFeRD-CSharp!
 
-- **Analysis tools and online services**  
-  Inspect XML and PDF invoices for profiles, embedded invoice data, structure, and common sources of errors.
+ZUGFeRD-CSharp started in 2013 as a hobby project, aiming to simplify the creation and processing of ZUGFeRD invoices.  
+Today, hundreds of companies rely on this library in production.
 
-- **Professional support**  
-  Get assistance with integration, migration, and technical questions during your active subscription.
+With this adoption comes responsibility:  
+Ensuring long-term stability and continuous improvement is essential.
 
-### Migrating from ZUGFeRD-csharp
+### The New Model
 
-FactoorSharp uses a familiar invoice model and an intentionally similar API to help you reuse existing application logic.
+ZUGFeRD-CSharp will continue as an open-core model:
 
-Start with the migration information and test your application's invoice output against the requirements relevant to your use case:
+- Open Source remains available  
+  - Bug fixes  
+  - Stability improvements  
+- Commercial version (FactoorSharp)  
+  - New features  
+  - Advanced functionality  
+  - Professional support  
 
-https://www.factoorsharp.de/en/Home/GettingStarted
+### Why This Step?
 
-### Try FactoorSharp
+This approach ensures that:
 
-Register for a free 30-day trial with the full feature set. No payment details are required.
+- the community continues to benefit  
+- companies can rely on a stable foundation  
+- risks in production environments are reduced through continuous development  
+- sustainable development is made possible  
 
-https://www.factoorsharp.de/en/Account/SignUp
+### Thanks to the Community
 
-### Resources
+A big thank-you to all contributors and users who have supported this project since 2013.  
+Your feedback, bug reports, and contributions made this project what it is today.
 
-- Website and licensing: https://www.factoorsharp.de
-- Core NuGet package: https://www.nuget.org/packages/FactoorSharp.FacturX
-- PDF NuGet package: https://www.nuget.org/packages/FactoorSharp.FacturX.PDF
-- Issues and support information: https://github.com/S2-Industries/FactoorSharp.FacturX
 
-FactoorSharp requires a separate commercial license. Existing open-source releases of ZUGFeRD-csharp remain usable under their existing license.
+# Documentation
+The full documentation for the open-source version can be found here:
+
+https://github.com/stephanstapel/ZUGFeRD-csharp/tree/master/docs
