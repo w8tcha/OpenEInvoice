@@ -228,4 +228,37 @@ public class ReviewFixCII23WriterTests : TestBase
         var doc = _SaveAndLoadXml(desc, Profile.Comfort, out var nsmgr);
         Assert.AreEqual("REF-123", doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:DirectDebitMandateID", nsmgr)?.InnerText);
     } // !TestSEPAMandateWithoutPaymentTermsIsWrittenOutsideExtended()
+
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestAdditionalReferencedDocumentElementOrder(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        var data = System.Text.Encoding.UTF8.GetBytes("%PDF-1.4 dummy");
+        desc.AddAdditionalReferencedDocument("OBJ1", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, null, null, ReferenceTypeCodes.AAB, data, "a.pdf");
+        desc.TradeLineItems[0].AddAdditionalReferencedDocument("REF1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, null, "Some name", ReferenceTypeCodes.AAB, data, "b.pdf");
+
+        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+        var validationErrors = _ValidateAgainstSchema(doc, profile);
+        Assert.IsEmpty(validationErrors, string.Join(Environment.NewLine, validationErrors));
+
+        var headerDoc = doc.SelectSingleNode("//ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument[ram:IssuerAssignedID='OBJ1']", nsmgr);
+        Assert.IsNotNull(headerDoc);
+        Assert.AreEqual("AAB", headerDoc.SelectSingleNode("ram:ReferenceTypeCode", nsmgr)?.InnerText);
+        Assert.AreEqual("AttachmentBinaryObject", headerDoc.SelectSingleNode("ram:ReferenceTypeCode", nsmgr)?.PreviousSibling?.LocalName);
+
+        if (profile == Profile.Extended)
+        {
+            var lineDoc = doc.SelectSingleNode("//ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument[ram:IssuerAssignedID='REF1']", nsmgr);
+            Assert.IsNotNull(lineDoc);
+            Assert.AreEqual("Some name", lineDoc.SelectSingleNode("ram:Name", nsmgr)?.InnerText);
+            Assert.AreEqual("AttachmentBinaryObject", lineDoc.SelectSingleNode("ram:ReferenceTypeCode", nsmgr)?.PreviousSibling?.LocalName);
+        }
+
+        var loadedInvoice = InvoiceDescriptor.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(doc.OuterXml)));
+        var loadedDoc = loadedInvoice.AdditionalReferencedDocuments.Single(d => d.ID == "OBJ1");
+        Assert.AreEqual(ReferenceTypeCodes.AAB, loadedDoc.ReferenceTypeCode);
+        CollectionAssert.AreEqual(data, loadedDoc.AttachmentBinaryObject);
+    } // !TestAdditionalReferencedDocumentElementOrder()
 }
