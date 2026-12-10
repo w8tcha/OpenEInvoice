@@ -145,7 +145,7 @@ public class InvoiceValidator
         var chargeTotal = 0.0m;
         foreach (var charge in descriptor.GetTradeCharges())
         {
-            retval.Messages.Add($"==> added {charge.ActualAmount:0.00} to {charge.Tax.Percent:0.00}%");
+            retval.Messages.Add($"==> added {charge.ActualAmount:0.00} to {charge.Tax?.Percent ?? 0m:0.00}%");
 
             chargeTotal += charge.ActualAmount;
         }
@@ -153,7 +153,7 @@ public class InvoiceValidator
         var allowanceTotal = 0.0m;
         foreach (var allowance in descriptor.GetTradeAllowances())
         {
-            retval.Messages.Add($"==> subtracted {allowance.ActualAmount:0.00} from {allowance.Tax.Percent:0.00}%");
+            retval.Messages.Add($"==> subtracted {allowance.ActualAmount:0.00} from {allowance.Tax?.Percent ?? 0m:0.00}%");
 
             allowanceTotal += allowance.ActualAmount;
         }

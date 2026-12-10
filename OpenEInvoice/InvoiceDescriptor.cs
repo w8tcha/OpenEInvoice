@@ -595,6 +595,8 @@ public class InvoiceDescriptor
     /// <returns>ZUGFeRD version of the invoice that was passed to the function</returns>
     public static ZUGFeRDVersion GetVersion(Stream stream)
     {
+        stream = _PrepareInputStream(stream);
+
         IInvoiceDescriptorReader reader = new InvoiceDescriptor1Reader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
@@ -624,6 +626,34 @@ public class InvoiceDescriptor
 
 
     /// <summary>
+    /// Validates a stream passed to Load() or GetVersion().
+    /// The reader detection rewinds the stream, so a stream that cannot seek is buffered in memory.
+    /// </summary>
+    private static Stream _PrepareInputStream(Stream stream)
+    {
+        if (stream == null)
+        {
+            throw new ArgumentNullException(nameof(stream));
+        }
+
+        if (!stream.CanRead)
+        {
+            throw new IllegalStreamException("Cannot read from stream");
+        }
+
+        if (stream.CanSeek)
+        {
+            return stream;
+        }
+
+        var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        buffer.Position = 0;
+        return buffer;
+    } // !_PrepareInputStream()
+
+
+    /// <summary>
     /// Loads a ZUGFeRD invoice from a stream.
     ///
     /// Please make sure that the stream is open, otherwise this call will raise an IllegalStreamException.
@@ -635,6 +665,8 @@ public class InvoiceDescriptor
     /// <returns></returns>
     public static InvoiceDescriptor Load(Stream stream)
     {
+        stream = _PrepareInputStream(stream);
+
         IInvoiceDescriptorReader reader = new InvoiceDescriptor1Reader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
@@ -1677,7 +1709,7 @@ public class InvoiceDescriptor
         }
         else
         {
-            if (TradeLineItems?.Any(p => p.AssociatedDocument.LineID.Equals(lineID, StringComparison.OrdinalIgnoreCase)) == true)
+            if (_IsLineIdInUse(lineID))
             {
                 throw new ArgumentException("LineID must be unique");
             }
@@ -1889,7 +1921,7 @@ public class InvoiceDescriptor
         }
         else
         {
-            if (GetTradeLineItems()?.Any(p => p.AssociatedDocument.LineID.Equals(lineID, StringComparison.OrdinalIgnoreCase)) == true)
+            if (_IsLineIdInUse(lineID))
             {
                 throw new ArgumentException("LineID must be unique");
             }
@@ -1939,6 +1971,16 @@ public class InvoiceDescriptor
     /// Internal method to add a trade line item
     /// </summary>
     /// <param name="item">Trade line item to add</param>
+    /// <summary>
+    /// Checks whether a line id is already used, ignoring case.
+    /// Existing items without line id (or associated document) are ignored.
+    /// </summary>
+    private bool _IsLineIdInUse(string lineID)
+    {
+        return TradeLineItems?.Any(p => string.Equals(p?.AssociatedDocument?.LineID, lineID, StringComparison.OrdinalIgnoreCase)) == true;
+    } // !_IsLineIdInUse()
+
+
     internal void _AddTradeLineItem(TradeLineItem item)
     {
         TradeLineItems.Add(item);

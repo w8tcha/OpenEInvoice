@@ -116,7 +116,8 @@ internal static class XmlUtils
         }
 
         var temp = NodeAsString(node, xpath, nsmgr, "");
-        if (decimal.TryParse(temp, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var retval))
+        // xs:decimal has no group separators, currency symbols or parentheses: NumberStyles.Any would read "1,5" as 15
+        if (decimal.TryParse(temp, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var retval))
         {
             return retval;
         }
@@ -227,16 +228,42 @@ internal static class XmlUtils
 
             return _safeParseDateTime(year, month, day);
         }
-        else if (((rawValue.Length == 10) && (rawValue[4] == '-') && (rawValue[7] == '-')) // yyyy-mm-dd
-            || (rawValue.Length == 16 && rawValue[4] == '-' && rawValue[7] == '-' && rawValue[10] == '+')) // yyyy-mm-dd+hh:mm
+        else if (rawValue.Length >= 10 && rawValue[4] == '-' && rawValue[7] == '-')
         {
+            // xs:date / xs:dateTime: yyyy-mm-dd[Thh:mm:ss[.fff]][Z|(+|-)hh:mm]
+            // invoice dates carry no time zone information, so a time zone is ignored
             var year = rawValue.Substring(0, 4);
             var month = rawValue.Substring(5, 2);
             var day = rawValue.Substring(8, 2);
+            var rest = rawValue.Substring(10);
 
-            return _safeParseDateTime(year, month, day);
+            if (rest.Length == 0 || _IsTimeZone(rest))
+            {
+                return _safeParseDateTime(year, month, day);
+            }
+
+            if (rest.Length >= 9 && rest[0] == 'T' && rest[3] == ':' && rest[6] == ':')
+            {
+                var tail = rest.Substring(9);
+                if (tail.Length > 1 && tail[0] == '.' && char.IsDigit(tail[1]))
+                {
+                    var end = 1;
+                    while (end < tail.Length && char.IsDigit(tail[end]))
+                    {
+                        end++;
+                    }
+
+                    tail = tail.Substring(end);
+                }
+
+                if (tail.Length == 0 || _IsTimeZone(tail))
+                {
+                    return _safeParseDateTime(year, month, day, rest.Substring(1, 2), rest.Substring(4, 2), rest.Substring(7, 2));
+                }
+            }
         }
-        else if (rawValue.Length == 19) // yyyy-mm-ddThh:mm:ss
+
+        if (rawValue.Length == 19) // yyyy-mm-ddThh:mm:ss with arbitrary separators
         {
             var year = rawValue.Substring(0, 4);
             var month = rawValue.Substring(5, 2);
@@ -270,34 +297,44 @@ internal static class XmlUtils
     } // !NodeAsEnum<T>()
 
 
+    private static bool _IsTimeZone(string value)
+    {
+        if (value == "Z")
+        {
+            return true;
+        }
+
+        return value.Length == 6
+            && (value[0] == '+' || value[0] == '-')
+            && char.IsDigit(value[1]) && char.IsDigit(value[2])
+            && value[3] == ':'
+            && char.IsDigit(value[4]) && char.IsDigit(value[5]);
+    } // !_IsTimeZone()
+
+
+    private static bool _TryParseDigits(string value, out int result)
+    {
+        // digits only: no signs, no white space, independent of the current culture
+        return int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out result);
+    } // !_TryParseDigits()
+
+
     private static DateTime? _safeParseDateTime(string year, string month, string day, string hour = "0", string minute = "0", string second = "0")
     {
-        if (!int.TryParse(year, out var yearParsed))
+        if (!_TryParseDigits(year, out var yearParsed)
+            || !_TryParseDigits(month, out var monthParsed)
+            || !_TryParseDigits(day, out var dayParsed)
+            || !_TryParseDigits(hour, out var hourParsed)
+            || !_TryParseDigits(minute, out var minuteParsed)
+            || !_TryParseDigits(second, out var secondParsed))
         {
             return null;
         }
 
-        if (!int.TryParse(month, out var monthParsed))
-        {
-            return null;
-        }
-
-        if (!int.TryParse(day, out var dayParsed))
-        {
-            return null;
-        }
-
-        if (!int.TryParse(hour, out var hourParsed))
-        {
-            return null;
-        }
-
-        if (!int.TryParse(minute, out var minuteParsed))
-        {
-            return null;
-        }
-
-        if (!int.TryParse(second, out var secondParsed))
+        // impossible dates such as 2024-02-30 or month 13 are treated like unreadable values
+        if (yearParsed < 1 || monthParsed < 1 || monthParsed > 12
+            || dayParsed < 1 || dayParsed > DateTime.DaysInMonth(yearParsed, monthParsed)
+            || hourParsed > 23 || minuteParsed > 59 || secondParsed > 59)
         {
             return null;
         }

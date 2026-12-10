@@ -45,6 +45,9 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="OpenEInvoice.Test" PublicKey="002400000480000094000000060200000024000052534131000400000100010047e5a9e54e0c59f5c49a567bb942f9f918a1afb7899959c65ed9333bb2869f6bf34631a8f6094ff8c5349ba4bd0b315bbe30f6e1ad59251e3016a6349f8e9d92737d5e5ebc16130ee3c72c045fa813ac981b528983becc7ea127419c3f575a6888bbf8236d9878f7ee9248b3f68816269e98bc2c9da50354d8ffb2e08d0393be" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.101" PrivateAssets="All" />
     <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364">
       <PrivateAssets>all</PrivateAssets>

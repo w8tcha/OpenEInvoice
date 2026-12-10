@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Xml;
 
@@ -35,13 +36,12 @@ internal abstract class IInvoiceDescriptorReader
     {
         if (!File.Exists(filename))
         {
-            throw new FileNotFoundException();
+            throw new FileNotFoundException($"Could not find invoice file '{filename}'.", filename);
         }
 
-        var fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
-        var retval = Load(fs);
-        fs.Close();
-        return retval;
+        // dispose the stream even if reading fails, otherwise the file stays locked
+        using var fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
+        return Load(fs);
     } // !Load()
 
 
@@ -49,13 +49,11 @@ internal abstract class IInvoiceDescriptorReader
     {
         if (!File.Exists(filename))
         {
-            throw new FileNotFoundException();
+            throw new FileNotFoundException($"Could not find invoice file '{filename}'.", filename);
         }
 
-        var fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
-        var retval = IsReadableByThisReaderVersion(fs);
-        fs.Close();
-        return retval;
+        using var fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
+        return IsReadableByThisReaderVersion(fs);
     } // !IsReadableByThisReaderVersion()
 
 
@@ -123,25 +121,14 @@ internal abstract class IInvoiceDescriptorReader
 
 
 
-    private static void _AddNamespaceIfExists(XmlNamespaceManager mgr, Dictionary<string, string> declared, string prefix, string expectedUri)
-    {
-        // Prüfen, ob dieser Namespace im Dokument vorkommt
-        var exists = declared.ContainsValue(expectedUri);
-
-        if (exists)
-        {
-            mgr.AddNamespace(prefix, expectedUri);
-        }
-    } //!_AddNamespaceIfExists()
-
-
     protected static bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
     {
         var oldStreamPosition = stream.Position;
         stream.Position = 0;
         using (var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
         {
-            var data = reader.ReadToEnd().Replace(" ", string.Empty);
+            // the identifier may be surrounded by any white space, including line breaks and tabs
+            var data = new string(reader.ReadToEnd().Where(c => !char.IsWhiteSpace(c)).ToArray());
             foreach (var validURI in validURIs)
             {
                 if (data.IndexOf($">{validURI}<", StringComparison.OrdinalIgnoreCase) >= 0)

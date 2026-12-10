@@ -93,25 +93,29 @@ internal static class EnumExtensions
 
         internal T? StringToNullableEnum<T>() where T : struct, Enum
         {
-            if (string.IsNullOrEmpty(value))
+            if (string.IsNullOrWhiteSpace(value))
             {
                 return null;
             }
+
+            // codes in pretty printed XML may be surrounded by white space
+            var code = value.Trim();
 
             // find out if we have custom mapping
             foreach (var field in typeof(T).GetFields())
             {
                 var attribute = field.GetCustomAttribute<EnumStringValueAttribute>();
                 if (attribute != null &&
-                    (attribute.Value.Equals(value, StringComparison.OrdinalIgnoreCase) ||
-                     attribute.LegacyValues.Any(v => v.Equals(value, StringComparison.OrdinalIgnoreCase))))
+                    (attribute.Value.Equals(code, StringComparison.OrdinalIgnoreCase) ||
+                     attribute.LegacyValues.Any(v => v.Equals(code, StringComparison.OrdinalIgnoreCase))))
                 {
                     return (T)field.GetValue(null);
                 }
             }
 
-            // use default behavior if we have no custom mapping
-            if (Enum.TryParse(value, true, out T result))
+            // Otherwise the code must be a member name. Enum.TryParse would also accept numbers and comma
+            // separated lists, mapping an unknown code such as "5" to whichever member has that ordinal.
+            if (_IsIdentifier(code) && Enum.TryParse(code, true, out T result))
             {
                 return result;
             }
@@ -124,6 +128,13 @@ internal static class EnumExtensions
 
 
     // !StringToNullableEnum()
+
+
+    private static bool _IsIdentifier(string value)
+    {
+        return (char.IsLetter(value[0]) || value[0] == '_')
+            && value.All(c => char.IsLetterOrDigit(c) || c == '_');
+    } // !_IsIdentifier()
 
 
     internal static int EnumToInt<T>(this T value) where T : Enum
