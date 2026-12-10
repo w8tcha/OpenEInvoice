@@ -112,14 +112,14 @@ internal abstract class IInvoiceDescriptorWriter
     {
         if (formatAs102)
         {
-            return date.ToString("yyyyMMdd");
+            return date.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         }
         else
         {
             if (toUBLDate)
-                return date.ToString("yyyy-MM-dd");
+                return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-            return date.ToString("yyyy-MM-ddTHH:mm:ss");
+            return date.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
         }
     } // !_formatDate()
 }

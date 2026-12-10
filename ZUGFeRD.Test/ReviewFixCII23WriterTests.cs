@@ -293,4 +293,31 @@ public class ReviewFixCII23WriterTests : TestBase
         Assert.AreEqual(TaxCategoryCodes.O, charge.Tax.CategoryCode);
         Assert.AreEqual(0m, charge.Tax.Percent);
     } // !TestNoRateApplicablePercentForCategoryOAllowancesAndCharges()
+
+    [TestMethod]
+    [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Comfort)]
+    [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+    [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Comfort)]
+    public void TestDatesAreWrittenWithGregorianCalendar(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
+    {
+        var originalCulture = System.Globalization.CultureInfo.CurrentCulture;
+        var ms = new MemoryStream();
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("th-TH"); // Buddhist calendar
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.Save(ms, version, profile, format);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = originalCulture;
+        }
+
+        var xml = System.Text.Encoding.UTF8.GetString(ms.ToArray());
+        Assert.DoesNotContain("2561", xml);
+
+        ms.Seek(0, SeekOrigin.Begin);
+        var loadedInvoice = InvoiceDescriptor.Load(ms);
+        Assert.AreEqual(new DateTime(2018, 03, 05, 0, 0, 0, DateTimeKind.Unspecified), loadedInvoice.InvoiceDate);
+    } // !TestDatesAreWrittenWithGregorianCalendar()
 }
