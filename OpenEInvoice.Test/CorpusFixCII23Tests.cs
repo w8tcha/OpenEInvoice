@@ -266,4 +266,45 @@ public class CorpusFixCII23Tests : TestBase
         Assert.IsNotNull(comfortDoc.SelectSingleNode("//ram:ShipToTradeParty", comfortNsmgr));
         Assert.IsNull(comfortDoc.SelectSingleNode("//ram:ShipToTradeParty/ram:URIUniversalCommunication", comfortNsmgr));
     } // !TestShipToElectronicAddressIsReadAndWrittenInExtended()
+
+
+    [TestMethod]
+    public void TestLineAgreementInvoiceDataSheetKeepsLineIDAndNameInExtended()
+    {
+        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd240de\Beispiele\4. EXTENDED\Abschlagsrechnung SubInvoiceLine Bsp 1\ZUGFeRD_Extended__Abschlagsrechnung_SubInvoiceLine_u_LV_Nr_.xml");
+        var desc = InvoiceDescriptor.Load(path);
+        var item = desc.TradeLineItems.First(t => t.AdditionalReferencedDocuments.Count > 0);
+        Assert.AreEqual("LV000001.1", item.AdditionalReferencedDocuments[0].LineID);
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var errors = _ValidateAgainstSchema(doc, Profile.Extended);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+        var node = doc.SelectSingleNode("//ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument[ram:LineID='LV000001.1']", nsmgr);
+        Assert.IsNotNull(node);
+        Assert.AreEqual("130", node.SelectSingleNode("ram:TypeCode", nsmgr)?.InnerText);
+        Assert.AreEqual("Leistungsverzeichnis", node.SelectSingleNode("ram:Name", nsmgr)?.InnerText);
+        // note: ReferenceTypeCode BD is not part of the ReferenceTypeCodes enum and therefore not kept
+        Assert.IsNull(doc.SelectSingleNode("//ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument[ram:IssuerAssignedID='LV 1.1.1.1.1.']", nsmgr));
+
+        var loaded = _RoundTrip(desc, Profile.Extended);
+        var loadedItem = loaded.TradeLineItems.First(t => t.AdditionalReferencedDocuments.Count > 0);
+        Assert.HasCount(1, loadedItem.AdditionalReferencedDocuments);
+        Assert.AreEqual("LV000001.1", loadedItem.AdditionalReferencedDocuments[0].LineID);
+        Assert.AreEqual("Leistungsverzeichnis", loadedItem.AdditionalReferencedDocuments[0].Name);
+    } // !TestLineAgreementInvoiceDataSheetKeepsLineIDAndNameInExtended()
+
+
+    [TestMethod]
+    public void TestPlainLineInvoiceDataSheetStaysInSettlement()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.TradeLineItems[0].AddAdditionalReferencedDocument("OBJ-1", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, ReferenceTypeCodes.AAB);
+
+        foreach (var profile in new[] { Profile.Comfort, Profile.Extended })
+        {
+            var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+            Assert.IsNotNull(doc.SelectSingleNode("//ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument[ram:IssuerAssignedID='OBJ-1']", nsmgr), profile.ToString());
+            Assert.IsNull(doc.SelectSingleNode("//ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument", nsmgr), profile.ToString());
+        }
+    } // !TestPlainLineInvoiceDataSheetStaysInSettlement()
 }

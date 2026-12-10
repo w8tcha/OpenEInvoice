@@ -377,7 +377,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 #region AdditionalReferencedDocument (Extended)
 
                 //Detailangaben zu einer zusätzlichen Dokumentenreferenz
-                foreach (AdditionalReferencedDocument document in tradeLineItem.AdditionalReferencedDocuments.Where(x => x.TypeCode != AdditionalReferencedDocumentTypeCode.InvoiceDataSheet))
+                foreach (AdditionalReferencedDocument document in tradeLineItem.AdditionalReferencedDocuments.Where(x => x.TypeCode != AdditionalReferencedDocumentTypeCode.InvoiceDataSheet || _isLineAgreementInvoiceDataSheet(x)))
                 {
                     _writeAdditionalReferencedDocument(document, Profile.Extended, "BG-X-3");
                 } // !foreach(document)
@@ -599,7 +599,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             if (tradeLineItem.GetAdditionalReferencedDocuments().Count > 0)
             {
                 foreach (var document in tradeLineItem.GetAdditionalReferencedDocuments()
-                             .Where(x => x.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet))  // PEPPOL-EN16931-R101: Element Document reference can only be used for Invoice line object
+                             .Where(x => x.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet && !_isLineAgreementInvoiceDataSheet(x)))  // PEPPOL-EN16931-R101: Element Document reference can only be used for Invoice line object
                 {
                     if (string.IsNullOrWhiteSpace(document.ID))
                     {
@@ -1634,6 +1634,24 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
         _Writer.WriteEndElement(); // !AppliedTradeAllowanceCharge
     } // !_WriteItemLevelAppliedTradeAllowanceCharge()
+
+
+    /// <summary>
+    /// In Extended, invoice data sheets (TypeCode 130) of a line can also be referenced in
+    /// SpecifiedLineTradeAgreement (BG-X-3). The reference in SpecifiedLineTradeSettlement (BT-128)
+    /// does not allow LineID, Name, URIID, attachment or issue date, so documents carrying such
+    /// data are written in the trade agreement to avoid losing them.
+    /// </summary>
+    private bool _isLineAgreementInvoiceDataSheet(AdditionalReferencedDocument document)
+    {
+        return _EffectiveProfile == Profile.Extended
+            && document.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet
+            && (!string.IsNullOrWhiteSpace(document.LineID)
+                || !string.IsNullOrWhiteSpace(document.Name)
+                || !string.IsNullOrWhiteSpace(document.URIID)
+                || document.AttachmentBinaryObject != null
+                || document.IssueDateTime.HasValue);
+    } // !_isLineAgreementInvoiceDataSheet()
 
 
     private void _writeAdditionalReferencedDocument(AdditionalReferencedDocument document, Profile profile, string parentElement = "")
