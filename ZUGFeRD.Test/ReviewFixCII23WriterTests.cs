@@ -261,4 +261,36 @@ public class ReviewFixCII23WriterTests : TestBase
         Assert.AreEqual(ReferenceTypeCodes.AAB, loadedDoc.ReferenceTypeCode);
         CollectionAssert.AreEqual(data, loadedDoc.AttachmentBinaryObject);
     } // !TestAdditionalReferencedDocumentElementOrder()
+
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.XRechnung)]
+    [DataRow(Profile.Extended)]
+    public void TestNoRateApplicablePercentForCategoryOAllowancesAndCharges(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddTradeAllowance(null, CurrencyCodes.EUR, 5m, "Rabatt", TaxTypes.VAT, TaxCategoryCodes.O, 0m);
+        desc.AddTradeCharge(null, CurrencyCodes.EUR, 3m, "Zuschlag", TaxTypes.VAT, TaxCategoryCodes.O, 0m);
+        desc.AddTradeCharge(null, CurrencyCodes.EUR, 2m, "Zuschlag S", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+        desc.AddLogisticsServiceCharge(1m, "Fracht", TaxTypes.VAT, TaxCategoryCodes.O, 0m);
+
+        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+        if (profile != Profile.XRechnung)
+        {
+            var validationErrors = _ValidateAgainstSchema(doc, profile);
+            Assert.IsEmpty(validationErrors, string.Join(Environment.NewLine, validationErrors));
+        }
+
+        Assert.IsNull(doc.SelectSingleNode("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:CategoryTradeTax[ram:CategoryCode='O']/ram:RateApplicablePercent", nsmgr));
+        Assert.IsNull(doc.SelectSingleNode("//ram:SpecifiedLogisticsServiceCharge/ram:AppliedTradeTax[ram:CategoryCode='O']/ram:RateApplicablePercent", nsmgr));
+        Assert.AreEqual("19.00", doc.SelectSingleNode("//ram:SpecifiedTradeAllowanceCharge[ram:Reason='Zuschlag S']/ram:CategoryTradeTax/ram:RateApplicablePercent", nsmgr)?.InnerText);
+
+        var loadedInvoice = InvoiceDescriptor.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(doc.OuterXml)));
+        var allowance = loadedInvoice.GetTradeAllowances().Single(a => a.Reason == "Rabatt");
+        Assert.AreEqual(TaxCategoryCodes.O, allowance.Tax.CategoryCode);
+        Assert.AreEqual(0m, allowance.Tax.Percent);
+        var charge = loadedInvoice.GetTradeCharges().Single(a => a.Reason == "Zuschlag");
+        Assert.AreEqual(TaxCategoryCodes.O, charge.Tax.CategoryCode);
+        Assert.AreEqual(0m, charge.Tax.Percent);
+    } // !TestNoRateApplicablePercentForCategoryOAllowancesAndCharges()
 }

@@ -1079,7 +1079,10 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                     _Writer.WriteElementString("ram", "CategoryCode", serviceCharge.Tax.CategoryCode.EnumToString());
                 }
 
-                _Writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(serviceCharge.Tax.Percent));
+                if (serviceCharge.Tax.CategoryCode != TaxCategoryCodes.O) // like BR-O-07 for document level charges
+                {
+                    _Writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(serviceCharge.Tax.Percent));
+                }
                 _Writer.WriteEndElement();
             }
             _Writer.WriteEndElement();
@@ -1482,7 +1485,10 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 writer.WriteElementString("ram", "CategoryCode", tradeAllowanceCharge.Tax.CategoryCode.EnumToString());
             }
 
-            writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(tradeAllowanceCharge.Tax.Percent));
+            if (tradeAllowanceCharge.Tax.CategoryCode != TaxCategoryCodes.O) // BR-O-06, BR-O-07
+            {
+                writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(tradeAllowanceCharge.Tax.Percent)); // BT-96, BT-103
+            }
             writer.WriteEndElement();
         }
         writer.WriteEndElement();
