@@ -333,4 +333,38 @@ public class ReviewFixReaderTests : TestBase
         // line-level documents must not be picked up as header documents
         Assert.IsTrue(docs.TrueForAll(d => d.ID != null && d.ID.StartsWith("ADD-")));
     } // !TestVersion1HeaderAdditionalReferencedDocumentsAreRead()
+
+
+    [TestMethod]
+    public void TestUBLCreditNoteProjectReferenceIsReadAsProject()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Type = InvoiceType.CreditNote;
+        desc.SpecifiedProcuringProject = new SpecifiedProcuringProject() { ID = "P1", Name = "Project 1" };
+        int documentCount = desc.AdditionalReferencedDocuments.Count;
+
+        var xml = _save(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+        Assert.Contains("<cbc:DocumentTypeCode>50</cbc:DocumentTypeCode>", xml);
+
+        var loaded = _load(xml);
+        Assert.AreEqual("P1", loaded.SpecifiedProcuringProject?.ID);
+        Assert.HasCount(documentCount, loaded.AdditionalReferencedDocuments);
+        Assert.IsFalse(loaded.AdditionalReferencedDocuments.Exists(d => d.ID == "P1"));
+
+        // saving again must still produce exactly one project reference
+        var resaved = _save(loaded, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(resaved, "<cbc:DocumentTypeCode>50</cbc:DocumentTypeCode>").Count);
+    } // !TestUBLCreditNoteProjectReferenceIsReadAsProject()
+
+
+    [TestMethod]
+    public void TestUBLInvoiceAdditionalDocumentWithTypeCode50IsKept()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddAdditionalReferencedDocument("DOC50", AdditionalReferencedDocumentTypeCode.PriceSalesCatalogueResponse);
+
+        var loaded = _roundTrip(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+        Assert.IsTrue(loaded.AdditionalReferencedDocuments.Exists(d => d.ID == "DOC50"));
+        Assert.AreNotEqual("DOC50", loaded.SpecifiedProcuringProject?.ID);
+    } // !TestUBLInvoiceAdditionalDocumentWithTypeCode50IsKept()
 }

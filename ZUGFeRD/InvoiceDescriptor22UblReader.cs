@@ -428,9 +428,24 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             };
         }
 
+        // BT-11: the UBL CreditNote schema has no cac:ProjectReference, so the project reference of a credit note
+        // is transported as AdditionalDocumentReference with DocumentTypeCode 50 (Peppol BIS 3 / XRechnung)
+        string projectReferenceID = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:ProjectReference/cbc:ID", nsmgr);
+        XmlNode creditNoteProjectReferenceNode = null;
+        if (!isInvoice && string.IsNullOrWhiteSpace(projectReferenceID))
+        {
+            creditNoteProjectReferenceNode = doc.SelectSingleNode("//cac:AdditionalDocumentReference[normalize-space(cbc:DocumentTypeCode)='50' and not(cac:Attachment)]", nsmgr);
+            projectReferenceID = XmlUtils.NodeAsString(creditNoteProjectReferenceNode, "cbc:ID", nsmgr);
+        }
+
         // Read AdditionalReferencedDocument
         foreach (XmlNode node in doc.SelectNodes("//cac:AdditionalDocumentReference", nsmgr))
         {
+            if (node == creditNoteProjectReferenceNode)
+            {
+                continue; // already read as SpecifiedProcuringProject (BT-11)
+            }
+
             var document = new AdditionalReferencedDocument()
             {
                 ID = XmlUtils.NodeAsString(node, ".//cbc:ID", nsmgr),
@@ -451,7 +466,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
         retval.SpecifiedProcuringProject = new SpecifiedProcuringProject
         {
-            ID = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:ProjectReference/cbc:ID", nsmgr),
+            ID = projectReferenceID,
             Name = string.Empty // TODO: Find value //Name = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:SpecifiedProcuringProject/ram:Name", nsmgr)
         };
 
