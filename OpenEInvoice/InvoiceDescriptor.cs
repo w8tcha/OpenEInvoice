@@ -134,6 +134,14 @@ public class InvoiceDescriptor
 
 
     /// <summary>
+    /// Exchange rate between invoice currency and local currency
+    ///
+    /// BG-X-80 (Extended only)
+    /// </summary>
+    public TradeCurrencyExchange TaxApplicableTradeCurrencyExchange { get; set; }
+
+
+    /// <summary>
     /// Information about the buyer
     ///
     /// BG-7

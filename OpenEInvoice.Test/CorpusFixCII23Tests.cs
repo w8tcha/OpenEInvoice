@@ -200,4 +200,48 @@ public class CorpusFixCII23Tests : TestBase
         Assert.HasCount(2, loaded.SellerTaxRegistration);
         Assert.AreEqual(235.62m, loaded.GrandTotalAmount);
     } // !TestEReportingKeepsSellerAndBuyer()
+
+
+    [TestMethod]
+    public void TestTaxApplicableTradeCurrencyExchangeIsReadAndWritten()
+    {
+        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd233de\Beispiele\4. EXTENDED\EXTENDED_Fremdwaehrung\EXTENDED_Fremdwaehrung.xml");
+        var desc = InvoiceDescriptor.Load(path);
+        Assert.IsNotNull(desc.TaxApplicableTradeCurrencyExchange);
+        Assert.AreEqual(CurrencyCodes.GBP, desc.TaxApplicableTradeCurrencyExchange.SourceCurrency);
+        Assert.AreEqual(CurrencyCodes.EUR, desc.TaxApplicableTradeCurrencyExchange.TargetCurrency);
+        Assert.AreEqual(1.12244m, desc.TaxApplicableTradeCurrencyExchange.ConversionRate);
+        Assert.AreEqual(new DateTime(2018, 10, 31), desc.TaxApplicableTradeCurrencyExchange.ConversionRateTimestamp);
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var errors = _ValidateAgainstSchema(doc, Profile.Extended);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+        Assert.AreEqual("1.12244", doc.SelectSingleNode("//ram:TaxApplicableTradeCurrencyExchange/ram:ConversionRate", nsmgr)?.InnerText);
+
+        var loaded = _RoundTrip(desc, Profile.Extended);
+        Assert.AreEqual(CurrencyCodes.GBP, loaded.TaxApplicableTradeCurrencyExchange?.SourceCurrency);
+        Assert.AreEqual(CurrencyCodes.EUR, loaded.TaxApplicableTradeCurrencyExchange?.TargetCurrency);
+        Assert.AreEqual(1.12244m, loaded.TaxApplicableTradeCurrencyExchange?.ConversionRate);
+        Assert.AreEqual(new DateTime(2018, 10, 31), loaded.TaxApplicableTradeCurrencyExchange?.ConversionRateTimestamp);
+
+        // not part of the other profiles
+        var comfortDoc = _SaveAndLoadXml(desc, Profile.Comfort, out var comfortNsmgr);
+        Assert.IsNull(comfortDoc.SelectSingleNode("//ram:TaxApplicableTradeCurrencyExchange", comfortNsmgr));
+    } // !TestTaxApplicableTradeCurrencyExchangeIsReadAndWritten()
+
+
+    [TestMethod]
+    public void TestTaxApplicableTradeCurrencyExchangeWithoutDate()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.TaxApplicableTradeCurrencyExchange = new TradeCurrencyExchange(CurrencyCodes.EUR, CurrencyCodes.CHF, 0.93m);
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        Assert.IsNull(doc.SelectSingleNode("//ram:TaxApplicableTradeCurrencyExchange/ram:ConversionRateDateTime", nsmgr));
+
+        var loaded = _RoundTrip(desc, Profile.Extended);
+        Assert.AreEqual(CurrencyCodes.CHF, loaded.TaxApplicableTradeCurrencyExchange?.TargetCurrency);
+        Assert.AreEqual(0.93m, loaded.TaxApplicableTradeCurrencyExchange?.ConversionRate);
+        Assert.IsNull(loaded.TaxApplicableTradeCurrencyExchange?.ConversionRateTimestamp);
+    } // !TestTaxApplicableTradeCurrencyExchangeWithoutDate()
 }

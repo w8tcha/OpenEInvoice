@@ -937,6 +937,26 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         //   8. PayeeTradeParty (optional), BG-10
         _writeOptionalParty(_Writer, PartyTypes.PayeeTradeParty, _Descriptor.Payee, ALL_PROFILES ^ Profile.Minimum);
 
+        //   9. TaxApplicableTradeCurrencyExchange (optional), BG-X-80
+        if (_Descriptor.TaxApplicableTradeCurrencyExchange != null)
+        {
+            var currencyExchange = _Descriptor.TaxApplicableTradeCurrencyExchange;
+            _Writer.WriteStartElement("ram", "TaxApplicableTradeCurrencyExchange", Profile.Extended);
+            _Writer.WriteElementString("ram", "SourceCurrencyCode", currencyExchange.SourceCurrency.EnumToString()); // BT-X-260
+            _Writer.WriteElementString("ram", "TargetCurrencyCode", currencyExchange.TargetCurrency.EnumToString()); // BT-X-261
+            _Writer.WriteElementString("ram", "ConversionRate", currencyExchange.ConversionRate.ToString(System.Globalization.CultureInfo.InvariantCulture)); // BT-X-262
+            if (currencyExchange.ConversionRateTimestamp.HasValue)
+            {
+                _Writer.WriteStartElement("ram", "ConversionRateDateTime"); // BT-X-263
+                _Writer.WriteStartElement("udt", "DateTimeString");
+                _Writer.WriteAttributeString("format", "102");
+                _Writer.WriteValue(_formatDate(currencyExchange.ConversionRateTimestamp.Value));
+                _Writer.WriteEndElement(); // !udt:DateTimeString
+                _Writer.WriteEndElement(); // !ram:ConversionRateDateTime
+            }
+            _Writer.WriteEndElement(); // !ram:TaxApplicableTradeCurrencyExchange
+        }
+
         #region SpecifiedTradeSettlementPaymentMeans
         //  10. SpecifiedTradeSettlementPaymentMeans (optional), BG-16
 

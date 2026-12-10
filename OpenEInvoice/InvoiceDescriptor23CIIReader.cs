@@ -294,6 +294,18 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
 
         retval.TaxCurrency = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:TaxCurrencyCode", nsmgr).StringToNullableEnum<CurrencyCodes>(); // BT-6
 
+        XmlNode currencyExchangeNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeSettlement/ram:TaxApplicableTradeCurrencyExchange", nsmgr); // BG-X-80
+        if (currencyExchangeNode != null)
+        {
+            var sourceCurrency = XmlUtils.NodeAsString(currencyExchangeNode, "ram:SourceCurrencyCode", nsmgr).StringToEnum<CurrencyCodes>();
+            var targetCurrency = XmlUtils.NodeAsString(currencyExchangeNode, "ram:TargetCurrencyCode", nsmgr).StringToEnum<CurrencyCodes>();
+            var conversionRate = XmlUtils.NodeAsDecimal(currencyExchangeNode, "ram:ConversionRate", nsmgr, 0m) ?? 0m;
+            var conversionRateDateTime = XmlUtils.NodeAsDateTime(currencyExchangeNode, "ram:ConversionRateDateTime/udt:DateTimeString", nsmgr);
+            retval.TaxApplicableTradeCurrencyExchange = conversionRateDateTime.HasValue
+                ? new TradeCurrencyExchange(sourceCurrency, targetCurrency, conversionRate, conversionRateDateTime.Value)
+                : new TradeCurrencyExchange(sourceCurrency, targetCurrency, conversionRate);
+        }
+
         // TODO: Multiple SpecifiedTradeSettlementPaymentMeans can exist for each account/institution (with different SEPA?)
         var tempPaymentMeans = new PaymentMeans()
         {
