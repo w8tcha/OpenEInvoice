@@ -265,11 +265,11 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
 
         if (deliveryNoteDate.HasValue || !string.IsNullOrWhiteSpace(deliveryNoteID))
         {
-            // TODO: LineID, Lieferscheinposition, BT-X-93
             retval.DeliveryNoteReferencedDocument = new DeliveryNoteReferencedDocument()
             {
                 ID = deliveryNoteID,
-                IssueDateTime = deliveryNoteDate
+                IssueDateTime = deliveryNoteDate,
+                LineID = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:DeliveryNoteReferencedDocument/ram:LineID", nsmgr, null) // BT-X-93
             };
         }
 

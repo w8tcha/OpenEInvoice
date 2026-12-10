@@ -672,4 +672,24 @@ public class CorpusFixCII23Tests : TestBase
         loaded.Save(resaved, ZUGFeRDVersion.Version23, Profile.Extended);
         StringAssert.DoesNotMatch(System.Text.Encoding.UTF8.GetString(resaved.ToArray()), new System.Text.RegularExpressions.Regex("<ram:TypeCode>0</ram:TypeCode>"));
     } // !TestHeaderAccountingAccountWithoutTypeCodeStaysWithoutTypeCode()
+
+
+    [TestMethod]
+    public void TestHeaderDeliveryNoteLineIdIsWrittenAndRead()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.DeliveryNoteReferencedDocument = new DeliveryNoteReferencedDocument { ID = "DN-1", LineID = "7", IssueDateTime = new DateTime(2024, 3, 1, 0, 0, 0, DateTimeKind.Unspecified) };
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var errors = _ValidateAgainstSchema(doc, Profile.Extended);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+        Assert.AreEqual("7", doc.SelectSingleNode("//ram:ApplicableHeaderTradeDelivery/ram:DeliveryNoteReferencedDocument/ram:LineID", nsmgr)?.InnerText);
+
+        var ms = new MemoryStream();
+        doc.Save(ms);
+        ms.Position = 0;
+        var loaded = InvoiceDescriptor.Load(ms);
+        Assert.AreEqual("DN-1", loaded.DeliveryNoteReferencedDocument?.ID);
+        Assert.AreEqual("7", loaded.DeliveryNoteReferencedDocument?.LineID);
+    } // !TestHeaderDeliveryNoteLineIdIsWrittenAndRead()
 }

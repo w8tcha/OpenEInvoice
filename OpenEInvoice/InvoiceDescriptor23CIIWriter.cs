@@ -859,7 +859,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         {
             _Writer.WriteStartElement("ram", "DeliveryNoteReferencedDocument", Profile.Extended);
             _Writer.WriteElementString("ram", "IssuerAssignedID", _Descriptor.DeliveryNoteReferencedDocument.ID);
-            // TODO: LineID, Lieferscheinposition, BT-X-93
+            _Writer.WriteOptionalElementString("ram", "LineID", _Descriptor.DeliveryNoteReferencedDocument.LineID); // BT-X-93
 
             if (_Descriptor.DeliveryNoteReferencedDocument.IssueDateTime.HasValue)
             {
