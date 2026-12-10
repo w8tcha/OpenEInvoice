@@ -340,4 +340,34 @@ public class ReviewFixCII23WriterTests : TestBase
         Assert.AreEqual(expectedCount, nodes?.Count);
         Assert.AreEqual("4711", nodes[0].SelectSingleNode("ram:ID", nsmgr)?.InnerText);
     } // !TestReceivableSpecifiedTradeAccountingAccountCardinality()
+
+    [TestMethod]
+    public void TestNoGrossPriceProductTradePriceWithoutGrossPriceInExtended()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.TradeLineItems[0].GrossUnitPrice = null;
+        desc.TradeLineItems[0].AddTradeAllowance(CurrencyCodes.EUR, 10m, 1m, "Rabatt");
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var validationErrors = _ValidateAgainstSchema(doc, Profile.Extended);
+        Assert.IsEmpty(validationErrors, string.Join(Environment.NewLine, validationErrors));
+
+        // every written gross price must contain the mandatory ChargeAmount
+        Assert.IsNull(doc.SelectSingleNode("//ram:GrossPriceProductTradePrice[not(ram:ChargeAmount)]", nsmgr));
+    } // !TestNoGrossPriceProductTradePriceWithoutGrossPriceInExtended()
+
+
+    [TestMethod]
+    public void TestGrossPriceProductTradePriceWithGrossPriceInExtended()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.TradeLineItems[0].GrossUnitPrice = 11m;
+        desc.TradeLineItems[0].AddTradeAllowance(CurrencyCodes.EUR, 11m, 1m, "Rabatt");
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var grossPriceNode = doc.SelectSingleNode("(//ram:IncludedSupplyChainTradeLineItem)[1]//ram:GrossPriceProductTradePrice", nsmgr);
+        Assert.IsNotNull(grossPriceNode);
+        Assert.AreEqual("11.00", grossPriceNode.SelectSingleNode("ram:ChargeAmount", nsmgr)?.InnerText);
+        Assert.IsNotNull(grossPriceNode.SelectSingleNode("ram:AppliedTradeAllowanceCharge[ram:Reason='Rabatt']", nsmgr));
+    } // !TestGrossPriceProductTradePriceWithGrossPriceInExtended()
 }

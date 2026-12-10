@@ -388,8 +388,10 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 }
                 else
                 {
-                    // For other profiles, either is sufficient
-                    needToWriteGrossUnitPrice = hasGrossUnitPrice || hasAllowanceCharges;
+                    // For other profiles, the gross price is sufficient.
+                    // ChargeAmount (BT-148) is mandatory within GrossPriceProductTradePrice, so price
+                    // allowances/charges cannot be written without a gross price.
+                    needToWriteGrossUnitPrice = hasGrossUnitPrice;
                 }
 
                 if (needToWriteGrossUnitPrice)
