@@ -640,7 +640,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         _Writer.WriteStartElement("cac", "TaxCategory");
         _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.CategoryCode.ToString());
-        if (tradeAllowanceCharge.Tax?.Percent != null)
+        if (tradeAllowanceCharge.Tax?.Percent != null && tradeAllowanceCharge.Tax.CategoryCode != TaxCategoryCodes.O) // BR-O-06, BR-O-07
         {
             _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tradeAllowanceCharge.Tax.Percent));
         }
@@ -794,7 +794,10 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         //[UBL-SR-48] - Invoice lines shall have one and only one classified tax category.
         _Writer.WriteStartElement("cac", "ClassifiedTaxCategory");
         _Writer.WriteElementString("cbc", "ID", tradeLineItem.TaxCategoryCode.EnumToString());
-        _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tradeLineItem.TaxPercent));
+        if (tradeLineItem.TaxCategoryCode != TaxCategoryCodes.O) // BR-O-05
+        {
+            _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tradeLineItem.TaxPercent));
+        }
 
         _Writer.WriteStartElement("cac", "TaxScheme");
         _Writer.WriteElementString("cbc", "ID", tradeLineItem.TaxType.EnumToString());

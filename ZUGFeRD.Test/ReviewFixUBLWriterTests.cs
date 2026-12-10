@@ -102,5 +102,40 @@ namespace s2industries.ZUGFeRD.Test
             Assert.AreEqual("P1", doc.SelectSingleNode("/*/cac:ProjectReference/cbc:ID", nsmgr)?.InnerText);
             Assert.IsNull(doc.SelectSingleNode("/*/cac:AdditionalDocumentReference[cbc:DocumentTypeCode='50']", nsmgr));
         } // !TestInvoiceStillWritesProjectReference()
+
+
+        [TestMethod]
+        public void TestCategoryONoPercentOnLinesAndAllowanceCharges()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.TradeLineItems.Clear();
+            desc.Taxes.Clear();
+            desc.AddTradeLineItem(name: "Not taxable item",
+                unitCode: QuantityCodes.H87,
+                netUnitPrice: 10m,
+                billedQuantity: 1m,
+                taxType: TaxTypes.VAT,
+                categoryCode: TaxCategoryCodes.O,
+                taxPercent: 0m);
+            desc.AddTradeAllowance(null, CurrencyCodes.EUR, 1m, null, "Discount", TaxTypes.VAT, TaxCategoryCodes.O, 0m);
+            desc.AddApplicableTradeTax(basisAmount: 9m, percent: 0m, taxAmount: 0m, typeCode: TaxTypes.VAT, categoryCode: TaxCategoryCodes.O);
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+
+            var lineTaxCategory = doc.SelectSingleNode("//cac:InvoiceLine/cac:Item/cac:ClassifiedTaxCategory", nsmgr);
+            Assert.IsNotNull(lineTaxCategory);
+            Assert.AreEqual("O", lineTaxCategory.SelectSingleNode("cbc:ID", nsmgr)?.InnerText);
+            Assert.IsNull(lineTaxCategory.SelectSingleNode("cbc:Percent", nsmgr), "BR-O-05");
+
+            var allowanceTaxCategory = doc.SelectSingleNode("/*/cac:AllowanceCharge/cac:TaxCategory", nsmgr);
+            Assert.IsNotNull(allowanceTaxCategory);
+            Assert.AreEqual("O", allowanceTaxCategory.SelectSingleNode("cbc:ID", nsmgr)?.InnerText);
+            Assert.IsNull(allowanceTaxCategory.SelectSingleNode("cbc:Percent", nsmgr), "BR-O-06");
+
+            // other categories still carry the rate
+            var standard = InvoiceProvider.CreateInvoice();
+            var standardDoc = _SaveAsUBL(standard, out nsmgr);
+            Assert.IsNotNull(standardDoc.SelectSingleNode("//cac:InvoiceLine/cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", nsmgr));
+        } // !TestCategoryONoPercentOnLinesAndAllowanceCharges()
     }
 }
