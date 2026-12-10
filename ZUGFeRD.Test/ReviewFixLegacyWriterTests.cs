@@ -188,6 +188,46 @@ public class ReviewFixLegacyWriterTests : TestBase
     } // !TestVersion20ExtendedSellerTaxRepresentativeBeforeDeliveryTerms()
 
 
+    [TestMethod]
+    [DataRow(Profile.Basic, false)]
+    [DataRow(Profile.Comfort, true)]
+    [DataRow(Profile.Extended, true)]
+    public void TestVersion20ShipToTradeParty(Profile profile, bool expected)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.ShipTo = new Party
+        {
+            ID = new GlobalID(null, "SHIP-1"),
+            Name = "Lager Süd",
+            ContactName = "Max Mustermann",
+            Street = "Münchnerstr. 55",
+            Postcode = "83022",
+            City = "Rosenheim",
+            Country = CountryCodes.DE
+        };
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
+        if (profile != Profile.Basic)
+        {
+            _assertSchemaValid(doc, ZUGFeRDVersion.Version20, profile);
+        }
+
+        var nsmgr = _createNamespaceManager(doc);
+        Assert.AreEqual(expected, doc.SelectSingleNode("//ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty", nsmgr) != null);
+
+        var loaded = InvoiceDescriptor.Load(_toStream(doc));
+        if (expected)
+        {
+            Assert.AreEqual("Lager Süd", loaded.ShipTo?.Name);
+            Assert.AreEqual("Rosenheim", loaded.ShipTo?.City);
+        }
+        else
+        {
+            Assert.IsNull(loaded.ShipTo);
+        }
+    } // !TestVersion20ShipToTradeParty()
+
+
     private static MemoryStream _toStream(XmlDocument doc)
     {
         var stream = new MemoryStream();
