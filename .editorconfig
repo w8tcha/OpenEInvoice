@@ -53,3 +53,14 @@ dotnet_diagnostic.CA1510.severity = none
 dotnet_diagnostic.CA1835.severity = none
 dotnet_diagnostic.CA1846.severity = none
 dotnet_diagnostic.CA2249.severity = none
+
+# SonarAnalyzer style rules that are intentionally not followed in this code base
+[*.cs]
+# S1751: loops that stop after the first item are used on purpose where the format allows only one occurrence
+dotnet_diagnostic.S1751.severity = none
+# S3267: explicit foreach/if loops are preferred over LINQ Where/Select rewrites
+dotnet_diagnostic.S3267.severity = none
+# S3358: chained "a ? x : b ? y : z" selections are considered readable
+dotnet_diagnostic.S3358.severity = none
+# S4136: overloads are grouped by feature, not necessarily next to each other
+dotnet_diagnostic.S4136.severity = none
