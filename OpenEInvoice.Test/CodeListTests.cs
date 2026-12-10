@@ -348,4 +348,32 @@ public class CodeListTests : TestBase
         var codes = Enum.GetValues<CurrencyCodes>().Where(c => c != CurrencyCodes.Unknown).Select(c => c.EnumToString()).ToList();
         Assert.AreEqual(codes.Count, codes.Distinct().Count());
     }
+
+
+    [TestMethod]
+    public void DeprecatedLeitwegIdSchemeIsReadFromRealInvoice()
+    {
+        var desc = InvoiceDescriptor.Load(_makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\xRechnung\non_rsm_zugferd-invoice.xml"));
+        Assert.AreEqual(ElectronicAddressSchemeIdentifiers.GermanLeitwegId, desc.BuyerElectronicAddress.ElectronicAddressSchemeID);
+        Assert.AreEqual("04 0 11 000 - 12345 12345 - 35", desc.BuyerElectronicAddress.Address);
+    }
+
+
+    [TestMethod]
+    [DataRow(ElectronicAddressSchemeIdentifiers.GermanLeitwegId, "9958", ZUGFeRDFormats.CII)]
+    [DataRow(ElectronicAddressSchemeIdentifiers.GermanLeitwegId, "9958", ZUGFeRDFormats.UBL)]
+    [DataRow(ElectronicAddressSchemeIdentifiers.NigeriaTaxIdentification, "0244", ZUGFeRDFormats.CII)]
+    [DataRow(ElectronicAddressSchemeIdentifiers.NigeriaTaxIdentification, "0244", ZUGFeRDFormats.UBL)]
+    public void NewElectronicAddressSchemesRoundTrip(ElectronicAddressSchemeIdentifiers scheme, string code, ZUGFeRDFormats format)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.SetBuyerElectronicAddress("04011000-12345-35", scheme);
+
+        var output = _SaveToString(desc, ZUGFeRDVersion.Version23, format == ZUGFeRDFormats.UBL ? Profile.XRechnung : Profile.Comfort, format);
+        Assert.Contains($"schemeID=\"{code}\"", output);
+
+        var reloaded = _Load(output);
+        Assert.AreEqual(scheme, reloaded.BuyerElectronicAddress.ElectronicAddressSchemeID);
+        Assert.AreEqual("04011000-12345-35", reloaded.BuyerElectronicAddress.Address);
+    }
 }

@@ -647,5 +647,21 @@ public enum ElectronicAddressSchemeIdentifiers
     /// Electronic mail (SMTP)
     /// </summary>
     [EnumStringValue("EM")]
-    ElectronicMailSmtp
+    ElectronicMailSmtp,
+
+    /// <summary>
+    /// Tax Identification (Tax ID), Nigeria
+    /// </summary>
+    [EnumStringValue("0244")]
+    NigeriaTaxIdentification,
+
+    /// <summary>
+    /// German Leitweg ID (deprecated)
+    ///
+    /// Removed from the EAS code list and replaced by 0204 (<see cref="LeitwegId"/>), but still found in
+    /// existing invoices. It is supported so that such invoices can be read and written back unchanged;
+    /// use <see cref="LeitwegId"/> for new invoices.
+    /// </summary>
+    [EnumStringValue("9958")]
+    GermanLeitwegId
 }
