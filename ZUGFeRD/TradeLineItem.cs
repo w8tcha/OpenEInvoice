@@ -835,7 +835,7 @@ public class TradeLineItem(string lineId)
     /// <returns></returns>
     public List<DesignatedProductClassification> GetDesignatedProductClassificationsByClassCode(string classCode)
     {
-        return [.. DesignatedProductClassifications.Where(c => c.ClassCode.Equals(classCode))];
+        return [.. DesignatedProductClassifications.Where(c => string.Equals(c.ClassCode, classCode))];
     } // !GetDesignatedProductClassificationsByClassCode()
 
 

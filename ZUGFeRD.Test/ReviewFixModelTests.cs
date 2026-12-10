@@ -138,4 +138,19 @@ public class ReviewFixModelTests
         Assert.IsFalse(result.IsValid);
         Assert.Contains(message => message.Contains("BR-DEC-23", StringComparison.Ordinal), result.Messages);
     }
+
+
+    [TestMethod]
+    public void GetDesignatedProductClassificationsByClassCodeIgnoresClassificationsWithoutClassCode()
+    {
+        var descriptor = InvoiceProvider.CreateInvoice();
+        var item = descriptor.TradeLineItems[0];
+        item.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.HS);
+        item.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.HS, classCode: "1234");
+
+        var result = item.GetDesignatedProductClassificationsByClassCode("1234");
+
+        Assert.HasCount(1, result);
+        Assert.AreEqual("1234", result[0].ClassCode);
+    }
 }
