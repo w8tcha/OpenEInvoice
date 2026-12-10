@@ -381,9 +381,12 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 bool hasGrossUnitPrice = tradeLineItem.GrossUnitPrice.HasValue;
                 bool hasAllowanceCharges = tradeLineItem.GetTradeAllowanceCharges().Count > 0;
 
-                if ((descriptor.Profile == Profile.XRechnung) || (descriptor.Profile == Profile.XRechnung1) || (descriptor.Profile == Profile.Comfort))
+                if (descriptor.Profile == Profile.XRechnung)
                 {
-                    // PEPPOL-EN16931-R046: For XRechnung, both must be present
+                    // PEPPOL-EN16931-R046 (XRechnung schematron since v2.0.0 / XRechnung 3.0) requires
+                    // net price = gross price - price allowance whenever a gross price is given. Without a
+                    // price allowance the assertion cannot hold, so the gross price is only written together
+                    // with allowances. The rule is not part of EN16931 (Comfort) or older XRechnung versions.
                     needToWriteGrossUnitPrice = hasGrossUnitPrice && hasAllowanceCharges;
                 }
                 else

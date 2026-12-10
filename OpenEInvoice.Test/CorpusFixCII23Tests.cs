@@ -1,0 +1,117 @@
+﻿/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+using System.Xml;
+using System.Xml.Schema;
+
+namespace OpenEInvoice.Test;
+
+/// <summary>
+/// Regression tests for round trip losses of the CII 2.3 reader/writer found with the sample corpus
+/// </summary>
+[TestClass]
+public class CorpusFixCII23Tests : TestBase
+{
+    private static MemoryStream _Save(InvoiceDescriptor desc, Profile profile)
+    {
+        var ms = new MemoryStream();
+        desc.Save(ms, ZUGFeRDVersion.Version23, profile, ZUGFeRDFormats.CII);
+        ms.Seek(0, SeekOrigin.Begin);
+        return ms;
+    } // !_Save()
+
+
+    private static InvoiceDescriptor _RoundTrip(InvoiceDescriptor desc, Profile profile)
+    {
+        return InvoiceDescriptor.Load(_Save(desc, profile));
+    } // !_RoundTrip()
+
+
+    private static XmlDocument _SaveAndLoadXml(InvoiceDescriptor desc, Profile profile, out XmlNamespaceManager nsmgr)
+    {
+        var doc = new XmlDocument();
+        doc.Load(_Save(desc, profile));
+        nsmgr = new XmlNamespaceManager(doc.NameTable);
+        nsmgr.AddNamespace("rsm", "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100");
+        nsmgr.AddNamespace("ram", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100");
+        nsmgr.AddNamespace("udt", "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100");
+        nsmgr.AddNamespace("qdt", "urn:un:unece:uncefact:data:standard:QualifiedDataType:100");
+        return doc;
+    } // !_SaveAndLoadXml()
+
+
+    private static string _GetSchemaPath(Profile profile)
+    {
+        var folder = profile switch
+        {
+            Profile.Minimum => @"0. Factur-X_1.07.3_MINIMUM\Factur-X_1.07.3_MINIMUM.xsd",
+            Profile.BasicWL => @"1. Factur-X_1.07.3_BASICWL\Factur-X_1.07.3_BASICWL.xsd",
+            Profile.Basic => @"2. Factur-X_1.07.3_BASIC\Factur-X_1.07.3_BASIC.xsd",
+            Profile.Extended => @"4. Factur-X_1.07.3_EXTENDED\Factur-X_1.07.3_EXTENDED.xsd",
+            _ => @"3. Factur-X_1.07.3_EN16931\Factur-X_1.07.3_EN16931.xsd"
+        };
+        return _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd233de\Schema\" + folder);
+    } // !_GetSchemaPath()
+
+
+    private static List<string> _ValidateAgainstSchema(XmlDocument doc, Profile profile)
+    {
+        var schemas = new XmlSchemaSet
+        {
+            XmlResolver = new XmlUrlResolver()
+        };
+        schemas.Add(null, _GetSchemaPath(profile));
+        doc.Schemas = schemas;
+        var validationErrors = new List<string>();
+        doc.Validate((sender, args) => validationErrors.Add(args.Message));
+        return validationErrors;
+    } // !_ValidateAgainstSchema()
+
+
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.XRechnung1)]
+    [DataRow(Profile.Extended)]
+    public void TestGrossUnitPriceWithoutPriceAllowancesIsKept(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.TradeLineItems[0].GrossUnitPrice = 9.9m;
+        desc.TradeLineItems[0].GrossQuantity = 1m;
+        Assert.IsEmpty(desc.TradeLineItems[0].GetTradeAllowanceCharges());
+
+        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+        var errors = _ValidateAgainstSchema(doc, profile);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+
+        var loaded = _RoundTrip(desc, profile);
+        Assert.AreEqual(9.9m, loaded.TradeLineItems[0].GrossUnitPrice);
+        Assert.AreEqual(1m, loaded.TradeLineItems[0].GrossQuantity);
+    } // !TestGrossUnitPriceWithoutPriceAllowancesIsKept()
+
+
+    [TestMethod]
+    public void TestGrossUnitPriceWithoutPriceAllowancesIsDroppedForXRechnung()
+    {
+        // PEPPOL-EN16931-R046 (XRechnung 3) cannot be satisfied with a gross price but without price allowance
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.TradeLineItems[0].GrossUnitPrice = 9.9m;
+
+        var loaded = _RoundTrip(desc, Profile.XRechnung);
+        Assert.IsNull(loaded.TradeLineItems[0].GrossUnitPrice);
+    } // !TestGrossUnitPriceWithoutPriceAllowancesIsDroppedForXRechnung()
+}
