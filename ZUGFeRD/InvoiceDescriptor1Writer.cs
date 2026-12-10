@@ -189,7 +189,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
 
         _Writer.WriteEndElement(); // !ApplicableSupplyChainTradeAgreement
 
-        _Writer.WriteStartElement("ram", "ApplicableSupplyChainTradeDelivery"); // Pflichteintrag
+        _Writer.WriteStartElement("ram", "ApplicableSupplyChainTradeDelivery", forceWrite: true); // Pflichteintrag, written even if empty
 
         //RelatedSupplyChainConsignment --> SpecifiedLogisticsTransportMovement --> ModeCode // Only in extended profile
         if (_Descriptor.TransportMode != null)

@@ -358,6 +358,28 @@ public class ReviewFixLegacyWriterTests : TestBase
     } // !TestVersion20EmptyApplicableHeaderTradeDeliveryIsWritten()
 
 
+    [TestMethod]
+    [DataRow(Profile.Basic)]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion1EmptyApplicableSupplyChainTradeDeliveryIsWritten(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.ActualDeliveryDate = null;
+        desc.ShipTo = null;
+        desc.DeliveryNoteReferencedDocument = null;
+
+        var doc = _save(desc, ZUGFeRDVersion.Version1, profile);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version1, profile);
+
+        var nsmgr = _createNamespaceManager(doc);
+        var deliveryNode = doc.SelectSingleNode("/rsm:CrossIndustryDocument/rsm:SpecifiedSupplyChainTradeTransaction/ram:ApplicableSupplyChainTradeDelivery", nsmgr);
+        Assert.IsNotNull(deliveryNode);
+        Assert.AreEqual("ApplicableSupplyChainTradeAgreement", deliveryNode.PreviousSibling?.LocalName);
+        Assert.AreEqual("ApplicableSupplyChainTradeSettlement", deliveryNode.NextSibling?.LocalName);
+    } // !TestVersion1EmptyApplicableSupplyChainTradeDeliveryIsWritten()
+
+
     private static MemoryStream _toStream(XmlDocument doc)
     {
         var stream = new MemoryStream();
