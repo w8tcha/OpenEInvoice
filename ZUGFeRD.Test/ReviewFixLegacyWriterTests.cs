@@ -1,0 +1,124 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+using System.Xml;
+using System.Xml.Schema;
+
+namespace s2industries.ZUGFeRD.Test;
+
+/// <summary>
+/// Regression tests for schema problems in the ZUGFeRD 1.0 and 2.0 writers.
+/// The generated XML is validated against the XSDs bundled in documentation/.
+/// </summary>
+[TestClass]
+public class ReviewFixLegacyWriterTests : TestBase
+{
+    [TestMethod]
+    [DataRow(ZUGFeRDVersion.Version1, Profile.Comfort)]
+    [DataRow(ZUGFeRDVersion.Version1, Profile.Extended)]
+    [DataRow(ZUGFeRDVersion.Version20, Profile.Comfort)]
+    [DataRow(ZUGFeRDVersion.Version20, Profile.Extended)]
+    public void TestDefaultInvoiceIsSchemaValid(ZUGFeRDVersion version, Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        var doc = _save(desc, version, profile);
+        _assertSchemaValid(doc, version, profile);
+    } // !TestDefaultInvoiceIsSchemaValid()
+
+
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion20DeliveryNoteReferencedDocument(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.SetDeliveryNoteReferenceDocument("DN-1", new DateTime(2018, 3, 1));
+        var lineItem = desc.GetTradeLineItems()[0];
+        lineItem.SetDeliveryNoteReferencedDocument("DN-LINE-1", new DateTime(2018, 3, 2), "7");
+        lineItem.ActualDeliveryDate = new DateTime(2018, 3, 3);
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version20, profile);
+
+        var nsmgr = _createNamespaceManager(doc);
+        var headerNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeDelivery/ram:DeliveryNoteReferencedDocument", nsmgr);
+        var lineNode = doc.SelectSingleNode("//ram:SpecifiedLineTradeDelivery/ram:DeliveryNoteReferencedDocument", nsmgr);
+        if (profile != Profile.Extended)
+        {
+            Assert.IsNull(headerNode);
+            Assert.IsNull(lineNode);
+            return;
+        }
+
+        Assert.IsNotNull(headerNode);
+        Assert.AreEqual("DN-1", headerNode.SelectSingleNode("ram:IssuerAssignedID", nsmgr)?.InnerText);
+        Assert.AreEqual("20180301", headerNode.SelectSingleNode("ram:FormattedIssueDateTime/qdt:DateTimeString[@format='102']", nsmgr)?.InnerText);
+
+        Assert.IsNotNull(lineNode);
+        Assert.AreEqual("DN-LINE-1", lineNode.SelectSingleNode("ram:IssuerAssignedID", nsmgr)?.InnerText);
+        Assert.AreEqual("7", lineNode.SelectSingleNode("ram:LineID", nsmgr)?.InnerText);
+        Assert.AreEqual("20180302", lineNode.SelectSingleNode("ram:FormattedIssueDateTime/qdt:DateTimeString[@format='102']", nsmgr)?.InnerText);
+    } // !TestVersion20DeliveryNoteReferencedDocument()
+
+
+    private static XmlDocument _save(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
+    {
+        using var stream = new MemoryStream();
+        desc.Save(stream, version, profile);
+        stream.Position = 0;
+        var doc = new XmlDocument();
+        doc.Load(stream);
+        return doc;
+    } // !_save()
+
+
+    private static XmlNamespaceManager _createNamespaceManager(XmlDocument doc)
+    {
+        var nsmgr = new XmlNamespaceManager(doc.NameTable);
+        foreach (var prefix in new[] { "rsm", "ram", "udt", "qdt" })
+        {
+            var ns = doc.DocumentElement!.GetNamespaceOfPrefix(prefix);
+            if (!string.IsNullOrEmpty(ns))
+            {
+                nsmgr.AddNamespace(prefix, ns);
+            }
+        }
+        return nsmgr;
+    } // !_createNamespaceManager()
+
+
+    private static void _assertSchemaValid(XmlDocument doc, ZUGFeRDVersion version, Profile profile)
+    {
+        string schemaPath = version switch
+        {
+            ZUGFeRDVersion.Version1 => @"..\..\..\..\documentation\zugferd10\Schema\ZUGFeRD1p0.xsd",
+            ZUGFeRDVersion.Version20 when profile == Profile.Extended => @"..\..\..\..\documentation\zugferd20\Schema\EXTENDED\zugferd2p0_extended.xsd",
+            ZUGFeRDVersion.Version20 when profile == Profile.Comfort => @"..\..\..\..\documentation\zugferd20\Schema\EN16931\zugferd2p0_en16931.xsd",
+            _ => throw new NotSupportedException($"No schema for {version}")
+        };
+
+        var schemas = new XmlSchemaSet { XmlResolver = new XmlUrlResolver() };
+        schemas.Add(null, _makeSurePathIsCrossPlatformCompatible(schemaPath));
+        doc.Schemas = schemas;
+
+        var errors = new List<string>();
+        doc.Validate((_, args) => errors.Add($"{args.Severity}: {args.Message}"));
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+    } // !_assertSchemaValid()
+}

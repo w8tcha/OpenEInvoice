@@ -356,16 +356,27 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                     _writeOptionalParty(_Writer, "ram", "ShipToTradeParty", tradeLineItem.ShipTo);
                 }
 
+                if (tradeLineItem.ActualDeliveryDate.HasValue)
+                {
+                    _Writer.WriteStartElement("ram", "ActualDeliverySupplyChainEvent", Profile.Extended); // not part of the EN16931 LineTradeDeliveryType
+                    _Writer.WriteStartElement("ram", "OccurrenceDateTime");
+                    _Writer.WriteStartElement("udt", "DateTimeString");
+                    _Writer.WriteAttributeString("format", "102");
+                    _Writer.WriteValue(_formatDate(tradeLineItem.ActualDeliveryDate.Value));
+                    _Writer.WriteEndElement(); // !udt:DateTimeString
+                    _Writer.WriteEndElement(); // !OccurrenceDateTime()
+                    _Writer.WriteEndElement(); // !ActualDeliverySupplyChainEvent
+                }
+
+                // DeliveryNoteReferencedDocument is the last element of LineTradeDeliveryType and exists in Extended only
                 if (tradeLineItem.DeliveryNoteReferencedDocument != null)
                 {
-                    _Writer.WriteStartElement("ram", "DeliveryNoteReferencedDocument");
+                    _Writer.WriteStartElement("ram", "DeliveryNoteReferencedDocument", Profile.Extended);
+                    _Writer.WriteOptionalElementString("ram", "IssuerAssignedID", tradeLineItem.DeliveryNoteReferencedDocument.ID);
+                    _Writer.WriteOptionalElementString("ram", "LineID", tradeLineItem.DeliveryNoteReferencedDocument.LineID);
+
                     if (tradeLineItem.DeliveryNoteReferencedDocument.IssueDateTime.HasValue)
                     {
-                        //Old path of Version 1.0
-                        //_Writer.WriteStartElement("ram", "IssueDateTime");
-                        //_Writer.WriteValue(_formatDate(tradeLineItem.DeliveryNoteReferencedDocument.IssueDateTime.Value));
-                        //_Writer.WriteEndElement(); // !ram:IssueDateTime
-
                         _Writer.WriteStartElement("ram", "FormattedIssueDateTime");
                         _Writer.WriteStartElement("qdt", "DateTimeString");
                         _Writer.WriteAttributeString("format", "102");
@@ -374,21 +385,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                         _Writer.WriteEndElement(); // !ram:FormattedIssueDateTime
                     }
 
-                    _Writer.WriteOptionalElementString("ram", "IssuerAssignedID", tradeLineItem.DeliveryNoteReferencedDocument.ID);
-                    _Writer.WriteOptionalElementString("ram", "LineID", tradeLineItem.DeliveryNoteReferencedDocument.LineID);
                     _Writer.WriteEndElement(); // !ram:DeliveryNoteReferencedDocument
-                }
-
-                if (tradeLineItem.ActualDeliveryDate.HasValue)
-                {
-                    _Writer.WriteStartElement("ram", "ActualDeliverySupplyChainEvent");
-                    _Writer.WriteStartElement("ram", "OccurrenceDateTime");
-                    _Writer.WriteStartElement("udt", "DateTimeString");
-                    _Writer.WriteAttributeString("format", "102");
-                    _Writer.WriteValue(_formatDate(tradeLineItem.ActualDeliveryDate.Value));
-                    _Writer.WriteEndElement(); // !udt:DateTimeString
-                    _Writer.WriteEndElement(); // !OccurrenceDateTime()
-                    _Writer.WriteEndElement(); // !ActualDeliverySupplyChainEvent
                 }
 
                 _Writer.WriteEndElement(); // !ram:SpecifiedLineTradeDelivery
@@ -619,16 +616,19 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
 
         if (_Descriptor.DeliveryNoteReferencedDocument != null)
         {
-            _Writer.WriteStartElement("ram", "DeliveryNoteReferencedDocument");
+            _Writer.WriteStartElement("ram", "DeliveryNoteReferencedDocument", Profile.Extended);
+            _Writer.WriteOptionalElementString("ram", "IssuerAssignedID", _Descriptor.DeliveryNoteReferencedDocument.ID);
 
             if (_Descriptor.DeliveryNoteReferencedDocument.IssueDateTime.HasValue)
             {
                 _Writer.WriteStartElement("ram", "FormattedIssueDateTime");
-                _Writer.WriteValue(_formatDate(_Descriptor.DeliveryNoteReferencedDocument.IssueDateTime.Value, false));
-                _Writer.WriteEndElement(); // !IssueDateTime
+                _Writer.WriteStartElement("qdt", "DateTimeString");
+                _Writer.WriteAttributeString("format", "102");
+                _Writer.WriteValue(_formatDate(_Descriptor.DeliveryNoteReferencedDocument.IssueDateTime.Value));
+                _Writer.WriteEndElement(); // !qdt:DateTimeString
+                _Writer.WriteEndElement(); // !ram:FormattedIssueDateTime
             }
 
-            _Writer.WriteElementString("ram", "IssuerAssignedID", _Descriptor.DeliveryNoteReferencedDocument.ID);
             _Writer.WriteEndElement(); // !DeliveryNoteReferencedDocument
         }
 
