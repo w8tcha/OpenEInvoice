@@ -27,7 +27,7 @@ namespace s2industries.ZUGFeRD.Excel;
 
 public class InvoiceConverter
 {
-    internal class PosColumns
+    internal static class PosColumns
     {
         public static readonly string LINE_ITEM_NO = "A";
         public static readonly string DESCRIPTION = "B";
@@ -43,7 +43,7 @@ public class InvoiceConverter
         public static readonly string ADDITIONAL_REFERENCE = "L";
     }
 
-    internal class HeadColumns
+    internal static class HeadColumns
     {
         public static readonly string DESCRIPTION = "A";
         public static readonly string VALUE = "B";
@@ -69,7 +69,8 @@ public class InvoiceConverter
                 File.Delete(outputPath);
             }
             catch
-            {                    
+            {
+                // ignored: a file that cannot be deleted is reported right below
             }
         }
 
@@ -246,12 +247,7 @@ public class InvoiceConverter
         }
 
         // analysis of taxes
-        calculation = "=";
-        foreach(var cellName in cellsForTaxes)
-        {
-            calculation += $"{cellName}+";
-        }
-        calculation = calculation.Substring(0, calculation.Length - 1);
+        calculation = cellsForTaxes.Count > 0 ? "=" + string.Join("+", cellsForTaxes) : string.Empty;
         new ExcelCell(headWorksheet, cellForTaxAnalysis).setFormula(calculation).formatWithDecimals().setColor(ExcelColors.Green);
 
         i += 1;

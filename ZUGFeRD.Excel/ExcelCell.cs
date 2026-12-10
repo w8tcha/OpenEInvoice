@@ -17,6 +17,7 @@
  * under the License.
  */
 
+using System;
 using System.Drawing;
 using System.Text.RegularExpressions;
 
@@ -28,14 +29,12 @@ public class ExcelCell
 {
     private readonly ExcelWorksheet _worksheet;
     private readonly string _cell;
-    private readonly string _column;
     private readonly int _row;
 
 
     public ExcelCell(ExcelWorksheet worksheet, string column, int row)
     {
         _worksheet = worksheet;
-        _column = column;
         _row = row;
         _cell = $"{column}{row}";
     }
@@ -44,9 +43,8 @@ public class ExcelCell
     public ExcelCell(ExcelWorksheet worksheet, string cell)
     {
         _worksheet = worksheet;
-        var rowValue = Regex.Match(cell, @"\d+").Value;
+        var rowValue = Regex.Match(cell, @"\d+", RegexOptions.None, TimeSpan.FromSeconds(1)).Value;
         _row = int.Parse(rowValue);
-        _column = cell.Replace(rowValue, "");
         _cell = cell;
     }
 
@@ -222,7 +220,7 @@ public class ExcelCell
     } // !joinColumns()
 
 
-    private Color _translateColor(ExcelColors color)
+    private static Color _translateColor(ExcelColors color)
     {
         switch (color)
         {

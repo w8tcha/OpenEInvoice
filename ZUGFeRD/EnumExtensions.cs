@@ -102,13 +102,11 @@ internal static class EnumExtensions
             foreach (var field in typeof(T).GetFields())
             {
                 var attribute = field.GetCustomAttribute<EnumStringValueAttribute>();
-                if (attribute != null)
+                if (attribute != null &&
+                    (attribute.Value.Equals(value, StringComparison.OrdinalIgnoreCase) ||
+                     attribute.LegacyValues.Any(v => v.Equals(value, StringComparison.OrdinalIgnoreCase))))
                 {
-                    if (attribute.Value.Equals(value, StringComparison.OrdinalIgnoreCase) ||
-                        attribute.LegacyValues.Any(v => v.Equals(value, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        return (T)field.GetValue(null);
-                    }
+                    return (T)field.GetValue(null);
                 }
             }
 

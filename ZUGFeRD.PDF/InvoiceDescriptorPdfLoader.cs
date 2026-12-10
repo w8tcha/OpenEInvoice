@@ -28,7 +28,7 @@ using static PdfSharp.Pdf.PdfDictionary;
 
 namespace s2industries.ZUGFeRD.PDF;
 
-internal class InvoiceDescriptorPdfLoader
+internal static class InvoiceDescriptorPdfLoader
 {
     internal static Task<InvoiceDescriptor> LoadAsync(Stream pdfStream)
     {
@@ -112,10 +112,9 @@ internal class InvoiceDescriptorPdfLoader
 
         var element = document.Internals.Catalog.Elements["/AF"];
 
-        if (element is PdfReference)
+        if (element is PdfReference objectReference)
         {
-            var objectReferece = element as PdfReference;
-            element = objectReferece.Value;
+            element = objectReference.Value;
         }
 
 

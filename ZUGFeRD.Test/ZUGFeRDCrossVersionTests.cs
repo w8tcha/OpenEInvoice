@@ -311,13 +311,13 @@ public class ZUGFeRDCrossVersionTests : TestBase
         );
         lineItem.LineTotalAmount = 198m; // 20 * 9.9
         expected.AddApplicableTradeTax(
-            basisAmount: lineItem.LineTotalAmount!.Value,
+            basisAmount: lineItem.LineTotalAmount.Value,
             percent: 19m,
             taxAmount: 29.82m, // 19% of 198
             typeCode: TaxTypes.VAT,
             categoryCode: TaxCategoryCodes.S,
             allowanceChargeBasisAmount: -5m,
-            lineTotalBasisAmount: lineItem.LineTotalAmount!.Value
+            lineTotalBasisAmount: lineItem.LineTotalAmount.Value
         );
         expected.LineTotalAmount = 198m;
         expected.TaxBasisAmount = 198m;
@@ -1246,7 +1246,7 @@ public class ZUGFeRDCrossVersionTests : TestBase
         ms.Position = 0;
 
         // convert memory stream to string
-        var xmlContent = Encoding.UTF8.GetString(ms.ToArray());;
+        var xmlContent = Encoding.UTF8.GetString(ms.ToArray());
 
         // load dom, find any empty elements (elements without child nodes and without value) and fail if any is found
         var doc = XDocument.Parse(xmlContent, LoadOptions.SetLineInfo);

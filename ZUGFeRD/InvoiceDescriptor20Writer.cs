@@ -1358,34 +1358,6 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
     } // !_writeOptionalContact()
 
 
-    private static string _translateInvoiceType(InvoiceType type)
-    {
-        return type switch
-        {
-            InvoiceType.SelfBilledInvoice or InvoiceType.Invoice => "RECHNUNG",
-            InvoiceType.SelfBilledCreditNote or InvoiceType.CreditNote => "GUTSCHRIFT",
-            InvoiceType.DebitNote => "BELASTUNGSANZEIGE",
-            InvoiceType.DebitnoteRelatedToFinancialAdjustments => "WERTBELASTUNG",
-            InvoiceType.PartialInvoice => "TEILRECHNUNG",
-            InvoiceType.PrepaymentInvoice => "VORAUSZAHLUNGSRECHNUNG",
-            InvoiceType.InvoiceInformation => "KEINERECHNUNG",
-            InvoiceType.Correction => "KORREKTURRECHNUNG",
-            _ => string.Empty
-        };
-    } // !_translateInvoiceType()
-
-
-    private static int _encodeInvoiceType(InvoiceType type)
-    {
-        if ((int)type > 1000)
-        {
-            type -= 1000;
-        }
-
-        return (int)type;
-    } // !_translateInvoiceType()
-
-
     internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
     {
         if (descriptor.Profile == Profile.BasicWL)
@@ -1397,13 +1369,11 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
             return false;
         }
 
-        if (descriptor.Profile != Profile.Extended) // check tax types, only extended profile allows tax types other than vat
+        // check tax types, only extended profile allows tax types other than vat
+        if (descriptor.Profile != Profile.Extended && !descriptor.GetTradeLineItems().All(l => !l.TaxType.HasValue || l.TaxType.Equals(TaxTypes.VAT)))
         {
-            if (!descriptor.GetTradeLineItems().All(l => !l.TaxType.HasValue || l.TaxType.Equals(TaxTypes.VAT)))
-            {
-                if (throwExceptions) { throw new UnsupportedException("Tax types other than VAT only possible with extended profile."); }
-                return false;
-            }
+            if (throwExceptions) { throw new UnsupportedException("Tax types other than VAT only possible with extended profile."); }
+            return false;
         }
 
         return true;

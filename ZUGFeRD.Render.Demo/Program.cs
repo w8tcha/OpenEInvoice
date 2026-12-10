@@ -18,7 +18,7 @@
  */
 namespace s2industries.ZUGFeRD.Render.Demo;
 
-internal class Program
+internal static class Program
 {
     internal static async Task Main()
     {

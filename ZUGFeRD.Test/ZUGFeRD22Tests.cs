@@ -347,14 +347,14 @@ public class ZUGFeRD22Tests : TestBase
         var missingTaxAmountDocument = (XmlDocument)document.CloneNode(true);
         var taxAmountNode = missingTaxAmountDocument.SelectSingleNode("//ram:SpecifiedAdvancePayment/ram:IncludedTradeTax/ram:CalculatedAmount", namespaceManager);
         Assert.IsNotNull(taxAmountNode?.ParentNode);
-        taxAmountNode!.ParentNode!.RemoveChild(taxAmountNode);
+        taxAmountNode.ParentNode.RemoveChild(taxAmountNode);
         var taxException = Assert.ThrowsExactly<MissingDataException>(() => LoadInvoice(missingTaxAmountDocument));
         Assert.Contains("tax amount", taxException.Message);
 
         var missingReferenceIdDocument = (XmlDocument)document.CloneNode(true);
         var referenceIdNode = missingReferenceIdDocument.SelectSingleNode("//ram:SpecifiedAdvancePayment/ram:InvoiceSpecifiedReferencedDocument/ram:IssuerAssignedID", namespaceManager);
         Assert.IsNotNull(referenceIdNode?.ParentNode);
-        referenceIdNode!.ParentNode!.RemoveChild(referenceIdNode);
+        referenceIdNode.ParentNode.RemoveChild(referenceIdNode);
         var referenceException = Assert.ThrowsExactly<MissingDataException>(() => LoadInvoice(missingReferenceIdDocument));
         Assert.Contains("reference ID", referenceException.Message);
 
@@ -3048,10 +3048,6 @@ public class ZUGFeRD22Tests : TestBase
         desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Extended);
 
         ms.Seek(0, SeekOrigin.Begin);
-        var reader = new StreamReader(ms);
-        var text = reader.ReadToEnd();
-
-        ms.Seek(0, SeekOrigin.Begin);
         Assert.AreEqual(ZUGFeRDVersion.Version23, InvoiceDescriptor.GetVersion(ms));
 
         // Act
@@ -3091,10 +3087,6 @@ public class ZUGFeRD22Tests : TestBase
 
         var ms = new MemoryStream();
         desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Basic);
-
-        ms.Seek(0, SeekOrigin.Begin);
-        var reader = new StreamReader(ms);
-        var text = reader.ReadToEnd();
 
         ms.Seek(0, SeekOrigin.Begin);
         Assert.AreEqual(ZUGFeRDVersion.Version23, InvoiceDescriptor.GetVersion(ms));
@@ -3774,8 +3766,6 @@ public class ZUGFeRD22Tests : TestBase
         Assert.AreEqual(TaxTypes.VAT, taxLoaded.TypeCode);
         Assert.AreEqual(0m, taxLoaded.Percent);
         Assert.AreEqual(TaxExemptionReasonCodes.VATEX_EU_IC, taxLoaded.ExemptionReasonCode);
-
-        var tradeLineItemsLoaded = loadedInvoice.GetTradeLineItems();
 
         foreach (var tradeLineItem in tradeLineItems)
         {

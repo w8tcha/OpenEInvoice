@@ -128,7 +128,7 @@ internal class ProfileAwareXmlTextWriter
 {
     private readonly XmlWriter TextWriter;
     private readonly Stack<StackInfo> XmlStack = new();
-    private readonly Profile CurrentProfile = Profile.Unknown;
+    private readonly Profile CurrentProfile;
     private Dictionary<string, string> Namespaces = [];
     private readonly bool _AutomaticallyCleanInvalidXmlCharacters = false;
 

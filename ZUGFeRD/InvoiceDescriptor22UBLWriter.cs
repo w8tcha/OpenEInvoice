@@ -813,36 +813,34 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
 
         var charges = tradeLineItem.GetTradeAllowanceCharges();
-        if (charges.Count > 0) // only one charge possible in UBL
+        // only one charge possible in UBL
+        if (charges.Count > 0 && charges[0] is AbstractTradeAllowanceCharge tradeAllowanceCharge)
         {
-            if (charges[0] is AbstractTradeAllowanceCharge tradeAllowanceCharge)
+            _Writer.WriteStartElement("cac", "AllowanceCharge");
+
+            if (tradeAllowanceCharge is TradeAllowance)
             {
-                _Writer.WriteStartElement("cac", "AllowanceCharge");
-
-                if (tradeAllowanceCharge is TradeAllowance)
-                {
-                    _Writer.WriteElementString("cbc", "ChargeIndicator", "false");
-                }
-                else
-                {
-                    _Writer.WriteElementString("cbc", "ChargeIndicator", "true");
-                }
-
-                _Writer.WriteStartElement("cbc", "Amount"); // BT-147
-                _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
-                _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.ActualAmount));
-                _Writer.WriteEndElement();
-
-                if (tradeAllowanceCharge.BasisAmount != null) // BT-148 is optional
-                {
-                    _Writer.WriteStartElement("cbc", "BaseAmount"); // BT-148
-                    _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
-                    _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.BasisAmount));
-                    _Writer.WriteEndElement();
-                }
-
-                _Writer.WriteEndElement(); // !AllowanceCharge()
+                _Writer.WriteElementString("cbc", "ChargeIndicator", "false");
             }
+            else
+            {
+                _Writer.WriteElementString("cbc", "ChargeIndicator", "true");
+            }
+
+            _Writer.WriteStartElement("cbc", "Amount"); // BT-147
+            _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
+            _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.ActualAmount));
+            _Writer.WriteEndElement();
+
+            if (tradeAllowanceCharge.BasisAmount != null) // BT-148 is optional
+            {
+                _Writer.WriteStartElement("cbc", "BaseAmount"); // BT-148
+                _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
+                _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.BasisAmount));
+                _Writer.WriteEndElement();
+            }
+
+            _Writer.WriteEndElement(); // !AllowanceCharge()
         }
 
         _Writer.WriteEndElement(); //!Price

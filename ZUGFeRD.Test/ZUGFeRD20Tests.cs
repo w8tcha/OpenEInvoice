@@ -645,10 +645,6 @@ public class ZUGFeRD20Tests : TestBase
         desc.Save(ms, ZUGFeRDVersion.Version20, Profile.Extended);
 
         ms.Seek(0, SeekOrigin.Begin);
-        var reader = new StreamReader(ms);
-        var text = reader.ReadToEnd();
-
-        ms.Seek(0, SeekOrigin.Begin);
         var loadedInvoice = InvoiceDescriptor.Load(ms);
 
         Assert.AreEqual("471102", loadedInvoice.InvoiceNo);

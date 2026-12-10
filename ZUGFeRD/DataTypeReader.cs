@@ -24,7 +24,7 @@ namespace s2industries.ZUGFeRD;
 /// <summary>
 /// Common reader for both qdt and udt data types
 /// </summary>
-internal class DataTypeReader
+internal static class DataTypeReader
 {
     internal static DateTime? ReadFormattedIssueDateTime(XmlNode node, string xpath, XmlNamespaceManager nsmgr, DateTime? defaultValue = null)
     {
@@ -35,6 +35,7 @@ internal class DataTypeReader
         }
         catch
         {
+            // ignored: unparsable values fall back to the default value
         }
 
         return defaultValue;

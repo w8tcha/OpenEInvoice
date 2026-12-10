@@ -46,23 +46,23 @@ internal class SystemFontResolver : IFontResolver
         }
     }
 
-    public FontResolverInfo ResolveTypeface(string familyName, bool isBold, bool isItalic)
+    public FontResolverInfo ResolveTypeface(string familyName, bool bold, bool italic)
     {
         // Try exact match first, then build style-specific candidates
-        var candidates = _BuildCandidates(familyName, isBold, isItalic);
+        var candidates = _BuildCandidates(familyName, bold, italic);
 
         foreach (var candidate in candidates)
         {
             if (_fontsByName.TryGetValue(candidate, out var font))
             {
-                return new FontResolverInfo(font.FilePath, isBold, isItalic);
+                return new FontResolverInfo(font.FilePath, bold, italic);
             }
         }
 
         // fallback: return the base family without style suffix
         if (_fontsByName.TryGetValue(familyName, out var fallback))
         {
-            return new FontResolverInfo(fallback.FilePath, isBold, isItalic);
+            return new FontResolverInfo(fallback.FilePath, bold, italic);
         }
 
         return null;

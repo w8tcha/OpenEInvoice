@@ -45,9 +45,14 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         var firstPartOfDocumentBuffer = new byte[1024];
-        stream.Read(firstPartOfDocumentBuffer, 0, 1024);
+        var bytesRead = 0;
+        int read;
+        while (bytesRead < firstPartOfDocumentBuffer.Length && (read = stream.Read(firstPartOfDocumentBuffer, bytesRead, firstPartOfDocumentBuffer.Length - bytesRead)) > 0)
+        {
+            bytesRead += read;
+        }
         stream.Position = 0;
-        var firstPartOfDocument = Encoding.UTF8.GetString(firstPartOfDocumentBuffer);
+        var firstPartOfDocument = Encoding.UTF8.GetString(firstPartOfDocumentBuffer, 0, bytesRead);
         var isInvoice = true;
 
         var doc = new XmlDocument();
@@ -953,18 +958,4 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         return retval;
     } // !_nodeAsAddressParty()
 
-    private static AdditionalReferencedDocument _getAdditionalReferencedDocument(XmlNode node, XmlNamespaceManager nsmgr)
-    {
-        var strBase64BinaryData = XmlUtils.NodeAsString(node, "ram:AttachmentBinaryObject", nsmgr);
-        return new AdditionalReferencedDocument
-        {
-            ID = XmlUtils.NodeAsString(node, "ram:IssuerAssignedID", nsmgr),
-            TypeCode = XmlUtils.NodeAsString(node, "ram:TypeCode", nsmgr).StringToEnum<AdditionalReferencedDocumentTypeCode>(),
-            Name = XmlUtils.NodeAsString(node, "ram:Name", nsmgr),
-            IssueDateTime = XmlUtils.NodeAsDateTime(node, "ram:FormattedIssueDateTime/qdt:DateTimeString", nsmgr),
-            AttachmentBinaryObject = !string.IsNullOrWhiteSpace(strBase64BinaryData) ? Convert.FromBase64String(strBase64BinaryData) : null,
-            Filename = XmlUtils.NodeAsString(node, "ram:AttachmentBinaryObject/@filename", nsmgr),
-            ReferenceTypeCode = XmlUtils.NodeAsString(node, "ram:ReferenceTypeCode", nsmgr).StringToNullableEnum<ReferenceTypeCodes>()
-        };
-    }
 }

@@ -27,7 +27,7 @@ namespace s2industries.ZUGFeRD;
 /// Only those mime types are present that are supported by the additional reference document according to
 /// XRechnung specification, see e.g. https://projekte.kosit.org/xrechnung/xrechnung/-/issues/59
 /// </summary>
-internal class MimeTypeMapper
+internal static class MimeTypeMapper
 {
     private static readonly Dictionary<string, string> _MimeTypes = new()
     {

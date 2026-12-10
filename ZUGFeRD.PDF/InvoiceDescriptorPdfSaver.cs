@@ -33,7 +33,7 @@ using PdfSharp.Pdf.IO;
 
 namespace s2industries.ZUGFeRD.PDF;
 
-internal class InvoiceDescriptorPdfSaver
+internal static class InvoiceDescriptorPdfSaver
 {
     internal static async Task SaveAsync(Stream targetStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
     {
@@ -166,8 +166,7 @@ internal class InvoiceDescriptorPdfSaver
         using (var md5 = MD5.Create())
         {                
             xmlStream.Seek(0, SeekOrigin.Begin);
-            xmlFileBytes = new byte[xmlStream.Length];
-            xmlStream.Read(xmlFileBytes, 0, (int)xmlStream.Length);
+            xmlFileBytes = xmlStream.ToArray();
 
             xmlStream.Seek(0, SeekOrigin.Begin);
             var hashBytes = md5.ComputeHash(xmlStream);
@@ -195,7 +194,6 @@ internal class InvoiceDescriptorPdfSaver
             Profile.Minimum or Profile.BasicWL => "Data",
             _ => "Alternative"
         };
-        ;
 
         var af0Dict = new PdfDictionary();
         af0Dict.Elements.Add("/AFRelationship", new PdfName($"/{relationship}"));
@@ -450,81 +448,6 @@ internal class InvoiceDescriptorPdfSaver
 
         return match;
     }
-
-    private static List<XFont> _LoadFonts(PdfDocument pdfDocument)
-    {
-        IEnumerable<InstalledFont> availableFontFamilies = FontInfoProvider.GetInstalledFonts();
-
-        var retval = new List<XFont>();
-
-        //   var fontManager = SKFontManager.Default;
-        //  var availableFamilies = fontManager.FontFamilies;
-
-        // Postscript to TrueType mapping as the PDF file contains the Postscript names of the font
-        var postScriptToTrueTypeMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "Arial-BoldMT", "Arial Bold" },
-            { "ArialMT", "Arial" },
-            { "Times-Roman", "Times New Roman" },
-            { "Courier-Bold", "Courier New" }
-            // add more mappings here if needed
-        };
-
-        for (var pageIndex = 0; pageIndex < pdfDocument.PageCount; pageIndex++)
-        {
-            var page = pdfDocument.Pages[pageIndex];
-
-            // Get the page's resources
-            PdfDictionary resources = page.Resources;
-            if (resources == null || !resources.Elements.ContainsKey("/Font"))
-            {
-                continue;
-            }
-
-            var fonts = resources.Elements.GetDictionary("/Font");
-
-            foreach (var fontNameInPdfFile in fonts.Elements.Keys)
-            {
-                var font = fonts.Elements.GetDictionary(fontNameInPdfFile);
-                if (font == null)
-                {
-                    continue;
-                }
-
-                var baseFont = font.Elements.GetString("/BaseFont");
-                baseFont = baseFont.Substring(baseFont.LastIndexOf('+') + 1);
-
-                _ExtractFontValues(baseFont, fonts, out var fontFamily, out var fontStyle);
-
-                // bool existsInSystem = availableFamilies.Any(f => f.Equals(fontFamily, StringComparison.OrdinalIgnoreCase));
-                var existsInSystem = availableFontFamilies.Any(f => f.FamilyName.Equals(fontFamily, StringComparison.OrdinalIgnoreCase));                                          
-
-
-                if (!existsInSystem && (postScriptToTrueTypeMap.TryGetValue(fontFamily, out var tempFontName)))
-                {
-                    fontFamily = tempFontName;
-                }
-
-                if (string.IsNullOrWhiteSpace(fontFamily))
-                {
-                    continue;
-                }
-
-                try
-                {
-                    var embeddedFont = new XFont(fontFamily, 10, fontStyle);
-                    retval.Add(embeddedFont);
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"Could not load font '{fontFamily}' with style '{fontStyle}'. Exception: {ex}");
-                }
-            }
-        }
-
-        return retval;
-    } // !_LoadFonts()
-
 
     private static void _ExtractFontValues(string baseFont, PdfDictionary fontDict, out string fontFamily, out XFontStyleEx fontStyle)
     {

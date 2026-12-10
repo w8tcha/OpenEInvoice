@@ -19,20 +19,20 @@
 
 namespace s2industries.ZUGFeRD;
 
-internal class InvoiceCommentConstants
+internal static class InvoiceCommentConstants
 {
-    internal static string IncludedSupplyChainTradeLineItemComment = "Artikelposition";
-    internal static string NetPriceProductTradePriceComment = "Nettopreis";
-    internal static string SpecifiedTradeSettlementLineMonetarySummationComment = "Gesamtsummierung pro Position";
-    internal static string ApplicableHeaderTradeAgreementComment = "Formulardaten wie Käufer, Verkäufer etc.";
-    internal static string BuyerReferenceComment = "Ihr Zeichen bzw. Leitweg-Id";
-    internal static string SellerTradePartyComment = "Verkäufer";
-    internal static string BuyerTradePartyComment = "Käufer";
-    internal static string BuyerOrderReferencedDocumentComment = "Bestelldokument";
-    internal static string ApplicableHeaderTradeDeliveryComment = "Lieferdaten samt abw. Lieferadresse";
-    internal static string DespatchAdviceReferencedDocumentComment = "Lieferschein";
-    internal static string ApplicableHeaderTradeSettlementComment = "Dokumentdaten";
-    internal static string SpecifiedTradeSettlementPaymentMeansComment = "Zahlungsart mit Zahlungsinfo";
-    internal static string ApplicableTradeTaxComment = "Steuerposition pro Steuersatz für Dokument";
-    internal static string SpecifiedTradeSettlementHeaderMonetarySummationComment = "Gesamtsummierung des Dokumentes";
+    internal const string IncludedSupplyChainTradeLineItemComment = "Artikelposition";
+    internal const string NetPriceProductTradePriceComment = "Nettopreis";
+    internal const string SpecifiedTradeSettlementLineMonetarySummationComment = "Gesamtsummierung pro Position";
+    internal const string ApplicableHeaderTradeAgreementComment = "Formulardaten wie Käufer, Verkäufer etc.";
+    internal const string BuyerReferenceComment = "Ihr Zeichen bzw. Leitweg-Id";
+    internal const string SellerTradePartyComment = "Verkäufer";
+    internal const string BuyerTradePartyComment = "Käufer";
+    internal const string BuyerOrderReferencedDocumentComment = "Bestelldokument";
+    internal const string ApplicableHeaderTradeDeliveryComment = "Lieferdaten samt abw. Lieferadresse";
+    internal const string DespatchAdviceReferencedDocumentComment = "Lieferschein";
+    internal const string ApplicableHeaderTradeSettlementComment = "Dokumentdaten";
+    internal const string SpecifiedTradeSettlementPaymentMeansComment = "Zahlungsart mit Zahlungsinfo";
+    internal const string ApplicableTradeTaxComment = "Steuerposition pro Steuersatz für Dokument";
+    internal const string SpecifiedTradeSettlementHeaderMonetarySummationComment = "Gesamtsummierung des Dokumentes";
 }

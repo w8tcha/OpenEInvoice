@@ -22,7 +22,7 @@ using System.Xml.XPath;
 
 namespace s2industries.ZUGFeRD;
 
-internal class XmlUtils
+internal static class XmlUtils
 {
     internal static bool NodeExists(XmlNode node, string xpath, XmlNamespaceManager nsmgr = null)
     {
@@ -38,10 +38,6 @@ internal class XmlUtils
         {
             return false;
         }
-        catch
-        {
-            throw;
-        };
     } // !NodeExists()
 
 
@@ -231,15 +227,8 @@ internal class XmlUtils
 
             return _safeParseDateTime(year, month, day);
         }
-        else if ((rawValue.Length == 10) && (rawValue[4] == '-') && (rawValue[7] == '-')) // yyyy-mm-dd
-        {
-            var year = rawValue.Substring(0, 4);
-            var month = rawValue.Substring(5, 2);
-            var day = rawValue.Substring(8, 2);
-
-            return _safeParseDateTime(year, month, day);
-        }
-        else if (rawValue.Length == 16 && rawValue[4] == '-' && rawValue[7] == '-' && rawValue[10] == '+') // yyyy-mm-dd+hh:mm
+        else if (((rawValue.Length == 10) && (rawValue[4] == '-') && (rawValue[7] == '-')) // yyyy-mm-dd
+            || (rawValue.Length == 16 && rawValue[4] == '-' && rawValue[7] == '-' && rawValue[10] == '+')) // yyyy-mm-dd+hh:mm
         {
             var year = rawValue.Substring(0, 4);
             var month = rawValue.Substring(5, 2);

@@ -1072,22 +1072,19 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                     else if (parts[1] == "VERZUG")
                         paymentTerms.PaymentTermsType = PaymentTermsType.Verzug;
 
-                    if (parts[2].StartsWith("TAGE="))
+                    if (parts[2].StartsWith("TAGE=") && int.TryParse(parts[2].Substring(5), out var dueDays))
                     {
-                        if (int.TryParse(parts[2].Substring(5), out var dueDays))
-                            paymentTerms.DueDays = dueDays;
+                        paymentTerms.DueDays = dueDays;
                     }
 
-                    if (parts[3].StartsWith("PROZENT="))
+                    if (parts[3].StartsWith("PROZENT=") && decimal.TryParse(parts[3].Substring(8), NumberStyles.Any, CultureInfo.InvariantCulture, out var percentage))
                     {
-                        if (decimal.TryParse(parts[3].Substring(8), NumberStyles.Any, CultureInfo.InvariantCulture, out var percentage))
-                            paymentTerms.Percentage = percentage;
+                        paymentTerms.Percentage = percentage;
                     }
 
-                    if (parts.Length > 4 && parts[4].StartsWith("BASISBETRAG="))
+                    if (parts.Length > 4 && parts[4].StartsWith("BASISBETRAG=") && decimal.TryParse(parts[4].Substring(12), NumberStyles.Any, CultureInfo.InvariantCulture, out var baseAmount))
                     {
-                        if (decimal.TryParse(parts[4].Substring(12), NumberStyles.Any, CultureInfo.InvariantCulture, out var baseAmount))
-                            paymentTerms.BaseAmount = baseAmount;
+                        paymentTerms.BaseAmount = baseAmount;
                     }
                 }
 

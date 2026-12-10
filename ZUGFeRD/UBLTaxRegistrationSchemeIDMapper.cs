@@ -20,7 +20,7 @@ using System;
 
 namespace s2industries.ZUGFeRD;
 
-internal class UBLTaxRegistrationSchemeIDMapper
+internal static class UBLTaxRegistrationSchemeIDMapper
 {
     internal static TaxRegistrationSchemeID Map(string value)
     {

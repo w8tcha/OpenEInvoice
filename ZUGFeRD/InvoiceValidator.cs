@@ -222,7 +222,7 @@ public class InvoiceValidator
 
         if (!descriptor.TaxTotalAmount.HasValue)
         {
-            retval.Messages.Add(string.Format("trade.settlement.monetarySummation.taxTotal Message: Kein TaxTotalAmount vorhanden"));
+            retval.Messages.Add("trade.settlement.monetarySummation.taxTotal Message: Kein TaxTotalAmount vorhanden");
             retval.IsValid = false;
         }
         else if (Math.Abs(taxTotal - descriptor.TaxTotalAmount.Value) < 0.01m)
@@ -254,7 +254,7 @@ public class InvoiceValidator
 
         if (!descriptor.GrandTotalAmount.HasValue)
         {
-            retval.Messages.Add(string.Format("trade.settlement.monetarySummation.grandTotal Message: Kein GrandTotalAmount vorhanden"));
+            retval.Messages.Add("trade.settlement.monetarySummation.grandTotal Message: Kein GrandTotalAmount vorhanden");
             retval.IsValid = false;
         }
         else if (Math.Abs(grandTotal - descriptor.GrandTotalAmount.Value) < 0.01m)
