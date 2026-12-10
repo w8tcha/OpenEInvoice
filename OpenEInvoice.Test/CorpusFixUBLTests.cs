@@ -408,5 +408,39 @@ namespace OpenEInvoice.Test
             doc = _SaveAsUBL(desc, out nsmgr);
             Assert.AreEqual("urn:fdc:peppol.eu:2017:poacc:billing:01:1.0", doc.SelectSingleNode("/*/cbc:ProfileID", nsmgr)?.InnerText);
         } // !TestBusinessProcessIsWrittenAsProfileID()
+
+
+        [TestMethod]
+        [DataRow("AAA")]
+        [DataRow("FC")]
+        [DataRow("TAX")]
+        [DataRow("ID")]
+        public void TestNonVatTaxSchemeIsReadAsTaxRegistration(string taxScheme)
+        {
+            var desc = _LoadUBL(_MinimalInvoice($"""
+                  <cac:AccountingSupplierParty>
+                    <cac:Party>
+                      <cac:PostalAddress><cac:Country><cbc:IdentificationCode>DE</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+                      <cac:PartyTaxScheme>
+                        <cbc:CompanyID>DE123456789</cbc:CompanyID>
+                        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+                      </cac:PartyTaxScheme>
+                      <cac:PartyTaxScheme>
+                        <cbc:CompanyID>201/113/40209</cbc:CompanyID>
+                        <cac:TaxScheme><cbc:ID>{taxScheme}</cbc:ID></cac:TaxScheme>
+                      </cac:PartyTaxScheme>
+                      <cac:PartyLegalEntity><cbc:RegistrationName>Seller</cbc:RegistrationName></cac:PartyLegalEntity>
+                    </cac:Party>
+                  </cac:AccountingSupplierParty>
+                """));
+
+            Assert.AreEqual(TaxRegistrationSchemeID.VA, desc.SellerTaxRegistration[0].SchemeID);
+            Assert.AreEqual(TaxRegistrationSchemeID.FC, desc.SellerTaxRegistration[1].SchemeID);
+            Assert.AreEqual("201/113/40209", desc.SellerTaxRegistration[1].No);
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            var schemes = doc.SelectNodes("//cac:AccountingSupplierParty//cac:PartyTaxScheme/cac:TaxScheme/cbc:ID", nsmgr)!.Cast<XmlNode>().Select(n => n.InnerText).ToList();
+            CollectionAssert.DoesNotContain(schemes, "Unknown");
+        } // !TestNonVatTaxSchemeIsReadAsTaxRegistration()
     }
 }
