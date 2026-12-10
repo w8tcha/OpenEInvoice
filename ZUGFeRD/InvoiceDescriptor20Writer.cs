@@ -936,26 +936,19 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                     DateTime? dueDate = null;
                     foreach (var paymentTerms in _Descriptor.GetTradePaymentTerms())
                     {
-                        if (paymentTerms.PaymentTermsType.HasValue)
-                        {
-                            if (paymentTerms.PaymentTermsType == PaymentTermsType.Skonto)
-                            {
-                                _Writer.WriteStartElement("ram", "ApplicableTradePaymentDiscountTerms");
-                                _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount, forceCurrency: false);
-                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
-                                _Writer.WriteEndElement(); // !ram:ApplicableTradePaymentDiscountTerms
-                            }
-                            if (paymentTerms.PaymentTermsType == PaymentTermsType.Verzug)
-                            {
-                                _Writer.WriteStartElement("ram", "ApplicableTradePaymentPenaltyTerms");
-                                _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount, forceCurrency: false);
-                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
-                                _Writer.WriteEndElement(); // !ram:ApplicableTradePaymentPenaltyTerms
-                            }
-                        }
-                        else
+                        // Discount/penalty terms only exist in the Extended schema, so typed terms are
+                        // carried in the free-text description here (same format as for XRechnung).
+                        if (!string.IsNullOrWhiteSpace(paymentTerms.Description))
                         {
                             sbPaymentNotes.AppendLine(paymentTerms.Description);
+                        }
+                        else if (paymentTerms.PaymentTermsType.HasValue)
+                        {
+                            sbPaymentNotes.Append($"#{((PaymentTermsType)paymentTerms.PaymentTermsType).EnumToString<PaymentTermsType>().ToUpper()}");
+                            sbPaymentNotes.Append(paymentTerms.DueDays.HasValue ? $"#TAGE={paymentTerms.DueDays}" : string.Empty);
+                            sbPaymentNotes.Append(paymentTerms.Percentage.HasValue ? $"#PROZENT={_formatDecimal(paymentTerms.Percentage)}" : string.Empty);
+                            sbPaymentNotes.Append(paymentTerms.BaseAmount.HasValue ? $"#BASISBETRAG={_formatDecimal(paymentTerms.BaseAmount)}" : string.Empty);
+                            sbPaymentNotes.AppendLine("#");
                         }
                         dueDate ??= paymentTerms.DueDate;
                     }

@@ -140,6 +140,30 @@ public class ReviewFixLegacyWriterTests : TestBase
     } // !TestVersion20HeaderAdditionalReferencedDocumentOrder()
 
 
+    [TestMethod]
+    public void TestVersion20ComfortTypedPaymentTerms()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.ClearTradePaymentTerms();
+        desc.AddTradePaymentTerms("3% Skonto", new DateTime(2018, 3, 15), PaymentTermsType.Skonto, 10, 3m, 529.87m);
+        desc.AddTradePaymentTerms(null, null, PaymentTermsType.Verzug, 30, 5m);
+        desc.AddTradePaymentTerms("30 Tage netto");
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, Profile.Comfort);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version20, Profile.Comfort);
+
+        var nsmgr = _createNamespaceManager(doc);
+        Assert.IsNull(doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:ApplicableTradePaymentDiscountTerms", nsmgr));
+        Assert.IsNull(doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:ApplicableTradePaymentPenaltyTerms", nsmgr));
+        var description = doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:Description", nsmgr)?.InnerText;
+        Assert.IsNotNull(description);
+        StringAssert.Contains(description, "3% Skonto");
+        StringAssert.Contains(description, "#VERZUG#TAGE=30#PROZENT=5.00#");
+        StringAssert.Contains(description, "30 Tage netto");
+        Assert.AreEqual("20180315", doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:DueDateDateTime/udt:DateTimeString", nsmgr)?.InnerText);
+    } // !TestVersion20ComfortTypedPaymentTerms()
+
+
     private static MemoryStream _toStream(XmlDocument doc)
     {
         var stream = new MemoryStream();
