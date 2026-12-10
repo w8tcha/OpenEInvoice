@@ -241,6 +241,64 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion20ChargeFreeQuantityUnitCode()
 
 
+    [TestMethod]
+    public void TestVersion1LineProductDetailsFromSample()
+    {
+        var desc = InvoiceDescriptor.Load(_makeSurePathIsCrossPlatformCompatible(ZUGFeRD1ExtendedSample));
+        _assertVersion1SampleLineProductDetails(desc);
+
+        var doc = _save(desc, ZUGFeRDVersion.Version1, Profile.Extended);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version1, Profile.Extended);
+        var nsmgr = _createNamespaceManager(doc);
+        Assert.AreEqual("CT", doc.SelectSingleNode("(//ram:SpecifiedSupplyChainTradeDelivery/ram:PackageQuantity)[1]/@unitCode", nsmgr)?.Value);
+
+        _assertVersion1SampleLineProductDetails(InvoiceDescriptor.Load(_toStream(doc)));
+    } // !TestVersion1LineProductDetailsFromSample()
+
+
+    [TestMethod]
+    public void TestVersion1LineProductDetailsRoundtrip()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        var item = desc.GetTradeLineItems()[0];
+        item.SetChargeFreeQuantity(1m, QuantityCodes.H87);
+        item.OriginTradeCountry = CountryCodes.FR;
+
+        var reloadedItem = _roundtrip(desc, ZUGFeRDVersion.Version1, Profile.Extended).GetTradeLineItems()[0];
+        Assert.AreEqual(1m, reloadedItem.ChargeFreeQuantity);
+        Assert.AreEqual(QuantityCodes.H87, reloadedItem.ChargeFreeUnitCode);
+        Assert.AreEqual(CountryCodes.FR, reloadedItem.OriginTradeCountry);
+
+        // structured product details are Extended only
+        var comfortItem = _roundtrip(desc, ZUGFeRDVersion.Version1, Profile.Comfort).GetTradeLineItems()[0];
+        Assert.IsNull(comfortItem.ChargeFreeQuantity);
+        Assert.IsNull(comfortItem.OriginTradeCountry);
+    } // !TestVersion1LineProductDetailsRoundtrip()
+
+
+    private static void _assertVersion1SampleLineProductDetails(InvoiceDescriptor desc)
+    {
+        var items = desc.GetTradeLineItems();
+        // items[0] is a pure note line
+        Assert.AreEqual(4m, items[1].PackageQuantity);
+        Assert.AreEqual(QuantityCodes.XCT, items[1].PackageUnitCode);
+        Assert.HasCount(1, items[1].ApplicableProductCharacteristics);
+        Assert.AreEqual("Verpackungsart", items[1].ApplicableProductCharacteristics[0].Description);
+        Assert.AreEqual("BO", items[1].ApplicableProductCharacteristics[0].Value);
+
+        var itemWithIncludedProducts = items.Single(i => i.IncludedReferencedProducts.Count > 0);
+        Assert.AreEqual(QuantityCodes.XPX, itemWithIncludedProducts.PackageUnitCode);
+        Assert.HasCount(3, itemWithIncludedProducts.IncludedReferencedProducts);
+        var includedProduct = itemWithIncludedProducts.IncludedReferencedProducts[0];
+        Assert.AreEqual("4123456001035", includedProduct.GlobalID.ID);
+        Assert.AreEqual(GlobalIDSchemeIdentifiers.GLN, includedProduct.GlobalID.SchemeID);
+        Assert.AreEqual("JOG103", includedProduct.SellerAssignedID);
+        Assert.AreEqual("Erdbeer 20 x 150g Becher", includedProduct.Name);
+        Assert.AreEqual(20m, includedProduct.UnitQuantity);
+        Assert.AreEqual(QuantityCodes.C62, includedProduct.UnitCode);
+    } // !_assertVersion1SampleLineProductDetails()
+
+
     private static InvoiceDescriptor _roundtrip(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
     {
         var doc = _save(desc, version, profile);

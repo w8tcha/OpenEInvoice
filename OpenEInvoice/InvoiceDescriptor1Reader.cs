@@ -355,6 +355,11 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
             Name = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:Name", nsmgr),
             Description = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:Description", nsmgr),
             BilledQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:BilledQuantity", nsmgr, 0).Value,
+            ChargeFreeQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:SpecifiedSupplyChainTradeDelivery/ram:ChargeFreeQuantity", nsmgr),
+            ChargeFreeUnitCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedSupplyChainTradeDelivery/ram:ChargeFreeQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>(),
+            PackageQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:SpecifiedSupplyChainTradeDelivery/ram:PackageQuantity", nsmgr),
+            PackageUnitCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedSupplyChainTradeDelivery/ram:PackageQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>(),
+            OriginTradeCountry = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:OriginTradeCountry/ram:ID", nsmgr).StringToNullableEnum<CountryCodes>(),
             ShipTo = _nodeAsParty(tradeLineItem, ".//ram:SpecifiedSupplyChainTradeDelivery/ram:ShipToTradeParty", nsmgr),
             LineTotalAmount = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:LineTotalAmount", nsmgr, 0),
             TaxCategoryCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:ApplicableTradeTax/ram:CategoryCode", nsmgr).StringToNullableEnum<TaxCategoryCodes>(),
@@ -368,6 +373,30 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
             BillingPeriodStart = XmlUtils.NodeAsDateTime(tradeLineItem, ".//ram:BillingSpecifiedPeriod/ram:StartDateTime/udt:DateTimeString", nsmgr),
             BillingPeriodEnd = XmlUtils.NodeAsDateTime(tradeLineItem, ".//ram:BillingSpecifiedPeriod/ram:EndDateTime/udt:DateTimeString", nsmgr)
         };
+
+        foreach (XmlNode characteristicNode in tradeLineItem.SelectNodes(".//ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic", nsmgr))
+        {
+            item.ApplicableProductCharacteristics.Add(new ApplicableProductCharacteristic()
+            {
+                Description = XmlUtils.NodeAsString(characteristicNode, "ram:Description", nsmgr),
+                Value = XmlUtils.NodeAsString(characteristicNode, "ram:Value", nsmgr)
+            });
+        }
+
+        foreach (XmlNode includedItem in tradeLineItem.SelectNodes(".//ram:SpecifiedTradeProduct/ram:IncludedReferencedProduct", nsmgr))
+        {
+            item.IncludedReferencedProducts.Add(new IncludedReferencedProduct()
+            {
+                GlobalID = new GlobalID(XmlUtils.NodeAsString(includedItem, "ram:GlobalID/@schemeID", nsmgr).StringToNullableEnum<GlobalIDSchemeIdentifiers>(),
+                    XmlUtils.NodeAsString(includedItem, "ram:GlobalID", nsmgr)),
+                SellerAssignedID = XmlUtils.NodeAsString(includedItem, "ram:SellerAssignedID", nsmgr),
+                BuyerAssignedID = XmlUtils.NodeAsString(includedItem, "ram:BuyerAssignedID", nsmgr),
+                Name = XmlUtils.NodeAsString(includedItem, "ram:Name", nsmgr),
+                Description = XmlUtils.NodeAsString(includedItem, "ram:Description", nsmgr),
+                UnitQuantity = XmlUtils.NodeAsDecimal(includedItem, "ram:UnitQuantity", nsmgr, null),
+                UnitCode = XmlUtils.NodeAsString(includedItem, "ram:UnitQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>()
+            });
+        }
 
         if (tradeLineItem.SelectSingleNode(".//ram:AssociatedDocumentLineDocument", nsmgr) != null)
         {

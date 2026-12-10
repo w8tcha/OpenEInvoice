@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 
 namespace OpenEInvoice;
@@ -610,6 +611,16 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                 _Writer.WriteStartElement("ram", "SpecifiedSupplyChainTradeDelivery");
                 _writeElementWithAttribute(_Writer, "ram", "BilledQuantity", "unitCode", tradeLineItem.UnitCode.EnumToString(), _formatDecimal(tradeLineItem.BilledQuantity, 4));
 
+                if (tradeLineItem.ChargeFreeQuantity.HasValue && (_Descriptor.Profile == Profile.Extended))
+                {
+                    _writeQuantity(_Writer, "ChargeFreeQuantity", tradeLineItem.ChargeFreeQuantity.Value, tradeLineItem.ChargeFreeUnitCode);
+                }
+
+                if (tradeLineItem.PackageQuantity.HasValue && (_Descriptor.Profile == Profile.Extended))
+                {
+                    _writeQuantity(_Writer, "PackageQuantity", tradeLineItem.PackageQuantity.Value, tradeLineItem.PackageUnitCode, isPackageUnit: true);
+                }
+
                 if ((tradeLineItem.ShipTo != null) && (_Descriptor.Profile == Profile.Extended))
                 {
                     _writeOptionalParty(_Writer, "ram", "ShipToTradeParty", tradeLineItem.ShipTo);
@@ -719,6 +730,44 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
             _Writer.WriteOptionalElementString("ram", "Name", tradeLineItem.Name);
             _Writer.WriteOptionalElementString("ram", "Description", tradeLineItem.Description);
 
+            // structured product details are only used in the Extended profile
+            if (_Descriptor.Profile == Profile.Extended)
+            {
+                foreach (var productCharacteristic in tradeLineItem.ApplicableProductCharacteristics)
+                {
+                    _Writer.WriteStartElement("ram", "ApplicableProductCharacteristic");
+                    _Writer.WriteOptionalElementString("ram", "Description", productCharacteristic.Description);
+                    _Writer.WriteOptionalElementString("ram", "Value", productCharacteristic.Value);
+                    _Writer.WriteEndElement(); // !ram:ApplicableProductCharacteristic
+                }
+
+                if (tradeLineItem.OriginTradeCountry.HasValue)
+                {
+                    _Writer.WriteStartElement("ram", "OriginTradeCountry");
+                    _Writer.WriteElementString("ram", "ID", tradeLineItem.OriginTradeCountry.Value.EnumToString());
+                    _Writer.WriteEndElement(); // !ram:OriginTradeCountry
+                }
+
+                foreach (var includedItem in tradeLineItem.IncludedReferencedProducts)
+                {
+                    _Writer.WriteStartElement("ram", "IncludedReferencedProduct");
+                    if (includedItem.GlobalID?.SchemeID != null && !string.IsNullOrWhiteSpace(includedItem.GlobalID.ID))
+                    {
+                        _writeElementWithAttribute(_Writer, "ram", "GlobalID", "schemeID", includedItem.GlobalID.SchemeID.Value.EnumToString(), includedItem.GlobalID.ID);
+                    }
+
+                    _Writer.WriteOptionalElementString("ram", "SellerAssignedID", includedItem.SellerAssignedID);
+                    _Writer.WriteOptionalElementString("ram", "BuyerAssignedID", includedItem.BuyerAssignedID);
+                    _Writer.WriteOptionalElementString("ram", "Name", includedItem.Name);
+                    _Writer.WriteOptionalElementString("ram", "Description", includedItem.Description);
+                    if (includedItem.UnitQuantity.HasValue)
+                    {
+                        _writeQuantity(_Writer, "UnitQuantity", includedItem.UnitQuantity.Value, includedItem.UnitCode);
+                    }
+                    _Writer.WriteEndElement(); // !ram:IncludedReferencedProduct
+                }
+            }
+
             _Writer.WriteEndElement(); // !ram:SpecifiedTradeProduct
             _Writer.WriteEndElement(); // !ram:IncludedSupplyChainTradeLineItemComment
         } // !foreach(tradeLineItem)
@@ -818,6 +867,31 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
 
         return true;
     } // !Validate()
+
+
+    /// <summary>
+    /// Writes a quantity, the unitCode attribute is only written if a unit code is given.
+    /// </summary>
+    /// <param name="isPackageUnit">
+    /// ZUGFeRD 1.0 uses UNTDID 7065 for package units (e.g. CT), which the library maps to the
+    /// UN/ECE Rec. 21 codes with an X prefix (e.g. XCT). Those are written in their 1.0 form.
+    /// </param>
+    private static void _writeQuantity(ProfileAwareXmlTextWriter writer, string tagName, decimal quantity, QuantityCodes? unitCode, bool isPackageUnit = false)
+    {
+        writer.WriteStartElement("ram", tagName);
+        if (unitCode.HasValue)
+        {
+            var unitCodeAsString = unitCode.Value.EnumToString();
+            if (isPackageUnit && (unitCodeAsString.Length == 3) && unitCodeAsString.StartsWith("X"))
+            {
+                var legacyValues = typeof(QuantityCodes).GetField(unitCode.Value.ToString())?.GetCustomAttribute<EnumStringValueAttribute>()?.LegacyValues ?? [];
+                unitCodeAsString = legacyValues.FirstOrDefault(v => v == unitCodeAsString.Substring(1)) ?? unitCodeAsString;
+            }
+            writer.WriteAttributeString("unitCode", unitCodeAsString);
+        }
+        writer.WriteValue(_formatDecimal(quantity, 4));
+        writer.WriteEndElement(); // !tagName
+    } // !_writeQuantity()
 
 
     private void _writeOptionalDueDays(int? dueDays)
