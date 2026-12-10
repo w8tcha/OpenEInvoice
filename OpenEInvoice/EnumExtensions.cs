@@ -78,6 +78,15 @@ internal static class EnumExtensions
 
     extension(string value)
     {
+        /// <summary>
+        /// Converts a code into a member of the non-nullable enum <typeparamref name="T"/>.
+        ///
+        /// If the code is missing or unknown, the enum's <c>Unknown</c> member is returned when the enum defines one
+        /// (e.g. <see cref="CurrencyCodes.Unknown"/>, <see cref="InvoiceType.Unknown"/>, <see cref="TaxRegistrationSchemeID.Unknown"/>).
+        /// Enums without an <c>Unknown</c> member fall back to <c>default(T)</c>; use <c>StringToNullableEnum</c>
+        /// for those wherever the target property is nullable, so that unknown codes do not silently turn into an
+        /// unrelated member.
+        /// </summary>
         internal T StringToEnum<T>() where T : struct, Enum
         {
             var result = value.StringToNullableEnum<T>();
@@ -87,7 +96,7 @@ internal static class EnumExtensions
             }
             else
             {
-                return default;
+                return _UnknownMember<T>() ?? default;
             }
         }
 
@@ -128,6 +137,20 @@ internal static class EnumExtensions
 
 
     // !StringToNullableEnum()
+
+
+    /// <summary>
+    /// Returns the member named <c>Unknown</c> if <typeparamref name="T"/> defines one, otherwise null.
+    /// </summary>
+    private static T? _UnknownMember<T>() where T : struct, Enum
+    {
+        if (Enum.IsDefined(typeof(T), "Unknown"))
+        {
+            return (T)Enum.Parse(typeof(T), "Unknown");
+        }
+
+        return null;
+    } // !_UnknownMember()
 
 
     private static bool _IsIdentifier(string value)

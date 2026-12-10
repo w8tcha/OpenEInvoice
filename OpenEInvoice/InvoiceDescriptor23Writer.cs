@@ -64,6 +64,12 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
 
     internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
     {
+        // unknown codes (e.g. read from an invoice with an unsupported currency) cannot be written
+        if (!UnknownCodeValidator.Validate(descriptor, throwExceptions))
+        {
+            return false;
+        }
+
         // check tax types, only extended profile allows tax types other than vat
         if (descriptor.Profile != Profile.Extended && !descriptor.GetTradeLineItems().All(l => !l.TaxType.HasValue || l.TaxType.Equals(TaxTypes.VAT)))
         {

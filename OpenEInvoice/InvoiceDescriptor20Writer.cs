@@ -1360,7 +1360,10 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                     {
                         writer.WriteStartElement("ram", "SpecifiedTaxRegistration");
                         writer.WriteStartElement("ram", "ID");
-                        writer.WriteAttributeString("schemeID", registration.SchemeID.EnumToString());
+                        if (registration.SchemeID != TaxRegistrationSchemeID.Unknown) // schemeID is optional, there is no code for Unknown
+                        {
+                            writer.WriteAttributeString("schemeID", registration.SchemeID.EnumToString());
+                        }
                         writer.WriteValue(registration.No);
                         writer.WriteEndElement();
                         writer.WriteEndElement();
@@ -1409,6 +1412,12 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
 
     internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
     {
+        // unknown codes (e.g. read from an invoice with an unsupported currency) cannot be written
+        if (!UnknownCodeValidator.Validate(descriptor, throwExceptions))
+        {
+            return false;
+        }
+
         // check tax types, only extended profile allows tax types other than vat
         if (descriptor.Profile != Profile.Extended && !descriptor.GetTradeLineItems().All(l => !l.TaxType.HasValue || l.TaxType.Equals(TaxTypes.VAT)))
         {

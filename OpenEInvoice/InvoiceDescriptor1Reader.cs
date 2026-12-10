@@ -129,7 +129,7 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
         //Read TransportModeCodes --> BT-X-152
         if (XmlUtils.NodeExists(doc, "//ram:ApplicableSupplyChainTradeDelivery/ram:RelatedSupplyChainConsignment/ram:SpecifiedLogisticsTransportMovement/ram:ModeCode", nsmgr))
         {
-            retval.TransportMode = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableSupplyChainTradeDelivery/ram:RelatedSupplyChainConsignment/ram:SpecifiedLogisticsTransportMovement/ram:ModeCode", nsmgr).StringToEnum<TransportModeCodes>();
+            retval.TransportMode = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableSupplyChainTradeDelivery/ram:RelatedSupplyChainConsignment/ram:SpecifiedLogisticsTransportMovement/ram:ModeCode", nsmgr).StringToNullableEnum<TransportModeCodes>();
         }
 
         retval.ShipTo = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableSupplyChainTradeDelivery/ram:ShipToTradeParty", nsmgr);
@@ -490,12 +490,14 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
             var typeCodeAsString = XmlUtils.NodeAsString(referenceNode, "ram:TypeCode", nsmgr);
             var codeAsString = XmlUtils.NodeAsString(referenceNode, "ram:ReferenceTypeCode", nsmgr);
 
-            item.AddAdditionalReferencedDocument(
-                id: XmlUtils.NodeAsString(referenceNode, "ram:ID", nsmgr),
-                typeCode: typeCodeAsString.StringToEnum<AdditionalReferencedDocumentTypeCode>(),
-                code: codeAsString.StringToNullableEnum<ReferenceTypeCodes>(),
-                issueDateTime: XmlUtils.NodeAsDateTime(referenceNode, "ram:IssueDateTime", nsmgr)
-            );
+            // the type code is optional, an unknown or missing one stays null
+            item.AdditionalReferencedDocuments.Add(new AdditionalReferencedDocument()
+            {
+                ID = XmlUtils.NodeAsString(referenceNode, "ram:ID", nsmgr),
+                TypeCode = typeCodeAsString.StringToNullableEnum<AdditionalReferencedDocumentTypeCode>(),
+                ReferenceTypeCode = codeAsString.StringToNullableEnum<ReferenceTypeCodes>(),
+                IssueDateTime = XmlUtils.NodeAsDateTime(referenceNode, "ram:IssueDateTime", nsmgr)
+            });
         }
 
         return item;

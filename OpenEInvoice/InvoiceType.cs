@@ -449,5 +449,13 @@ public enum InvoiceType
     /// EN16931 interpretation: Invoice
     /// </summary>
     [EnumStringValue("877")]
-    FinalConstructionInvoice
+    FinalConstructionInvoice,
+
+    /// <summary>
+    /// Unknown or missing document type code.
+    ///
+    /// Set by the readers when the invoice carries a type code (BT-3) that is not part of this list.
+    /// It has no code representation, so an invoice with this type cannot be saved.
+    /// </summary>
+    Unknown = -1
 }

@@ -553,7 +553,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                     _Writer.WriteOptionalElementString("cbc", "TaxExemptionReason", tax.ExemptionReason);
                 }
                 _Writer.WriteStartElement("cac", "TaxScheme");
-                _Writer.WriteElementString("cbc", "ID", tax.TypeCode.EnumToString());
+                _Writer.WriteElementString("cbc", "ID", (tax.TypeCode ?? TaxTypes.VAT).EnumToString()); // the tax scheme is mandatory, EN 16931 only knows VAT
                 _Writer.WriteEndElement(); // !TaxScheme
 
                 _Writer.WriteEndElement(); // !TaxCategory
@@ -700,7 +700,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tradeAllowanceCharge.Tax.Percent));
         }
         _Writer.WriteStartElement("cac", "TaxScheme");
-        _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.TypeCode.EnumToString());
+        _Writer.WriteElementString("cbc", "ID", (tradeAllowanceCharge.Tax.TypeCode ?? TaxTypes.VAT).EnumToString());
         _Writer.WriteEndElement(); // cac:TaxScheme
         _Writer.WriteEndElement(); // cac:TaxCategory
 
@@ -880,7 +880,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
 
         _Writer.WriteStartElement("cac", "TaxScheme");
-        _Writer.WriteElementString("cbc", "ID", tradeLineItem.TaxType.EnumToString());
+        _Writer.WriteElementString("cbc", "ID", (tradeLineItem.TaxType ?? TaxTypes.VAT).EnumToString()); // the tax scheme is mandatory, EN 16931 only knows VAT
         _Writer.WriteEndElement();// !TaxScheme
 
         _Writer.WriteEndElement();// !ClassifiedTaxCategory
@@ -1208,7 +1208,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                     _Writer.WriteStartElement("cac", "PartyTaxScheme");
                     _Writer.WriteElementString("cbc", "CompanyID", tax.No);
                     _Writer.WriteStartElement("cac", "TaxScheme");
-                    _Writer.WriteElementString("cbc", "ID", UBLTaxRegistrationSchemeIDMapper.Map(tax.SchemeID));
+                    // cbc:ID is optional in cac:TaxScheme, it is left out for an unknown scheme
+                    _Writer.WriteOptionalElementString("cbc", "ID", UBLTaxRegistrationSchemeIDMapper.Map(tax.SchemeID));
                     _Writer.WriteEndElement(); //!TaxScheme
                     _Writer.WriteEndElement(); //!PartyTaxScheme
                 }

@@ -1090,5 +1090,13 @@ public enum CurrencyCodes
     /// Zimbabwe Gold
     /// </summary>
     [EnumStringValue("ZWG")]
-    ZWG
+    ZWG,
+
+    /// <summary>
+    /// Unknown or missing currency code.
+    ///
+    /// Set by the readers when the invoice carries a currency code that is not part of this list.
+    /// It has no code representation, so an invoice with this currency cannot be saved.
+    /// </summary>
+    Unknown = -1
 }
