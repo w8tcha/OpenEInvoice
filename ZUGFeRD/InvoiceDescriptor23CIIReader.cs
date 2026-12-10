@@ -1068,9 +1068,9 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                 if (parts.Length >= 4)
                 {
                     if (parts[1] == "SKONTO")
-                        paymentTerms.PaymentTermsType = ZUGFeRD.PaymentTermsType.Skonto;
+                        paymentTerms.PaymentTermsType = PaymentTermsType.Skonto;
                     else if (parts[1] == "VERZUG")
-                        paymentTerms.PaymentTermsType = ZUGFeRD.PaymentTermsType.Verzug;
+                        paymentTerms.PaymentTermsType = PaymentTermsType.Verzug;
 
                     if (parts[2].StartsWith("TAGE="))
                     {

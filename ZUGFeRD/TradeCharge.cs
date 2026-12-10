@@ -42,7 +42,7 @@ public class TradeCharge : AbstractTradeAllowanceCharge
     /// </summary>
     public TradeCharge()
     {
-        this.ChargeIndicator = true;
+        ChargeIndicator = true;
     } // !TradeCharge()
 
 

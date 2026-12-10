@@ -44,9 +44,9 @@ public sealed class InvoiceFormatOptions
     {
         return new InvoiceFormatOptions
         {
-            XmlHeaderComments = [.. this.XmlHeaderComments],
-            IncludeXmlComments = this.IncludeXmlComments,
-            AutomaticallyCleanInvalidCharacters = this.AutomaticallyCleanInvalidCharacters
+            XmlHeaderComments = [.. XmlHeaderComments],
+            IncludeXmlComments = IncludeXmlComments,
+            AutomaticallyCleanInvalidCharacters = AutomaticallyCleanInvalidCharacters
         };
     } // !Clone()
 }

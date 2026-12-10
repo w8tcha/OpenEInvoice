@@ -72,9 +72,9 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         // write data
         var streamPosition = stream.Position;
 
-        this._Descriptor = descriptor;
-        this._Writer = new ProfileAwareXmlTextWriter(stream, descriptor.Profile, options?.AutomaticallyCleanInvalidCharacters ?? false);
-        this._Writer.SetNamespaces(_Namespaces);
+        _Descriptor = descriptor;
+        _Writer = new ProfileAwareXmlTextWriter(stream, descriptor.Profile, options?.AutomaticallyCleanInvalidCharacters ?? false);
+        _Writer.SetNamespaces(_Namespaces);
 
         _Writer.WriteStartDocument();
         _WriteHeaderComments(_Writer, options);
@@ -99,34 +99,34 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !ram:TestIndicator
         }
 
-        if (!string.IsNullOrWhiteSpace(this._Descriptor.BusinessProcess))
+        if (!string.IsNullOrWhiteSpace(_Descriptor.BusinessProcess))
         {
             _Writer.WriteStartElement("ram", "BusinessProcessSpecifiedDocumentContextParameter");
-            _Writer.WriteElementString("ram", "ID", this._Descriptor.BusinessProcess);
+            _Writer.WriteElementString("ram", "ID", _Descriptor.BusinessProcess);
             _Writer.WriteEndElement(); // !ram:BusinessProcessSpecifiedDocumentContextParameter
         }
 
         _Writer.WriteStartElement("ram", "GuidelineSpecifiedDocumentContextParameter");
-        _Writer.WriteElementString("ram", "ID", this._Descriptor.Profile.EnumToString(ZUGFeRDVersion.Version20));
+        _Writer.WriteElementString("ram", "ID", _Descriptor.Profile.EnumToString(ZUGFeRDVersion.Version20));
         _Writer.WriteEndElement(); // !ram:GuidelineSpecifiedDocumentContextParameter
         _Writer.WriteEndElement(); // !rsm:ExchangedDocumentContext
 
         _Writer.WriteStartElement("rsm", "ExchangedDocument");
-        _Writer.WriteElementString("ram", "ID", this._Descriptor.InvoiceNo);
-        _Writer.WriteOptionalElementString("ram", "Name", this._Descriptor.Name, Profile.Extended);
+        _Writer.WriteElementString("ram", "ID", _Descriptor.InvoiceNo);
+        _Writer.WriteOptionalElementString("ram", "Name", _Descriptor.Name, Profile.Extended);
         _Writer.WriteElementString("ram", "TypeCode",
-            $"{this._Descriptor.Type.EnumToString<InvoiceType>()}"); //Code für den Rechnungstyp
+            $"{_Descriptor.Type.EnumToString<InvoiceType>()}"); //Code für den Rechnungstyp
 
-        if (this._Descriptor.InvoiceDate.HasValue)
+        if (_Descriptor.InvoiceDate.HasValue)
         {
             _Writer.WriteStartElement("ram", "IssueDateTime");
             _Writer.WriteStartElement("udt", "DateTimeString");
             _Writer.WriteAttributeString("format", "102");
-            _Writer.WriteValue(_formatDate(this._Descriptor.InvoiceDate.Value));
+            _Writer.WriteValue(_formatDate(_Descriptor.InvoiceDate.Value));
             _Writer.WriteEndElement(); // !udt:DateTimeString
             _Writer.WriteEndElement(); // !IssueDateTime
         }
-        _writeNotes(_Writer, this._Descriptor.Notes);
+        _writeNotes(_Writer, _Descriptor.Notes);
         _Writer.WriteEndElement(); // !rsm:ExchangedDocument
         #endregion
 
@@ -137,7 +137,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         #region SupplyChainTradeTransaction
         _Writer.WriteStartElement("rsm", "SupplyChainTradeTransaction");
 
-        foreach (var tradeLineItem in this._Descriptor.GetTradeLineItems())
+        foreach (var tradeLineItem in _Descriptor.GetTradeLineItems())
         {
             _WriteComment(_Writer, options, InvoiceCommentConstants.IncludedSupplyChainTradeLineItemComment);
             _Writer.WriteStartElement("ram", "IncludedSupplyChainTradeLineItem");
@@ -470,40 +470,40 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         _Writer.WriteStartElement("ram", "ApplicableHeaderTradeAgreement");
 
         _WriteComment(_Writer, options, InvoiceCommentConstants.BuyerReferenceComment);
-        _Writer.WriteOptionalElementString("ram", "BuyerReference", this._Descriptor.ReferenceOrderNo);
+        _Writer.WriteOptionalElementString("ram", "BuyerReference", _Descriptor.ReferenceOrderNo);
 
         _WriteComment(_Writer, options, InvoiceCommentConstants.SellerTradePartyComment);
-        _writeOptionalParty(_Writer, "ram", "SellerTradeParty", this._Descriptor.Seller, this._Descriptor.SellerContact, taxRegistrations: this._Descriptor.SellerTaxRegistration);
+        _writeOptionalParty(_Writer, "ram", "SellerTradeParty", _Descriptor.Seller, _Descriptor.SellerContact, taxRegistrations: _Descriptor.SellerTaxRegistration);
 
         _WriteComment(_Writer, options, InvoiceCommentConstants.BuyerTradePartyComment);
-        _writeOptionalParty(_Writer, "ram", "BuyerTradeParty", this._Descriptor.Buyer, this._Descriptor.BuyerContact, taxRegistrations: this._Descriptor.BuyerTaxRegistration);
+        _writeOptionalParty(_Writer, "ram", "BuyerTradeParty", _Descriptor.Buyer, _Descriptor.BuyerContact, taxRegistrations: _Descriptor.BuyerTaxRegistration);
 
         #region ApplicableTradeDeliveryTerms
         if (_Descriptor.ApplicableTradeDeliveryTermsCode.HasValue)
         {
             // BG-X-22, BT-X-145
             _Writer.WriteStartElement("ram", "ApplicableTradeDeliveryTerms", Profile.Extended);
-            _Writer.WriteElementString("ram", "DeliveryTypeCode", this._Descriptor.ApplicableTradeDeliveryTermsCode.EnumToString<TradeDeliveryTermCodes>());
+            _Writer.WriteElementString("ram", "DeliveryTypeCode", _Descriptor.ApplicableTradeDeliveryTermsCode.EnumToString<TradeDeliveryTermCodes>());
             _Writer.WriteEndElement(); // !ApplicableTradeDeliveryTerms
         }
         #endregion
 
         #region SellerTaxRepresentativeTradeParty
         // BT-63: the tax taxRegistration of the SellerTaxRepresentativeTradeParty
-        _writeOptionalParty(_Writer, "ram", "SellerTaxRepresentativeTradeParty", this._Descriptor.SellerTaxRepresentative, taxRegistrations: this._Descriptor.SellerTaxRepresentativeTaxRegistration);
+        _writeOptionalParty(_Writer, "ram", "SellerTaxRepresentativeTradeParty", _Descriptor.SellerTaxRepresentative, taxRegistrations: _Descriptor.SellerTaxRepresentativeTaxRegistration);
         #endregion
 
         #region SellerOrderReferencedDocument (BT-14: Comfort, Extended)
-        if (null != this._Descriptor.SellerOrderReferencedDocument && !string.IsNullOrWhiteSpace(_Descriptor.SellerOrderReferencedDocument.ID))
+        if (null != _Descriptor.SellerOrderReferencedDocument && !string.IsNullOrWhiteSpace(_Descriptor.SellerOrderReferencedDocument.ID))
         {
             _Writer.WriteStartElement("ram", "SellerOrderReferencedDocument", Profile.Comfort | Profile.Extended);
-            _Writer.WriteElementString("ram", "IssuerAssignedID", this._Descriptor.SellerOrderReferencedDocument.ID);
-            if (this._Descriptor.SellerOrderReferencedDocument.IssueDateTime.HasValue)
+            _Writer.WriteElementString("ram", "IssuerAssignedID", _Descriptor.SellerOrderReferencedDocument.ID);
+            if (_Descriptor.SellerOrderReferencedDocument.IssueDateTime.HasValue)
             {
                 _Writer.WriteStartElement("ram", "FormattedIssueDateTime", Profile.Extended);
                 _Writer.WriteStartElement("qdt", "DateTimeString");
                 _Writer.WriteAttributeString("format", "102");
-                _Writer.WriteValue(_formatDate(this._Descriptor.SellerOrderReferencedDocument.IssueDateTime.Value));
+                _Writer.WriteValue(_formatDate(_Descriptor.SellerOrderReferencedDocument.IssueDateTime.Value));
                 _Writer.WriteEndElement(); // !qdt:DateTimeString
                 _Writer.WriteEndElement(); // !IssueDateTime()
             }
@@ -513,17 +513,17 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         #endregion
 
 
-        if (!string.IsNullOrWhiteSpace(this._Descriptor.OrderNo))
+        if (!string.IsNullOrWhiteSpace(_Descriptor.OrderNo))
         {
             _WriteComment(_Writer, options, InvoiceCommentConstants.BuyerOrderReferencedDocumentComment);
             _Writer.WriteStartElement("ram", "BuyerOrderReferencedDocument");
-            _Writer.WriteElementString("ram", "IssuerAssignedID", this._Descriptor.OrderNo);
-            if (this._Descriptor.OrderDate.HasValue)
+            _Writer.WriteElementString("ram", "IssuerAssignedID", _Descriptor.OrderNo);
+            if (_Descriptor.OrderDate.HasValue)
             {
                 _Writer.WriteStartElement("ram", "FormattedIssueDateTime");
                 _Writer.WriteStartElement("qdt", "DateTimeString");
                 _Writer.WriteAttributeString("format", "102");
-                _Writer.WriteValue(_formatDate(this._Descriptor.OrderDate.Value));
+                _Writer.WriteValue(_formatDate(_Descriptor.OrderDate.Value));
                 _Writer.WriteEndElement(); // !qdt:DateTimeString
                 _Writer.WriteEndElement(); // !ram:FormattedIssueDateTime
             }
@@ -531,9 +531,9 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         }
 
 
-        if (this._Descriptor.AdditionalReferencedDocuments != null)
+        if (_Descriptor.AdditionalReferencedDocuments != null)
         {
-            foreach (var document in this._Descriptor.AdditionalReferencedDocuments)
+            foreach (var document in _Descriptor.AdditionalReferencedDocuments)
             {
                 _Writer.WriteStartElement("ram", "AdditionalReferencedDocument");
                 _Writer.WriteElementString("ram", "IssuerAssignedID", document.ID);
@@ -576,44 +576,44 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         _Writer.WriteStartElement("ram", "ApplicableHeaderTradeDelivery"); // Pflichteintrag
 
         //RelatedSupplyChainConsignment --> SpecifiedLogisticsTransportMovement --> ModeCode // Only in extended profile
-        if (this._Descriptor.TransportMode != null)
+        if (_Descriptor.TransportMode != null)
         {
             _Writer.WriteStartElement("ram", "RelatedSupplyChainConsignment", Profile.Extended); // BG-X-24
             _Writer.WriteStartElement("ram", "SpecifiedLogisticsTransportMovement", Profile.Extended); // BT-X-152-00
-            _Writer.WriteElementString("ram", "ModeCode", this._Descriptor.TransportMode.EnumToString<TransportModeCodes>()); // BT-X-152
+            _Writer.WriteElementString("ram", "ModeCode", _Descriptor.TransportMode.EnumToString<TransportModeCodes>()); // BT-X-152
             _Writer.WriteEndElement(); // !ram:SpecifiedLogisticsTransportMovement 
             _Writer.WriteEndElement(); // !ram:RelatedSupplyChainConsignment
         }
 
         if (_Descriptor.Profile == Profile.Extended)
         {
-            _writeOptionalParty(_Writer, "ram", "ShipToTradeParty", this._Descriptor.ShipTo);
-            _writeOptionalParty(_Writer, "ram", "ShipFromTradeParty", this._Descriptor.ShipFrom);
+            _writeOptionalParty(_Writer, "ram", "ShipToTradeParty", _Descriptor.ShipTo);
+            _writeOptionalParty(_Writer, "ram", "ShipFromTradeParty", _Descriptor.ShipFrom);
         }
 
-        if (this._Descriptor.ActualDeliveryDate.HasValue)
+        if (_Descriptor.ActualDeliveryDate.HasValue)
         {
             _Writer.WriteStartElement("ram", "ActualDeliverySupplyChainEvent");
             _Writer.WriteStartElement("ram", "OccurrenceDateTime");
             _Writer.WriteStartElement("udt", "DateTimeString");
             _Writer.WriteAttributeString("format", "102");
-            _Writer.WriteValue(_formatDate(this._Descriptor.ActualDeliveryDate.Value));
+            _Writer.WriteValue(_formatDate(_Descriptor.ActualDeliveryDate.Value));
             _Writer.WriteEndElement(); // !udt:DateTimeString
             _Writer.WriteEndElement(); // !OccurrenceDateTime()
             _Writer.WriteEndElement(); // !ActualDeliverySupplyChainEvent
         }
 
-        if (this._Descriptor.ReceivingAdviceReferencedDocument != null)
+        if (_Descriptor.ReceivingAdviceReferencedDocument != null)
         {
             _Writer.WriteStartElement("ram", "ReceivingAdviceReferencedDocument", PROFILE_COMFORT_EXTENDED_XRECHNUNG);
-            _Writer.WriteElementString("ram", "IssuerAssignedID", this._Descriptor.ReceivingAdviceReferencedDocument.ID);
+            _Writer.WriteElementString("ram", "IssuerAssignedID", _Descriptor.ReceivingAdviceReferencedDocument.ID);
 
-            if (this._Descriptor.ReceivingAdviceReferencedDocument.IssueDateTime.HasValue)
+            if (_Descriptor.ReceivingAdviceReferencedDocument.IssueDateTime.HasValue)
             {
                 _Writer.WriteStartElement("ram", "FormattedIssueDateTime", Profile.Extended);
                 _Writer.WriteStartElement("qdt", "DateTimeString");
                 _Writer.WriteAttributeString("format", "102");
-                _Writer.WriteValue(_formatDate(this._Descriptor.ReceivingAdviceReferencedDocument.IssueDateTime.Value));
+                _Writer.WriteValue(_formatDate(_Descriptor.ReceivingAdviceReferencedDocument.IssueDateTime.Value));
                 _Writer.WriteEndElement(); // !qdt:DateTimeString
                 _Writer.WriteEndElement(); // !ram:FormattedIssueDateTime
             }
@@ -621,18 +621,18 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !ReceivingAdviceReferencedDocument
         }
 
-        if (this._Descriptor.DeliveryNoteReferencedDocument != null)
+        if (_Descriptor.DeliveryNoteReferencedDocument != null)
         {
             _Writer.WriteStartElement("ram", "DeliveryNoteReferencedDocument");
 
-            if (this._Descriptor.DeliveryNoteReferencedDocument.IssueDateTime.HasValue)
+            if (_Descriptor.DeliveryNoteReferencedDocument.IssueDateTime.HasValue)
             {
                 _Writer.WriteStartElement("ram", "FormattedIssueDateTime");
-                _Writer.WriteValue(_formatDate(this._Descriptor.DeliveryNoteReferencedDocument.IssueDateTime.Value, false));
+                _Writer.WriteValue(_formatDate(_Descriptor.DeliveryNoteReferencedDocument.IssueDateTime.Value, false));
                 _Writer.WriteEndElement(); // !IssueDateTime
             }
 
-            _Writer.WriteElementString("ram", "IssuerAssignedID", this._Descriptor.DeliveryNoteReferencedDocument.ID);
+            _Writer.WriteElementString("ram", "IssuerAssignedID", _Descriptor.DeliveryNoteReferencedDocument.ID);
             _Writer.WriteEndElement(); // !DeliveryNoteReferencedDocument
         }
 
@@ -662,61 +662,61 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         //  19. SpecifiedAdvancePayment (optional)
 
         //   1. CreditorReferenceID (optional)
-        if (!string.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans?.SEPACreditorIdentifier))
+        if (!string.IsNullOrWhiteSpace(_Descriptor.PaymentMeans?.SEPACreditorIdentifier))
         {
             _Writer.WriteOptionalElementString("ram", "CreditorReferenceID", _Descriptor.PaymentMeans?.SEPACreditorIdentifier, Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung | Profile.XRechnung1);
         }
 
         //   2. PaymentReference (optional)
-        _Writer.WriteOptionalElementString("ram", "PaymentReference", this._Descriptor.PaymentReference);
+        _Writer.WriteOptionalElementString("ram", "PaymentReference", _Descriptor.PaymentReference);
 
         //   3. TaxCurrencyCode (optional)
         //   BT-6
         // BR-53 verlangt BT-111 zu BT-6; R005 verlangt eine von BT-5 abweichende Währung.
         // Die gemeinsame Bedingung verhindert BT-6 ohne tatsächlich ausgegebenen Betrag.
-        var writeAccountingCurrency = this._Descriptor.TaxCurrency.HasValue &&
-                                      this._Descriptor.TaxCurrency.Value != this._Descriptor.Currency &&
-                                      this._Descriptor.TaxTotalAmountInAccountingCurrency.HasValue;
+        var writeAccountingCurrency = _Descriptor.TaxCurrency.HasValue &&
+                                      _Descriptor.TaxCurrency.Value != _Descriptor.Currency &&
+                                      _Descriptor.TaxTotalAmountInAccountingCurrency.HasValue;
         if (writeAccountingCurrency)
         {
-            _Writer.WriteElementString("ram", "TaxCurrencyCode", this._Descriptor.TaxCurrency.Value.EnumToString(), profile: Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
+            _Writer.WriteElementString("ram", "TaxCurrencyCode", _Descriptor.TaxCurrency.Value.EnumToString(), profile: Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
         }
 
         //   4. InvoiceCurrencyCode (optional)
-        _Writer.WriteElementString("ram", "InvoiceCurrencyCode", this._Descriptor.Currency.EnumToString());
+        _Writer.WriteElementString("ram", "InvoiceCurrencyCode", _Descriptor.Currency.EnumToString());
 
         //   5. InvoiceIssuerReference (optional), BT-X-204
-        _Writer.WriteOptionalElementString("ram", "InvoiceIssuerReference", this._Descriptor.SellerReferenceNo, Profile.Extended);
+        _Writer.WriteOptionalElementString("ram", "InvoiceIssuerReference", _Descriptor.SellerReferenceNo, Profile.Extended);
 
         //   6. InvoicerTradeParty (optional)
-        _writeOptionalParty(_Writer, "ram", "InvoicerTradeParty", this._Descriptor.Invoicer, this._Descriptor.InvoicerContact);
+        _writeOptionalParty(_Writer, "ram", "InvoicerTradeParty", _Descriptor.Invoicer, _Descriptor.InvoicerContact);
 
         //   7. InvoiceeTradeParty (optional)
         if (_Descriptor.Profile == Profile.Extended)
         {
-            _writeOptionalParty(_Writer, "ram", "InvoiceeTradeParty", this._Descriptor.Invoicee);
+            _writeOptionalParty(_Writer, "ram", "InvoiceeTradeParty", _Descriptor.Invoicee);
         }
 
         //   8. PayeeTradeParty (optional)
         if (_Descriptor.Profile != Profile.Minimum)
         {
-            _writeOptionalParty(_Writer, "ram", "PayeeTradeParty", this._Descriptor.Payee);
+            _writeOptionalParty(_Writer, "ram", "PayeeTradeParty", _Descriptor.Payee);
         }
 
         //  10. SpecifiedTradeSettlementPaymentMeans (optional)
-        if (!this._Descriptor.AnyCreditorFinancialAccount() && !this._Descriptor.AnyDebitorFinancialAccount())
+        if (!_Descriptor.AnyCreditorFinancialAccount() && !_Descriptor.AnyDebitorFinancialAccount())
         {
-            if (this._Descriptor.PaymentMeans?.TypeCode != null)
+            if (_Descriptor.PaymentMeans?.TypeCode != null)
             {
                 _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementPaymentMeansComment);
                 _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementPaymentMeans");
 
-                if (this._Descriptor.PaymentMeans?.TypeCode != null)
+                if (_Descriptor.PaymentMeans?.TypeCode != null)
                 {
-                    _Writer.WriteElementString("ram", "TypeCode", this._Descriptor.PaymentMeans.TypeCode.EnumToString());
-                    _Writer.WriteOptionalElementString("ram", "Information", this._Descriptor.PaymentMeans.Information);
+                    _Writer.WriteElementString("ram", "TypeCode", _Descriptor.PaymentMeans.TypeCode.EnumToString());
+                    _Writer.WriteOptionalElementString("ram", "Information", _Descriptor.PaymentMeans.Information);
 
-                    if (this._Descriptor.PaymentMeans.FinancialCard != null)
+                    if (_Descriptor.PaymentMeans.FinancialCard != null)
                     {
                         _Writer.WriteStartElement("ram", "ApplicableTradeSettlementFinancialCard", Profile.Comfort | Profile.Extended | Profile.XRechnung);
                         _Writer.WriteElementString("ram", "ID", _Descriptor.PaymentMeans.FinancialCard.Id);
@@ -729,17 +729,17 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         }
         else
         {
-            foreach (var creditorAccount in this._Descriptor.GetCreditorFinancialAccounts())
+            foreach (var creditorAccount in _Descriptor.GetCreditorFinancialAccounts())
             {
                 _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementPaymentMeansComment);
                 _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementPaymentMeans");
 
-                if (this._Descriptor.PaymentMeans?.TypeCode != null)
+                if (_Descriptor.PaymentMeans?.TypeCode != null)
                 {
-                    _Writer.WriteElementString("ram", "TypeCode", this._Descriptor.PaymentMeans.TypeCode.EnumToString());
-                    _Writer.WriteOptionalElementString("ram", "Information", this._Descriptor.PaymentMeans.Information);
+                    _Writer.WriteElementString("ram", "TypeCode", _Descriptor.PaymentMeans.TypeCode.EnumToString());
+                    _Writer.WriteOptionalElementString("ram", "Information", _Descriptor.PaymentMeans.Information);
 
-                    if (this._Descriptor.PaymentMeans.FinancialCard != null)
+                    if (_Descriptor.PaymentMeans.FinancialCard != null)
                     {
                         _Writer.WriteStartElement("ram", "ApplicableTradeSettlementFinancialCard", Profile.Comfort | Profile.Extended | Profile.XRechnung);
                         _Writer.WriteElementString("ram", "ID", _Descriptor.PaymentMeans.FinancialCard.Id);
@@ -764,14 +764,14 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 _Writer.WriteEndElement(); // !SpecifiedTradeSettlementPaymentMeans
             }
 
-            foreach (var debitorAccount in this._Descriptor.GetDebitorFinancialAccounts())
+            foreach (var debitorAccount in _Descriptor.GetDebitorFinancialAccounts())
             {
                 _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementPaymentMeans");
 
-                if (this._Descriptor.PaymentMeans?.TypeCode != null)
+                if (_Descriptor.PaymentMeans?.TypeCode != null)
                 {
-                    _Writer.WriteElementString("ram", "TypeCode", this._Descriptor.PaymentMeans.TypeCode.EnumToString());
-                    _Writer.WriteOptionalElementString("ram", "Information", this._Descriptor.PaymentMeans.Information);
+                    _Writer.WriteElementString("ram", "TypeCode", _Descriptor.PaymentMeans.TypeCode.EnumToString());
+                    _Writer.WriteOptionalElementString("ram", "Information", _Descriptor.PaymentMeans.Information);
                 }
 
                 _Writer.WriteStartElement("ram", "PayerPartyDebtorFinancialAccount");
@@ -812,14 +812,14 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
             if (_Descriptor.BillingPeriodStart.HasValue)
             {
                 _Writer.WriteStartElement("ram", "StartDateTime");
-                _writeElementWithAttribute(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(this._Descriptor.BillingPeriodStart.Value));
+                _writeElementWithAttribute(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(_Descriptor.BillingPeriodStart.Value));
                 _Writer.WriteEndElement(); // !StartDateTime
             }
 
             if (_Descriptor.BillingPeriodEnd.HasValue)
             {
                 _Writer.WriteStartElement("ram", "EndDateTime");
-                _writeElementWithAttribute(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(this._Descriptor.BillingPeriodEnd.Value));
+                _writeElementWithAttribute(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(_Descriptor.BillingPeriodEnd.Value));
                 _Writer.WriteEndElement(); // !EndDateTime
             }
             _Writer.WriteEndElement(); // !BillingSpecifiedPeriod
@@ -827,18 +827,18 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         #endregion
 
         //  13. SpecifiedTradeAllowanceCharge (optional)
-        foreach(var allowance in this._Descriptor.GetTradeAllowances())
+        foreach(var allowance in _Descriptor.GetTradeAllowances())
         {
             _WriteDocumentLevelTradeAllowanceCharge(_Writer, allowance);
         } // !foreach(TradeAllowance)
 
-        foreach(var charge in this._Descriptor.GetTradeCharges())
+        foreach(var charge in _Descriptor.GetTradeCharges())
         {
             _WriteDocumentLevelTradeAllowanceCharge(_Writer, charge);
         } // !foreach(TradeCharge)
 
         //  14. SpecifiedLogisticsServiceCharge (optional)
-        foreach (var serviceCharge in this._Descriptor.GetLogisticsServiceCharges())
+        foreach (var serviceCharge in _Descriptor.GetLogisticsServiceCharges())
         {
             _Writer.WriteStartElement("ram", "SpecifiedLogisticsServiceCharge");
             if (!string.IsNullOrWhiteSpace(serviceCharge.Description))
@@ -879,7 +879,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                     _Writer.WriteStartElement("ram", "SpecifiedTradePaymentTerms");
                     var sbPaymentNotes = new StringBuilder();
                     DateTime? dueDate = null;
-                    foreach (var paymentTerms in this._Descriptor.GetTradePaymentTerms())
+                    foreach (var paymentTerms in _Descriptor.GetTradePaymentTerms())
                     {
                         if (paymentTerms.PaymentTermsType.HasValue && paymentTerms.DueDays.HasValue && paymentTerms.Percentage.HasValue)
                         {
@@ -907,7 +907,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 }
                 break;
             case Profile.Extended:
-                foreach (var paymentTerms in this._Descriptor.GetTradePaymentTerms())
+                foreach (var paymentTerms in _Descriptor.GetTradePaymentTerms())
                 {
                     _Writer.WriteStartElement("ram", "SpecifiedTradePaymentTerms");
                     _Writer.WriteOptionalElementString("ram", "Description", paymentTerms.Description);
@@ -939,7 +939,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                     }
                     _Writer.WriteEndElement();
                 }
-                if (this._Descriptor.GetTradePaymentTerms().Count == 0 && !string.IsNullOrWhiteSpace(_Descriptor.PaymentMeans?.SEPAMandateReference))
+                if (_Descriptor.GetTradePaymentTerms().Count == 0 && !string.IsNullOrWhiteSpace(_Descriptor.PaymentMeans?.SEPAMandateReference))
                 {
                     _Writer.WriteStartElement("ram", "SpecifiedTradePaymentTerms");
                     _Writer.WriteOptionalElementString("ram", "DirectDebitMandateID", _Descriptor.PaymentMeans?.SEPAMandateReference);
@@ -952,7 +952,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                     _Writer.WriteStartElement("ram", "SpecifiedTradePaymentTerms");
                     var sbPaymentNotes = new StringBuilder();
                     DateTime? dueDate = null;
-                    foreach (var paymentTerms in this._Descriptor.GetTradePaymentTerms())
+                    foreach (var paymentTerms in _Descriptor.GetTradePaymentTerms())
                     {
                         if (paymentTerms.PaymentTermsType.HasValue)
                         {
@@ -993,35 +993,35 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         //  16. SpecifiedTradeSettlementHeaderMonetarySummation
         _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementHeaderMonetarySummationComment);
         _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementHeaderMonetarySummation");
-        _writeOptionalAmount(_Writer, "ram", "LineTotalAmount", this._Descriptor.LineTotalAmount);
-        _writeOptionalAmount(_Writer, "ram", "ChargeTotalAmount", this._Descriptor.ChargeTotalAmount);
-        _writeOptionalAmount(_Writer, "ram", "AllowanceTotalAmount", this._Descriptor.AllowanceTotalAmount);
-        _writeOptionalAmount(_Writer, "ram", "TaxBasisTotalAmount", this._Descriptor.TaxBasisAmount);
-        _writeOptionalAmount(_Writer, "ram", "TaxTotalAmount", this._Descriptor.TaxTotalAmount, forceCurrency: true);
+        _writeOptionalAmount(_Writer, "ram", "LineTotalAmount", _Descriptor.LineTotalAmount);
+        _writeOptionalAmount(_Writer, "ram", "ChargeTotalAmount", _Descriptor.ChargeTotalAmount);
+        _writeOptionalAmount(_Writer, "ram", "AllowanceTotalAmount", _Descriptor.AllowanceTotalAmount);
+        _writeOptionalAmount(_Writer, "ram", "TaxBasisTotalAmount", _Descriptor.TaxBasisAmount);
+        _writeOptionalAmount(_Writer, "ram", "TaxTotalAmount", _Descriptor.TaxTotalAmount, forceCurrency: true);
 
         // BT-111: Steuerbetrag in der von BT-5 abweichenden Buchungswährung BT-6.
         if (writeAccountingCurrency)
         {
             _Writer.WriteStartElement("ram", "TaxTotalAmount");
-            _Writer.WriteAttributeString("currencyID", this._Descriptor.TaxCurrency.Value.EnumToString());
-            _Writer.WriteValue(_formatDecimal(this._Descriptor.TaxTotalAmountInAccountingCurrency.Value, 2));
+            _Writer.WriteAttributeString("currencyID", _Descriptor.TaxCurrency.Value.EnumToString());
+            _Writer.WriteValue(_formatDecimal(_Descriptor.TaxTotalAmountInAccountingCurrency.Value, 2));
             _Writer.WriteEndElement(); // !ram:TaxTotalAmount
         }
 
-        _writeOptionalAmount(_Writer, "ram", "RoundingAmount", this._Descriptor.RoundingAmount, profile: Profile.Comfort | Profile.Extended);  // RoundingAmount  //Rundungsbetrag
-        _writeOptionalAmount(_Writer, "ram", "GrandTotalAmount", this._Descriptor.GrandTotalAmount);
+        _writeOptionalAmount(_Writer, "ram", "RoundingAmount", _Descriptor.RoundingAmount, profile: Profile.Comfort | Profile.Extended);  // RoundingAmount  //Rundungsbetrag
+        _writeOptionalAmount(_Writer, "ram", "GrandTotalAmount", _Descriptor.GrandTotalAmount);
 
-        if (this._Descriptor.TotalPrepaidAmount.HasValue)
+        if (_Descriptor.TotalPrepaidAmount.HasValue)
         {
-            _writeOptionalAmount(_Writer, "ram", "TotalPrepaidAmount", this._Descriptor.TotalPrepaidAmount.Value);
+            _writeOptionalAmount(_Writer, "ram", "TotalPrepaidAmount", _Descriptor.TotalPrepaidAmount.Value);
         }
 
-        _writeOptionalAmount(_Writer, "ram", "DuePayableAmount", this._Descriptor.DuePayableAmount);
+        _writeOptionalAmount(_Writer, "ram", "DuePayableAmount", _Descriptor.DuePayableAmount);
         _Writer.WriteEndElement(); // !ram:SpecifiedTradeSettlementHeaderMonetarySummation
 
         #region InvoiceReferencedDocument
         //  17. InvoiceReferencedDocument (optional)
-        foreach (var invoiceReferencedDocument in this._Descriptor.GetInvoiceReferencedDocuments())
+        foreach (var invoiceReferencedDocument in _Descriptor.GetInvoiceReferencedDocuments())
         {
             _Writer.WriteStartElement("ram", "InvoiceReferencedDocument", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
             _Writer.WriteOptionalElementString("ram", "IssuerAssignedID", invoiceReferencedDocument.ID);
@@ -1121,7 +1121,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
             writer.WriteStartElement(prefix, tagName, profile);
             if (forceCurrency)
             {
-                writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+                writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
             }
             writer.WriteValue(_formatDecimal(value.Value, numDecimals));
             writer.WriteEndElement(); // !tagName
@@ -1139,7 +1139,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         writer.WriteStartElement(prefix, tagName, profile);
         if (forceCurrency)
         {
-            writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+            writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
         }
 
         var rounded = Math.Round(value.Value, numDecimals, MidpointRounding.AwayFromZero);
@@ -1167,7 +1167,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
 
     private void _writeOptionalTaxes(ProfileAwareXmlTextWriter writer, InvoiceFormatOptions options)
     {
-        foreach (var tax in this._Descriptor.GetApplicableTradeTaxes())
+        foreach (var tax in _Descriptor.GetApplicableTradeTaxes())
         {
             _WriteComment(writer, options, InvoiceCommentConstants.ApplicableTradeTaxComment);
             writer.WriteStartElement("ram", "ApplicableTradeTax");

@@ -727,7 +727,7 @@ public class InvoiceDescriptor
          * EEV, WEB, VEV nur mit AAJ
          */
 
-        this.Notes.Add(new Note(note, subjectCode, contentCode));
+        Notes.Add(new Note(note, subjectCode, contentCode));
     } // !AddNote()
 
 
@@ -750,7 +750,7 @@ public class InvoiceDescriptor
     public void SetBuyer(string name, string postcode, string city, string street, CountryCodes? country = null, string id = null,
         GlobalID globalID = null, string receiver = "", LegalOrganization legalOrganization = null, string countrySubdivisonName = null, string addressLine3 = null)
     {
-        this.Buyer = new Party()
+        Buyer = new Party()
         {
             ID = new GlobalID(null, id),
             Name = name,
@@ -786,7 +786,7 @@ public class InvoiceDescriptor
     public void SetSeller(string name, string postcode, string city, string street, CountryCodes? country = null, string id = null,
         GlobalID globalID = null, LegalOrganization legalOrganization = null, string description = null, string countrySubdivisonName = null, string addressLine3 = null)
     {
-        this.Seller = new Party()
+        Seller = new Party()
         {
             ID = new GlobalID(null, id),
             Name = name,
@@ -815,7 +815,7 @@ public class InvoiceDescriptor
     /// <param name="faxno">Fax number</param>
     public void SetSellerContact(string name = "", string orgunit = "", string emailAddress = "", string phoneno = "", string faxno = "")
     {
-        this.SellerContact = new Contact()
+        SellerContact = new Contact()
         {
             Name = name,
             OrgUnit = orgunit,
@@ -838,7 +838,7 @@ public class InvoiceDescriptor
     /// <param name="faxno">Fax number</param>
     public void SetBuyerContact(string name, string orgunit = "", string emailAddress = "", string phoneno = "", string faxno = "")
     {
-        this.BuyerContact = new Contact()
+        BuyerContact = new Contact()
         {
             Name = name,
             OrgUnit = orgunit,
@@ -858,7 +858,7 @@ public class InvoiceDescriptor
     /// <param name="name">Project name</param>
     public void SetSpecifiedProcuringProject(string id, string name)
     {
-        this.SpecifiedProcuringProject = new SpecifiedProcuringProject()
+        SpecifiedProcuringProject = new SpecifiedProcuringProject()
         {
             ID = id,
             Name = name
@@ -875,7 +875,7 @@ public class InvoiceDescriptor
     /// <param name="schemeID">Type of tax registration</param>
     public void AddBuyerTaxRegistration(string no, TaxRegistrationSchemeID schemeID)
     {
-        this.BuyerTaxRegistration.Add(new TaxRegistration()
+        BuyerTaxRegistration.Add(new TaxRegistration()
         {
             No = no,
             SchemeID = schemeID
@@ -892,7 +892,7 @@ public class InvoiceDescriptor
     /// <param name="schemeID">The tax registration scheme identifier.</param>
     public void AddSellerTaxRegistration(string no, TaxRegistrationSchemeID schemeID)
     {
-        this.SellerTaxRegistration.Add(new TaxRegistration()
+        SellerTaxRegistration.Add(new TaxRegistration()
         {
             No = no,
             SchemeID = schemeID
@@ -908,7 +908,7 @@ public class InvoiceDescriptor
     /// <param name="schemeID">The tax registration scheme identifier.</param>
     public void AddSellerTaxRepresentativeTaxRegistration(string no, TaxRegistrationSchemeID schemeID)
     {
-        this.SellerTaxRepresentativeTaxRegistration.Add(new TaxRegistration()
+        SellerTaxRepresentativeTaxRegistration.Add(new TaxRegistration()
         {
             No = no,
             SchemeID = schemeID
@@ -924,7 +924,7 @@ public class InvoiceDescriptor
     /// </summary>
     public void AddShipToTaxRegistration(string no, TaxRegistrationSchemeID schemeID)
     {
-        this._ShipToTaxRegistration.Add(new TaxRegistration()
+        _ShipToTaxRegistration.Add(new TaxRegistration()
         {
             No = no,
             SchemeID = schemeID
@@ -940,7 +940,7 @@ public class InvoiceDescriptor
     /// <param name="schemeID">The tax registration scheme identifier.</param>
     public void AddInvoiceeTaxRegistration(string no, TaxRegistrationSchemeID schemeID)
     {
-        this._InvoiceeTaxRegistration.Add(new TaxRegistration()
+        _InvoiceeTaxRegistration.Add(new TaxRegistration()
         {
             No = no,
             SchemeID = schemeID
@@ -956,7 +956,7 @@ public class InvoiceDescriptor
     /// <param name="electronicAddressSchemeID">Type of electronic address</param>
     public void SetBuyerElectronicAddress(string address, ElectronicAddressSchemeIdentifiers electronicAddressSchemeID)
     {
-        this.BuyerElectronicAddress = new ElectronicAddress()
+        BuyerElectronicAddress = new ElectronicAddress()
         {
             Address = address,
             ElectronicAddressSchemeID = electronicAddressSchemeID
@@ -972,7 +972,7 @@ public class InvoiceDescriptor
     /// <param name="electronicAddressSchemeID">Type of electronic address</param>
     public void SetSellerElectronicAddress(string address, ElectronicAddressSchemeIdentifiers electronicAddressSchemeID)
     {
-        this.SellerElectronicAddress = new ElectronicAddress()
+        SellerElectronicAddress = new ElectronicAddress()
         {
             Address = address,
             ElectronicAddressSchemeID = electronicAddressSchemeID
@@ -995,7 +995,7 @@ public class InvoiceDescriptor
         DateTime? issueDateTime = null, string name = null, ReferenceTypeCodes? referenceTypeCode = null,
         byte[] attachmentBinaryObject = null, string filename = null, string uriID = null)
     {
-        this.AdditionalReferencedDocuments.Add(new AdditionalReferencedDocument()
+        AdditionalReferencedDocuments.Add(new AdditionalReferencedDocument()
         {
             ReferenceTypeCode = referenceTypeCode,
             ID = id,
@@ -1015,8 +1015,8 @@ public class InvoiceDescriptor
     /// <param name="orderDate">Order date</param>
     public void SetBuyerOrderReferenceDocument(string orderNo, DateTime? orderDate = null)
     {
-        this.OrderNo = orderNo;
-        this.OrderDate = orderDate;
+        OrderNo = orderNo;
+        OrderDate = orderDate;
     } // !SetBuyerOrderReferenceDocument()
 
     /// <summary>
@@ -1026,7 +1026,7 @@ public class InvoiceDescriptor
     /// <param name="despatchAdviceDate">Despatch advice date</param>
     public void SetDespatchAdviceReferencedDocument(string despatchAdviceNo, DateTime? despatchAdviceDate = null)
     {
-        this.DespatchAdviceReferencedDocument = new DespatchAdviceReferencedDocument()
+        DespatchAdviceReferencedDocument = new DespatchAdviceReferencedDocument()
         {
             ID = despatchAdviceNo,
             IssueDateTime = despatchAdviceDate
@@ -1040,7 +1040,7 @@ public class InvoiceDescriptor
     /// <param name="receivingAdviceDate">Receiving advice date</param>
     public void SetReceivingAdviceReferencedDocument(string receivingAdviceNo, DateTime? receivingAdviceDate = null)
     {
-        this.ReceivingAdviceReferencedDocument = new ReceivingAdviceReferencedDocument()
+        ReceivingAdviceReferencedDocument = new ReceivingAdviceReferencedDocument()
         {
             ID = receivingAdviceNo,
             IssueDateTime = receivingAdviceDate
@@ -1054,7 +1054,7 @@ public class InvoiceDescriptor
     /// <param name="deliveryNoteDate">Delivery note date</param>
     public void SetDeliveryNoteReferenceDocument(string deliveryNoteNo, DateTime? deliveryNoteDate = null)
     {
-        this.DeliveryNoteReferencedDocument = new DeliveryNoteReferencedDocument()
+        DeliveryNoteReferencedDocument = new DeliveryNoteReferencedDocument()
         {
             ID = deliveryNoteNo,
             IssueDateTime = deliveryNoteDate
@@ -1070,7 +1070,7 @@ public class InvoiceDescriptor
     /// <param name="contractDate">Contract date</param>
     public void SetContractReferencedDocument(string contractNo, DateTime? contractDate)
     {
-        this.ContractReferencedDocument = new ContractReferencedDocument()
+        ContractReferencedDocument = new ContractReferencedDocument()
         {
             ID = contractNo,
             IssueDateTime = contractDate
@@ -1080,7 +1080,7 @@ public class InvoiceDescriptor
 
     internal void _AddLogisticsServiceCharge(decimal amount, string description, TaxTypes? taxTypeCode, TaxCategoryCodes? taxCategoryCode, decimal taxPercent)
     {
-        this.ServiceCharges.Add(new ServiceCharge()
+        ServiceCharges.Add(new ServiceCharge()
         {
             Description = description,
             Amount = amount,
@@ -1137,7 +1137,7 @@ public class InvoiceDescriptor
         string reason, TaxTypes? taxTypeCode, TaxCategoryCodes? taxCategoryCode, decimal taxPercent,
         AllowanceReasonCodes? reasonCode = null)
     {
-        this.TradeAllowanceCharges.Add(new TradeAllowance()
+        TradeAllowanceCharges.Add(new TradeAllowance()
         {
             Reason = reason,
             ReasonCode = reasonCode,
@@ -1184,7 +1184,7 @@ public class InvoiceDescriptor
         string reason, TaxTypes? taxTypeCode, TaxCategoryCodes? taxCategoryCode, decimal taxPercent,
         ChargeReasonCodes? reasonCode = null)
     {
-        this.TradeAllowanceCharges.Add(new TradeCharge()
+        TradeAllowanceCharges.Add(new TradeCharge()
         {
             Reason = reason,
             ReasonCode = reasonCode,
@@ -1228,7 +1228,7 @@ public class InvoiceDescriptor
         string reason, TaxTypes? taxTypeCode, TaxCategoryCodes? taxCategoryCode, decimal taxPercent,
         ChargeReasonCodes? reasonCode = null)
     {
-        this.TradeAllowanceCharges.Add(new TradeCharge()
+        TradeAllowanceCharges.Add(new TradeCharge()
         {
             Reason = reason,
             ReasonCode = reasonCode,
@@ -1269,7 +1269,7 @@ public class InvoiceDescriptor
 
     internal void _AddTradeAllowance(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount, decimal? chargePercentage, string reason, TaxTypes? taxTypeCode, TaxCategoryCodes? taxCategoryCode, decimal taxPercent, AllowanceReasonCodes? reasonCode = null)
     {
-        this.TradeAllowanceCharges.Add(new TradeAllowance()
+        TradeAllowanceCharges.Add(new TradeAllowance()
         {
             Reason = reason,
             ReasonCode = reasonCode,
@@ -1319,7 +1319,7 @@ public class InvoiceDescriptor
     {
         return
         [
-            .. this.TradeAllowanceCharges.Where(t => t is TradeAllowance { ChargeIndicator: false })
+            .. TradeAllowanceCharges.Where(t => t is TradeAllowance { ChargeIndicator: false })
                 .Select(t => t as TradeAllowance)
         ];
     } // !GetTradeAllowances()
@@ -1334,7 +1334,7 @@ public class InvoiceDescriptor
     {
         return
         [
-            .. this.TradeAllowanceCharges.Where(t => t is TradeCharge { ChargeIndicator: true })
+            .. TradeAllowanceCharges.Where(t => t is TradeCharge { ChargeIndicator: true })
                 .Select(t => t as TradeCharge)
         ];
     } // !GetTradeCharges()
@@ -1404,7 +1404,7 @@ public class InvoiceDescriptor
     /// <param name="TypeCode">Preceding invoice Type</param>
     public void AddInvoiceReferencedDocument(string id, DateTime? IssueDateTime = null, InvoiceType? TypeCode = null)
     {
-        this._InvoiceReferencedDocuments.Add(new InvoiceReferencedDocument()
+        _InvoiceReferencedDocuments.Add(new InvoiceReferencedDocument()
         {
             ID = id,
             IssueDateTime = IssueDateTime,
@@ -1421,7 +1421,7 @@ public class InvoiceDescriptor
     /// <returns>List of invoice references</returns>
     public List<InvoiceReferencedDocument> GetInvoiceReferencedDocuments()
     {
-        return this._InvoiceReferencedDocuments;
+        return _InvoiceReferencedDocuments;
     } // !GetInvoiceReferencedDocuments()
 
 
@@ -1475,15 +1475,15 @@ public class InvoiceDescriptor
         decimal? totalPrepaidAmount = null, decimal? duePayableAmount = null,
         decimal? roundingAmount = null)
     {
-        this.LineTotalAmount = lineTotalAmount;
-        this.ChargeTotalAmount = chargeTotalAmount;
-        this.AllowanceTotalAmount = allowanceTotalAmount;
-        this.TaxBasisAmount = taxBasisAmount;
-        this.TaxTotalAmount = taxTotalAmount;
-        this.GrandTotalAmount = grandTotalAmount;
-        this.TotalPrepaidAmount = totalPrepaidAmount;
-        this.DuePayableAmount = duePayableAmount;
-        this.RoundingAmount = roundingAmount;            
+        LineTotalAmount = lineTotalAmount;
+        ChargeTotalAmount = chargeTotalAmount;
+        AllowanceTotalAmount = allowanceTotalAmount;
+        TaxBasisAmount = taxBasisAmount;
+        TaxTotalAmount = taxTotalAmount;
+        GrandTotalAmount = grandTotalAmount;
+        TotalPrepaidAmount = totalPrepaidAmount;
+        DuePayableAmount = duePayableAmount;
+        RoundingAmount = roundingAmount;            
     } // !SetTotals()
 
 
@@ -1540,7 +1540,7 @@ public class InvoiceDescriptor
             CategoryCode = categoryCode
         };
 
-        this.Taxes.Add(tax);
+        Taxes.Add(tax);
         return tax;
     } // !AddApplicableTradeTax()
 
@@ -1553,7 +1553,7 @@ public class InvoiceDescriptor
     /// <returns>List of trade taxes</returns>
     public List<Tax> GetApplicableTradeTaxes()
     {
-        return this.Taxes;
+        return Taxes;
     } // !GetApplicableTradeTaxes()
 
 
@@ -1565,7 +1565,7 @@ public class InvoiceDescriptor
     /// <returns>True if trade taxes exist, false otherwise</returns>
     public bool AnyApplicableTradeTaxes()
     {
-        return this.Taxes?.Count > 0;
+        return Taxes?.Count > 0;
     } // !AnyApplicableTradeTaxes()
 
 
@@ -1599,7 +1599,7 @@ public class InvoiceDescriptor
     /// <param name="options">Optional `InvoiceFormatOptions`</param>
     public void Save(Stream stream, ZUGFeRDVersion version = ZUGFeRDVersion.Version23, Profile profile = Profile.Basic, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
     {
-        this.Profile = profile;
+        Profile = profile;
         var writer = _SelectInvoiceDescriptorWriter(version);
         writer.Save(this, stream, format, options);
     } // !Save()
@@ -1615,7 +1615,7 @@ public class InvoiceDescriptor
     /// <param name="options">Optional `InvoiceFormatOptions`</param>
     public void Save(string filename, ZUGFeRDVersion version = ZUGFeRDVersion.Version23, Profile profile = Profile.Basic, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
     {
-        this.Profile = profile;
+        Profile = profile;
         var writer = _SelectInvoiceDescriptorWriter(version);
         writer.Save(this, filename, format, options);
     } // !Save()
@@ -1653,7 +1653,7 @@ public class InvoiceDescriptor
         }
         else
         {
-            if (this.TradeLineItems?.Any(p => p.AssociatedDocument.LineID.Equals(lineID, StringComparison.OrdinalIgnoreCase)) == true)
+            if (TradeLineItems?.Any(p => p.AssociatedDocument.LineID.Equals(lineID, StringComparison.OrdinalIgnoreCase)) == true)
             {
                 throw new ArgumentException("LineID must be unique");
             }
@@ -1684,7 +1684,7 @@ public class InvoiceDescriptor
             // no contentcode
         ));
 
-        this.TradeLineItems.Add(item);
+        TradeLineItems.Add(item);
         return item;
     } // !AddTradeLineCommentItem()
 
@@ -1865,7 +1865,7 @@ public class InvoiceDescriptor
         }
         else
         {
-            if (this.GetTradeLineItems()?.Any(p => p.AssociatedDocument.LineID.Equals(lineID, StringComparison.OrdinalIgnoreCase)) == true)
+            if (GetTradeLineItems()?.Any(p => p.AssociatedDocument.LineID.Equals(lineID, StringComparison.OrdinalIgnoreCase)) == true)
             {
                 throw new ArgumentException("LineID must be unique");
             }
@@ -1906,7 +1906,7 @@ public class InvoiceDescriptor
             newItem.SetOrderReferencedDocument(buyerOrderID, buyerOrderDate, buyerOrderLineID);
         }
 
-        this.TradeLineItems.Add(newItem);
+        TradeLineItems.Add(newItem);
         return newItem;
     } // !AddTradeLineItem()
 
@@ -1917,7 +1917,7 @@ public class InvoiceDescriptor
     /// <param name="item">Trade line item to add</param>
     internal void _AddTradeLineItem(TradeLineItem item)
     {
-        this.TradeLineItems.Add(item);
+        TradeLineItems.Add(item);
     } // !_AddTradeLineItem()
 
 
@@ -1927,7 +1927,7 @@ public class InvoiceDescriptor
     /// <param name="items">Collection of trade line items to add</param>
     internal void _AddTradeLineItems(IEnumerable<TradeLineItem> items)
     {
-        this.TradeLineItems.AddRange(items);
+        TradeLineItems.AddRange(items);
     } // !_AddTradeLineItems()
 
 
@@ -1937,7 +1937,7 @@ public class InvoiceDescriptor
     /// <returns>List of trade line items</returns>
     public List<TradeLineItem> GetTradeLineItems()
     {
-        return this.TradeLineItems;
+        return TradeLineItems;
     } // !GetTradeLineItems()
 
 
@@ -1947,7 +1947,7 @@ public class InvoiceDescriptor
     /// <returns>True if trade line items exist, false otherwise</returns>
     public bool AnyTradeLineItems()
     {
-        return this.TradeLineItems?.Count > 0;
+        return TradeLineItems?.Count > 0;
     } // !AnyTradeLineItems()
 
 
@@ -1959,8 +1959,8 @@ public class InvoiceDescriptor
     /// <returns>The invoice descriptor</returns>
     public InvoiceDescriptor SetBillingPeriod(DateTime? billingPeriodStart, DateTime? billingPeriodEnd)
     {
-        this.BillingPeriodStart = billingPeriodStart;
-        this.BillingPeriodEnd = billingPeriodEnd;
+        BillingPeriodStart = billingPeriodStart;
+        BillingPeriodEnd = billingPeriodEnd;
         return this;
     } // !SetBillingPeriod()
 
@@ -1978,7 +1978,7 @@ public class InvoiceDescriptor
     /// <param name="mandatsnummer">SEPA mandate reference</param>
     public void SetPaymentMeans(PaymentMeansTypeCodes paymentCode, string information = "", string identifikationsnummer = null, string mandatsnummer = null)
     {
-        this.PaymentMeans = new PaymentMeans
+        PaymentMeans = new PaymentMeans
         {
             TypeCode = paymentCode,
             Information = information,
@@ -1996,7 +1996,7 @@ public class InvoiceDescriptor
     /// <param name="information">Additional payment information</param>
     public void SetPaymentMeansSepaDirectDebit(string sepaCreditorIdentifier, string sepaMandateReference, string information = "")
     {
-        this.PaymentMeans = new PaymentMeans
+        PaymentMeans = new PaymentMeans
         {
             TypeCode = PaymentMeansTypeCodes.SEPADirectDebit,
             Information = information,
@@ -2014,7 +2014,7 @@ public class InvoiceDescriptor
     /// <param name="information">Additional payment information</param>
     public void SetPaymentMeansBankCard(string bankCardId, string bankCardCardholder, string information = "")
     {
-        this.PaymentMeans = new PaymentMeans
+        PaymentMeans = new PaymentMeans
         {
             TypeCode = PaymentMeansTypeCodes.BankCard,
             Information = information,
@@ -2040,7 +2040,7 @@ public class InvoiceDescriptor
     /// <param name="name">Optional: bank account name</param>
     public void AddCreditorFinancialAccount(string iban, string bic, string id = null, string bankleitzahl = null, string bankName = null, string name = null)
     {
-        this.CreditorBankAccounts.Add(new BankAccount()
+        CreditorBankAccounts.Add(new BankAccount()
         {
             ID = id,
             IBAN = iban,
@@ -2054,7 +2054,7 @@ public class InvoiceDescriptor
 
     internal void _AddCreditorFinancialAccount(BankAccount bankAccount)
     {
-        this.CreditorBankAccounts.Add(bankAccount);
+        CreditorBankAccounts.Add(bankAccount);
     } // !_AddCreditorFinancialAccount()
 
 
@@ -2066,7 +2066,7 @@ public class InvoiceDescriptor
     /// <returns>List of creditor financial accounts</returns>
     public List<BankAccount> GetCreditorFinancialAccounts()
     {
-        return this.CreditorBankAccounts;
+        return CreditorBankAccounts;
     } // !GetCreditorFinancialAccounts()
 
 
@@ -2078,7 +2078,7 @@ public class InvoiceDescriptor
     /// <returns>True if creditor financial accounts exist, false otherwise</returns>
     public bool AnyCreditorFinancialAccount()
     {
-        return this.CreditorBankAccounts?.Count > 0;
+        return CreditorBankAccounts?.Count > 0;
     } // !AnyCreditorFinancialAccount()
 
 
@@ -2092,7 +2092,7 @@ public class InvoiceDescriptor
     /// <param name="bankName">Optional: old German bank name</param>
     public void AddDebitorFinancialAccount(string iban, string bic, string id = null, string bankleitzahl = null, string bankName = null)
     {
-        this.DebitorBankAccounts.Add(new BankAccount()
+        DebitorBankAccounts.Add(new BankAccount()
         {
             ID = id,
             IBAN = iban,
@@ -2109,7 +2109,7 @@ public class InvoiceDescriptor
     /// <param name="bankAccount"></param>
     internal void _AddDebitorFinancialAccount(BankAccount bankAccount)
     {
-        this.DebitorBankAccounts.Add(bankAccount);
+        DebitorBankAccounts.Add(bankAccount);
     } // !_AddDebitorFinancialAccount()
 
 
@@ -2121,7 +2121,7 @@ public class InvoiceDescriptor
     /// <returns>List of debitor financial accounts</returns>
     public List<BankAccount> GetDebitorFinancialAccounts()
     {
-        return this.DebitorBankAccounts;
+        return DebitorBankAccounts;
     } // !GetDebitorFinancialAccounts()
 
 
@@ -2131,7 +2131,7 @@ public class InvoiceDescriptor
     /// <returns>True if debitor financial accounts exist, false otherwise</returns>
     public bool AnyDebitorFinancialAccount()
     {
-        return this.DebitorBankAccounts?.Count > 0;
+        return DebitorBankAccounts?.Count > 0;
     } // !AnyDebitorFinancialAccount()
 
 
@@ -2144,7 +2144,7 @@ public class InvoiceDescriptor
     /// <param name="AccountTypeCode">The account type code</param>
     public void AddReceivableSpecifiedTradeAccountingAccount(string AccountID, AccountingAccountTypeCodes? AccountTypeCode = null)
     {
-        this._ReceivableSpecifiedTradeAccountingAccounts.Add(new ReceivableSpecifiedTradeAccountingAccount()
+        _ReceivableSpecifiedTradeAccountingAccounts.Add(new ReceivableSpecifiedTradeAccountingAccount()
         {
             TradeAccountID = AccountID,
             TradeAccountTypeCode = AccountTypeCode
@@ -2160,7 +2160,7 @@ public class InvoiceDescriptor
     /// <returns>List of receivable specified trade accounting accounts</returns>
     public List<ReceivableSpecifiedTradeAccountingAccount> GetReceivableSpecifiedTradeAccountingAccounts()
     {
-        return this._ReceivableSpecifiedTradeAccountingAccounts;
+        return _ReceivableSpecifiedTradeAccountingAccounts;
     } // !GetReceivableSpecifiedTradeAccountingAccounts()
 
 
@@ -2172,7 +2172,7 @@ public class InvoiceDescriptor
     /// <returns>True if receivable specified trade accounting accounts exist, false otherwise</returns>
     public bool AnyReceivableSpecifiedTradeAccountingAccounts()
     {
-        return this._ReceivableSpecifiedTradeAccountingAccounts?.Count > 0;
+        return _ReceivableSpecifiedTradeAccountingAccounts?.Count > 0;
     } // !AnyReceivableSpecifiedTradeAccountingAccounts()
 
 
@@ -2182,7 +2182,7 @@ public class InvoiceDescriptor
     /// <returns>List of service charges</returns>
     public List<ServiceCharge> GetLogisticsServiceCharges()
     {
-        return this.ServiceCharges;
+        return ServiceCharges;
     } // !GetLogisticsServiceCharges()
 
 
@@ -2192,7 +2192,7 @@ public class InvoiceDescriptor
     /// <returns>List of additional referenced documents</returns>
     public List<AdditionalReferencedDocument> GetAdditionalReferencedDocuments()
     {
-        return this.AdditionalReferencedDocuments;
+        return AdditionalReferencedDocuments;
     } // !GetAdditionalReferencedDocuments()
 
 
@@ -2204,7 +2204,7 @@ public class InvoiceDescriptor
     /// <returns></returns>
     public List<TaxRegistration> GetBuyerTaxRegistration()
     {
-        return this.BuyerTaxRegistration;
+        return BuyerTaxRegistration;
     } // !GetBuyerTaxRegistration()
 
 
@@ -2215,7 +2215,7 @@ public class InvoiceDescriptor
     /// </summary>
     public List<TaxRegistration> GetSellerTaxRegistration()
     {
-        return this.SellerTaxRegistration;
+        return SellerTaxRegistration;
     } // !GetSellerTaxRegistration()
 
     /// <summary>
@@ -2225,7 +2225,7 @@ public class InvoiceDescriptor
     /// </summary>        
     public List<TaxRegistration> GetSellerTaxRepresentativeTaxRegistration()
     {
-        return this.SellerTaxRepresentativeTaxRegistration;
+        return SellerTaxRepresentativeTaxRegistration;
     } // !GetSellerTaxRepresentativeTaxRegistration()
 
 
@@ -2236,7 +2236,7 @@ public class InvoiceDescriptor
     /// </summary>        
     public List<TaxRegistration> GetShipToTaxRegistration()
     {
-        return this._ShipToTaxRegistration;
+        return _ShipToTaxRegistration;
     } // !GetShipToTaxRegistration()
 
     /// <summary>
@@ -2245,7 +2245,7 @@ public class InvoiceDescriptor
     /// <returns></returns>
     public List<TaxRegistration> GetInvoiceeTaxRegistration()
     {
-        return this._InvoiceeTaxRegistration;
+        return _InvoiceeTaxRegistration;
     } // !GetInvoiceeTaxRegistration()
 
     /// <summary>
@@ -2256,7 +2256,7 @@ public class InvoiceDescriptor
     /// <returns></returns>
     public List<Note> GetNotes()
     {
-        return this.Notes;
+        return Notes;
     } // !GetNotes()
 
 
@@ -2269,14 +2269,14 @@ public class InvoiceDescriptor
     /// <param name="accountingCurrency">The accounting currency</param>
     public void SetTaxTotalInAccountingCurrency(decimal taxTotalInAccountingCurrency, CurrencyCodes accountingCurrency)
     {
-        this.TaxTotalAmountInAccountingCurrency = taxTotalInAccountingCurrency;
-        this.TaxCurrency = accountingCurrency;
+        TaxTotalAmountInAccountingCurrency = taxTotalInAccountingCurrency;
+        TaxCurrency = accountingCurrency;
     } // !SetTaxTotalInAccountingCurrency()
 
 
     private string _getNextLineId()
     {
-        int? highestLineId = this.GetTradeLineItems()?.Select(i =>
+        int? highestLineId = GetTradeLineItems()?.Select(i =>
             {
                 if (int.TryParse(i.AssociatedDocument?.LineID, out var id))
                     return id;

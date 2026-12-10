@@ -25,17 +25,17 @@ internal static class Application
     {
         if (options.InputFile.Contains('*'))
         {
-            var baseDirectory = System.IO.Path.GetDirectoryName(options.InputFile);
+            var baseDirectory = Path.GetDirectoryName(options.InputFile);
             if (string.IsNullOrEmpty(baseDirectory))
             {
                 baseDirectory = ".";
             }
 
-            var searchPattern = System.IO.Path.GetFileName(options.InputFile);
-            foreach (var inputPath in System.IO.Directory.GetFiles(baseDirectory, searchPattern, options.Recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly))
+            var searchPattern = Path.GetFileName(options.InputFile);
+            foreach (var inputPath in Directory.GetFiles(baseDirectory, searchPattern, options.Recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly))
             {
-                var outputPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(inputPath) ?? string.Empty,
-                    $"{System.IO.Path.GetFileNameWithoutExtension(inputPath)}.{"xlsx"}");
+                var outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty,
+                    $"{Path.GetFileNameWithoutExtension(inputPath)}.{"xlsx"}");
                 InvoiceConverter.ToExcel(inputPath, outputPath);
             }
         }
@@ -49,8 +49,8 @@ internal static class Application
             var outputFile = options.OutputFile;
             if (string.IsNullOrEmpty(outputFile))
             {
-                outputFile = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(options.InputFile) ?? string.Empty,
-                    $"{System.IO.Path.GetFileNameWithoutExtension(options.InputFile)}.{"xlsx"}");
+                outputFile = Path.Combine(Path.GetDirectoryName(options.InputFile) ?? string.Empty,
+                    $"{Path.GetFileNameWithoutExtension(options.InputFile)}.{"xlsx"}");
             }
 
             InvoiceConverter.ToExcel(options.InputFile, outputFile);

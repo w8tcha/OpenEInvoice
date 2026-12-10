@@ -52,8 +52,8 @@ public class GlobalID
     /// </summary>
     public GlobalID()
     {
-        this.ID = string.Empty;
-        this.SchemeID = null;
+        ID = string.Empty;
+        SchemeID = null;
     } // !GlobalID()
 
 
@@ -65,6 +65,6 @@ public class GlobalID
     public GlobalID(GlobalIDSchemeIdentifiers? schemeID, string ID)
     {
         this.ID = ID;
-        this.SchemeID = schemeID;
+        SchemeID = schemeID;
     } // !GlobalID()
 }

@@ -978,7 +978,7 @@ public class ZUGFeRD22Tests : TestBase
     [TestMethod]
     public void TestBuyerOrderReferencedDocumentWithExtended()
     {
-        var uuid = System.Guid.NewGuid().ToString();
+        var uuid = Guid.NewGuid().ToString();
         var orderDate = DateTime.Today;
 
         var desc = InvoiceProvider.CreateInvoice();
@@ -999,7 +999,7 @@ public class ZUGFeRD22Tests : TestBase
     [TestMethod]
     public void TestBuyerOrderReferencedDocumentWithXRechnung()
     {
-        var uuid = System.Guid.NewGuid().ToString();
+        var uuid = Guid.NewGuid().ToString();
         var orderDate = DateTime.Today;
 
         var desc = InvoiceProvider.CreateInvoice();
@@ -1020,7 +1020,7 @@ public class ZUGFeRD22Tests : TestBase
     [TestMethod]
     public void TestContractReferencedDocumentWithXRechnung()
     {
-        var uuid = System.Guid.NewGuid().ToString();
+        var uuid = Guid.NewGuid().ToString();
         var issueDateTime = DateTime.Today;
 
         var desc = InvoiceProvider.CreateInvoice();
@@ -1046,7 +1046,7 @@ public class ZUGFeRD22Tests : TestBase
     [TestMethod]
     public void TestContractReferencedDocumentWithExtended()
     {
-        var uuid = System.Guid.NewGuid().ToString();
+        var uuid = Guid.NewGuid().ToString();
         var issueDateTime = DateTime.Today;
 
         var desc = InvoiceProvider.CreateInvoice();
@@ -2060,7 +2060,7 @@ public class ZUGFeRD22Tests : TestBase
     [TestMethod]
     public void TestSellerOrderReferencedDocument()
     {
-        var uuid = System.Guid.NewGuid().ToString();
+        var uuid = Guid.NewGuid().ToString();
         var issueDateTime = DateTime.Today;
 
         var desc = InvoiceProvider.CreateInvoice();
@@ -3365,7 +3365,7 @@ public class ZUGFeRD22Tests : TestBase
         desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.CII);
         // desc.Save("e:\\output.xml", ZUGFeRDVersion.Version23, Profile.XRechnung);
 
-        var lines = new StreamReader(ms).ReadToEnd().Split([System.Environment.NewLine], StringSplitOptions.None).ToList();
+        var lines = new StreamReader(ms).ReadToEnd().Split([Environment.NewLine], StringSplitOptions.None).ToList();
 
         var insidePaymentTerms = false;
         var insideDescription = false;

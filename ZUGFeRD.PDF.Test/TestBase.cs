@@ -28,6 +28,6 @@ public abstract class TestBase
             return path;
         }
 
-        return path.Replace('\\', System.IO.Path.DirectorySeparatorChar);
+        return path.Replace('\\', Path.DirectorySeparatorChar);
     } // !_makeSurePathIsCrossPlatformCompatible()
 }

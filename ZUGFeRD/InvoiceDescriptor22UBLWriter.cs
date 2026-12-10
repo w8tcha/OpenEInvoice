@@ -42,9 +42,9 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         var streamPosition = stream.Position;
 
-        this._Descriptor = descriptor;
-        this._Writer = new ProfileAwareXmlTextWriter(stream, descriptor.Profile, options?.AutomaticallyCleanInvalidCharacters ?? false);
-        var isInvoice = _IsInvoiceAccordingToUBLSpecification(this._Descriptor.Type);
+        _Descriptor = descriptor;
+        _Writer = new ProfileAwareXmlTextWriter(stream, descriptor.Profile, options?.AutomaticallyCleanInvalidCharacters ?? false);
+        var isInvoice = _IsInvoiceAccordingToUBLSpecification(_Descriptor.Type);
 
         var namespaces = new Dictionary<string, string>()
         {
@@ -62,7 +62,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         {
             namespaces.Add("ubl", "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2");
         }
-        this._Writer.SetNamespaces(namespaces);
+        _Writer.SetNamespaces(namespaces);
 
 
         _Writer.WriteStartDocument();
@@ -90,11 +90,11 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         _Writer.WriteElementString("cbc", "CustomizationID", "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0");
         _Writer.WriteElementString("cbc", "ProfileID", "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0");
 
-        _Writer.WriteElementString("cbc", "ID", this._Descriptor.InvoiceNo); //Rechnungsnummer
+        _Writer.WriteElementString("cbc", "ID", _Descriptor.InvoiceNo); //Rechnungsnummer
 
-        if (this._Descriptor.InvoiceDate.HasValue)
+        if (_Descriptor.InvoiceDate.HasValue)
         {
-            _Writer.WriteElementString("cbc", "IssueDate", _formatDate(this._Descriptor.InvoiceDate.Value, false, true));
+            _Writer.WriteElementString("cbc", "IssueDate", _formatDate(_Descriptor.InvoiceDate.Value, false, true));
         }
 
 
@@ -102,7 +102,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         {
             // DueDate (BT-9)
             // has cardinality 0..1
-            var dueDate = this._Descriptor.GetTradePaymentTerms().FirstOrDefault(x => x.DueDate != null)?.DueDate;
+            var dueDate = _Descriptor.GetTradePaymentTerms().FirstOrDefault(x => x.DueDate != null)?.DueDate;
             if (dueDate != null)
             {
                 _Writer.WriteElementString("cbc", "DueDate", _formatDate(dueDate.Value, false, true));
@@ -112,36 +112,36 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         if (isInvoice)
         {
             _Writer.WriteElementString("cbc", "InvoiceTypeCode",
-                $"{this._Descriptor.Type.EnumToString<InvoiceType>()}"); //Code für den Rechnungstyp
+                $"{_Descriptor.Type.EnumToString<InvoiceType>()}"); //Code für den Rechnungstyp
         }
         else
         {
             _Writer.WriteElementString("cbc", "CreditNoteTypeCode",
-                $"{this._Descriptor.Type.EnumToString<InvoiceType>()}"); //Code für den Rechnungstyp
+                $"{_Descriptor.Type.EnumToString<InvoiceType>()}"); //Code für den Rechnungstyp
         }
 
 
-        _writeNotes(_Writer, this._Descriptor.Notes);
+        _writeNotes(_Writer, _Descriptor.Notes);
 
-        _Writer.WriteElementString("cbc", "DocumentCurrencyCode", this._Descriptor.Currency.EnumToString());
+        _Writer.WriteElementString("cbc", "DocumentCurrencyCode", _Descriptor.Currency.EnumToString());
 
         //   BT-6
         // BR-53/R054: BT-6 nur zusammen mit der tatsächlich geschriebenen BT-111-Gruppe.
         // R005 verlangt eine andere Währung; auch die Voraussetzungen für BT-110 gehören zur Bedingung.
-        var writeAccountingCurrency = this._Descriptor.AnyApplicableTradeTaxes() &&
-                                      this._Descriptor.TaxTotalAmount.HasValue &&
-                                      this._Descriptor.TaxCurrency.HasValue &&
-                                      this._Descriptor.TaxCurrency.Value != this._Descriptor.Currency &&
-                                      this._Descriptor.TaxTotalAmountInAccountingCurrency.HasValue;
+        var writeAccountingCurrency = _Descriptor.AnyApplicableTradeTaxes() &&
+                                      _Descriptor.TaxTotalAmount.HasValue &&
+                                      _Descriptor.TaxCurrency.HasValue &&
+                                      _Descriptor.TaxCurrency.Value != _Descriptor.Currency &&
+                                      _Descriptor.TaxTotalAmountInAccountingCurrency.HasValue;
         if (writeAccountingCurrency)
         {
-            _Writer.WriteElementString("cbc", "TaxCurrencyCode", this._Descriptor.TaxCurrency.Value.EnumToString());
+            _Writer.WriteElementString("cbc", "TaxCurrencyCode", _Descriptor.TaxCurrency.Value.EnumToString());
         }
 
         //   BT-19
-        if (this._Descriptor.AnyReceivableSpecifiedTradeAccountingAccounts())
+        if (_Descriptor.AnyReceivableSpecifiedTradeAccountingAccounts())
         {
-            foreach (var traceAccountingAccount in this._Descriptor.GetReceivableSpecifiedTradeAccountingAccounts())
+            foreach (var traceAccountingAccount in _Descriptor.GetReceivableSpecifiedTradeAccountingAccounts())
             {
                 if (string.IsNullOrWhiteSpace(traceAccountingAccount.TradeAccountID))
                 {
@@ -154,40 +154,40 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             }
         }
 
-        _Writer.WriteOptionalElementString("cbc", "BuyerReference", this._Descriptor.ReferenceOrderNo);
+        _Writer.WriteOptionalElementString("cbc", "BuyerReference", _Descriptor.ReferenceOrderNo);
 
-        if (this._Descriptor.BillingPeriodStart.HasValue || this._Descriptor.BillingPeriodEnd.HasValue)
+        if (_Descriptor.BillingPeriodStart.HasValue || _Descriptor.BillingPeriodEnd.HasValue)
         {
             _Writer.WriteStartElement("cac", "InvoicePeriod");
 
-            if (this._Descriptor.BillingPeriodStart.HasValue)
+            if (_Descriptor.BillingPeriodStart.HasValue)
             {
-                _Writer.WriteElementString("cbc", "StartDate", _formatDate(this._Descriptor.BillingPeriodStart.Value, false, true));
+                _Writer.WriteElementString("cbc", "StartDate", _formatDate(_Descriptor.BillingPeriodStart.Value, false, true));
             }
-            if (this._Descriptor.BillingPeriodEnd.HasValue)
+            if (_Descriptor.BillingPeriodEnd.HasValue)
             {
-                _Writer.WriteElementString("cbc", "EndDate", _formatDate(this._Descriptor.BillingPeriodEnd.Value, false, true));
+                _Writer.WriteElementString("cbc", "EndDate", _formatDate(_Descriptor.BillingPeriodEnd.Value, false, true));
             }
 
             _Writer.WriteEndElement(); // !InvoicePeriod
         }
 
         // OrderReference is optional
-        if (!string.IsNullOrWhiteSpace(this._Descriptor.OrderNo))
+        if (!string.IsNullOrWhiteSpace(_Descriptor.OrderNo))
         {
             _WriteComment(_Writer, options, InvoiceCommentConstants.BuyerOrderReferencedDocumentComment);
             _Writer.WriteStartElement("cac", "OrderReference");
-            _Writer.WriteElementString("cbc", "ID", this._Descriptor.OrderNo);
+            _Writer.WriteElementString("cbc", "ID", _Descriptor.OrderNo);
             _Writer.WriteOptionalElementString("cbc", "SalesOrderID",
-                this._Descriptor.SellerOrderReferencedDocument?.ID);
+                _Descriptor.SellerOrderReferencedDocument?.ID);
             _Writer.WriteEndElement(); // !OrderReference
         }
 
         // BillingReference
-        if (this._Descriptor.GetInvoiceReferencedDocuments().Count > 0)
+        if (_Descriptor.GetInvoiceReferencedDocuments().Count > 0)
         {
             _Writer.WriteStartElement("cac", "BillingReference");
-            foreach (var invoiceReferencedDocument in this._Descriptor.GetInvoiceReferencedDocuments())
+            foreach (var invoiceReferencedDocument in _Descriptor.GetInvoiceReferencedDocuments())
             {
                 _Writer.WriteStartElement("cac", "InvoiceDocumentReference", Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
                 _Writer.WriteOptionalElementString("cbc", "ID", invoiceReferencedDocument.ID);
@@ -202,33 +202,33 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
 
         // DespatchDocumentReference
-        if (this._Descriptor.DespatchAdviceReferencedDocument != null)
+        if (_Descriptor.DespatchAdviceReferencedDocument != null)
         {
             _WriteComment(_Writer, options, InvoiceCommentConstants.DespatchAdviceReferencedDocumentComment);
             _Writer.WriteStartElement("cac", "DespatchDocumentReference");
-            _Writer.WriteOptionalElementString("cbc", "ID", this._Descriptor.DespatchAdviceReferencedDocument.ID);
+            _Writer.WriteOptionalElementString("cbc", "ID", _Descriptor.DespatchAdviceReferencedDocument.ID);
             _Writer.WriteEndElement(); // !DespatchDocumentReference
         }
 
         // ReceiptDocumentReference
-        if (this._Descriptor.ReceivingAdviceReferencedDocument != null)
+        if (_Descriptor.ReceivingAdviceReferencedDocument != null)
         {
             _Writer.WriteStartElement("cac", "ReceiptDocumentReference", Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
-            _Writer.WriteOptionalElementString("cbc", "ID", this._Descriptor.ReceivingAdviceReferencedDocument.ID);
+            _Writer.WriteOptionalElementString("cbc", "ID", _Descriptor.ReceivingAdviceReferencedDocument.ID);
             _Writer.WriteEndElement(); // !ReceiptDocumentReference
         }
 
         // ContractDocumentReference
-        if (this._Descriptor.ContractReferencedDocument != null)
+        if (_Descriptor.ContractReferencedDocument != null)
         {
             _Writer.WriteStartElement("cac", "ContractDocumentReference");
-            _Writer.WriteOptionalElementString("cbc", "ID", this._Descriptor.ContractReferencedDocument.ID);
+            _Writer.WriteOptionalElementString("cbc", "ID", _Descriptor.ContractReferencedDocument.ID);
             _Writer.WriteEndElement(); // !ContractDocumentReference
         }
 
-        if (this._Descriptor.AdditionalReferencedDocuments.Count > 0)
+        if (_Descriptor.AdditionalReferencedDocuments.Count > 0)
         {
-            foreach (var document in this._Descriptor.AdditionalReferencedDocuments)
+            foreach (var document in _Descriptor.AdditionalReferencedDocuments)
             {
                 _Writer.WriteStartElement("cac", "AdditionalDocumentReference");
                 _Writer.WriteStartElement("cbc", "ID"); // BT-18, BT-22
@@ -273,10 +273,10 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
 
         // ProjectReference
-        if (this._Descriptor.SpecifiedProcuringProject != null)
+        if (_Descriptor.SpecifiedProcuringProject != null)
         {
             _Writer.WriteStartElement("cac", "ProjectReference");
-            _Writer.WriteOptionalElementString("cbc", "ID", this._Descriptor.SpecifiedProcuringProject.ID);
+            _Writer.WriteOptionalElementString("cbc", "ID", _Descriptor.SpecifiedProcuringProject.ID);
             _Writer.WriteEndElement(); // !ProjectReference
         }
 
@@ -285,61 +285,61 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         // AccountingSupplierParty = PartyTypes.SellerTradeParty
         _WriteComment(_Writer, options, InvoiceCommentConstants.SellerTradePartyComment);
-        _writeOptionalParty(_Writer, PartyTypes.SellerTradeParty, this._Descriptor.Seller, this._Descriptor.SellerContact, this._Descriptor.SellerElectronicAddress, this._Descriptor.SellerTaxRegistration);
+        _writeOptionalParty(_Writer, PartyTypes.SellerTradeParty, _Descriptor.Seller, _Descriptor.SellerContact, _Descriptor.SellerElectronicAddress, _Descriptor.SellerTaxRegistration);
         #endregion
 
         #region BuyerTradeParty
         //AccountingCustomerParty = PartyTypes.BuyerTradeParty
         _WriteComment(_Writer, options, InvoiceCommentConstants.BuyerTradePartyComment);
-        _writeOptionalParty(_Writer, PartyTypes.BuyerTradeParty, this._Descriptor.Buyer, this._Descriptor.BuyerContact, this._Descriptor.BuyerElectronicAddress, this._Descriptor.BuyerTaxRegistration);
+        _writeOptionalParty(_Writer, PartyTypes.BuyerTradeParty, _Descriptor.Buyer, _Descriptor.BuyerContact, _Descriptor.BuyerElectronicAddress, _Descriptor.BuyerTaxRegistration);
         #endregion
 
-        if (this._Descriptor.SellerTaxRepresentative != null)
+        if (_Descriptor.SellerTaxRepresentative != null)
         {
-            _writeOptionalParty(_Writer, PartyTypes.SellerTaxRepresentativeTradeParty, this._Descriptor.SellerTaxRepresentative);
+            _writeOptionalParty(_Writer, PartyTypes.SellerTaxRepresentativeTradeParty, _Descriptor.SellerTaxRepresentative);
         }
 
         // Delivery = ShipToTradeParty
-        if ((this._Descriptor.ShipTo != null) || (this._Descriptor.ActualDeliveryDate.HasValue))
+        if ((_Descriptor.ShipTo != null) || (_Descriptor.ActualDeliveryDate.HasValue))
         {
             _Writer.WriteStartElement("cac", "Delivery");
 
-            if (this._Descriptor.ActualDeliveryDate.HasValue)
+            if (_Descriptor.ActualDeliveryDate.HasValue)
             {
                 _Writer.WriteStartElement("cbc", "ActualDeliveryDate");
-                _Writer.WriteValue(_formatDate(this._Descriptor.ActualDeliveryDate.Value, false, true));
+                _Writer.WriteValue(_formatDate(_Descriptor.ActualDeliveryDate.Value, false, true));
                 _Writer.WriteEndElement(); // !ActualDeliveryDate
             }
 
-            if (this._Descriptor.ShipTo != null)
+            if (_Descriptor.ShipTo != null)
             {
                 _Writer.WriteStartElement("cac", "DeliveryLocation");
 
-                if (this._Descriptor.ShipTo.ID != null) // despite this is a mandatory field, the component should not throw an exception if this is not the case
+                if (_Descriptor.ShipTo.ID != null) // despite this is a mandatory field, the component should not throw an exception if this is not the case
                 {
-                    _Writer.WriteOptionalElementString("cbc", "ID", this._Descriptor.ShipTo.ID.ID);
+                    _Writer.WriteOptionalElementString("cbc", "ID", _Descriptor.ShipTo.ID.ID);
                 }
                 _Writer.WriteStartElement("cac", "Address");
-                _Writer.WriteOptionalElementString("cbc", "StreetName", this._Descriptor.ShipTo.Street);
-                _Writer.WriteOptionalElementString("cbc", "AdditionalStreetName", this._Descriptor.ShipTo.AddressLine3);
-                _Writer.WriteOptionalElementString("cbc", "CityName", this._Descriptor.ShipTo.City);
-                _Writer.WriteOptionalElementString("cbc", "PostalZone", this._Descriptor.ShipTo.Postcode);
-                _Writer.WriteOptionalElementString("cbc", "CountrySubentity", this._Descriptor.ShipTo.CountrySubdivisionName);
+                _Writer.WriteOptionalElementString("cbc", "StreetName", _Descriptor.ShipTo.Street);
+                _Writer.WriteOptionalElementString("cbc", "AdditionalStreetName", _Descriptor.ShipTo.AddressLine3);
+                _Writer.WriteOptionalElementString("cbc", "CityName", _Descriptor.ShipTo.City);
+                _Writer.WriteOptionalElementString("cbc", "PostalZone", _Descriptor.ShipTo.Postcode);
+                _Writer.WriteOptionalElementString("cbc", "CountrySubentity", _Descriptor.ShipTo.CountrySubdivisionName);
                 _Writer.WriteStartElement("cac", "Country");
-                if (this._Descriptor.ShipTo.Country.HasValue)
+                if (_Descriptor.ShipTo.Country.HasValue)
                 {
-                    _Writer.WriteElementString("cbc", "IdentificationCode", this._Descriptor.ShipTo.Country.Value.EnumToString());
+                    _Writer.WriteElementString("cbc", "IdentificationCode", _Descriptor.ShipTo.Country.Value.EnumToString());
                 }
                 _Writer.WriteEndElement(); // !Country
                 _Writer.WriteEndElement(); // !Address
                 _Writer.WriteEndElement(); // !DeliveryLocation
 
-                if (!string.IsNullOrWhiteSpace(this._Descriptor.ShipTo.Name))
+                if (!string.IsNullOrWhiteSpace(_Descriptor.ShipTo.Name))
                 {
                     _Writer.WriteStartElement("cac", "DeliveryParty");
                     _Writer.WriteStartElement("cac", "PartyName");
                     _Writer.WriteStartElement("cbc", "Name");
-                    _Writer.WriteValue(this._Descriptor.ShipTo.Name);
+                    _Writer.WriteValue(_Descriptor.ShipTo.Name);
                     _Writer.WriteEndElement(); // !Name
                     _Writer.WriteEndElement(); // !PartyName
                     _Writer.WriteEndElement(); // !DeliveryParty
@@ -351,20 +351,20 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         // PaymentMeans
         _WriteComment(_Writer, options, InvoiceCommentConstants.ApplicableHeaderTradeSettlementComment);
-        if (!this._Descriptor.AnyCreditorFinancialAccount() && !this._Descriptor.AnyDebitorFinancialAccount())
+        if (!_Descriptor.AnyCreditorFinancialAccount() && !_Descriptor.AnyDebitorFinancialAccount())
         {
-            if (this._Descriptor.PaymentMeans is { TypeCode: not null })
+            if (_Descriptor.PaymentMeans is { TypeCode: not null })
             {
                 _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementPaymentMeansComment);
                 _Writer.WriteStartElement("cac", "PaymentMeans", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
-                _Writer.WriteElementString("cbc", "PaymentMeansCode", this._Descriptor.PaymentMeans.TypeCode.EnumToString());
-                _Writer.WriteOptionalElementString("cbc", "PaymentID", this._Descriptor.PaymentReference);
+                _Writer.WriteElementString("cbc", "PaymentMeansCode", _Descriptor.PaymentMeans.TypeCode.EnumToString());
+                _Writer.WriteOptionalElementString("cbc", "PaymentID", _Descriptor.PaymentReference);
 
-                if (this._Descriptor.PaymentMeans.FinancialCard != null)
+                if (_Descriptor.PaymentMeans.FinancialCard != null)
                 {
                     _Writer.WriteStartElement("cac", "CardAccount", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
-                    _Writer.WriteElementString("cbc", "PrimaryAccountNumberID", this._Descriptor.PaymentMeans.FinancialCard.Id);
-                    _Writer.WriteOptionalElementString("cbc", "HolderName", this._Descriptor.PaymentMeans.FinancialCard.CardholderName);
+                    _Writer.WriteElementString("cbc", "PrimaryAccountNumberID", _Descriptor.PaymentMeans.FinancialCard.Id);
+                    _Writer.WriteOptionalElementString("cbc", "HolderName", _Descriptor.PaymentMeans.FinancialCard.CardholderName);
                     _Writer.WriteEndElement(); //!CardAccount
                 }
                 _Writer.WriteEndElement(); // !PaymentMeans
@@ -372,21 +372,21 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
         else
         {
-            foreach (var account in this._Descriptor.GetCreditorFinancialAccounts())
+            foreach (var account in _Descriptor.GetCreditorFinancialAccounts())
             {
                 _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementPaymentMeansComment);
                 _Writer.WriteStartElement("cac", "PaymentMeans", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
 
-                if (this._Descriptor.PaymentMeans?.TypeCode != null)
+                if (_Descriptor.PaymentMeans?.TypeCode != null)
                 {
-                    _Writer.WriteElementString("cbc", "PaymentMeansCode", this._Descriptor.PaymentMeans.TypeCode.EnumToString());
-                    _Writer.WriteOptionalElementString("cbc", "PaymentID", this._Descriptor.PaymentReference);
+                    _Writer.WriteElementString("cbc", "PaymentMeansCode", _Descriptor.PaymentMeans.TypeCode.EnumToString());
+                    _Writer.WriteOptionalElementString("cbc", "PaymentID", _Descriptor.PaymentReference);
 
-                    if (this._Descriptor.PaymentMeans.FinancialCard != null)
+                    if (_Descriptor.PaymentMeans.FinancialCard != null)
                     {
                         _Writer.WriteStartElement("cac", "CardAccount", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
-                        _Writer.WriteElementString("cbc", "PrimaryAccountNumberID", this._Descriptor.PaymentMeans.FinancialCard.Id);
-                        _Writer.WriteOptionalElementString("cbc", "HolderName", this._Descriptor.PaymentMeans.FinancialCard.CardholderName);
+                        _Writer.WriteElementString("cbc", "PrimaryAccountNumberID", _Descriptor.PaymentMeans.FinancialCard.Id);
+                        _Writer.WriteOptionalElementString("cbc", "HolderName", _Descriptor.PaymentMeans.FinancialCard.CardholderName);
                         _Writer.WriteEndElement(); //!CardAccount
                     }
                 }
@@ -415,20 +415,20 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             }
 
             //[BR - 67] - An Invoice shall contain maximum one Payment Mandate(BG - 19).
-            foreach (var account in this._Descriptor.GetDebitorFinancialAccounts())
+            foreach (var account in _Descriptor.GetDebitorFinancialAccounts())
             {
                 _Writer.WriteStartElement("cac", "PaymentMeans", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
 
-                if (this._Descriptor.PaymentMeans?.TypeCode != null)
+                if (_Descriptor.PaymentMeans?.TypeCode != null)
                 {
-                    _Writer.WriteElementString("cbc", "PaymentMeansCode", this._Descriptor.PaymentMeans.TypeCode.EnumToString());
-                    _Writer.WriteOptionalElementString("cbc", "PaymentID", this._Descriptor.PaymentReference);
+                    _Writer.WriteElementString("cbc", "PaymentMeansCode", _Descriptor.PaymentMeans.TypeCode.EnumToString());
+                    _Writer.WriteOptionalElementString("cbc", "PaymentID", _Descriptor.PaymentReference);
                 }
 
                 _Writer.WriteStartElement("cac", "PaymentMandate");
 
                 //PEPPOL-EN16931-R061: Mandate reference MUST be provided for direct debit.
-                _Writer.WriteElementString("cbc", "ID", this._Descriptor.PaymentMeans.SEPAMandateReference);
+                _Writer.WriteElementString("cbc", "ID", _Descriptor.PaymentMeans.SEPAMandateReference);
 
                 _Writer.WriteStartElement("cac", "PayerFinancialAccount");
 
@@ -456,15 +456,15 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
 
         // PaymentTerms (optional)
-        if (this._Descriptor.GetTradePaymentTerms().Where(x => !string.IsNullOrEmpty(x.Description)).ToList().Count > 0)
+        if (_Descriptor.GetTradePaymentTerms().Where(x => !string.IsNullOrEmpty(x.Description)).ToList().Count > 0)
         {
             _Writer.WriteStartElement("cac", "PaymentTerms");
 
-            if (this._Descriptor.GetTradePaymentTerms().Any(x => !string.IsNullOrWhiteSpace(x.Description)))
+            if (_Descriptor.GetTradePaymentTerms().Any(x => !string.IsNullOrWhiteSpace(x.Description)))
             {
                 _Writer.WriteStartElement("cbc", "Note");
 
-                foreach (var paymentTerms in this._Descriptor.GetTradePaymentTerms().Where(x => !string.IsNullOrEmpty(x.Description)))
+                foreach (var paymentTerms in _Descriptor.GetTradePaymentTerms().Where(x => !string.IsNullOrEmpty(x.Description)))
                 {
                     _Writer.WriteRawString(Environment.NewLine);
                     _Writer.WriteRawIndention();
@@ -491,12 +491,12 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         #endregion
 
         // Tax Total
-        if (this._Descriptor.AnyApplicableTradeTaxes() && (this._Descriptor.TaxTotalAmount != null))
+        if (_Descriptor.AnyApplicableTradeTaxes() && (_Descriptor.TaxTotalAmount != null))
         {
             _Writer.WriteStartElement("cac", "TaxTotal");
-            _writeOptionalAmount(_Writer, "cbc", "TaxAmount", this._Descriptor.TaxTotalAmount, forceCurrency: true);
+            _writeOptionalAmount(_Writer, "cbc", "TaxAmount", _Descriptor.TaxTotalAmount, forceCurrency: true);
 
-            foreach (var tax in this._Descriptor.GetApplicableTradeTaxes())
+            foreach (var tax in _Descriptor.GetApplicableTradeTaxes())
             {
                 _WriteComment(_Writer, options, InvoiceCommentConstants.ApplicableTradeTaxComment);
                 _Writer.WriteStartElement("cac", "TaxSubtotal");
@@ -536,26 +536,26 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             // BR-CO-14: Der Buchungswährungsbetrag darf nicht gegen die BT-110-Aufschlüsselung geprüft werden.
             _Writer.WriteStartElement("cac", "TaxTotal");
             _Writer.WriteStartElement("cbc", "TaxAmount");
-            _Writer.WriteAttributeString("currencyID", this._Descriptor.TaxCurrency.Value.EnumToString());
-            _Writer.WriteValue(_formatDecimal(this._Descriptor.TaxTotalAmountInAccountingCurrency.Value));
+            _Writer.WriteAttributeString("currencyID", _Descriptor.TaxCurrency.Value.EnumToString());
+            _Writer.WriteValue(_formatDecimal(_Descriptor.TaxTotalAmountInAccountingCurrency.Value));
             _Writer.WriteEndElement(); // !TaxAmount
             _Writer.WriteEndElement(); // !TaxTotal
         }
 
         _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementHeaderMonetarySummationComment);
         _Writer.WriteStartElement("cac", "LegalMonetaryTotal");
-        _writeOptionalAmount(_Writer, "cbc", "LineExtensionAmount", this._Descriptor.LineTotalAmount, forceCurrency: true);
-        _writeOptionalAmount(_Writer, "cbc", "TaxExclusiveAmount", this._Descriptor.TaxBasisAmount, forceCurrency: true);
-        _writeOptionalAmount(_Writer, "cbc", "TaxInclusiveAmount", this._Descriptor.GrandTotalAmount, forceCurrency: true);
-        _writeOptionalAmount(_Writer, "cbc", "AllowanceTotalAmount", this._Descriptor.AllowanceTotalAmount, forceCurrency: true);
-        _writeOptionalAmount(_Writer, "cbc", "ChargeTotalAmount", this._Descriptor.ChargeTotalAmount, forceCurrency: true);
+        _writeOptionalAmount(_Writer, "cbc", "LineExtensionAmount", _Descriptor.LineTotalAmount, forceCurrency: true);
+        _writeOptionalAmount(_Writer, "cbc", "TaxExclusiveAmount", _Descriptor.TaxBasisAmount, forceCurrency: true);
+        _writeOptionalAmount(_Writer, "cbc", "TaxInclusiveAmount", _Descriptor.GrandTotalAmount, forceCurrency: true);
+        _writeOptionalAmount(_Writer, "cbc", "AllowanceTotalAmount", _Descriptor.AllowanceTotalAmount, forceCurrency: true);
+        _writeOptionalAmount(_Writer, "cbc", "ChargeTotalAmount", _Descriptor.ChargeTotalAmount, forceCurrency: true);
         //_writeOptionalAmount(_Writer, "cbc", "TaxAmount", this._Descriptor.TaxTotalAmount, forceCurrency: true);
-        _writeOptionalAmount(_Writer, "cbc", "PrepaidAmount", this._Descriptor.TotalPrepaidAmount, forceCurrency: true);
-        _writeOptionalAmount(_Writer, "cbc", "PayableRoundingAmount", this._Descriptor.RoundingAmount, forceCurrency: true);
-        _writeOptionalAmount(_Writer, "cbc", "PayableAmount", this._Descriptor.DuePayableAmount, forceCurrency: true);            
+        _writeOptionalAmount(_Writer, "cbc", "PrepaidAmount", _Descriptor.TotalPrepaidAmount, forceCurrency: true);
+        _writeOptionalAmount(_Writer, "cbc", "PayableRoundingAmount", _Descriptor.RoundingAmount, forceCurrency: true);
+        _writeOptionalAmount(_Writer, "cbc", "PayableAmount", _Descriptor.DuePayableAmount, forceCurrency: true);            
         _Writer.WriteEndElement(); //!LegalMonetaryTotal            
 
-        foreach (var tradeLineItem in this._Descriptor.GetTradeLineItems())
+        foreach (var tradeLineItem in _Descriptor.GetTradeLineItems())
         {
             //Skip items with parent line id because these are written recursively in the _WriteTradeLineItem method
             if (string.IsNullOrEmpty(tradeLineItem.AssociatedDocument.ParentLineID))
@@ -614,14 +614,14 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
 
         _Writer.WriteStartElement("cbc", "Amount"); // BT-92 / BT-99
-        _Writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+        _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
         _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.ActualAmount));
         _Writer.WriteEndElement();
 
         if (tradeAllowanceCharge.BasisAmount != null)
         {
             _Writer.WriteStartElement("cbc", "BaseAmount"); // BT-93 / BT-100
-            _Writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+            _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
             _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.BasisAmount));
             _Writer.WriteEndElement();
         }
@@ -702,7 +702,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             }
         }
         _Writer.WriteStartElement("cbc", "LineExtensionAmount");
-        _Writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+        _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
         _Writer.WriteValue(_formatDecimal(lineTotalAmount));
         _Writer.WriteEndElement(); // cbc:LineExtensionAmount
 
@@ -798,7 +798,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         _WriteComment(_Writer, options, InvoiceCommentConstants.NetPriceProductTradePriceComment);
         _Writer.WriteStartElement("cbc", "PriceAmount");
-        _Writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+        _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
         // UBL-DT-01 explicitly excempts the price amount from the 2 decimal rule for amount elements,
         // thus allowing for 4 decimal places (needed for e.g. fuel prices)
         _Writer.WriteValue(_formatDecimal(tradeLineItem.NetUnitPrice, 4));
@@ -829,14 +829,14 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                 }
 
                 _Writer.WriteStartElement("cbc", "Amount"); // BT-147
-                _Writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+                _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
                 _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.ActualAmount));
                 _Writer.WriteEndElement();
 
                 if (tradeAllowanceCharge.BasisAmount != null) // BT-148 is optional
                 {
                     _Writer.WriteStartElement("cbc", "BaseAmount"); // BT-148
-                    _Writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+                    _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
                     _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.BasisAmount));
                     _Writer.WriteEndElement();
                 }
@@ -850,7 +850,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         // TODO Add Tax Information for the tradeline item
 
         //Write sub invoice lines recursively
-        foreach (var subTradeLineItem in this._Descriptor.GetTradeLineItems().Where(t => t.AssociatedDocument.ParentLineID == tradeLineItem.AssociatedDocument.LineID))
+        foreach (var subTradeLineItem in _Descriptor.GetTradeLineItems().Where(t => t.AssociatedDocument.ParentLineID == tradeLineItem.AssociatedDocument.LineID))
         {
             _WriteTradeLineItem(subTradeLineItem, isInvoice, options);
         }
@@ -883,13 +883,13 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
 
         _Writer.WriteStartElement("cbc", "Amount");
-        _Writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+        _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
         _Writer.WriteValue(_formatDecimal(specifiedTradeAllowanceCharge.ActualAmount));
         _Writer.WriteEndElement(); // !Amount
         if (specifiedTradeAllowanceCharge.BasisAmount.HasValue)
         {
             _Writer.WriteStartElement("cbc", "BaseAmount"); // BT-137, BT-142
-            _Writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+            _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
             _Writer.WriteValue(_formatDecimal(specifiedTradeAllowanceCharge.BasisAmount));
             _Writer.WriteEndElement(); // !BaseAmount
         }
@@ -958,13 +958,13 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             switch (partyType)
             {
                 case PartyTypes.SellerTradeParty:
-                    writer.WriteStartElement("cac", "AccountingSupplierParty", this._Descriptor.Profile);
+                    writer.WriteStartElement("cac", "AccountingSupplierParty", _Descriptor.Profile);
                     break;
                 case PartyTypes.BuyerTradeParty:
-                    writer.WriteStartElement("cac", "AccountingCustomerParty", this._Descriptor.Profile);
+                    writer.WriteStartElement("cac", "AccountingCustomerParty", _Descriptor.Profile);
                     break;
                 case PartyTypes.SellerTaxRepresentativeTradeParty:
-                    writer.WriteStartElement("cac", "TaxRepresentativeParty", this._Descriptor.Profile);
+                    writer.WriteStartElement("cac", "TaxRepresentativeParty", _Descriptor.Profile);
                     break;
                 //case PartyTypes.ShipToTradeParty:
                 //    writer.WriteStartElement("ram", "ShipToTradeParty", this._Descriptor.Profile);
@@ -1003,7 +1003,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
             // TaxRepresentativeParty is already of type PartyType in UBL, no nested cac:Party needed
             if (partyType != PartyTypes.SellerTaxRepresentativeTradeParty)
-                writer.WriteStartElement("cac", "Party", this._Descriptor.Profile);
+                writer.WriteStartElement("cac", "Party", _Descriptor.Profile);
 
             if (!string.IsNullOrWhiteSpace(ElectronicAddress?.Address))
             {
@@ -1016,12 +1016,12 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             if (partyType == PartyTypes.SellerTradeParty)
             {
                 // This is the identification of the seller, not the buyer
-                if (!string.IsNullOrWhiteSpace(this._Descriptor.PaymentMeans?.SEPACreditorIdentifier))
+                if (!string.IsNullOrWhiteSpace(_Descriptor.PaymentMeans?.SEPACreditorIdentifier))
                 {
                     writer.WriteStartElement("cac", "PartyIdentification");
                     writer.WriteStartElement("cbc", "ID"); // BT-90
                     writer.WriteAttributeString("schemeID", "SEPA");
-                    writer.WriteValue(this._Descriptor.PaymentMeans.SEPACreditorIdentifier);
+                    writer.WriteValue(_Descriptor.PaymentMeans.SEPACreditorIdentifier);
                     writer.WriteEndElement();//!ID
                     writer.WriteEndElement();//!PartyIdentification
                 }
@@ -1206,7 +1206,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         writer.WriteStartElement(prefix, tagName, profile);
         if (forceCurrency)
         {
-            writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+            writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
         }
         writer.WriteValue(_formatDecimal(value.Value, numDecimals));
         writer.WriteEndElement(); // !tagName

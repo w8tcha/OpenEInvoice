@@ -47,7 +47,7 @@ public class InvoiceValidator
 
         foreach (string line in validationResult.Messages)
         {
-            System.Console.WriteLine(line);
+            Console.WriteLine(line);
         }
     } // !ValidateAndPrint()
 

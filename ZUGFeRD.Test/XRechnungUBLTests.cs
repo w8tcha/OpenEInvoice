@@ -644,7 +644,7 @@ namespace s2industries.ZUGFeRD.Test
             var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
-            var lines = new StreamReader(ms).ReadToEnd().Split([System.Environment.NewLine], StringSplitOptions.None).ToList();
+            var lines = new StreamReader(ms).ReadToEnd().Split([Environment.NewLine], StringSplitOptions.None).ToList();
 
             var insidePaymentTerms = false;
             var insideCbcNote = false;
@@ -717,7 +717,7 @@ namespace s2industries.ZUGFeRD.Test
             var ms = new MemoryStream();
             desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
-            var lines = new StreamReader(ms).ReadToEnd().Split([System.Environment.NewLine], StringSplitOptions.None).ToList();
+            var lines = new StreamReader(ms).ReadToEnd().Split([Environment.NewLine], StringSplitOptions.None).ToList();
 
             var insidePaymentTerms = false;
             var insideCbcNote = false;
@@ -1183,7 +1183,7 @@ namespace s2industries.ZUGFeRD.Test
         public void TestNote()
         {
             var descriptor = InvoiceProvider.CreateInvoice();
-            var note = System.Guid.NewGuid().ToString();
+            var note = Guid.NewGuid().ToString();
             descriptor.AddNote(note);
 
             var ms = new MemoryStream();
@@ -1201,7 +1201,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestDespatchDocumentReference()
         {
-            var reference = System.Guid.NewGuid().ToString();
+            var reference = Guid.NewGuid().ToString();
             var adviseDate = DateTime.Today;
 
             var descriptor = InvoiceProvider.CreateInvoice();

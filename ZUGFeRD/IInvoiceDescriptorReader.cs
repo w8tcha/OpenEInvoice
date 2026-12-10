@@ -33,7 +33,7 @@ internal abstract class IInvoiceDescriptorReader
 
     public InvoiceDescriptor Load(string filename)
     {
-        if (!System.IO.File.Exists(filename))
+        if (!File.Exists(filename))
         {
             throw new FileNotFoundException();
         }
@@ -47,7 +47,7 @@ internal abstract class IInvoiceDescriptorReader
 
     public bool IsReadableByThisReaderVersion(string filename)
     {
-        if (!System.IO.File.Exists(filename))
+        if (!File.Exists(filename))
         {
             throw new FileNotFoundException();
         }

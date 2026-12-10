@@ -488,7 +488,7 @@ public class ZUGFeRD20Tests : TestBase
         var desc = InvoiceDescriptor.Load(s);
         s.Close();
 
-        var uuid = System.Guid.NewGuid().ToString();
+        var uuid = Guid.NewGuid().ToString();
         var issueDateTime = DateTime.Today;
 
         desc.SellerOrderReferencedDocument = new SellerOrderReferencedDocument()

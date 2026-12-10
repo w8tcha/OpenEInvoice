@@ -34,20 +34,20 @@ public class ExcelCell
 
     public ExcelCell(ExcelWorksheet worksheet, string column, int row)
     {
-        this._worksheet = worksheet;
-        this._column = column;
-        this._row = row;
-        this._cell = $"{column}{row}";
+        _worksheet = worksheet;
+        _column = column;
+        _row = row;
+        _cell = $"{column}{row}";
     }
 
 
     public ExcelCell(ExcelWorksheet worksheet, string cell)
     {
-        this._worksheet = worksheet;
+        _worksheet = worksheet;
         var rowValue = Regex.Match(cell, @"\d+").Value;
-        this._row = int.Parse(rowValue);
-        this._column = cell.Replace(rowValue, "");
-        this._cell = cell;
+        _row = int.Parse(rowValue);
+        _column = cell.Replace(rowValue, "");
+        _cell = cell;
     }
 
 
@@ -60,7 +60,7 @@ public class ExcelCell
         {
             if (float.TryParse(text, out float f))
             {
-                this._worksheet.Cells[this._cell].Value = f;
+                _worksheet.Cells[_cell].Value = f;
                 return this;
             }
         }
@@ -68,12 +68,12 @@ public class ExcelCell
         {
             if (int.TryParse(text, out int i))
             {
-                this._worksheet.Cells[this._cell].Value = i;
+                _worksheet.Cells[_cell].Value = i;
                 return this;
             }
         }
 
-        this._worksheet.Cells[this._cell].Value = text;
+        _worksheet.Cells[_cell].Value = text;
         return this;
     } // !setText()
 
@@ -82,11 +82,11 @@ public class ExcelCell
     {
         if (isArrayFormula)
         {
-            this._worksheet.Cells[this._cell].CreateArrayFormula(formula);
+            _worksheet.Cells[_cell].CreateArrayFormula(formula);
         }
         else
         {
-            this._worksheet.Cells[this._cell].Formula = formula;
+            _worksheet.Cells[_cell].Formula = formula;
         }
         return this;
     } // !setFormula()
@@ -96,12 +96,12 @@ public class ExcelCell
     {
         if (!value.HasValue)
         {
-            var retval = this.setText("");
+            var retval = setText("");
             return retval;
         }
         else
         {
-            var retval = this.setText(value.Value.ToString(formatString));
+            var retval = setText(value.Value.ToString(formatString));
             if (formatString.Contains(".#") || formatString.Contains(".0"))
             {
                 retval.formatWithDecimals();
@@ -113,49 +113,49 @@ public class ExcelCell
 
     public ExcelCell setIndent(int indent = 5)
     {
-        this._worksheet.Cells[this._cell].Style.Indent = indent;
+        _worksheet.Cells[_cell].Style.Indent = indent;
         return this;
     }
 
 
     public ExcelCell formatWithDecimals()
     {
-        this._worksheet.Cells[this._cell].Style.Numberformat.Format = "#,##0.00";
+        _worksheet.Cells[_cell].Style.Numberformat.Format = "#,##0.00";
         return this;
     }
 
 
     public ExcelCell setBold(bool isBold = true)
     {
-        this._worksheet.Cells[this._cell].Style.Font.Bold = isBold;
+        _worksheet.Cells[_cell].Style.Font.Bold = isBold;
         return this;
     }
 
 
     public ExcelCell setItalic(bool isItalic = true)
     {
-        this._worksheet.Cells[this._cell].Style.Font.Italic = isItalic;
+        _worksheet.Cells[_cell].Style.Font.Italic = isItalic;
         return this;
     }        
 
 
     public ExcelCell setFontSize(int fontSize = 10)
     {
-        this._worksheet.Cells[this._cell].Style.Font.Size = fontSize;
+        _worksheet.Cells[_cell].Style.Font.Size = fontSize;
         return this;
     }
 
 
     public ExcelCell setAlignRight()
     {
-        this._worksheet.Cells[this._cell].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Right;
+        _worksheet.Cells[_cell].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Right;
         return this;
     }
 
 
     public ExcelCell setAlignCenter()
     {
-        this._worksheet.Cells[this._cell].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
+        _worksheet.Cells[_cell].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
         return this;
     } // !setAlignCenter()
 
@@ -176,19 +176,19 @@ public class ExcelCell
     {
         if (top)
         {
-            this._worksheet.Cells[this._cell].Style.Border.Top.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+            _worksheet.Cells[_cell].Style.Border.Top.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
         }
         if (right)
         {
-            this._worksheet.Cells[this._cell].Style.Border.Right.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+            _worksheet.Cells[_cell].Style.Border.Right.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
         }
         if (bottom)
         {
-            this._worksheet.Cells[this._cell].Style.Border.Bottom.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+            _worksheet.Cells[_cell].Style.Border.Bottom.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
         }
         if (left)
         {
-            this._worksheet.Cells[this._cell].Style.Border.Left.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+            _worksheet.Cells[_cell].Style.Border.Left.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
         }
         return this;
     } // !setBorder()
@@ -196,28 +196,28 @@ public class ExcelCell
 
     public string getCellAddress()
     {
-        return $"{this._worksheet.Name}!{this._worksheet.Cells[this._cell].Address}";
+        return $"{_worksheet.Name}!{_worksheet.Cells[_cell].Address}";
     } // !getCellAddress()
 
 
     public ExcelCell setColor(ExcelColors color)
     {
-        this._worksheet.Cells[this._cell].Style.Font.Color.SetColor(_translateColor(color));
+        _worksheet.Cells[_cell].Style.Font.Color.SetColor(_translateColor(color));
         return this;
     }
 
 
     public ExcelCell setBackground(ExcelColors color)
     {
-        this._worksheet.Cells[this._cell].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
-        this._worksheet.Cells[this._cell].Style.Fill.BackgroundColor.SetColor(_translateColor(color));
+        _worksheet.Cells[_cell].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+        _worksheet.Cells[_cell].Style.Fill.BackgroundColor.SetColor(_translateColor(color));
         return this;
     }
 
 
     public ExcelCell joinColumns(string untilColumn)
     {
-        this._worksheet.Cells[$"{this._cell}:{$"{untilColumn}{this._row}"}"].Merge = true;
+        _worksheet.Cells[$"{_cell}:{$"{untilColumn}{_row}"}"].Merge = true;
         return this;
     } // !joinColumns()
 
@@ -228,14 +228,14 @@ public class ExcelCell
         {
             case ExcelColors.Yellow:
             {
-                return System.Drawing.Color.FromArgb(255, 192, 0);
+                return Color.FromArgb(255, 192, 0);
             }
             case ExcelColors.Green:
             {
-                return System.Drawing.Color.FromArgb(0, 128, 0);
+                return Color.FromArgb(0, 128, 0);
             }
         }
 
-        return System.Drawing.Color.FromArgb(255, 255, 255);
+        return Color.FromArgb(255, 255, 255);
     } // !_translateColor()
 }

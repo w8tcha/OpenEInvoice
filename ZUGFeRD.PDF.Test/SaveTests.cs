@@ -55,7 +55,7 @@ public sealed class SaveTests : TestBase
         await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
 
         // very basic test
-        var result = await System.IO.File.ReadAllTextAsync(targetPath);
+        var result = await File.ReadAllTextAsync(targetPath);
         Assert.IsTrue(result.Contains("/FontFile") || result.Contains("/FontFile2") || result.Contains("/FontFile3"));
 
         // load fonts using PDFsharp

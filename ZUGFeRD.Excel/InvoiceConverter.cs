@@ -62,18 +62,18 @@ public class InvoiceConverter
 
     public static void ToExcel(InvoiceDescriptor descriptor, string outputPath)
     {
-        if (System.IO.File.Exists(outputPath))
+        if (File.Exists(outputPath))
         {
             try
             {
-                System.IO.File.Delete(outputPath);
+                File.Delete(outputPath);
             }
             catch
             {                    
             }
         }
 
-        if (System.IO.File.Exists(outputPath))
+        if (File.Exists(outputPath))
         {
             throw new Exception($"Output file {outputPath} exists and could not be deleted");
         }

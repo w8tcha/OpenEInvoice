@@ -368,7 +368,7 @@ public class TradeLineItem(string lineId)
     public TradeLineItem AddTradeAllowance(CurrencyCodes currency, decimal? basisAmount, decimal actualAmount,
         string reason, AllowanceReasonCodes? reasonCode = null)
     {
-        this.TradeAllowanceCharges.Add(new TradeAllowance()
+        TradeAllowanceCharges.Add(new TradeAllowance()
         {
             Currency = currency,
             ActualAmount = actualAmount,
@@ -393,7 +393,7 @@ public class TradeLineItem(string lineId)
     public TradeLineItem AddTradeCharge(CurrencyCodes currency, decimal? basisAmount, decimal actualAmount,
         string reason, ChargeReasonCodes? reasonCode = null)
     {
-        this.TradeAllowanceCharges.Add(new TradeCharge()
+        TradeAllowanceCharges.Add(new TradeCharge()
         {
             Currency = currency,
             ActualAmount = actualAmount,
@@ -419,7 +419,7 @@ public class TradeLineItem(string lineId)
     public TradeLineItem AddTradeAllowance(CurrencyCodes currency, decimal? basisAmount, decimal actualAmount,
         decimal? allowancePercentage, string reason, AllowanceReasonCodes? reasonCode = null)
     {
-        this.TradeAllowanceCharges.Add(new TradeAllowance()
+        TradeAllowanceCharges.Add(new TradeAllowance()
         {
             Currency = currency,
             ActualAmount = actualAmount,
@@ -446,7 +446,7 @@ public class TradeLineItem(string lineId)
     public TradeLineItem AddTradeCharge(CurrencyCodes currency, decimal? basisAmount, decimal actualAmount,
         decimal? chargePercentage, string reason, ChargeReasonCodes? reasonCode = null)
     {
-        this.TradeAllowanceCharges.Add(new TradeCharge()
+        TradeAllowanceCharges.Add(new TradeCharge()
         {
             Currency = currency,
             ActualAmount = actualAmount,
@@ -465,7 +465,7 @@ public class TradeLineItem(string lineId)
     /// <returns></returns>
     public IList<AbstractTradeAllowanceCharge> GetTradeAllowanceCharges()
     {
-        return this.TradeAllowanceCharges;
+        return TradeAllowanceCharges;
     } // !GetTradeAllowanceCharges()
 
 
@@ -474,7 +474,7 @@ public class TradeLineItem(string lineId)
     /// </summary>
     public IList<TradeAllowance> GetTradeAllowances()
     {
-        return [.. this.TradeAllowanceCharges.OfType<TradeAllowance>()];
+        return [.. TradeAllowanceCharges.OfType<TradeAllowance>()];
     } // !GetTradeAllowances()
 
 
@@ -483,7 +483,7 @@ public class TradeLineItem(string lineId)
     /// </summary>
     public IList<TradeCharge> GetTradeCharges()
     {
-        return [.. this.TradeAllowanceCharges.OfType<TradeCharge>()];
+        return [.. TradeAllowanceCharges.OfType<TradeCharge>()];
     } // !GetTradeCharges()
 
 
@@ -499,7 +499,7 @@ public class TradeLineItem(string lineId)
         string reason,
         AllowanceReasonCodes? reasonCode = null)
     {
-        this.SpecifiedTradeAllowanceCharges.Add(new TradeAllowance()
+        SpecifiedTradeAllowanceCharges.Add(new TradeAllowance()
         {                
             Currency = currency,
             ActualAmount = actualAmount,
@@ -523,7 +523,7 @@ public class TradeLineItem(string lineId)
         string reason,
         ChargeReasonCodes? reasonCode = null)
     {
-        this.SpecifiedTradeAllowanceCharges.Add(new TradeCharge()
+        SpecifiedTradeAllowanceCharges.Add(new TradeCharge()
         {
             Currency = currency,
             ActualAmount = actualAmount,
@@ -548,7 +548,7 @@ public class TradeLineItem(string lineId)
         decimal? chargePercentage, string reason,
         AllowanceReasonCodes? reasonCode = null)
     {
-        this.SpecifiedTradeAllowanceCharges.Add(new TradeAllowance()
+        SpecifiedTradeAllowanceCharges.Add(new TradeAllowance()
         {
             Currency = currency,
             ActualAmount = actualAmount,
@@ -574,7 +574,7 @@ public class TradeLineItem(string lineId)
         decimal? chargePercentage, string reason,
         ChargeReasonCodes? reasonCode = null)
     {
-        this.SpecifiedTradeAllowanceCharges.Add(new TradeCharge()
+        SpecifiedTradeAllowanceCharges.Add(new TradeCharge()
         {
             Currency = currency,
             ActualAmount = actualAmount,
@@ -595,7 +595,7 @@ public class TradeLineItem(string lineId)
     {
         return
         [
-            .. this.SpecifiedTradeAllowanceCharges.OfType<TradeAllowance>()
+            .. SpecifiedTradeAllowanceCharges.OfType<TradeAllowance>()
         ];
     } // !GetSpecifiedTradeAllowances()
 
@@ -606,7 +606,7 @@ public class TradeLineItem(string lineId)
     /// <returns></returns>
     public IList<TradeCharge> GetSpecifiedTradeCharges()
     {
-        return [.. this.SpecifiedTradeAllowanceCharges.OfType<TradeCharge>()];
+        return [.. SpecifiedTradeAllowanceCharges.OfType<TradeCharge>()];
     } // !GetSpecifiedTradeAllowanceCharges()
 
 
@@ -617,7 +617,7 @@ public class TradeLineItem(string lineId)
     /// </summary>
     public TradeLineItem SetParentLineId(string parentLineId)
     {
-        this.AssociatedDocument.ParentLineID = parentLineId;
+        AssociatedDocument.ParentLineID = parentLineId;
         return this;
     }
 
@@ -628,7 +628,7 @@ public class TradeLineItem(string lineId)
     /// <param name="lineStatusReasonCode">The reason code explaining the status</param>
     public TradeLineItem SetLineStatus(LineStatusCodes lineStatusCode, LineStatusReasonCodes lineStatusReasonCode)
     {
-        this.AssociatedDocument.SetLineStatus(lineStatusCode, lineStatusReasonCode);
+        AssociatedDocument.SetLineStatus(lineStatusCode, lineStatusReasonCode);
         return this;
     }
 
@@ -642,7 +642,7 @@ public class TradeLineItem(string lineId)
     /// <param name="deliveryNoteReferencedLineId">The identifier of the delivery note item. BT-X-93</param>
     public TradeLineItem SetDeliveryNoteReferencedDocument(string deliveryNoteId, DateTime? deliveryNoteDate, string deliveryNoteReferencedLineId = null)
     {
-        this.DeliveryNoteReferencedDocument = new DeliveryNoteReferencedDocument()
+        DeliveryNoteReferencedDocument = new DeliveryNoteReferencedDocument()
         {
             ID = deliveryNoteId,
             IssueDateTime = deliveryNoteDate,
@@ -661,7 +661,7 @@ public class TradeLineItem(string lineId)
     /// <param name="issueDateTime">Issue date and time of the document</param>
     public TradeLineItem AddAdditionalReferencedDocument(string id, AdditionalReferencedDocumentTypeCode typeCode, ReferenceTypeCodes? code = null, DateTime? issueDateTime = null)
     {
-        this.AdditionalReferencedDocuments.Add(new AdditionalReferencedDocument()
+        AdditionalReferencedDocuments.Add(new AdditionalReferencedDocument()
         {
             ID = id,
             IssueDateTime = issueDateTime,
@@ -680,7 +680,7 @@ public class TradeLineItem(string lineId)
     /// <param name="quantityCodes">Unit code for the quantity</param>
     public TradeLineItem AddIncludedReferencedProduct(string name, decimal? unitQuantity = null, QuantityCodes? quantityCodes = null)
     {
-        this.IncludedReferencedProducts.Add(new IncludedReferencedProduct()
+        IncludedReferencedProducts.Add(new IncludedReferencedProduct()
         {
             Name = name,
             UnitQuantity = unitQuantity,
@@ -706,7 +706,7 @@ public class TradeLineItem(string lineId)
         string name = null, ReferenceTypeCodes? referenceTypeCode = null, byte[] attachmentBinaryObject = null,
         string filename = null, string uriID = null, string lineID = null)
     {
-        this.AdditionalReferencedDocuments.Add(new AdditionalReferencedDocument()
+        AdditionalReferencedDocuments.Add(new AdditionalReferencedDocument()
         {
             ReferenceTypeCode = referenceTypeCode,
             ID = id,
@@ -728,7 +728,7 @@ public class TradeLineItem(string lineId)
     /// <returns></returns>
     public IList<AdditionalReferencedDocument> GetAdditionalReferencedDocuments()
     {
-        return this.AdditionalReferencedDocuments;
+        return AdditionalReferencedDocuments;
     } // !GetAdditionalReferencedDocuments()
 
 
@@ -739,7 +739,7 @@ public class TradeLineItem(string lineId)
     /// </summary>
     public TradeLineItem SetOrderReferencedDocument(string orderReferencedId, DateTime? orderReferencedDate, string orderReferencedLineId)
     {
-        this.BuyerOrderReferencedDocument = new BuyerOrderReferencedDocument()
+        BuyerOrderReferencedDocument = new BuyerOrderReferencedDocument()
         {
             ID = orderReferencedId,
             IssueDateTime = orderReferencedDate,
@@ -758,7 +758,7 @@ public class TradeLineItem(string lineId)
     /// <param name="contractReferencedLineId">The identifier of the contract position. BT-X-25</param>
     public TradeLineItem SetContractReferencedDocument(string contractReferencedId, DateTime? contractReferencedDate, string contractReferencedLineId = null)
     {
-        this.ContractReferencedDocument = new ContractReferencedDocument()
+        ContractReferencedDocument = new ContractReferencedDocument()
         {
             ID = contractReferencedId,
             IssueDateTime = contractReferencedDate,
@@ -776,7 +776,7 @@ public class TradeLineItem(string lineId)
     /// <param name="AccountTypeCode">Type of the account - optional</param>
     public TradeLineItem AddReceivableSpecifiedTradeAccountingAccount(string AccountID, AccountingAccountTypeCodes? AccountTypeCode = null)
     {
-        this.ReceivableSpecifiedTradeAccountingAccounts.Add(new ReceivableSpecifiedTradeAccountingAccount()
+        ReceivableSpecifiedTradeAccountingAccounts.Add(new ReceivableSpecifiedTradeAccountingAccount()
         {
             TradeAccountID = AccountID,
             TradeAccountTypeCode = AccountTypeCode
@@ -800,7 +800,7 @@ public class TradeLineItem(string lineId)
 
     internal void _AddDesignatedProductClassification(DesignatedProductClassificationClassCodes? listID, string listVersionID = null, string classCode = null, string className = null)
     { 
-        this.DesignatedProductClassifications.Add(new DesignatedProductClassification()
+        DesignatedProductClassifications.Add(new DesignatedProductClassification()
         {
             ClassCode = classCode,
             ClassName = className,
@@ -815,7 +815,7 @@ public class TradeLineItem(string lineId)
     /// </summary>
     public bool AnyDesignatedProductClassifications()
     {
-        return this.DesignatedProductClassifications.Count > 0;
+        return DesignatedProductClassifications.Count > 0;
     } // !AnyDesignatedProductClassifications()
 
 
@@ -825,7 +825,7 @@ public class TradeLineItem(string lineId)
     /// <returns></returns>
     public List<DesignatedProductClassification> GetDesignatedProductClassifications()
     {
-        return this.DesignatedProductClassifications;
+        return DesignatedProductClassifications;
     } // !GetDesignatedProductClassifications()
 
 
@@ -835,7 +835,7 @@ public class TradeLineItem(string lineId)
     /// <returns></returns>
     public List<DesignatedProductClassification> GetDesignatedProductClassificationsByClassCode(string classCode)
     {
-        return [.. this.DesignatedProductClassifications.Where(c => c.ClassCode.Equals(classCode))];
+        return [.. DesignatedProductClassifications.Where(c => c.ClassCode.Equals(classCode))];
     } // !GetDesignatedProductClassificationsByClassCode()
 
 
@@ -874,8 +874,8 @@ public class TradeLineItem(string lineId)
     /// <returns>The trade line item</returns>
     public TradeLineItem SetBillingPeriod(DateTime? billingPeriodStart, DateTime? billingPeriodEnd)
     {
-        this.BillingPeriodStart = billingPeriodStart;
-        this.BillingPeriodEnd = billingPeriodEnd;
+        BillingPeriodStart = billingPeriodStart;
+        BillingPeriodEnd = billingPeriodEnd;
         return this;
     } // !SetBillingPeriod()
 
@@ -887,7 +887,7 @@ public class TradeLineItem(string lineId)
     /// <param name="value">Value of the attribute</param>
     public void AddApplicableProductCharacteristic(string description, string value)
     {
-        this.ApplicableProductCharacteristics.Add(new ApplicableProductCharacteristic()
+        ApplicableProductCharacteristics.Add(new ApplicableProductCharacteristic()
         {
             Description = description,
             Value = value

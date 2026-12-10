@@ -138,37 +138,37 @@ internal class ProfileAwareXmlTextWriter
     /// </summary>
     private bool _NeedToIndentEndElement = false;
 
-    public ProfileAwareXmlTextWriter(string filename, System.Text.Encoding encoding, Profile profile, bool automaticallyCleanInvalicXmlCharacters = false)
+    public ProfileAwareXmlTextWriter(string filename, Encoding encoding, Profile profile, bool automaticallyCleanInvalicXmlCharacters = false)
     {
-        this.TextWriter = XmlWriter.Create(filename, new XmlWriterSettings()
+        TextWriter = XmlWriter.Create(filename, new XmlWriterSettings()
         {
             Encoding = encoding,
             Indent = true
         });
 
-        this.CurrentProfile = profile;
-        this._AutomaticallyCleanInvalidXmlCharacters = automaticallyCleanInvalicXmlCharacters;
+        CurrentProfile = profile;
+        _AutomaticallyCleanInvalidXmlCharacters = automaticallyCleanInvalicXmlCharacters;
     } // !ProfileAwareXmlTextWriter()
 
     public ProfileAwareXmlTextWriter(System.IO.Stream w, Profile profile, bool automaticallyCleanInvalicXmlCharacters = false)
     {
-        this.TextWriter = XmlWriter.Create(w, new XmlWriterSettings()
+        TextWriter = XmlWriter.Create(w, new XmlWriterSettings()
         {
             Encoding = new UTF8Encoding(false, true),
             Indent = true
         });
-        this.CurrentProfile = profile;
-        this._AutomaticallyCleanInvalidXmlCharacters = automaticallyCleanInvalicXmlCharacters;
+        CurrentProfile = profile;
+        _AutomaticallyCleanInvalidXmlCharacters = automaticallyCleanInvalicXmlCharacters;
     } // !ProfileAwareXmlTextWriter()
 
     public void Close()
     {
-        this.TextWriter?.Close();
+        TextWriter?.Close();
     } // !Close()
 
     public void Flush()
     {
-        this.TextWriter?.Flush();
+        TextWriter?.Flush();
     } // !Flush()
 
     public void WriteStartElement(string prefix, string localName, Profile profile = Profile.Unknown)
@@ -176,22 +176,22 @@ internal class ProfileAwareXmlTextWriter
         var safeProfile = profile;
         if (profile == Profile.Unknown)
         {
-            safeProfile = this.CurrentProfile;
+            safeProfile = CurrentProfile;
         }
 
         if (!_IsNodeVisible() || !_DoesProfileFitToCurrentProfile(safeProfile))
         {
-            this.XmlStack.Push(new StackInfo() { Profile = safeProfile, IsVisible = false, Prefix = prefix, LocalName = localName });
+            XmlStack.Push(new StackInfo() { Profile = safeProfile, IsVisible = false, Prefix = prefix, LocalName = localName });
         }
         else
         {
-            this.XmlStack.Push(new StackInfo() { Profile = safeProfile, IsVisible = true, Prefix = prefix, LocalName = localName });
+            XmlStack.Push(new StackInfo() { Profile = safeProfile, IsVisible = true, Prefix = prefix, LocalName = localName });
         }
     } // !WriteStartElement()
 
     public void WriteEndElement()
     {
-        var infoForCurrentXmlLevel = this.XmlStack.Pop();
+        var infoForCurrentXmlLevel = XmlStack.Pop();
         if (infoForCurrentXmlLevel.IsWritten)
         {
             if (_NeedToIndentEndElement)
@@ -200,7 +200,7 @@ internal class ProfileAwareXmlTextWriter
                 _NeedToIndentEndElement = false;
             }
 
-            this.TextWriter?.WriteEndElement();
+            TextWriter?.WriteEndElement();
         }
     } // !WriteEndElement()
 
@@ -243,10 +243,10 @@ internal class ProfileAwareXmlTextWriter
         var safeProfile = profile;
         if (profile == Profile.Unknown)
         {
-            safeProfile = this.CurrentProfile;
+            safeProfile = CurrentProfile;
         }
 
-        if (this.TextWriter == null || !_IsNodeVisible() || !_DoesProfileFitToCurrentProfile(safeProfile))
+        if (TextWriter == null || !_IsNodeVisible() || !_DoesProfileFitToCurrentProfile(safeProfile))
         {
             return;
         }
@@ -256,36 +256,36 @@ internal class ProfileAwareXmlTextWriter
         // write value
         if (!string.IsNullOrWhiteSpace(prefix))
         {
-            this.TextWriter.WriteElementString(prefix, localName, ns, value);
+            TextWriter.WriteElementString(prefix, localName, ns, value);
         }
         else if (!string.IsNullOrWhiteSpace(ns))
         {
-            this.TextWriter.WriteElementString(localName, ns, value);
+            TextWriter.WriteElementString(localName, ns, value);
         }
         else
         {
-            this.TextWriter.WriteElementString(localName, value);
+            TextWriter.WriteElementString(localName, value);
         }
     } // !WriteElementString()
 
     public void WriteStartDocument()
     {
-        this.TextWriter?.WriteStartDocument();
+        TextWriter?.WriteStartDocument();
     }
 
     public void WriteStartDocument(bool standalone)
     {
-        this.TextWriter?.WriteStartDocument(standalone);
+        TextWriter?.WriteStartDocument(standalone);
     }
 
     public void WriteEndDocument()
     {
-        this.TextWriter?.WriteEndDocument();
+        TextWriter?.WriteEndDocument();
     }
 
     public void WriteAttributeString(string prefix, string localName, string value, Profile profile = Profile.Unknown)
     {
-        var infoForCurrentNode = this.XmlStack.First();
+        var infoForCurrentNode = XmlStack.First();
         if (!infoForCurrentNode.IsVisible)
         {
             return;
@@ -293,8 +293,8 @@ internal class ProfileAwareXmlTextWriter
 
         if (profile != Profile.Unknown)
         {
-            var bitmask = profile & this.CurrentProfile;
-            if (bitmask != this.CurrentProfile)
+            var bitmask = profile & CurrentProfile;
+            if (bitmask != CurrentProfile)
             {
                 return;
             }
@@ -305,11 +305,11 @@ internal class ProfileAwareXmlTextWriter
         // write value
         if (!string.IsNullOrWhiteSpace(prefix))
         {
-            this.TextWriter?.WriteAttributeString(prefix, localName, null, value);
+            TextWriter?.WriteAttributeString(prefix, localName, null, value);
         }
         else
         {
-            this.TextWriter?.WriteAttributeString(localName, value);
+            TextWriter?.WriteAttributeString(localName, value);
         }
     } // !WriteAttributeString()
 
@@ -327,7 +327,7 @@ internal class ProfileAwareXmlTextWriter
             }
         }
 
-        var infoForCurrentNode = this.XmlStack.First();
+        var infoForCurrentNode = XmlStack.First();
         if (!infoForCurrentNode.IsVisible)
         {
             return;
@@ -336,7 +336,7 @@ internal class ProfileAwareXmlTextWriter
         _FlushPendingStartElements();
 
         // write value
-        this.TextWriter?.WriteValue(value);
+        TextWriter?.WriteValue(value);
     } // !WriteAttributeString()
 
     public void WriteComment(string comment)
@@ -353,7 +353,7 @@ internal class ProfileAwareXmlTextWriter
             }
         }
 
-        var infoForCurrentNode = this.XmlStack.FirstOrDefault();
+        var infoForCurrentNode = XmlStack.FirstOrDefault();
         if (infoForCurrentNode is { IsVisible: false })
         {
             return;
@@ -362,7 +362,7 @@ internal class ProfileAwareXmlTextWriter
         _FlushPendingStartElements();
 
         // write value
-        this.TextWriter?.WriteComment(comment);
+        TextWriter?.WriteComment(comment);
     } // !WriteComment()
 
     public void WriteRawString(string value)
@@ -379,7 +379,7 @@ internal class ProfileAwareXmlTextWriter
             }
         }
 
-        var infoForCurrentNode = this.XmlStack.First();
+        var infoForCurrentNode = XmlStack.First();
         if (!infoForCurrentNode.IsVisible)
         {
             return;
@@ -389,7 +389,7 @@ internal class ProfileAwareXmlTextWriter
         _NeedToIndentEndElement = true;
 
         // write value
-        this.TextWriter?.WriteString(value);
+        TextWriter?.WriteString(value);
     } // !WriteRawString()
 
     /// <summary>
@@ -397,12 +397,12 @@ internal class ProfileAwareXmlTextWriter
     /// </summary>
     public void WriteRawIndention()
     {
-        if (this.TextWriter == null)
+        if (TextWriter == null)
         {
             return;
         }
 
-        var infoForCurrentNode = this.XmlStack.First();
+        var infoForCurrentNode = XmlStack.First();
         if (!infoForCurrentNode.IsVisible)
         {
             return;
@@ -412,9 +412,9 @@ internal class ProfileAwareXmlTextWriter
         _NeedToIndentEndElement = true;
 
         // write value
-        for (var i = 0; i < this.XmlStack.Count; i++)
+        for (var i = 0; i < XmlStack.Count; i++)
         {
-            this.TextWriter?.WriteString(this.TextWriter.Settings.IndentChars);
+            TextWriter?.WriteString(TextWriter.Settings.IndentChars);
         }
     } // !WriteRawIndention()
 
@@ -422,12 +422,12 @@ internal class ProfileAwareXmlTextWriter
     #region Stack Management
     private void _FlushPendingStartElements()
     {
-        if (this.TextWriter == null)
+        if (TextWriter == null)
         {
             return;
         }
 
-        var items = this.XmlStack.ToArray();
+        var items = XmlStack.ToArray();
         // items[0] = top (current), items[Length-1] = bottom (root)
         // iterate from root to current so start elements are written in document order
         for (var i = items.Length - 1; i >= 0; i--)
@@ -447,15 +447,15 @@ internal class ProfileAwareXmlTextWriter
 
             if (!string.IsNullOrWhiteSpace(info.Prefix))
             {
-                this.TextWriter.WriteStartElement(info.Prefix, info.LocalName, ns);
+                TextWriter.WriteStartElement(info.Prefix, info.LocalName, ns);
             }
             else if (!string.IsNullOrWhiteSpace(ns))
             {
-                this.TextWriter.WriteStartElement(info.LocalName, ns);
+                TextWriter.WriteStartElement(info.LocalName, ns);
             }
             else
             {
-                this.TextWriter.WriteStartElement(info.LocalName);
+                TextWriter.WriteStartElement(info.LocalName);
             }
 
             info.IsWritten = true;
@@ -467,8 +467,8 @@ internal class ProfileAwareXmlTextWriter
     {
         if (profile != Profile.Unknown)
         {
-            var maskedProfile = (profile & this.CurrentProfile);
-            if (maskedProfile != this.CurrentProfile)
+            var maskedProfile = (profile & CurrentProfile);
+            if (maskedProfile != CurrentProfile)
             {
                 return false;
             }
@@ -479,7 +479,7 @@ internal class ProfileAwareXmlTextWriter
 
     private bool _IsNodeVisible()
     {
-        foreach (var stackInfo in this.XmlStack)
+        foreach (var stackInfo in XmlStack)
         {
             if (!stackInfo.IsVisible)
             {
@@ -494,17 +494,17 @@ internal class ProfileAwareXmlTextWriter
     #region Convenience functions
     public void WriteElementString(string prefix, string localName, string value, Profile profile = Profile.Unknown)
     {
-        this.WriteElementString(prefix, localName, null, value, profile);
+        WriteElementString(prefix, localName, null, value, profile);
     } // !WriteElementString()
 
     public void WriteAttributeString(string localName, string value, Profile profile = Profile.Unknown)
     {
-        this.WriteAttributeString(null, localName, value, profile);
+        WriteAttributeString(null, localName, value, profile);
     } // !WriteAttributeString(
 
     internal void SetNamespaces(Dictionary<string, string> namespaces)
     {
-        this.Namespaces = namespaces;
+        Namespaces = namespaces;
     }
     #endregion // !Convenience functions
 

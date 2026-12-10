@@ -56,7 +56,7 @@ public class AssociatedDocument
     /// <param name="lineID"></param>
     internal AssociatedDocument(string lineID)
     {
-        this.LineID = lineID;
+        LineID = lineID;
     }
 
     /// <summary>
@@ -82,7 +82,7 @@ public class AssociatedDocument
     /// </summary>
     internal void SetLineStatus(LineStatusCodes? lineStatusCode, LineStatusReasonCodes? lineStatusReasonCode)
     {
-        this.LineStatusCode = lineStatusCode;
-        this.LineStatusReasonCode = lineStatusReasonCode;
+        LineStatusCode = lineStatusCode;
+        LineStatusReasonCode = lineStatusReasonCode;
     }
 }

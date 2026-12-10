@@ -47,7 +47,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         var firstPartOfDocumentBuffer = new byte[1024];
         stream.Read(firstPartOfDocumentBuffer, 0, 1024);
         stream.Position = 0;
-        var firstPartOfDocument = System.Text.Encoding.UTF8.GetString(firstPartOfDocumentBuffer);
+        var firstPartOfDocument = Encoding.UTF8.GetString(firstPartOfDocumentBuffer);
         var isInvoice = true;
 
         var doc = new XmlDocument();

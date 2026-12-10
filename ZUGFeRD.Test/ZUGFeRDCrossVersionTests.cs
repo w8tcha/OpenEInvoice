@@ -218,8 +218,8 @@ public class ZUGFeRDCrossVersionTests : TestBase
     [TestMethod]
     public void TestCommentLine()
     {
-        var expectedComment = System.Guid.NewGuid().ToString();
-        var expectedCustomLineId = System.Guid.NewGuid().ToString();
+        var expectedComment = Guid.NewGuid().ToString();
+        var expectedCustomLineId = Guid.NewGuid().ToString();
 
         // test with automatic line id
         var desc = InvoiceProvider.CreateInvoice();
@@ -526,7 +526,7 @@ public class ZUGFeRDCrossVersionTests : TestBase
     [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL)]
     public void TestSellerTaxRepresentative(ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format)
     {
-        var name = System.Guid.NewGuid().ToString();
+        var name = Guid.NewGuid().ToString();
 
         var desc = InvoiceProvider.CreateInvoice();
         desc.SellerTaxRepresentative = new Party()
@@ -548,7 +548,7 @@ public class ZUGFeRDCrossVersionTests : TestBase
     [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII)]
     public void TestSellerTaxRepresentativeInNonSupportedVersions(ZUGFeRDVersion version, ZUGFeRDFormats format)
     {
-        var name = System.Guid.NewGuid().ToString();
+        var name = Guid.NewGuid().ToString();
 
         var desc = InvoiceProvider.CreateInvoice();
         desc.SellerTaxRepresentative = new Party()
@@ -693,7 +693,7 @@ public class ZUGFeRDCrossVersionTests : TestBase
     {
         var desc = InvoiceProvider.CreateInvoice();
 
-        var headerComment = System.Guid.NewGuid().ToString();
+        var headerComment = Guid.NewGuid().ToString();
         var ms = new MemoryStream();
         desc.Save(ms, version, profile, format, InvoiceOptionsBuilder.Create().AddHeaderXmlComment(headerComment).EnableXmlComments().Build());
 
@@ -712,7 +712,7 @@ public class ZUGFeRDCrossVersionTests : TestBase
     {
         var desc = InvoiceProvider.CreateInvoice();
 
-        var headerComment = System.Guid.NewGuid().ToString();
+        var headerComment = Guid.NewGuid().ToString();
         var ms = new MemoryStream();
         desc.Save(ms, version, profile, format, InvoiceOptionsBuilder.Create().AddHeaderXmlComment(headerComment).EnableXmlComments(false).Build());
 
@@ -1358,7 +1358,7 @@ public class ZUGFeRDCrossVersionTests : TestBase
         ms.Seek(0, SeekOrigin.Begin);
 
         // Check raw XML: exactly one TaxTotalAmount element with invoice currencyID
-        var xml = new System.IO.StreamReader(ms).ReadToEnd();
+        var xml = new StreamReader(ms).ReadToEnd();
         ms.Seek(0, SeekOrigin.Begin);
 
         var xmlDoc = new XmlDocument();
@@ -1401,7 +1401,7 @@ public class ZUGFeRDCrossVersionTests : TestBase
         ms.Seek(0, SeekOrigin.Begin);
 
         // Check raw XML: exactly two TaxTotalAmount elements
-        var xml = new System.IO.StreamReader(ms).ReadToEnd();
+        var xml = new StreamReader(ms).ReadToEnd();
         ms.Seek(0, SeekOrigin.Begin);
 
         var xmlDoc = new XmlDocument();
@@ -1450,7 +1450,7 @@ public class ZUGFeRDCrossVersionTests : TestBase
         desc.Save(ms, version, Profile.Comfort);
         ms.Seek(0, SeekOrigin.Begin);
 
-        var xml = new System.IO.StreamReader(ms).ReadToEnd();
+        var xml = new StreamReader(ms).ReadToEnd();
 
         var xmlDoc = new XmlDocument();
         xmlDoc.LoadXml(xml);
@@ -1677,10 +1677,10 @@ public class ZUGFeRDCrossVersionTests : TestBase
     [TestMethod]
     public void BT27Bt44PuzzlingInUBLandCII()
     {
-        var buyerLegalName = System.Guid.NewGuid().ToString();
-        var buyerTradingName = System.Guid.NewGuid().ToString();
-        var sellerLegalName = System.Guid.NewGuid().ToString();
-        var sellerTradingBusinessName = System.Guid.NewGuid().ToString();
+        var buyerLegalName = Guid.NewGuid().ToString();
+        var buyerTradingName = Guid.NewGuid().ToString();
+        var sellerLegalName = Guid.NewGuid().ToString();
+        var sellerTradingBusinessName = Guid.NewGuid().ToString();
 
         var desc = InvoiceProvider.CreateInvoice();
         desc.Buyer.Name = buyerLegalName;
