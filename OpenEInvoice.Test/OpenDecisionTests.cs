@@ -37,4 +37,43 @@ public class OpenDecisionTests : TestBase
         // profiles without that rule still accept the invoice
         desc.Save(new MemoryStream(), ZUGFeRDVersion.Version23, Profile.Comfort);
     } // !TestSaveToStreamValidatesLikeSaveToFile()
+
+
+    [TestMethod]
+    [DataRow(ZUGFeRDVersion.Version1, Profile.Comfort, ZUGFeRDFormats.CII)]
+    // 2.0 EN16931 shares its identifier with 2.1+ and is detected as 2.3, so use Extended here
+    [DataRow(ZUGFeRDVersion.Version20, Profile.Extended, ZUGFeRDFormats.CII)]
+    [DataRow(ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII)]
+    [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL)]
+    public void TestLoadReadsFromCurrentStreamPosition(ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format)
+    {
+        var invoice = new MemoryStream();
+        InvoiceProvider.CreateInvoice().Save(invoice, version, profile, format);
+
+        // an invoice after other content: detection and loading must both start at the current position
+        var stream = new MemoryStream();
+        // e.g. an invoice of another version written before it into the same stream
+        var other = new MemoryStream();
+        InvoiceProvider.CreateInvoice().Save(other, version == ZUGFeRDVersion.Version1 ? ZUGFeRDVersion.Version23 : ZUGFeRDVersion.Version1, Profile.Extended);
+        var prefix = other.ToArray();
+        stream.Write(prefix, 0, prefix.Length);
+        invoice.CopyTo(stream);
+        stream.Position = prefix.Length;
+
+        Assert.AreEqual(version, InvoiceDescriptor.GetVersion(stream));
+        Assert.AreEqual(prefix.Length, stream.Position);
+        Assert.AreEqual("471102", InvoiceDescriptor.Load(stream).InvoiceNo);
+    } // !TestLoadReadsFromCurrentStreamPosition()
+
+
+    [TestMethod]
+    public void TestLoadDirectlyAfterSave()
+    {
+        var stream = new MemoryStream();
+        InvoiceProvider.CreateInvoice().Save(stream, ZUGFeRDVersion.Version23, Profile.Comfort);
+
+        // Save() resets the position, no rewinding needed
+        Assert.AreEqual(0, stream.Position);
+        Assert.AreEqual("471102", InvoiceDescriptor.Load(stream).InvoiceNo);
+    } // !TestLoadDirectlyAfterSave()
 }

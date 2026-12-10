@@ -123,8 +123,8 @@ internal abstract class IInvoiceDescriptorReader
 
     protected static bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
     {
+        // detect from the current position, which is also where Load() starts reading
         var oldStreamPosition = stream.Position;
-        stream.Position = 0;
         using (var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
         {
             // the identifier may be surrounded by any white space, including line breaks and tabs

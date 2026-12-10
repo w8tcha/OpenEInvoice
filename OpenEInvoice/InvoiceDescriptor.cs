@@ -590,6 +590,7 @@ public class InvoiceDescriptor
     /// <summary>
     /// Gets the ZUGFeRD version of a ZUGFeRD invoice that is passed via stream
     ///
+    /// The invoice is read from the current position of the stream; the position is not changed.
     /// </summary>
     /// <param name="stream">Stream where to read the ZUGFeRD invoice</param>
     /// <returns>ZUGFeRD version of the invoice that was passed to the function</returns>
@@ -660,6 +661,8 @@ public class InvoiceDescriptor
     ///
     /// Important: the stream will not be closed by this function, make sure to close it by yourself!
     ///
+    /// The invoice is read from the current position of the stream. Save() resets the stream to the
+    /// position it had before writing, so a stream can be loaded directly after saving to it.
     /// </summary>
     /// <param name="stream">Stream where to read the ZUGFeRD invoice</param>
     /// <returns></returns>

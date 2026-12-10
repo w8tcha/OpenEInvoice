@@ -555,8 +555,8 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
     private new static bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
     {
+        // detect from the current position, which is also where Load() starts reading
         var oldStreamPosition = stream.Position;
-        stream.Position = 0;
         using (var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
         {
             var data = reader.ReadToEnd().Replace(" ", string.Empty).ToLower();
