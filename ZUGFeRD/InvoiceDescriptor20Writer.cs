@@ -130,10 +130,6 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         _Writer.WriteEndElement(); // !rsm:ExchangedDocument
         #endregion
 
-        /*
-         * @todo continue here to adopt v2 tag names
-         */
-
         #region SupplyChainTradeTransaction
         _Writer.WriteStartElement("rsm", "SupplyChainTradeTransaction");
 
@@ -782,24 +778,6 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 _Writer.WriteEndElement(); // !SpecifiedTradeSettlementPaymentMeans
             }
         }
-
-
-        /*
-         * @todo add writer for this:
-         * <SpecifiedTradeSettlementPaymentMeans>
-         * <TypeCode>42</TypeCode>
-         * 	<Information>Überweisung</Information>
-         * <PayeePartyCreditorFinancialAccount>
-         * 		<IBANID>DE08700901001234567890</IBANID>
-         * 		<ProprietaryID>1234567890</ProprietaryID>
-         * 	</PayeePartyCreditorFinancialAccount>
-         * 	<PayeeSpecifiedCreditorFinancialInstitution>
-         * 		<BICID>GENODEF1M04</BICID>
-         * 		<GermanBankleitzahlID>70090100</GermanBankleitzahlID>
-         * 		<Name>Hausbank München</Name>
-         * 	</PayeeSpecifiedCreditorFinancialInstitution>
-         * </SpecifiedTradeSettlementPaymentMeans>
-         */
 
         //  11. ApplicableTradeTax (optional)
         _writeOptionalTaxes(_Writer, options);

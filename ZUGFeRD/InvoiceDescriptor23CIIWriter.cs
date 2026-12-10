@@ -179,8 +179,6 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             }
             #endregion
 
-            // TODO: IncludedNote            // BT-127, Detailinformationen zum Freitext zur Position, Basic+Comfort+Extended+XRechnung
-
             // handelt es sich um einen Kommentar?
             bool isCommentItem = false;
             if ((tradeLineItem.AssociatedDocument?.Notes.Count > 0) && (tradeLineItem.BilledQuantity == 0) && (string.IsNullOrWhiteSpace(tradeLineItem.Description)))

@@ -733,11 +733,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
         // read SpecifiedLineTradeSettlement
         if (tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeSettlement", nsmgr) != null)
         {
-            _ = tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax", nsmgr);
-            // TODO: process
-
-            _ = tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeSettlement/ram:BillingSpecifiedPeriod", nsmgr);
-            // TODO: process
+            // ApplicableTradeTax and BillingSpecifiedPeriod are read together with the other line item values above
 
             foreach (XmlNode specifiedTradeAllowanceChargeNode in tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge", nsmgr))
             {

@@ -845,8 +845,6 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         _Writer.WriteEndElement(); //!Price
 
-        // TODO Add Tax Information for the tradeline item
-
         //Write sub invoice lines recursively
         foreach (var subTradeLineItem in _Descriptor.GetTradeLineItems().Where(t => t.AssociatedDocument.ParentLineID == tradeLineItem.AssociatedDocument.LineID))
         {
