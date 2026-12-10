@@ -750,6 +750,10 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         _Writer.WriteValue(_formatDecimal(lineTotalAmount));
         _Writer.WriteEndElement(); // cbc:LineExtensionAmount
 
+        // BT-133, cardinality 0..1
+        var lineAccountingCost = tradeLineItem.ReceivableSpecifiedTradeAccountingAccounts?.FirstOrDefault(a => !string.IsNullOrWhiteSpace(a.TradeAccountID));
+        _Writer.WriteOptionalElementString("cbc", "AccountingCost", lineAccountingCost?.TradeAccountID);
+
         if (tradeLineItem.BillingPeriodStart.HasValue || tradeLineItem.BillingPeriodEnd.HasValue)
         {
             _Writer.WriteStartElement("cac", "InvoicePeriod");

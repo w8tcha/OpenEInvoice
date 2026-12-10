@@ -355,5 +355,24 @@ namespace OpenEInvoice.Test
             Assert.AreEqual("PO-1", reference?.ID);
             Assert.AreEqual(new DateTime(2024, 1, 2), reference?.IssueDateTime);
         } // !TestLineOrderLineReferenceWithOrderReferenceIsRead()
+
+
+        [TestMethod]
+        public void TestLineAccountingCostStaysOnLineLevel()
+        {
+            var desc = _LoadUBL(_MinimalInvoice("", """
+                    <cbc:AccountingCost>BRE</cbc:AccountingCost>
+                """));
+
+            Assert.IsFalse(desc.AnyReceivableSpecifiedTradeAccountingAccounts());
+            Assert.AreEqual("BRE", desc.GetTradeLineItems()[0].ReceivableSpecifiedTradeAccountingAccounts.Single().TradeAccountID);
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            Assert.IsNull(doc.SelectSingleNode("/*/cbc:AccountingCost", nsmgr));
+            var lineNode = doc.SelectSingleNode("/*/cac:InvoiceLine", nsmgr)!;
+            Assert.AreEqual("BRE", lineNode.SelectSingleNode("cbc:AccountingCost", nsmgr)?.InnerText);
+            var names = lineNode.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
+            Assert.AreEqual(names.IndexOf("LineExtensionAmount") + 1, names.IndexOf("AccountingCost"));
+        } // !TestLineAccountingCostStaysOnLineLevel()
     }
 }

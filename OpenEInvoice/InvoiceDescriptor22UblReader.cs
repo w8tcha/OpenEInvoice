@@ -405,7 +405,8 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         retval.TotalPrepaidAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//cac:LegalMonetaryTotal/cbc:PrepaidAmount", nsmgr);
         retval.DuePayableAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//cac:LegalMonetaryTotal/cbc:PayableAmount", nsmgr);
 
-        foreach (XmlNode node in doc.SelectNodes("//cbc:AccountingCost", nsmgr))
+        // BT-19, the accounting cost of the lines (BT-133) is read per line
+        foreach (XmlNode node in doc.SelectNodes("/*/cbc:AccountingCost", nsmgr))
         {
             var content = XmlUtils.NodeAsString(node, ".", nsmgr);
             if (string.IsNullOrWhiteSpace(content)) continue;
@@ -623,6 +624,13 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // Read BuyerOrderReferencedDocument
+        // BT-133
+        var lineAccountingCost = XmlUtils.NodeAsString(tradeLineItem, "cbc:AccountingCost", nsmgr);
+        if (!string.IsNullOrWhiteSpace(lineAccountingCost))
+        {
+            item.AddReceivableSpecifiedTradeAccountingAccount(lineAccountingCost);
+        }
+
         // BT-132 is cac:OrderLineReference/cbc:LineID, only direct children (not the ones of sub lines)
         var orderLineReferenceNode = tradeLineItem.SelectSingleNode("cac:OrderLineReference", nsmgr);
         if (orderLineReferenceNode != null)
