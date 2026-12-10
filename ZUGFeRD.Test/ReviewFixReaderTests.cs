@@ -288,4 +288,22 @@ public class ReviewFixReaderTests : TestBase
             Assert.AreEqual("ACC2", accounts[1].TradeAccountID);
         }
     } // !TestZugferd23MultipleLineAccountingAccounts()
+
+
+    [TestMethod]
+    public void TestZugferd20BasicWLProfileIsRecognized()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+
+        var loaded = _roundTrip(desc, ZUGFeRDVersion.Version20, Profile.BasicWL);
+        Assert.AreEqual(Profile.BasicWL, loaded.Profile);
+
+        // must be writable again with the loaded profile
+        _save(loaded, ZUGFeRDVersion.Version20, loaded.Profile);
+
+        var xml = _save(desc, ZUGFeRDVersion.Version20, Profile.Comfort)
+            .Replace(">urn:cen.eu:en16931:2017<", ">urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:comfort<");
+        Assert.Contains("urn:zugferd.de:2p0:comfort", xml);
+        Assert.AreEqual(Profile.Comfort, _load(xml).Profile);
+    } // !TestZugferd20BasicWLProfileIsRecognized()
 }
