@@ -381,6 +381,28 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion20MinimumAndBasicWLWithoutLineItems()
 
 
+    [TestMethod]
+    [DataRow(Profile.Minimum)]
+    [DataRow(Profile.BasicWL)]
+    public void TestVersion20MinimumAndBasicWLSchemaValid(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Type = InvoiceType.InvoiceInformation; // the basicwl_minimum schema only allows 751
+        desc.BillingPeriodStart = new DateTime(2018, 3, 1);
+        desc.BillingPeriodEnd = new DateTime(2018, 3, 31);
+        desc.AddAdditionalReferencedDocument("ADD-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument);
+        desc.GetApplicableTradeTaxes()[0].SetTaxPointDate(new DateTime(2018, 3, 5), null);
+        desc.PaymentMeans.Information = "Bitte überweisen";
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version20, profile);
+
+        var reloaded = InvoiceDescriptor.Load(_toStream(doc));
+        Assert.AreEqual(desc.InvoiceNo, reloaded.InvoiceNo);
+        Assert.AreEqual(desc.GrandTotalAmount, reloaded.GrandTotalAmount);
+    } // !TestVersion20MinimumAndBasicWLSchemaValid()
+
+
     private static void _assertVersion1SampleLineProductDetails(InvoiceDescriptor desc)
     {
         var items = desc.GetTradeLineItems();

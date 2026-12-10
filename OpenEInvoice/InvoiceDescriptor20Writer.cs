@@ -32,6 +32,8 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
 
     private readonly Profile ALL_PROFILES = Profile.Minimum | Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
     private readonly Profile PROFILE_COMFORT_EXTENDED_XRECHNUNG = Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
+    // everything except MINIMUM and BASIC WL, whose zugferd2p0_basicwl_minimum.xsd is much more restrictive
+    private const Profile PROFILE_BASIC_COMFORT_EXTENDED_XRECHNUNG = Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
 
 
     public InvoiceDescriptor20Writer()
@@ -548,7 +550,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         {
             foreach (var document in _Descriptor.AdditionalReferencedDocuments)
             {
-                _Writer.WriteStartElement("ram", "AdditionalReferencedDocument");
+                _Writer.WriteStartElement("ram", "AdditionalReferencedDocument", PROFILE_BASIC_COMFORT_EXTENDED_XRECHNUNG); // not part of zugferd2p0_basicwl_minimum.xsd
                 // order of ReferencedDocumentType: IssuerAssignedID, URIID, LineID, TypeCode, Name, AttachmentBinaryObject, ReferenceTypeCode, FormattedIssueDateTime
                 _Writer.WriteElementString("ram", "IssuerAssignedID", document.ID);
 
@@ -737,7 +739,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 if (_Descriptor.PaymentMeans?.TypeCode != null)
                 {
                     _Writer.WriteElementString("ram", "TypeCode", _Descriptor.PaymentMeans.TypeCode.EnumToString());
-                    _Writer.WriteOptionalElementString("ram", "Information", _Descriptor.PaymentMeans.Information);
+                    _Writer.WriteOptionalElementString("ram", "Information", _Descriptor.PaymentMeans.Information, PROFILE_BASIC_COMFORT_EXTENDED_XRECHNUNG);
 
                     if (_Descriptor.PaymentMeans.FinancialCard != null)
                     {
@@ -760,7 +762,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 if (_Descriptor.PaymentMeans?.TypeCode != null)
                 {
                     _Writer.WriteElementString("ram", "TypeCode", _Descriptor.PaymentMeans.TypeCode.EnumToString());
-                    _Writer.WriteOptionalElementString("ram", "Information", _Descriptor.PaymentMeans.Information);
+                    _Writer.WriteOptionalElementString("ram", "Information", _Descriptor.PaymentMeans.Information, PROFILE_BASIC_COMFORT_EXTENDED_XRECHNUNG);
 
                     if (_Descriptor.PaymentMeans.FinancialCard != null)
                     {
@@ -773,13 +775,13 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
 
                 _Writer.WriteStartElement("ram", "PayeePartyCreditorFinancialAccount");
                 _Writer.WriteElementString("ram", "IBANID", creditorAccount.IBAN);
-                _Writer.WriteOptionalElementString("ram", "AccountName", creditorAccount.Name);
+                _Writer.WriteOptionalElementString("ram", "AccountName", creditorAccount.Name, PROFILE_BASIC_COMFORT_EXTENDED_XRECHNUNG);
                 _Writer.WriteOptionalElementString("ram", "ProprietaryID", creditorAccount.ID);
                 _Writer.WriteEndElement(); // !PayeePartyCreditorFinancialAccount
 
                 if (!string.IsNullOrWhiteSpace(creditorAccount.BIC))
                 {
-                    _Writer.WriteStartElement("ram", "PayeeSpecifiedCreditorFinancialInstitution");
+                    _Writer.WriteStartElement("ram", "PayeeSpecifiedCreditorFinancialInstitution", PROFILE_BASIC_COMFORT_EXTENDED_XRECHNUNG);
                     _Writer.WriteElementString("ram", "BICID", creditorAccount.BIC);
                     _Writer.WriteOptionalElementString("ram", "GermanBankleitzahlID", creditorAccount.Bankleitzahl);
                     _Writer.WriteEndElement(); // !PayeeSpecifiedCreditorFinancialInstitution
@@ -794,7 +796,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 if (_Descriptor.PaymentMeans?.TypeCode != null)
                 {
                     _Writer.WriteElementString("ram", "TypeCode", _Descriptor.PaymentMeans.TypeCode.EnumToString());
-                    _Writer.WriteOptionalElementString("ram", "Information", _Descriptor.PaymentMeans.Information);
+                    _Writer.WriteOptionalElementString("ram", "Information", _Descriptor.PaymentMeans.Information, PROFILE_BASIC_COMFORT_EXTENDED_XRECHNUNG);
                 }
 
                 _Writer.WriteStartElement("ram", "PayerPartyDebtorFinancialAccount");
@@ -813,7 +815,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         //  12. BillingSpecifiedPeriod (optional)
         if (_Descriptor.BillingPeriodStart.HasValue || _Descriptor.BillingPeriodEnd.HasValue)
         {
-            _Writer.WriteStartElement("ram", "BillingSpecifiedPeriod", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
+            _Writer.WriteStartElement("ram", "BillingSpecifiedPeriod", PROFILE_BASIC_COMFORT_EXTENDED_XRECHNUNG); // not part of zugferd2p0_basicwl_minimum.xsd
             if (_Descriptor.BillingPeriodStart.HasValue)
             {
                 _Writer.WriteStartElement("ram", "StartDateTime");
@@ -977,7 +979,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                         }
                         dueDate ??= paymentTerms.DueDate;
                     }
-                    _Writer.WriteOptionalElementString("ram", "Description", sbPaymentNotes.ToString().TrimEnd());
+                    _Writer.WriteOptionalElementString("ram", "Description", sbPaymentNotes.ToString().TrimEnd(), PROFILE_BASIC_COMFORT_EXTENDED_XRECHNUNG);
                     if (dueDate.HasValue)
                     {
                         _Writer.WriteStartElement("ram", "DueDateDateTime");
@@ -1236,7 +1238,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
 
             if (tax.TaxPointDate.HasValue)
             {
-                _Writer.WriteStartElement("ram", "TaxPointDate");
+                _Writer.WriteStartElement("ram", "TaxPointDate", PROFILE_BASIC_COMFORT_EXTENDED_XRECHNUNG); // not part of zugferd2p0_basicwl_minimum.xsd
                 _Writer.WriteStartElement("udt", "DateString");
                 _Writer.WriteAttributeString("format", "102");
                 _Writer.WriteValue(_formatDate(tax.TaxPointDate.Value));
@@ -1362,7 +1364,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
     {
         if (contact != null)
         {
-            writer.WriteStartElement(prefix, contactTag);
+            writer.WriteStartElement(prefix, contactTag, PROFILE_BASIC_COMFORT_EXTENDED_XRECHNUNG);
 
             writer.WriteOptionalElementString("ram", "PersonName", contact.Name);
             writer.WriteOptionalElementString("ram", "DepartmentName", contact.OrgUnit);
