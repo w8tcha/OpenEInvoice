@@ -281,7 +281,7 @@ public sealed class SaveTests : TestBase
         Assert.Contains($"/F({designatedFilename})", pdfRawString);
         Assert.Contains($"/UF({designatedFilename})", pdfRawString);
         Assert.Contains($"<zf:DocumentFileName>{designatedFilename}</zf:DocumentFileName>", pdfRawString);
-        Assert.Contains($"<zf:Version>2p0</zf:Version>", pdfRawString);
+        Assert.Contains($"<zf:Version>1.0</zf:Version>", pdfRawString);
     } // !TestFileWithPassword()
 
 

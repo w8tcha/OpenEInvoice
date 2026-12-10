@@ -95,9 +95,10 @@ public sealed class PdfSaveStructureTests : TestBase
     [DataRow(ZUGFeRDVersion.Version1, Profile.Basic, "ZUGFeRD-invoice.xml", FerdNamespace, "1.0", "BASIC", "/Alternative")]
     [DataRow(ZUGFeRDVersion.Version1, Profile.Comfort, "ZUGFeRD-invoice.xml", FerdNamespace, "1.0", "COMFORT", "/Alternative")]
     [DataRow(ZUGFeRDVersion.Version1, Profile.Extended, "ZUGFeRD-invoice.xml", FerdNamespace, "1.0", "EXTENDED", "/Alternative")]
-    [DataRow(ZUGFeRDVersion.Version20, Profile.Basic, "zugferd-invoice.xml", ZugferdNamespace, null, "BASIC", "/Alternative")]
-    [DataRow(ZUGFeRDVersion.Version20, Profile.Comfort, "zugferd-invoice.xml", ZugferdNamespace, null, "EN 16931", "/Alternative")]
-    [DataRow(ZUGFeRDVersion.Version20, Profile.Extended, "zugferd-invoice.xml", ZugferdNamespace, null, "EXTENDED", "/Alternative")]
+    // the official ZUGFeRD 2.0 samples use version 1.0 of the 2p0 extension schema
+    [DataRow(ZUGFeRDVersion.Version20, Profile.Basic, "zugferd-invoice.xml", ZugferdNamespace, "1.0", "BASIC", "/Alternative")]
+    [DataRow(ZUGFeRDVersion.Version20, Profile.Comfort, "zugferd-invoice.xml", ZugferdNamespace, "1.0", "EN 16931", "/Alternative")]
+    [DataRow(ZUGFeRDVersion.Version20, Profile.Extended, "zugferd-invoice.xml", ZugferdNamespace, "1.0", "EXTENDED", "/Alternative")]
     [DataRow(ZUGFeRDVersion.Version23, Profile.Minimum, "factur-x.xml", FacturXNamespace, "1.0", "MINIMUM", "/Data")]
     [DataRow(ZUGFeRDVersion.Version23, Profile.BasicWL, "factur-x.xml", FacturXNamespace, "1.0", "BASIC WL", "/Data")]
     [DataRow(ZUGFeRDVersion.Version23, Profile.Basic, "factur-x.xml", FacturXNamespace, "1.0", "BASIC", "/Alternative")]
