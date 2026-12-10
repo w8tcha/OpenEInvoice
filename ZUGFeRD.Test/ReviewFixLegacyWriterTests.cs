@@ -250,6 +250,23 @@ public class ReviewFixLegacyWriterTests : TestBase
     } // !TestVersion20ExtendedGrossPriceOnlyWithChargeAmount()
 
 
+    [TestMethod]
+    public void TestVersion1HeaderAdditionalReferencedDocumentOrder()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddAdditionalReferencedDocument("ADD-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, new DateTime(2018, 3, 2), referenceTypeCode: ReferenceTypeCodes.AAB);
+
+        var doc = _save(desc, ZUGFeRDVersion.Version1, Profile.Comfort);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version1, Profile.Comfort);
+
+        var nsmgr = _createNamespaceManager(doc);
+        var node = doc.SelectSingleNode("//ram:ApplicableSupplyChainTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);
+        Assert.IsNotNull(node);
+        CollectionAssert.AreEqual(new[] { "IssueDateTime", "TypeCode", "ID", "ReferenceTypeCode" }, node.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToArray());
+        Assert.AreEqual("ADD-1", node.SelectSingleNode("ram:ID", nsmgr)?.InnerText);
+    } // !TestVersion1HeaderAdditionalReferencedDocumentOrder()
+
+
     private static MemoryStream _toStream(XmlDocument doc)
     {
         var stream = new MemoryStream();

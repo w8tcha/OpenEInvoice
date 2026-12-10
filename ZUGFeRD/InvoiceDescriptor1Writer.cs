@@ -176,12 +176,14 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                 _Writer.WriteElementString("ram", "TypeCode", document.TypeCode.Value.EnumToString());
             }
 
+            // ReferencedDocumentType order: IssueDateTime, LineID, TypeCode, ID, ReferenceTypeCode
+            _Writer.WriteElementString("ram", "ID", document.ID);
+
             if (document.ReferenceTypeCode.HasValue)
             {
                 _Writer.WriteElementString("ram", "ReferenceTypeCode", document.ReferenceTypeCode.Value.EnumToString());
             }
 
-            _Writer.WriteElementString("ram", "ID", document.ID);
             _Writer.WriteEndElement(); // !ram:AdditionalReferencedDocument
         } // !foreach(document)
 
