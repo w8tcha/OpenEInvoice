@@ -288,6 +288,28 @@ public class ReviewFixLegacyWriterTests : TestBase
     } // !TestVersion1PaymentReferenceFirst()
 
 
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion1LineAllowanceCalculationPercentWithoutCurrency(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.GetTradeLineItems()[0].AddTradeAllowance(CurrencyCodes.EUR, 10m, 1m, 10m, "Rabatt");
+
+        var doc = _save(desc, ZUGFeRDVersion.Version1, profile);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version1, profile);
+
+        var nsmgr = _createNamespaceManager(doc);
+        var node = doc.SelectSingleNode("//ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge/ram:CalculationPercent", nsmgr) as XmlElement;
+        Assert.IsNotNull(node);
+        Assert.AreEqual("10.00", node.InnerText);
+        Assert.IsFalse(node.HasAttribute("currencyID"));
+
+        var loaded = InvoiceDescriptor.Load(_toStream(doc));
+        Assert.AreEqual(10m, loaded.GetTradeLineItems()[0].GetTradeAllowanceCharges()[0].ChargePercentage);
+    } // !TestVersion1LineAllowanceCalculationPercentWithoutCurrency()
+
+
     private static MemoryStream _toStream(XmlDocument doc)
     {
         var stream = new MemoryStream();

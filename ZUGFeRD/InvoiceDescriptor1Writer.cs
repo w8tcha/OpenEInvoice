@@ -555,7 +555,11 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                     _Writer.WriteElementString("udt", "Indicator", tradeAllowanceCharge.ChargeIndicator ? "true" : "false");
                     _Writer.WriteEndElement(); // !ram:ChargeIndicator
 
-                    _writeOptionalAmount(_Writer, "ram", "CalculationPercent", tradeAllowanceCharge.ChargePercentage);
+                    if (tradeAllowanceCharge.ChargePercentage.HasValue)
+                    {
+                        // udt:PercentType, no currencyID
+                        _Writer.WriteElementString("ram", "CalculationPercent", _formatDecimal(tradeAllowanceCharge.ChargePercentage.Value), Profile.Comfort | Profile.Extended);
+                    }
 
                     if (tradeAllowanceCharge.BasisAmount.HasValue)
                     {
