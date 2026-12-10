@@ -272,8 +272,20 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             }
         }
 
-        // ProjectReference
-        if (_Descriptor.SpecifiedProcuringProject != null)
+        // BT-11: the UBL CreditNote schema has no cac:ProjectReference, so the project reference
+        // is transported as AdditionalDocumentReference with DocumentTypeCode 50 (Peppol BIS 3 / XRechnung)
+        if (!isInvoice
+            && !string.IsNullOrWhiteSpace(_Descriptor.SpecifiedProcuringProject?.ID)
+            && !_Descriptor.AdditionalReferencedDocuments.Any(d => d.TypeCode == AdditionalReferencedDocumentTypeCode.PriceSalesCatalogueResponse && d.ID == _Descriptor.SpecifiedProcuringProject.ID))
+        {
+            _Writer.WriteStartElement("cac", "AdditionalDocumentReference");
+            _Writer.WriteElementString("cbc", "ID", _Descriptor.SpecifiedProcuringProject.ID);
+            _Writer.WriteElementString("cbc", "DocumentTypeCode", AdditionalReferencedDocumentTypeCode.PriceSalesCatalogueResponse.EnumToString<AdditionalReferencedDocumentTypeCode>());
+            _Writer.WriteEndElement(); // !AdditionalDocumentReference
+        }
+
+        // ProjectReference (only defined in the UBL Invoice schema)
+        if (isInvoice && _Descriptor.SpecifiedProcuringProject != null)
         {
             _Writer.WriteStartElement("cac", "ProjectReference");
             _Writer.WriteOptionalElementString("cbc", "ID", _Descriptor.SpecifiedProcuringProject.ID);

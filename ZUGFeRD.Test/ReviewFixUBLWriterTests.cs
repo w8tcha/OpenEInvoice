@@ -54,5 +54,53 @@ namespace s2industries.ZUGFeRD.Test
             CollectionAssert.AreEqual(new[] { "StreetName", "CityName", "PostalZone", "CountrySubentity", "AddressLine", "Country" }, childNames);
             Assert.AreEqual("Building 7", address.SelectSingleNode("cac:AddressLine/cbc:Line", nsmgr)?.InnerText);
         } // !TestAddressLineIsWrittenDirectlyBeforeCountry()
+
+
+        [TestMethod]
+        public void TestCreditNoteWritesProjectReferenceAsAdditionalDocumentReference()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.Type = InvoiceType.CreditNote;
+            desc.SpecifiedProcuringProject = new SpecifiedProcuringProject() { ID = "P1", Name = "Project 1" };
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+
+            Assert.AreEqual("CreditNote", doc.DocumentElement!.LocalName);
+            Assert.IsNull(doc.SelectSingleNode("//cac:ProjectReference", nsmgr));
+            var references = doc.SelectNodes("/*/cac:AdditionalDocumentReference[cbc:DocumentTypeCode='50']", nsmgr)!;
+            Assert.AreEqual(1, references.Count);
+            Assert.AreEqual("P1", references[0]!.SelectSingleNode("cbc:ID", nsmgr)?.InnerText);
+
+            // must be placed before the seller party (CreditNote sequence)
+            var names = doc.DocumentElement.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
+            Assert.IsLessThan(names.IndexOf("AccountingSupplierParty"), names.LastIndexOf("AdditionalDocumentReference"));
+        } // !TestCreditNoteWritesProjectReferenceAsAdditionalDocumentReference()
+
+
+        [TestMethod]
+        public void TestCreditNoteProjectReferenceIsNotDuplicated()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.Type = InvoiceType.CreditNote;
+            desc.SpecifiedProcuringProject = new SpecifiedProcuringProject() { ID = "P1", Name = "Project 1" };
+            desc.AddAdditionalReferencedDocument("P1", AdditionalReferencedDocumentTypeCode.PriceSalesCatalogueResponse);
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+
+            Assert.AreEqual(1, doc.SelectNodes("/*/cac:AdditionalDocumentReference[cbc:DocumentTypeCode='50']", nsmgr)!.Count);
+        } // !TestCreditNoteProjectReferenceIsNotDuplicated()
+
+
+        [TestMethod]
+        public void TestInvoiceStillWritesProjectReference()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.SpecifiedProcuringProject = new SpecifiedProcuringProject() { ID = "P1", Name = "Project 1" };
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+
+            Assert.AreEqual("P1", doc.SelectSingleNode("/*/cac:ProjectReference/cbc:ID", nsmgr)?.InnerText);
+            Assert.IsNull(doc.SelectSingleNode("/*/cac:AdditionalDocumentReference[cbc:DocumentTypeCode='50']", nsmgr));
+        } // !TestInvoiceStillWritesProjectReference()
     }
 }
