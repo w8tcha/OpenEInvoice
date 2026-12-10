@@ -208,6 +208,28 @@ public class InvoiceConverterContentTests
 
 
     [TestMethod]
+    public void MoreThanThreeLineAllowancesAreNotLost()
+    {
+        var desc = _EmptyInvoice();
+        var item = desc.AddTradeLineItem(name: "A", netUnitPrice: 0m, grossUnitPrice: 10m, unitCode: QuantityCodes.H87, billedQuantity: 2m, lineTotalAmount: 0m, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
+        item.AddTradeAllowance(CurrencyCodes.EUR, 10m, 1m, "first");
+        item.AddTradeAllowance(CurrencyCodes.EUR, 10m, 2m, "second");
+        item.AddTradeAllowance(CurrencyCodes.EUR, 10m, 3m, "third");
+        item.AddTradeAllowance(CurrencyCodes.EUR, 10m, 4m, "fourth");
+
+        using var workbook = _Convert(desc);
+        var positions = workbook.Worksheet("Positions");
+        _AssertNoFormulaErrors(workbook);
+
+        Assert.AreEqual(-1.0, positions.Cell("H2").GetDouble());
+        Assert.AreEqual(-2.0, positions.Cell("I2").GetDouble());
+        Assert.AreEqual(-7.0, positions.Cell("J2").GetDouble());
+        // (1 + 2 + 3 + 4) per unit for two units
+        Assert.AreEqual(-20.0, positions.Cell("K2").Value.GetNumber(), 1e-9);
+    } // !MoreThanThreeLineAllowancesAreNotLost()
+
+
+    [TestMethod]
     public void LineItemDetailsAreWritten()
     {
         var desc = _EmptyInvoice();
