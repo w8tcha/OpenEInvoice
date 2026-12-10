@@ -62,7 +62,7 @@ public sealed class LoadTests : TestBase
         var path = @"..\..\..\..\OpenEInvoice.Pdf.Test\PDFWithPassword.pdf";
         path = _makeSurePathIsCrossPlatformCompatible(path);
 
-        var ex = await Assert.ThrowsExactlyAsync<Exception>(async () => await InvoicePdfProcessor.LoadFromPdfAsync(path));
+        var ex = await Assert.ThrowsExactlyAsync<InvalidDataException>(async () => await InvoicePdfProcessor.LoadFromPdfAsync(path));
 
         Assert.IsFalse(string.IsNullOrWhiteSpace(ex.Source));
         Assert.IsTrue(ex.Source.Equals("OpenEInvoice.Pdf"));

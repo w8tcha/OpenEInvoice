@@ -166,7 +166,7 @@ internal static class XmlUtils
             {
                 if (rawValue.Length != 8)
                 {
-                    throw new Exception("Wrong length of datetime element (format 102)");
+                    throw new FormatException("Wrong length of datetime element (format 102)");
                 }
 
                 var year = rawValue.Substring(0, 4);
@@ -179,7 +179,7 @@ internal static class XmlUtils
             {
                 if (rawValue.Length != 6)
                 {
-                    throw new Exception("Wrong length of datetime element (format 610)");
+                    throw new FormatException("Wrong length of datetime element (format 610)");
                 }
 
                 var year = rawValue.Substring(0, 4);
@@ -192,7 +192,7 @@ internal static class XmlUtils
             {
                 if (rawValue.Length != 6)
                 {
-                    throw new Exception("Wrong length of datetime element (format 616)");
+                    throw new FormatException("Wrong length of datetime element (format 616)");
                 }
 
                 var year = rawValue.Substring(0, 4);

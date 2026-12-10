@@ -167,9 +167,9 @@ public class CoreXmlUtilsTests
     {
         var root = Root("<a format=\"102\">2024022</a><b format=\"610\">2024021</b><c format=\"616\">20241</c>");
 
-        Assert.Throws<Exception>(() => XmlUtils.NodeAsDateTime(root, "a"));
-        Assert.Throws<Exception>(() => XmlUtils.NodeAsDateTime(root, "b"));
-        Assert.Throws<Exception>(() => XmlUtils.NodeAsDateTime(root, "c"));
+        Assert.ThrowsExactly<FormatException>(() => XmlUtils.NodeAsDateTime(root, "a"));
+        Assert.ThrowsExactly<FormatException>(() => XmlUtils.NodeAsDateTime(root, "b"));
+        Assert.ThrowsExactly<FormatException>(() => XmlUtils.NodeAsDateTime(root, "c"));
     }
 
 

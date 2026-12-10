@@ -107,7 +107,7 @@ internal static class InvoiceDescriptorPdfLoader
 
         if (!document.Internals.Catalog.Elements.ContainsKey("/AF"))
         {
-            throw new Exception($"Could not find PDF Element AF containing {xmlFileName}");
+            throw new InvalidDataException($"Could not find PDF Element AF containing {xmlFileName}");
         }
 
         var element = document.Internals.Catalog.Elements["/AF"];

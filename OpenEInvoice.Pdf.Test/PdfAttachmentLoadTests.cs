@@ -244,7 +244,7 @@ public sealed class PdfAttachmentLoadTests : TestBase
     {
         using var pdf = _CreatePdf();
 
-        var ex = Assert.ThrowsExactly<Exception>(() => InvoicePdfProcessor.LoadFromPdf(pdf));
+        var ex = Assert.ThrowsExactly<InvalidDataException>(() => InvoicePdfProcessor.LoadFromPdf(pdf));
         StringAssert.StartsWith(ex.Message, "Could not find PDF Element AF");
     } // !LoadThrowsForPdfWithoutAssociatedFiles()
 

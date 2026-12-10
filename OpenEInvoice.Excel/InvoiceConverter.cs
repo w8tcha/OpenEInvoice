@@ -75,7 +75,7 @@ public class InvoiceConverter
 
         if (File.Exists(outputPath))
         {
-            throw new Exception($"Output file {outputPath} exists and could not be deleted");
+            throw new IOException($"Output file {outputPath} exists and could not be deleted");
         }
 
         // create/ open  Excel file
