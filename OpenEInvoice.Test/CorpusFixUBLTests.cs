@@ -216,5 +216,33 @@ namespace OpenEInvoice.Test
             Assert.AreEqual("C-42", desc.ContractReferencedDocument?.ID);
             Assert.AreEqual("C-42", _RoundTrip(desc).ContractReferencedDocument?.ID);
         } // !TestEmptyContractDocumentReferenceIsNotRead()
+
+
+        [TestMethod]
+        public void TestShipToAddressLinesAreWrittenToTheirOwnElements()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.ShipTo = new Party()
+            {
+                Name = "Lager",
+                Street = "Hauptstraße 1",
+                Street2 = "4. OG",
+                AddressLine3 = "Hintereingang",
+                City = "München",
+                Postcode = "80333",
+                Country = CountryCodes.DE
+            };
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            var address = doc.SelectSingleNode("/*/cac:Delivery/cac:DeliveryLocation/cac:Address", nsmgr)!;
+            Assert.AreEqual("4. OG", address.SelectSingleNode("cbc:AdditionalStreetName", nsmgr)?.InnerText);
+            Assert.AreEqual("Hintereingang", address.SelectSingleNode("cac:AddressLine/cbc:Line", nsmgr)?.InnerText);
+            var childNames = address.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
+            CollectionAssert.AreEqual(new[] { "StreetName", "AdditionalStreetName", "CityName", "PostalZone", "AddressLine", "Country" }, childNames);
+
+            var desc2 = _RoundTrip(desc);
+            Assert.AreEqual("4. OG", desc2.ShipTo.Street2);
+            Assert.AreEqual("Hintereingang", desc2.ShipTo.AddressLine3);
+        } // !TestShipToAddressLinesAreWrittenToTheirOwnElements()
     }
 }

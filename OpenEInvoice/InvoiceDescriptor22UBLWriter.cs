@@ -335,10 +335,16 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                 }
                 _Writer.WriteStartElement("cac", "Address");
                 _Writer.WriteOptionalElementString("cbc", "StreetName", _Descriptor.ShipTo.Street);
-                _Writer.WriteOptionalElementString("cbc", "AdditionalStreetName", _Descriptor.ShipTo.AddressLine3);
+                _Writer.WriteOptionalElementString("cbc", "AdditionalStreetName", _Descriptor.ShipTo.Street2); // BT-76
                 _Writer.WriteOptionalElementString("cbc", "CityName", _Descriptor.ShipTo.City);
                 _Writer.WriteOptionalElementString("cbc", "PostalZone", _Descriptor.ShipTo.Postcode);
                 _Writer.WriteOptionalElementString("cbc", "CountrySubentity", _Descriptor.ShipTo.CountrySubdivisionName);
+                if (!string.IsNullOrWhiteSpace(_Descriptor.ShipTo.AddressLine3))
+                {
+                    _Writer.WriteStartElement("cac", "AddressLine");
+                    _Writer.WriteElementString("cbc", "Line", _Descriptor.ShipTo.AddressLine3); // BT-165
+                    _Writer.WriteEndElement(); // !AddressLine
+                }
                 _Writer.WriteStartElement("cac", "Country");
                 if (_Descriptor.ShipTo.Country.HasValue)
                 {
