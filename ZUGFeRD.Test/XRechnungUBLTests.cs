@@ -507,7 +507,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestActualDeliveryDateWithoutDeliveryAddress()
         {
-            var timestamp = new DateTime(2024, 08, 11);
+            var timestamp = new DateTime(2024, 08, 11, 0, 0, 0, DateTimeKind.Unspecified);
             var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
 
@@ -527,7 +527,7 @@ namespace s2industries.ZUGFeRD.Test
         [TestMethod]
         public void TestActualDeliveryDateWithDeliveryAddress()
         {
-            var timestamp = new DateTime(2024, 08, 11);
+            var timestamp = new DateTime(2024, 08, 11, 0, 0, 0, DateTimeKind.Unspecified);
             var desc = InvoiceProvider.CreateInvoice();
             var ms = new MemoryStream();
 
@@ -825,7 +825,7 @@ namespace s2industries.ZUGFeRD.Test
                 Type = InvoiceType.Invoice,
                 InvoiceNo = "471102",
                 Currency = CurrencyCodes.EUR,
-                InvoiceDate = new DateTime(2018, 3, 5)
+                InvoiceDate = new DateTime(2018, 3, 5, 0, 0, 0, DateTimeKind.Unspecified)
             };
             d.SetBuyer(
                 id: "GE2020211",
@@ -910,7 +910,7 @@ namespace s2industries.ZUGFeRD.Test
                 Type = InvoiceType.Invoice,
                 InvoiceNo = "471102",
                 Currency = CurrencyCodes.EUR,
-                InvoiceDate = new DateTime(2018, 3, 5)
+                InvoiceDate = new DateTime(2018, 3, 5, 0, 0, 0, DateTimeKind.Unspecified)
             };
             d.AddTradeLineItem(
                 lineID: "1",
@@ -996,7 +996,7 @@ namespace s2industries.ZUGFeRD.Test
                 Type = InvoiceType.Invoice,
                 InvoiceNo = "471102",
                 Currency = CurrencyCodes.EUR,
-                InvoiceDate = new DateTime(2018, 3, 5)
+                InvoiceDate = new DateTime(2018, 3, 5, 0, 0, 0, DateTimeKind.Unspecified)
             };
             d.AddTradeLineItem(
                 lineID: "1",
@@ -1081,7 +1081,7 @@ namespace s2industries.ZUGFeRD.Test
                 Type = InvoiceType.Invoice,
                 InvoiceNo = "471102",
                 Currency = CurrencyCodes.EUR,
-                InvoiceDate = new DateTime(2018, 3, 5)
+                InvoiceDate = new DateTime(2018, 3, 5, 0, 0, 0, DateTimeKind.Unspecified)
             };
             d.AddTradeLineItem(
                 lineID: "1",
@@ -1302,7 +1302,7 @@ namespace s2industries.ZUGFeRD.Test
             Assert.AreEqual(InvoiceType.Invoice, desc.Type);
 
             Assert.AreEqual("0815-99-1-a", desc.InvoiceNo);
-            Assert.AreEqual(desc.InvoiceDate, new DateTime(2020, 6, 21));
+            Assert.AreEqual(desc.InvoiceDate, new DateTime(2020, 6, 21, 0, 0, 0, DateTimeKind.Unspecified));
             Assert.AreEqual("0815-99-1-a", desc.PaymentReference);
             Assert.AreEqual("0815-99-1", desc.OrderNo);
             Assert.AreEqual(CurrencyCodes.EUR, desc.Currency);
@@ -1362,7 +1362,7 @@ namespace s2industries.ZUGFeRD.Test
             Assert.AreEqual(TaxTypes.VAT, desc.Taxes[1].TypeCode);
             Assert.AreEqual(TaxCategoryCodes.S, desc.Taxes[1].CategoryCode);
 
-            Assert.AreEqual(desc.GetTradePaymentTerms()[0].DueDate, new DateTime(2020, 6, 21));
+            Assert.AreEqual(desc.GetTradePaymentTerms()[0].DueDate, new DateTime(2020, 6, 21, 0, 0, 0, DateTimeKind.Unspecified));
 
             Assert.AreEqual("DE12500105170648489890", desc.CreditorBankAccounts[0].IBAN);
             Assert.AreEqual("INGDDEFFXXX", desc.CreditorBankAccounts[0].BIC);
@@ -1501,7 +1501,7 @@ namespace s2industries.ZUGFeRD.Test
 
             Assert.AreEqual(Profile.XRechnung, desc.Profile);
             Assert.AreEqual("1234567890", desc.InvoiceNo);
-            Assert.AreEqual(desc.InvoiceDate, new DateTime(2018, 10, 15));
+            Assert.AreEqual(desc.InvoiceDate, new DateTime(2018, 10, 15, 0, 0, 0, DateTimeKind.Unspecified));
         }
 
         /// <summary>
@@ -1515,7 +1515,7 @@ namespace s2industries.ZUGFeRD.Test
 
             var desc = InvoiceDescriptor.Load(path);
 
-            Assert.AreEqual(desc.InvoiceDate, new DateTime(2016, 04, 04));
+            Assert.AreEqual(desc.InvoiceDate, new DateTime(2016, 04, 04, 0, 0, 0, DateTimeKind.Unspecified));
         } // !TestNonStandardDateTimeFormat()
 
 

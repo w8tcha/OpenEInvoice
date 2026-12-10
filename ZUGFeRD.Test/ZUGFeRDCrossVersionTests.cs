@@ -299,7 +299,7 @@ public class ZUGFeRDCrossVersionTests : TestBase
     [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
     public void SavingThenReadingAppliedTradeTaxes(ZUGFeRDVersion version, Profile profile)
     {
-        var expected = InvoiceDescriptor.CreateInvoice("123", new DateTime(2024, 12, 5), CurrencyCodes.EUR);
+        var expected = InvoiceDescriptor.CreateInvoice("123", new DateTime(2024, 12, 5, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         var lineItem = expected.AddTradeLineItem(name: "Something",
             grossUnitPrice: 9.9m,
             netUnitPrice: 9.9m,

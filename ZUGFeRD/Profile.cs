@@ -174,7 +174,7 @@ public static class ProfileExtensions
                         case Profile.XRechnung1: return "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_1.2";
                         case Profile.XRechnung:
                         {
-                            if (DateTime.Now >= new DateTime(2024, 02, 01))
+                            if (DateTime.Now >= new DateTime(2024, 02, 01, 0, 0, 0, DateTimeKind.Local))
                             {
                                 return "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
                             }

@@ -44,7 +44,7 @@ public class DataTypeReaderTests
         var result = InvokeReadFormattedIssueDateTime(node, ".", nsmgr, null);
 
         // Assert
-        Assert.AreEqual(new DateTime(2023, 1, 1), result);
+        Assert.AreEqual(new DateTime(2023, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), result);
     }
 
     [TestMethod]
@@ -65,7 +65,7 @@ public class DataTypeReaderTests
         var result = InvokeReadFormattedIssueDateTime(node, ".", nsmgr, null);
 
         // Assert
-        Assert.AreEqual(new DateTime(2023, 1, 1), result);
+        Assert.AreEqual(new DateTime(2023, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), result);
     }
 
 
@@ -77,7 +77,7 @@ public class DataTypeReaderTests
         doc.LoadXml("<root><dateTime></dateTime></root>");
         var node = doc.SelectSingleNode("//dateTime");
         var nsmgr = new XmlNamespaceManager(new NameTable());
-        DateTime? expected = new DateTime(2023, 1, 1);
+        DateTime? expected = new DateTime(2023, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
 
         // Act
         var result = InvokeReadFormattedIssueDateTime(node, ".", nsmgr, expected);
@@ -94,7 +94,7 @@ public class DataTypeReaderTests
         doc.LoadXml("<root><dateTime>NoSpecialTag</dateTime></root>");
         var node = doc.SelectSingleNode("//dateTime");
         var nsmgr = new XmlNamespaceManager(new NameTable());
-        var defaultValue = new DateTime(2023, 1, 1);
+        var defaultValue = new DateTime(2023, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
 
         // Act
         var result = InvokeReadFormattedIssueDateTime(node, ".", nsmgr, defaultValue);

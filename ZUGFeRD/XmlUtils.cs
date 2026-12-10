@@ -313,6 +313,7 @@ internal class XmlUtils
             return null;
         }
 
-        return new DateTime(yearParsed, monthParsed, dayParsed, hourParsed, minuteParsed, secondParsed);
+        // invoice dates carry no time zone information
+        return new DateTime(yearParsed, monthParsed, dayParsed, hourParsed, minuteParsed, secondParsed, DateTimeKind.Unspecified);
     } // !_safeParseDateTime()
 }

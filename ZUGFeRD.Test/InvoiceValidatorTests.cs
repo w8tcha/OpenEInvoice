@@ -25,7 +25,7 @@ public class InvoiceValidatorTests
     private static InvoiceDescriptor CreateBalancedInvoice(decimal lineAllowance = 0m, decimal lineCharge = 0m,
         decimal prepaidAmount = 0m, decimal roundingAmount = 0m)
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("RE-4711", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("RE-4711", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         var lineItem = descriptor.AddTradeLineItem(
             name: "Test item",
             netUnitPrice: 100m,
@@ -82,7 +82,7 @@ public class InvoiceValidatorTests
 
     private static InvoiceDescriptor CreateInvoiceWithPriceBaseQuantity(decimal netQuantity)
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("RE-PRICE-BASE", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("RE-PRICE-BASE", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         var lineItem = descriptor.AddTradeLineItem(
             name: "Test item",
             netUnitPrice: 100m,
@@ -315,7 +315,7 @@ public class InvoiceValidatorTests
     [TestMethod]
     public void TaxAmountsAreRoundedPerTaxGroup()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("RE-ROUND-GROUPS", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("RE-ROUND-GROUPS", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         AddTaxGroup(descriptor, "Group 19", 0.03m, 19m, 0.01m, TaxCategoryCodes.S);
         AddTaxGroup(descriptor, "Group 7", 0.08m, 7m, 0.01m, TaxCategoryCodes.S);
         AddTaxGroup(descriptor, "Group 5", 0.11m, 5m, 0.01m, TaxCategoryCodes.S);
@@ -330,7 +330,7 @@ public class InvoiceValidatorTests
     [TestMethod]
     public void UnroundedTaxAmountIsReported()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("RE-ROUND-INVALID", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("RE-ROUND-INVALID", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         AddTaxGroup(descriptor, "Unrounded group", 0.03m, 19m, 0.0057m, TaxCategoryCodes.S);
         descriptor.SetTotals(0.03m, 0m, 0m, 0.03m, 0.0057m, 0.0357m, 0m, 0.0357m);
 
@@ -344,7 +344,7 @@ public class InvoiceValidatorTests
     [TestMethod]
     public void TaxAmountWithinBRCO17ToleranceIsAcceptedAndLogged()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("RE-TOLERANCE-OK", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("RE-TOLERANCE-OK", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         AddTaxGroup(descriptor, "Standard rate", 100m, 19m, 19.50m, TaxCategoryCodes.S);
         descriptor.SetTotals(100m, 0m, 0m, 100m, 19.50m, 119.50m, 0m, 119.50m);
 
@@ -358,7 +358,7 @@ public class InvoiceValidatorTests
     [TestMethod]
     public void ExactFacturXBRCO17BoundaryIsAcceptedAndLogged()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("RE-TOLERANCE-BOUNDARY", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("RE-TOLERANCE-BOUNDARY", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         AddTaxGroup(descriptor, "Standard rate", 100m, 19m, 20.00m, TaxCategoryCodes.S);
         descriptor.SetTotals(100m, 0m, 0m, 100m, 20.00m, 120.00m, 0m, 120.00m);
 
@@ -373,7 +373,7 @@ public class InvoiceValidatorTests
     [TestMethod]
     public void TaxAmountBeyondBRCO17ToleranceIsReported()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("RE-TOLERANCE-FAIL", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("RE-TOLERANCE-FAIL", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         AddTaxGroup(descriptor, "Standard rate", 100m, 19m, 20.50m, TaxCategoryCodes.S);
         descriptor.SetTotals(100m, 0m, 0m, 100m, 20.50m, 120.50m, 0m, 120.50m);
 
@@ -387,7 +387,7 @@ public class InvoiceValidatorTests
     [TestMethod]
     public void NegativeMidpointTaxAmountIsRoundedAwayFromZero()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("RE-ROUND-NEGATIVE", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("RE-ROUND-NEGATIVE", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         AddTaxGroup(descriptor, "Negative midpoint", -0.025m, 20m, -0.01m, TaxCategoryCodes.S);
         descriptor.SetTotals(-0.025m, 0m, 0m, -0.025m, -0.01m, -0.035m, 0m, -0.035m);
 
@@ -425,7 +425,7 @@ public class InvoiceValidatorTests
     [TestMethod]
     public void TaxAmountDeviationsWithinSameRateAreReported()
     {
-        var descriptor = InvoiceDescriptor.CreateInvoice("RE-ROUND-CATEGORY", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+        var descriptor = InvoiceDescriptor.CreateInvoice("RE-ROUND-CATEGORY", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         AddTaxGroup(descriptor, "Standard rate", 100m, 7m, 9.00m, TaxCategoryCodes.S);
         AddTaxGroup(descriptor, "Lower rate", 100m, 7m, 5.00m, TaxCategoryCodes.AA);
         descriptor.SetTotals(200m, 0m, 0m, 200m, 14.00m, 214.00m, 0m, 214.00m);

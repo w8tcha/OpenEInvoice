@@ -34,7 +34,7 @@ public class ZUGFeRD20Tests : TestBase
     public void TestReceivingAdviceReferencedDocumentProfileBoundaries(Profile profile, bool expected)
     {
         var descriptor = InvoiceProvider.CreateInvoice();
-        descriptor.SetReceivingAdviceReferencedDocument("RECEIPT-20", new DateTime(2026, 8, 15));
+        descriptor.SetReceivingAdviceReferencedDocument("RECEIPT-20", new DateTime(2026, 8, 15, 0, 0, 0, DateTimeKind.Unspecified));
 
         using var stream = new MemoryStream();
         descriptor.Save(stream, ZUGFeRDVersion.Version20, profile);
@@ -44,7 +44,7 @@ public class ZUGFeRD20Tests : TestBase
         Assert.AreEqual(expected, loadedInvoice.ReceivingAdviceReferencedDocument != null);
         if (expected)
         {
-            var expectedDate = profile == Profile.Extended ? new DateTime(2026, 8, 15) : (DateTime?)null;
+            var expectedDate = profile == Profile.Extended ? new DateTime(2026, 8, 15, 0, 0, 0, DateTimeKind.Unspecified) : (DateTime?)null;
             var receivingAdvice = loadedInvoice.ReceivingAdviceReferencedDocument;
             Assert.IsNotNull(receivingAdvice);
             Assert.AreEqual("RECEIPT-20", receivingAdvice.ID);
@@ -258,7 +258,7 @@ public class ZUGFeRD20Tests : TestBase
             Type = InvoiceType.Invoice,
             InvoiceNo = "471102",
             Currency = CurrencyCodes.EUR,
-            InvoiceDate = new DateTime(2018, 3, 5)
+            InvoiceDate = new DateTime(2018, 3, 5, 0, 0, 0, DateTimeKind.Unspecified)
         };
         d.AddTradeLineItem(
             lineID: "1",
@@ -652,7 +652,7 @@ public class ZUGFeRD20Tests : TestBase
         var loadedInvoice = InvoiceDescriptor.Load(ms);
 
         Assert.AreEqual("471102", loadedInvoice.InvoiceNo);
-        Assert.AreEqual(new DateTime(2018, 03, 05), loadedInvoice.InvoiceDate);
+        Assert.AreEqual(new DateTime(2018, 03, 05, 0, 0, 0, DateTimeKind.Unspecified), loadedInvoice.InvoiceDate);
         Assert.AreEqual(CurrencyCodes.EUR, loadedInvoice.Currency);
         Assert.Contains(n => n.Content == "Rechnung gemäß Bestellung vom 01.03.2018.", loadedInvoice.Notes);
         Assert.AreEqual("04011000-12345-34", loadedInvoice.ReferenceOrderNo);
@@ -708,7 +708,7 @@ public class ZUGFeRD20Tests : TestBase
         Assert.AreEqual(CountryCodes.DE, loadedInvoice.ShipFrom.Country);
 
 
-        Assert.AreEqual(new DateTime(2018, 03, 05), loadedInvoice.ActualDeliveryDate);
+        Assert.AreEqual(new DateTime(2018, 03, 05, 0, 0, 0, DateTimeKind.Unspecified), loadedInvoice.ActualDeliveryDate);
         Assert.AreEqual(PaymentMeansTypeCodes.SEPACreditTransfer, loadedInvoice.PaymentMeans.TypeCode);
         Assert.AreEqual("Zahlung per SEPA Überweisung.", loadedInvoice.PaymentMeans.Information);
 

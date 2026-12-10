@@ -38,7 +38,7 @@ public class ZUGFeRD22Tests : TestBase
     public void TestReceivingAdviceReferencedDocumentProfileBoundaries(Profile profile, bool expected)
     {
         var descriptor = InvoiceProvider.CreateInvoice();
-        descriptor.SetReceivingAdviceReferencedDocument("RECEIPT-23", new DateTime(2026, 8, 15));
+        descriptor.SetReceivingAdviceReferencedDocument("RECEIPT-23", new DateTime(2026, 8, 15, 0, 0, 0, DateTimeKind.Unspecified));
 
         using var stream = new MemoryStream();
         descriptor.Save(stream, ZUGFeRDVersion.Version23, profile);
@@ -48,7 +48,7 @@ public class ZUGFeRD22Tests : TestBase
         Assert.AreEqual(expected, loadedInvoice.ReceivingAdviceReferencedDocument != null);
         if (expected)
         {
-            var expectedDate = profile == Profile.Extended ? new DateTime(2026, 8, 15) : (DateTime?)null;
+            var expectedDate = profile == Profile.Extended ? new DateTime(2026, 8, 15, 0, 0, 0, DateTimeKind.Unspecified) : (DateTime?)null;
             var receivingAdvice = loadedInvoice.ReceivingAdviceReferencedDocument;
             Assert.IsNotNull(receivingAdvice);
             Assert.AreEqual("RECEIPT-23", receivingAdvice.ID);
@@ -245,7 +245,7 @@ public class ZUGFeRD22Tests : TestBase
     public void TestAdvancePayment()
     {
         var desc = InvoiceProvider.CreateInvoice();
-        var advancePayment = desc.AddAdvancePayment(2975m, new DateTime(2025, 6, 7));
+        var advancePayment = desc.AddAdvancePayment(2975m, new DateTime(2025, 6, 7, 0, 0, 0, DateTimeKind.Unspecified));
         advancePayment.AddIncludedTradeTax(new Tax
         {
             TaxAmount = 1900m,
@@ -253,7 +253,7 @@ public class ZUGFeRD22Tests : TestBase
             CategoryCode = TaxCategoryCodes.S,
             Percent = 19m
         });
-        advancePayment.SetInvoiceReferencedDocument("R202506-01", new DateTime(2025, 6, 1), InvoiceType.PartialInvoice);
+        advancePayment.SetInvoiceReferencedDocument("R202506-01", new DateTime(2025, 6, 1, 0, 0, 0, DateTimeKind.Unspecified), InvoiceType.PartialInvoice);
 
         using var stream = new MemoryStream();
         desc.Save(stream, ZUGFeRDVersion.Version23, Profile.Extended);
@@ -294,7 +294,7 @@ public class ZUGFeRD22Tests : TestBase
         Assert.HasCount(1, loadedInvoice.AdvancePayments);
         var loadedAdvancePayment = loadedInvoice.AdvancePayments[0];
         Assert.AreEqual(2975m, loadedAdvancePayment.PaidAmount);
-        Assert.AreEqual(new DateTime(2025, 6, 7), loadedAdvancePayment.FormattedReceivedDateTime);
+        Assert.AreEqual(new DateTime(2025, 6, 7, 0, 0, 0, DateTimeKind.Unspecified), loadedAdvancePayment.FormattedReceivedDateTime);
         Assert.HasCount(1, loadedAdvancePayment.IncludedTradeTaxes);
         Assert.AreEqual(1900m, loadedAdvancePayment.IncludedTradeTaxes[0].TaxAmount);
         Assert.AreEqual(TaxTypes.VAT, loadedAdvancePayment.IncludedTradeTaxes[0].TypeCode);
@@ -303,7 +303,7 @@ public class ZUGFeRD22Tests : TestBase
         Assert.IsNotNull(loadedAdvancePayment.InvoiceSpecifiedReferencedDocument);
         Assert.AreEqual("R202506-01", loadedAdvancePayment.InvoiceSpecifiedReferencedDocument.ID);
         Assert.AreEqual(InvoiceType.PartialInvoice, loadedAdvancePayment.InvoiceSpecifiedReferencedDocument.TypeCode);
-        Assert.AreEqual(new DateTime(2025, 6, 1), loadedAdvancePayment.InvoiceSpecifiedReferencedDocument.IssueDateTime);
+        Assert.AreEqual(new DateTime(2025, 6, 1, 0, 0, 0, DateTimeKind.Unspecified), loadedAdvancePayment.InvoiceSpecifiedReferencedDocument.IssueDateTime);
     } // !TestAdvancePayment()
 
 
@@ -311,7 +311,7 @@ public class ZUGFeRD22Tests : TestBase
     public void TestAdvancePaymentRequiresIncludedTradeTax()
     {
         var desc = InvoiceProvider.CreateInvoice();
-        desc.AddAdvancePayment(2975m, new DateTime(2025, 6, 7));
+        desc.AddAdvancePayment(2975m, new DateTime(2025, 6, 7, 0, 0, 0, DateTimeKind.Unspecified));
 
         using var stream = new MemoryStream();
         var exception = Assert.ThrowsExactly<MissingDataException>(
@@ -325,7 +325,7 @@ public class ZUGFeRD22Tests : TestBase
     public void TestAdvancePaymentReaderRejectsMissingMandatoryData()
     {
         var desc = InvoiceProvider.CreateInvoice();
-        var advancePayment = desc.AddAdvancePayment(2975m, new DateTime(2025, 6, 7));
+        var advancePayment = desc.AddAdvancePayment(2975m, new DateTime(2025, 6, 7, 0, 0, 0, DateTimeKind.Unspecified));
         advancePayment.AddIncludedTradeTax(new Tax
         {
             TaxAmount = 1900m,
@@ -333,7 +333,7 @@ public class ZUGFeRD22Tests : TestBase
             CategoryCode = TaxCategoryCodes.S,
             Percent = 19m
         });
-        advancePayment.SetInvoiceReferencedDocument("R202506-01", new DateTime(2025, 6, 1));
+        advancePayment.SetInvoiceReferencedDocument("R202506-01", new DateTime(2025, 6, 1, 0, 0, 0, DateTimeKind.Unspecified));
 
         using var stream = new MemoryStream();
         desc.Save(stream, ZUGFeRDVersion.Version23, Profile.Extended);
@@ -372,7 +372,7 @@ public class ZUGFeRD22Tests : TestBase
     public void TestAdvancePaymentIsNotWrittenOutsideExtendedProfile()
     {
         var desc = InvoiceProvider.CreateInvoice();
-        var advancePayment = desc.AddAdvancePayment(2975m, new DateTime(2025, 6, 7));
+        var advancePayment = desc.AddAdvancePayment(2975m, new DateTime(2025, 6, 7, 0, 0, 0, DateTimeKind.Unspecified));
         advancePayment.AddIncludedTradeTax(new Tax
         {
             TaxAmount = 1900m,
@@ -1162,8 +1162,8 @@ public class ZUGFeRD22Tests : TestBase
         var invoiceDescriptor = InvoiceDescriptor.Load(path);
 
         var tradeLineItem = invoiceDescriptor.TradeLineItems.Single();
-        Assert.AreEqual(new DateTime(2021, 01, 01), tradeLineItem.BillingPeriodStart);
-        Assert.AreEqual(new DateTime(2021, 01, 31), tradeLineItem.BillingPeriodEnd);
+        Assert.AreEqual(new DateTime(2021, 01, 01, 0, 0, 0, DateTimeKind.Unspecified), tradeLineItem.BillingPeriodStart);
+        Assert.AreEqual(new DateTime(2021, 01, 31, 0, 0, 0, DateTimeKind.Unspecified), tradeLineItem.BillingPeriodEnd);
     }
 
     [TestMethod]
@@ -1254,15 +1254,15 @@ public class ZUGFeRD22Tests : TestBase
             name: string.Empty,
             netUnitPrice: 0m,
             QuantityCodes.C62,
-            billingPeriodStart: new DateTime(2020, 1, 1),
-            billingPeriodEnd: new DateTime(2021, 1, 1));
+            billingPeriodStart: new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Unspecified),
+            billingPeriodEnd: new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Unspecified));
 
         originalInvoiceDescriptor.AddTradeLineItem(
             name: string.Empty,
             netUnitPrice: 0m,
             QuantityCodes.C62,
-            billingPeriodStart: new DateTime(2021, 1, 1),
-            billingPeriodEnd: new DateTime(2022, 1, 1));
+            billingPeriodStart: new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Unspecified),
+            billingPeriodEnd: new DateTime(2022, 1, 1, 0, 0, 0, DateTimeKind.Unspecified));
 
         originalInvoiceDescriptor.IsTest = false;
 
@@ -1274,12 +1274,12 @@ public class ZUGFeRD22Tests : TestBase
         var invoiceDescriptor = InvoiceDescriptor.Load(memoryStream);
 
         var firstTradeLineItem = invoiceDescriptor.TradeLineItems[0];
-        Assert.AreEqual(new DateTime(2020, 1, 1), firstTradeLineItem.BillingPeriodStart);
-        Assert.AreEqual(new DateTime(2021, 1, 1), firstTradeLineItem.BillingPeriodEnd);
+        Assert.AreEqual(new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), firstTradeLineItem.BillingPeriodStart);
+        Assert.AreEqual(new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), firstTradeLineItem.BillingPeriodEnd);
 
         var secondTradeLineItem = invoiceDescriptor.TradeLineItems[1];
-        Assert.AreEqual(new DateTime(2021, 1, 1), secondTradeLineItem.BillingPeriodStart);
-        Assert.AreEqual(new DateTime(2022, 1, 1), secondTradeLineItem.BillingPeriodEnd);
+        Assert.AreEqual(new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), secondTradeLineItem.BillingPeriodStart);
+        Assert.AreEqual(new DateTime(2022, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), secondTradeLineItem.BillingPeriodEnd);
     } // !TestWriteTradeLineBillingPeriod()
 
 
@@ -1432,7 +1432,7 @@ public class ZUGFeRD22Tests : TestBase
             Type = InvoiceType.Invoice,
             InvoiceNo = "471102",
             Currency = CurrencyCodes.EUR,
-            InvoiceDate = new DateTime(2018, 3, 5)
+            InvoiceDate = new DateTime(2018, 3, 5, 0, 0, 0, DateTimeKind.Unspecified)
         };
         d.AddTradeLineItem(
             lineID: "1",
@@ -2237,7 +2237,7 @@ public class ZUGFeRD22Tests : TestBase
         var loadedInvoice = InvoiceDescriptor.Load(ms);
 
         Assert.AreEqual("471102", loadedInvoice.InvoiceNo);
-        Assert.AreEqual(new DateTime(2018, 03, 05), loadedInvoice.InvoiceDate);
+        Assert.AreEqual(new DateTime(2018, 03, 05, 0, 0, 0, DateTimeKind.Unspecified), loadedInvoice.InvoiceDate);
         Assert.AreEqual(CurrencyCodes.EUR, loadedInvoice.Currency);
         Assert.Contains(n => n.Content == "Rechnung gemäß Bestellung vom 01.03.2018.", loadedInvoice.Notes);
         Assert.AreEqual("04011000-12345-34", loadedInvoice.ReferenceOrderNo);
@@ -2296,7 +2296,7 @@ public class ZUGFeRD22Tests : TestBase
         Assert.AreEqual(CountryCodes.DE, loadedInvoice.ShipFrom.Country);
 
 
-        Assert.AreEqual(new DateTime(2018, 03, 05), loadedInvoice.ActualDeliveryDate);
+        Assert.AreEqual(new DateTime(2018, 03, 05, 0, 0, 0, DateTimeKind.Unspecified), loadedInvoice.ActualDeliveryDate);
         Assert.AreEqual(PaymentMeansTypeCodes.SEPACreditTransfer, loadedInvoice.PaymentMeans.TypeCode);
         Assert.AreEqual("Zahlung per SEPA Überweisung.", loadedInvoice.PaymentMeans.Information);
 
@@ -2528,7 +2528,7 @@ public class ZUGFeRD22Tests : TestBase
     [TestMethod]
     public void TestAltteilSteuer()
     {
-        var desc = InvoiceDescriptor.CreateInvoice("112233", new DateTime(2021, 04, 23), CurrencyCodes.EUR);
+        var desc = InvoiceDescriptor.CreateInvoice("112233", new DateTime(2021, 04, 23, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
         desc.Notes.Clear();
         desc.Notes.Add(new Note("Rechnung enthält 100 EUR (Umsatz)Steuer auf Altteile gem. Abschn. 10.5 Abs. 3 UStAE", SubjectCodes.ADU));
 
@@ -2716,7 +2716,7 @@ public class ZUGFeRD22Tests : TestBase
     {
         var desc = InvoiceProvider.CreateInvoice();
         var despatchAdviceNo = "421567982";
-        var despatchAdviceDate = new DateTime(2024, 5, 14);
+        var despatchAdviceDate = new DateTime(2024, 5, 14, 0, 0, 0, DateTimeKind.Unspecified);
         desc.SetDespatchAdviceReferencedDocument(despatchAdviceNo, despatchAdviceDate);
 
         var ms = new MemoryStream();
@@ -2742,7 +2742,7 @@ public class ZUGFeRD22Tests : TestBase
     {
         var desc = InvoiceProvider.CreateInvoice();
         var despatchAdviceNo = "421567982";
-        var despatchAdviceDate = new DateTime(2024, 5, 14);
+        var despatchAdviceDate = new DateTime(2024, 5, 14, 0, 0, 0, DateTimeKind.Unspecified);
         desc.SetDespatchAdviceReferencedDocument(despatchAdviceNo, despatchAdviceDate);
 
         var ms = new MemoryStream();
@@ -2759,7 +2759,7 @@ public class ZUGFeRD22Tests : TestBase
     {
         var desc = InvoiceProvider.CreateInvoice();
         var despatchAdviceNo = "421567982";
-        var despatchAdviceDate = new DateTime(2024, 5, 14);
+        var despatchAdviceDate = new DateTime(2024, 5, 14, 0, 0, 0, DateTimeKind.Unspecified);
         desc.SetDespatchAdviceReferencedDocument(despatchAdviceNo, despatchAdviceDate);
 
         var ms = new MemoryStream();
@@ -3042,7 +3042,7 @@ public class ZUGFeRD22Tests : TestBase
         var desc = InvoiceProvider.CreateInvoice();
         desc.GetTradePaymentTerms().Clear();
         desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018", timestamp.AddDays(14));
-        desc.AddTradePaymentTerms("3% Skonto innerhalb 10 Tagen bis 15.03.2018", new DateTime(2018, 3, 15), PaymentTermsType.Skonto, 10, percentage: percentage, baseAmount: baseAmount, actualAmount: actualAmount);
+        desc.AddTradePaymentTerms("3% Skonto innerhalb 10 Tagen bis 15.03.2018", new DateTime(2018, 3, 15, 0, 0, 0, DateTimeKind.Unspecified), PaymentTermsType.Skonto, 10, percentage: percentage, baseAmount: baseAmount, actualAmount: actualAmount);
 
         var ms = new MemoryStream();
         desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Extended);
@@ -3085,8 +3085,8 @@ public class ZUGFeRD22Tests : TestBase
         var timestamp = DateTime.Now.Date;
         var desc = InvoiceProvider.CreateInvoice();
         desc.GetTradePaymentTerms().Clear();
-        desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018", new DateTime(2018, 4, 4));
-        desc.AddTradePaymentTerms("3% Skonto innerhalb 10 Tagen bis 15.03.2018", new DateTime(2018, 3, 15), PaymentTermsType.Skonto, 10, 3m);
+        desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018", new DateTime(2018, 4, 4, 0, 0, 0, DateTimeKind.Unspecified));
+        desc.AddTradePaymentTerms("3% Skonto innerhalb 10 Tagen bis 15.03.2018", new DateTime(2018, 3, 15, 0, 0, 0, DateTimeKind.Unspecified), PaymentTermsType.Skonto, 10, 3m);
         desc.GetTradePaymentTerms()[0].DueDate = timestamp.AddDays(14);
 
         var ms = new MemoryStream();
@@ -3129,8 +3129,8 @@ public class ZUGFeRD22Tests : TestBase
         var timestamp = DateTime.Now.Date;
         var desc = InvoiceProvider.CreateInvoice();
         desc.GetTradePaymentTerms().Clear();
-        desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018", new DateTime(2018, 4, 4));
-        desc.AddTradePaymentTerms("3% Skonto innerhalb 10 Tagen bis 15.03.2018", new DateTime(2018, 3, 15), PaymentTermsType.Skonto, 10, 3m);
+        desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018", new DateTime(2018, 4, 4, 0, 0, 0, DateTimeKind.Unspecified));
+        desc.AddTradePaymentTerms("3% Skonto innerhalb 10 Tagen bis 15.03.2018", new DateTime(2018, 3, 15, 0, 0, 0, DateTimeKind.Unspecified), PaymentTermsType.Skonto, 10, 3m);
         desc.GetTradePaymentTerms()[0].DueDate = timestamp.AddDays(14);
 
         var ms = new MemoryStream();
@@ -3158,7 +3158,7 @@ public class ZUGFeRD22Tests : TestBase
         var timestamp = DateTime.Now.Date;
         var desc = InvoiceProvider.CreateInvoice();
         desc.GetTradePaymentTerms().Clear();
-        desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018", new DateTime(2018, 4, 4));
+        desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018", new DateTime(2018, 4, 4, 0, 0, 0, DateTimeKind.Unspecified));
         desc.GetTradePaymentTerms()[0].DueDate = timestamp.AddDays(14);
 
         var ms = new MemoryStream();
@@ -3460,7 +3460,7 @@ public class ZUGFeRD22Tests : TestBase
     {
         var desc = InvoiceProvider.CreateInvoice();
 
-        desc.TradeLineItems[0].SellerOrderReferencedDocument = new SellerOrderReferencedDocument { ID = "ORDER84359" , IssueDateTime = new DateTime(2024, 6, 1)};
+        desc.TradeLineItems[0].SellerOrderReferencedDocument = new SellerOrderReferencedDocument { ID = "ORDER84359" , IssueDateTime = new DateTime(2024, 6, 1, 0, 0, 0, DateTimeKind.Unspecified)};
 
         var ms = new MemoryStream();
 
@@ -3470,7 +3470,7 @@ public class ZUGFeRD22Tests : TestBase
         var loadedInvoice = InvoiceDescriptor.Load(ms);
         List<TradeLineItem> items = loadedInvoice.GetTradeLineItems();
 
-        Assert.AreEqual(items[0].SellerOrderReferencedDocument.IssueDateTime, new DateTime(2024, 6, 1));
+        Assert.AreEqual(items[0].SellerOrderReferencedDocument.IssueDateTime, new DateTime(2024, 6, 1, 0, 0, 0, DateTimeKind.Unspecified));
         Assert.AreEqual("ORDER84359", items[0].SellerOrderReferencedDocument.ID);
     }
 
@@ -3482,7 +3482,7 @@ public class ZUGFeRD22Tests : TestBase
             Type = InvoiceType.Invoice,
             InvoiceNo = "471102",
             Currency = CurrencyCodes.EUR,
-            InvoiceDate = new DateTime(2018, 3, 5)
+            InvoiceDate = new DateTime(2018, 3, 5, 0, 0, 0, DateTimeKind.Unspecified)
         };
         d.AddTradeLineItem(
             lineID: "1",
@@ -3568,7 +3568,7 @@ public class ZUGFeRD22Tests : TestBase
             Type = InvoiceType.Invoice,
             InvoiceNo = "471102",
             Currency = CurrencyCodes.EUR,
-            InvoiceDate = new DateTime(2018, 3, 5)
+            InvoiceDate = new DateTime(2018, 3, 5, 0, 0, 0, DateTimeKind.Unspecified)
         };
         d.AddTradeLineItem(
             lineID: "1",
@@ -3656,7 +3656,7 @@ public class ZUGFeRD22Tests : TestBase
 
         var desc = InvoiceDescriptor.Load(path);
         Assert.IsTrue(desc.GetTradePaymentTerms()[0].DueDate.HasValue);
-        Assert.AreEqual(new DateTime(2024, 12, 15), desc.GetTradePaymentTerms()[0].DueDate);
+        Assert.AreEqual(new DateTime(2024, 12, 15, 0, 0, 0, DateTimeKind.Unspecified), desc.GetTradePaymentTerms()[0].DueDate);
     } // !TestSpecifiedTradePaymentTermsDueDate()
 
 
@@ -3881,7 +3881,7 @@ public class ZUGFeRD22Tests : TestBase
 
         Assert.AreEqual(Profile.Extended, desc.Profile);
         Assert.AreEqual("47110818", desc.InvoiceNo);
-        Assert.AreEqual(desc.InvoiceDate, new DateTime(2018, 10, 31));
+        Assert.AreEqual(desc.InvoiceDate, new DateTime(2018, 10, 31, 0, 0, 0, DateTimeKind.Unspecified));
     } // !TestNonRSMInvoice()
 
 
@@ -3895,7 +3895,7 @@ public class ZUGFeRD22Tests : TestBase
 
         Assert.AreEqual(Profile.XRechnung1, desc.Profile);
         Assert.AreEqual("0815-99-1-a", desc.InvoiceNo);
-        Assert.AreEqual(desc.InvoiceDate, new DateTime(2020, 06, 21));
+        Assert.AreEqual(desc.InvoiceDate, new DateTime(2020, 06, 21, 0, 0, 0, DateTimeKind.Unspecified));
     } // !TestRSMInvoice()        
 
     [TestMethod]
@@ -3906,7 +3906,7 @@ public class ZUGFeRD22Tests : TestBase
             Type = InvoiceType.Invoice,
             InvoiceNo = "471103",
             Currency = CurrencyCodes.EUR,
-            InvoiceDate = new DateTime(2025, 11, 11)
+            InvoiceDate = new DateTime(2025, 11, 11, 0, 0, 0, DateTimeKind.Unspecified)
         };
         d.AddReceivableSpecifiedTradeAccountingAccount("BRE");
 
@@ -3929,7 +3929,7 @@ public class ZUGFeRD22Tests : TestBase
         var invoice = InvoiceDescriptor.Load(path);
 
         // test random fields
-        Assert.AreEqual(invoice.InvoiceDate, new DateTime(2025, 10, 24));
+        Assert.AreEqual(invoice.InvoiceDate, new DateTime(2025, 10, 24, 0, 0, 0, DateTimeKind.Unspecified));
         Assert.AreEqual("0000000016", invoice.InvoiceNo);
     } // !TestAlternateNamespace()
 

@@ -46,20 +46,20 @@ public class Format616DateTests
     public void Format616Week1Of2024IsTheMonday()
     {
         var invoiceDate = LoadWeek("202401").InvoiceDate;
-        Assert.AreEqual(new DateTime(2024, 1, 1), invoiceDate);
+        Assert.AreEqual(new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), invoiceDate);
         Assert.AreEqual(DateTimeKind.Unspecified, invoiceDate?.Kind);
     }
 
     [TestMethod]
     public void Format616Week53Of2020IsTheMonday()
     {
-        Assert.AreEqual(new DateTime(2020, 12, 28), LoadWeek("202053").InvoiceDate);
+        Assert.AreEqual(new DateTime(2020, 12, 28, 0, 0, 0, DateTimeKind.Unspecified), LoadWeek("202053").InvoiceDate);
     }
 
     [TestMethod]
     public void Format616Week1CanStartInThePreviousYear()
     {
-        Assert.AreEqual(new DateTime(2014, 12, 29), LoadWeek("201501").InvoiceDate);
+        Assert.AreEqual(new DateTime(2014, 12, 29, 0, 0, 0, DateTimeKind.Unspecified), LoadWeek("201501").InvoiceDate);
     }
 
     [TestMethod]
