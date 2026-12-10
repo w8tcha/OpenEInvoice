@@ -173,4 +173,27 @@ public class OpenDecisionTests : TestBase
         var ex = Assert.ThrowsExactly<UnsupportedException>(() => Profile.Unknown.EnumToString(ZUGFeRDVersion.Version23));
         StringAssert.Contains(ex.Message, "2.3");
     } // !TestUnsupportedProfileMessageNamesVersion()
+
+
+    [TestMethod]
+    public void TestValidatorMessagesDoNotDependOnCulture()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        var original = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            var invariant = InvoiceValidator.Validate(desc, ZUGFeRDVersion.Version23).Messages;
+
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+            var german = InvoiceValidator.Validate(desc, ZUGFeRDVersion.Version23).Messages;
+
+            CollectionAssert.AreEqual(invariant, german);
+            Assert.IsTrue(german.Any(m => System.Text.RegularExpressions.Regex.IsMatch(m, @"\d\.\d{4}")), "amounts use '.' as decimal separator");
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = original;
+        }
+    } // !TestValidatorMessagesDoNotDependOnCulture()
 }
