@@ -105,7 +105,8 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
             if (!new[] { InvoiceType.PartialInvoice, InvoiceType.Invoice, InvoiceType.Correction, InvoiceType.SelfBilledInvoice, InvoiceType.CreditNote,
                     InvoiceType.PartialConstructionInvoice, InvoiceType.PartialFinalConstructionInvoice, InvoiceType.FinalConstructionInvoice}.Contains(descriptor.Type))
             {
-                throw new UnsupportedException("Invoice type (BT-3) does not match requirements of BR-DE-17");
+                if (throwExceptions) { throw new UnsupportedException("Invoice type (BT-3) does not match requirements of BR-DE-17"); }
+                return false;
             }
         }
 

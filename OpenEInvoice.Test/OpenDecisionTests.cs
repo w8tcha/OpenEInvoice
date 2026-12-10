@@ -155,6 +155,19 @@ public class OpenDecisionTests : TestBase
 
 
     [TestMethod]
+    public void TestBrDe17RespectsThrowExceptionsFlag()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Profile = Profile.XRechnung;
+        desc.Type = InvoiceType.InvoiceInformation; // not allowed by BR-DE-17
+
+        var writer = new InvoiceDescriptor23Writer();
+        Assert.IsFalse(writer.Validate(desc, throwExceptions: false));
+        Assert.ThrowsExactly<UnsupportedException>(() => writer.Validate(desc, throwExceptions: true));
+    } // !TestBrDe17RespectsThrowExceptionsFlag()
+
+
+    [TestMethod]
     public void TestUnsupportedProfileMessageNamesVersion()
     {
         var ex = Assert.ThrowsExactly<UnsupportedException>(() => Profile.Unknown.EnumToString(ZUGFeRDVersion.Version23));
