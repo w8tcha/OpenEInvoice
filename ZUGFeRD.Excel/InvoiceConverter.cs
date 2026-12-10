@@ -19,7 +19,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 
 using OfficeOpenXml;
 
@@ -215,9 +214,16 @@ public class InvoiceConverter
         }
 
         // analysis of allowance charges
-        var calculation = cellsForAllowanceChargesPerVAT.Aggregate("=", (current, cellName) => $"{current}{cellName}+");
-        calculation = calculation.Substring(0, calculation.Length - 1);
-        new ExcelCell(headWorksheet, cellForAllowanceAnalysis).setFormula(calculation).formatWithDecimals().setColor(ExcelColors.Green);
+        if (cellsForAllowanceChargesPerVAT.Count > 0)
+        {
+            new ExcelCell(headWorksheet, cellForAllowanceAnalysis).setFormula("=" + string.Join("+", cellsForAllowanceChargesPerVAT)).formatWithDecimals().setColor(ExcelColors.Green);
+        }
+        else
+        {
+            // no document level allowances/ charges: still provide an analysis cell for the totals section
+            cellForAllowanceAnalysis = $"{HeadColumns.ANALYSIS}{i}";
+            new ExcelCell(headWorksheet, cellForAllowanceAnalysis).setValue(0m, "0.00").setColor(ExcelColors.Green);
+        }
 
         i += 1;
 
@@ -247,8 +253,16 @@ public class InvoiceConverter
         }
 
         // analysis of taxes
-        calculation = cellsForTaxes.Count > 0 ? "=" + string.Join("+", cellsForTaxes) : string.Empty;
-        new ExcelCell(headWorksheet, cellForTaxAnalysis).setFormula(calculation).formatWithDecimals().setColor(ExcelColors.Green);
+        if (cellsForTaxes.Count > 0)
+        {
+            new ExcelCell(headWorksheet, cellForTaxAnalysis).setFormula("=" + string.Join("+", cellsForTaxes)).formatWithDecimals().setColor(ExcelColors.Green);
+        }
+        else
+        {
+            // no applicable taxes: still provide an analysis cell for the totals section
+            cellForTaxAnalysis = $"{HeadColumns.ANALYSIS}{i}";
+            new ExcelCell(headWorksheet, cellForTaxAnalysis).setValue(0m, "0.00").setColor(ExcelColors.Green);
+        }
 
         i += 1;
         new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Totals").setBold().joinColumns("B").setAlignCenter();
