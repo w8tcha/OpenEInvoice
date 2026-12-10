@@ -1125,7 +1125,6 @@ public class ZUGFeRDCrossVersionTests : TestBase
 
 
     [TestMethod]
-    [DataRow(ZUGFeRDVersion.Version20, Profile.Extended)]
     [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
     public void TestInvoicerContactWriteAndRead(ZUGFeRDVersion version, Profile profile)
     {
@@ -1172,6 +1171,23 @@ public class ZUGFeRDCrossVersionTests : TestBase
         Assert.AreEqual("+49 12345", loadedInvoice.InvoicerContact.FaxNo);
         Assert.AreEqual("+49 54321", loadedInvoice.InvoicerContact.PhoneNo);
     } // !TestInvoicerContactWriteAndRead()
+
+
+    [TestMethod]
+    public void TestInvoicerIsNotWrittenForVersion20()
+    {
+        // InvoicerTradeParty is not part of any ZUGFeRD 2.0 schema
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Invoicer = new Party { Name = "Invoicer Name", Postcode = "01234", City = "Musterstadt", Country = CountryCodes.DE };
+        desc.InvoicerContact = new Contact { EmailAddress = "invoiceremail@example.com" };
+
+        using var invoiceStream = new MemoryStream();
+        desc.Save(invoiceStream, ZUGFeRDVersion.Version20, Profile.Extended);
+
+        var invoiceString = Encoding.UTF8.GetString(invoiceStream.ToArray());
+        Assert.DoesNotContain("InvoicerTradeParty", invoiceString);
+        Assert.DoesNotContain("invoiceremail@example.com", invoiceString);
+    } // !TestInvoicerIsNotWrittenForVersion20()
 
 
     [TestMethod]

@@ -674,7 +674,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         //   3. TaxCurrencyCode (optional)
         //   4. InvoiceCurrencyCode (optional)
         //   5. InvoiceIssuerReference (optional)
-        //   6. InvoicerTradeParty (optional)
+        //   6. (InvoicerTradeParty, not in the 2.0 schema)
         //   7. InvoiceeTradeParty (optional)
         //   8. PayeeTradeParty (optional)
         //   9. TaxApplicableTradeCurrencyExchange (optional)
@@ -716,8 +716,8 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         //   5. InvoiceIssuerReference (optional), BT-X-204
         _Writer.WriteOptionalElementString("ram", "InvoiceIssuerReference", _Descriptor.SellerReferenceNo, Profile.Extended);
 
-        //   6. InvoicerTradeParty (optional)
-        _writeOptionalParty(_Writer, "ram", "InvoicerTradeParty", _Descriptor.Invoicer, _Descriptor.InvoicerContact);
+        //   6. InvoicerTradeParty is not part of any ZUGFeRD 2.0 schema (introduced with Factur-X 1.0 / ZUGFeRD 2.1),
+        //      so Invoicer and InvoicerContact are not written for version 2.0
 
         //   7. InvoiceeTradeParty (optional)
         if (_Descriptor.Profile == Profile.Extended)
