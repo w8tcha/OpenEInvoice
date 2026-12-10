@@ -211,6 +211,20 @@ public class CoreXmlWriterTests
 
 
     [TestMethod]
+    public void ElementsWithNullPrefixAreWrittenWithoutPrefix()
+    {
+        using var f = new WriterFixture(Profile.Comfort);
+        f.Writer.WriteStartElement(null!, "Root");
+        f.Writer.WriteStartElement(null!, "Child");
+        f.Writer.WriteElementString(null!, "Plain", "a");
+        f.Writer.WriteEndElement();
+        f.Writer.WriteEndElement();
+
+        Assert.AreEqual("<Root><Child><Plain>a</Plain></Child></Root>", Compact(f.Output()));
+    }
+
+
+    [TestMethod]
     public void IllegalCharactersAreRejectedByDefault()
     {
         using var f = new WriterFixture(Profile.Comfort);

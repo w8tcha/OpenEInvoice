@@ -408,7 +408,7 @@ internal class ProfileAwareXmlTextWriter
                 continue;
             }
 
-            var ns = Namespaces.TryGetValue(info.Prefix, out string value) ? value : null;
+            var ns = info.Prefix != null && Namespaces.TryGetValue(info.Prefix, out string value) ? value : null;
 
             if (!string.IsNullOrWhiteSpace(info.Prefix))
             {
