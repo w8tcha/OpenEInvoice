@@ -203,6 +203,16 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
 
         retval.ShipTo = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty", nsmgr);
         retval.ShipToContact = _nodeAsContact(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:DefinedTradeContact", nsmgr);
+        var shipToElectronicAddressScheme = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID", nsmgr)
+            .StringToNullableEnum<ElectronicAddressSchemeIdentifiers>();
+        if (shipToElectronicAddressScheme.HasValue)
+        {
+            retval.ShipToElectronicAddress = new ElectronicAddress
+            {
+                Address = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:URIUniversalCommunication/ram:URIID", nsmgr),
+                ElectronicAddressSchemeID = shipToElectronicAddressScheme.Value
+            };
+        }
         retval.UltimateShipTo = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:UltimateShipToTradeParty", nsmgr);
         retval.UltimateShipToContact = _nodeAsContact(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:UltimateShipToTradeParty/ram:DefinedTradeContact", nsmgr);
         retval.ShipFrom = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipFromTradeParty", nsmgr);
@@ -293,6 +303,18 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
         retval.SellerReferenceNo = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:InvoiceIssuerReference", nsmgr);
 
         retval.TaxCurrency = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:TaxCurrencyCode", nsmgr).StringToNullableEnum<CurrencyCodes>(); // BT-6
+
+        XmlNode currencyExchangeNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeSettlement/ram:TaxApplicableTradeCurrencyExchange", nsmgr); // BG-X-80
+        if (currencyExchangeNode != null)
+        {
+            var sourceCurrency = XmlUtils.NodeAsString(currencyExchangeNode, "ram:SourceCurrencyCode", nsmgr).StringToEnum<CurrencyCodes>();
+            var targetCurrency = XmlUtils.NodeAsString(currencyExchangeNode, "ram:TargetCurrencyCode", nsmgr).StringToEnum<CurrencyCodes>();
+            var conversionRate = XmlUtils.NodeAsDecimal(currencyExchangeNode, "ram:ConversionRate", nsmgr, 0m) ?? 0m;
+            var conversionRateDateTime = XmlUtils.NodeAsDateTime(currencyExchangeNode, "ram:ConversionRateDateTime/udt:DateTimeString", nsmgr);
+            retval.TaxApplicableTradeCurrencyExchange = conversionRateDateTime.HasValue
+                ? new TradeCurrencyExchange(sourceCurrency, targetCurrency, conversionRate, conversionRateDateTime.Value)
+                : new TradeCurrencyExchange(sourceCurrency, targetCurrency, conversionRate);
+        }
 
         // TODO: Multiple SpecifiedTradeSettlementPaymentMeans can exist for each account/institution (with different SEPA?)
         var tempPaymentMeans = new PaymentMeans()
@@ -994,7 +1016,10 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             TypeCode = XmlUtils.NodeAsString(node, "ram:TypeCode", nsmgr).StringToEnum<AdditionalReferencedDocumentTypeCode>(),
             Name = XmlUtils.NodeAsString(node, "ram:Name", nsmgr),
             IssueDateTime = DataTypeReader.ReadFormattedIssueDateTime(node, "ram:FormattedIssueDateTime", nsmgr),
-            AttachmentBinaryObject = !string.IsNullOrWhiteSpace(strBase64BinaryData) ? Convert.FromBase64String(strBase64BinaryData) : null,
+            // an empty attachment element (e.g. carrying only filename/mimeCode) is kept as an empty array
+            AttachmentBinaryObject = !string.IsNullOrWhiteSpace(strBase64BinaryData)
+                ? Convert.FromBase64String(strBase64BinaryData)
+                : (XmlUtils.NodeExists(node, "ram:AttachmentBinaryObject", nsmgr) ? [] : null),
             Filename = XmlUtils.NodeAsString(node, "ram:AttachmentBinaryObject/@filename", nsmgr),
             ReferenceTypeCode = XmlUtils.NodeAsString(node, "ram:ReferenceTypeCode", nsmgr).StringToNullableEnum<ReferenceTypeCodes>(),
             URIID = XmlUtils.NodeAsString(node, "ram:URIID", nsmgr, null),

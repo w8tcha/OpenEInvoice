@@ -30,6 +30,12 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
     private ProfileAwareXmlTextWriter _Writer;
     private InvoiceDescriptor _Descriptor;
 
+    /// <summary>
+    /// Profile used for filtering the written elements. EReporting has no own element set,
+    /// it is written with the elements of the Minimum profile.
+    /// </summary>
+    private Profile _EffectiveProfile;
+
 
     private readonly Profile PROFILE_COMFORT_EXTENDED_XRECHNUNG = Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
     private readonly Profile ALL_PROFILES = Profile.Minimum | Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
@@ -69,8 +75,9 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         long streamPosition = stream.Position;
 
         _Descriptor = descriptor;
+        _EffectiveProfile = descriptor.Profile == Profile.EReporting ? Profile.Minimum : descriptor.Profile;
         _validateAdvancePayments();
-        _Writer = new ProfileAwareXmlTextWriter(stream, descriptor.Profile, options?.AutomaticallyCleanInvalidCharacters ?? false);
+        _Writer = new ProfileAwareXmlTextWriter(stream, _EffectiveProfile, options?.AutomaticallyCleanInvalidCharacters ?? false);
         _Writer.SetNamespaces(_Namespaces);
 
         _Writer.WriteStartDocument();
@@ -370,7 +377,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 #region AdditionalReferencedDocument (Extended)
 
                 //Detailangaben zu einer zusätzlichen Dokumentenreferenz
-                foreach (AdditionalReferencedDocument document in tradeLineItem.AdditionalReferencedDocuments.Where(x => x.TypeCode != AdditionalReferencedDocumentTypeCode.InvoiceDataSheet))
+                foreach (AdditionalReferencedDocument document in tradeLineItem.AdditionalReferencedDocuments.Where(x => x.TypeCode != AdditionalReferencedDocumentTypeCode.InvoiceDataSheet || _isLineAgreementInvoiceDataSheet(x)))
                 {
                     _writeAdditionalReferencedDocument(document, Profile.Extended, "BG-X-3");
                 } // !foreach(document)
@@ -381,9 +388,12 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 bool hasGrossUnitPrice = tradeLineItem.GrossUnitPrice.HasValue;
                 bool hasAllowanceCharges = tradeLineItem.GetTradeAllowanceCharges().Count > 0;
 
-                if ((descriptor.Profile == Profile.XRechnung) || (descriptor.Profile == Profile.XRechnung1) || (descriptor.Profile == Profile.Comfort))
+                if (descriptor.Profile == Profile.XRechnung)
                 {
-                    // PEPPOL-EN16931-R046: For XRechnung, both must be present
+                    // PEPPOL-EN16931-R046 (XRechnung schematron since v2.0.0 / XRechnung 3.0) requires
+                    // net price = gross price - price allowance whenever a gross price is given. Without a
+                    // price allowance the assertion cannot hold, so the gross price is only written together
+                    // with allowances. The rule is not part of EN16931 (Comfort) or older XRechnung versions.
                     needToWriteGrossUnitPrice = hasGrossUnitPrice && hasAllowanceCharges;
                 }
                 else
@@ -500,7 +510,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 _Writer.WriteElementString("ram", "TypeCode", tradeLineItem.TaxType.EnumToString()); // BT-151-0
             }
 
-            _Writer.WriteOptionalElementString("ram", "ExemptionReason", string.IsNullOrEmpty(tradeLineItem.TaxExemptionReason) ? _TranslateTaxCategoryCode(tradeLineItem.TaxCategoryCode) : tradeLineItem.TaxExemptionReason, Profile.Extended); // BT-X-96
+            _Writer.WriteOptionalElementString("ram", "ExemptionReason", tradeLineItem.TaxExemptionReason, Profile.Extended); // BT-X-96
 
             if (tradeLineItem.TaxCategoryCode.HasValue)
             {
@@ -589,7 +599,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             if (tradeLineItem.GetAdditionalReferencedDocuments().Count > 0)
             {
                 foreach (var document in tradeLineItem.GetAdditionalReferencedDocuments()
-                             .Where(x => x.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet))  // PEPPOL-EN16931-R101: Element Document reference can only be used for Invoice line object
+                             .Where(x => x.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet && !_isLineAgreementInvoiceDataSheet(x)))  // PEPPOL-EN16931-R101: Element Document reference can only be used for Invoice line object
                 {
                     if (string.IsNullOrWhiteSpace(document.ID))
                     {
@@ -783,7 +793,9 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !ram:RelatedSupplyChainConsignment
         }
 
-        _writeOptionalParty(_Writer, PartyTypes.ShipToTradeParty, _Descriptor.ShipTo, ALL_PROFILES ^ Profile.Minimum, _Descriptor.ShipToContact, default, _Descriptor.GetShipToTaxRegistration());
+        // the electronic address of the ShipToTradeParty is only allowed in Extended
+        _writeOptionalParty(_Writer, PartyTypes.ShipToTradeParty, _Descriptor.ShipTo, ALL_PROFILES ^ Profile.Minimum, _Descriptor.ShipToContact,
+            _EffectiveProfile == Profile.Extended ? _Descriptor.ShipToElectronicAddress : null, _Descriptor.GetShipToTaxRegistration());
         _writeOptionalParty(_Writer, PartyTypes.UltimateShipToTradeParty, _Descriptor.UltimateShipTo, Profile.Extended | Profile.XRechnung1 | Profile.XRechnung, _Descriptor.UltimateShipToContact);
         _writeOptionalParty(_Writer, PartyTypes.ShipFromTradeParty, _Descriptor.ShipFrom, Profile.Extended);
 
@@ -927,6 +939,26 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         //   8. PayeeTradeParty (optional), BG-10
         _writeOptionalParty(_Writer, PartyTypes.PayeeTradeParty, _Descriptor.Payee, ALL_PROFILES ^ Profile.Minimum);
 
+        //   9. TaxApplicableTradeCurrencyExchange (optional), BG-X-80
+        if (_Descriptor.TaxApplicableTradeCurrencyExchange != null)
+        {
+            var currencyExchange = _Descriptor.TaxApplicableTradeCurrencyExchange;
+            _Writer.WriteStartElement("ram", "TaxApplicableTradeCurrencyExchange", Profile.Extended);
+            _Writer.WriteElementString("ram", "SourceCurrencyCode", currencyExchange.SourceCurrency.EnumToString()); // BT-X-260
+            _Writer.WriteElementString("ram", "TargetCurrencyCode", currencyExchange.TargetCurrency.EnumToString()); // BT-X-261
+            _Writer.WriteElementString("ram", "ConversionRate", currencyExchange.ConversionRate.ToString(System.Globalization.CultureInfo.InvariantCulture)); // BT-X-262
+            if (currencyExchange.ConversionRateTimestamp.HasValue)
+            {
+                _Writer.WriteStartElement("ram", "ConversionRateDateTime"); // BT-X-263
+                _Writer.WriteStartElement("udt", "DateTimeString");
+                _Writer.WriteAttributeString("format", "102");
+                _Writer.WriteValue(_formatDate(currencyExchange.ConversionRateTimestamp.Value));
+                _Writer.WriteEndElement(); // !udt:DateTimeString
+                _Writer.WriteEndElement(); // !ram:ConversionRateDateTime
+            }
+            _Writer.WriteEndElement(); // !ram:TaxApplicableTradeCurrencyExchange
+        }
+
         #region SpecifiedTradeSettlementPaymentMeans
         //  10. SpecifiedTradeSettlementPaymentMeans (optional), BG-16
 
@@ -1035,14 +1067,11 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         #endregion
 
         //  13. SpecifiedTradeAllowanceCharge (optional)
-        foreach (TradeAllowance tradeAllowance in _Descriptor.GetTradeAllowances())
+        // keep the original order of allowances and charges (same filter as GetTradeAllowances()/GetTradeCharges())
+        foreach (AbstractTradeAllowanceCharge tradeAllowanceCharge in _Descriptor.TradeAllowanceCharges
+                     .Where(t => t is TradeAllowance { ChargeIndicator: false } or TradeCharge { ChargeIndicator: true }))
         {
-            _WriteDocumentLevelSpecifiedTradeAllowanceCharge(_Writer, tradeAllowance);
-        }
-
-        foreach (TradeCharge tradeCharge in _Descriptor.GetTradeCharges())
-        {
-            _WriteDocumentLevelSpecifiedTradeAllowanceCharge(_Writer, tradeCharge);
+            _WriteDocumentLevelSpecifiedTradeAllowanceCharge(_Writer, tradeAllowanceCharge);
         }
 
         // SpecifiedLogisticsServiceCharge only exists in Extended profile.
@@ -1092,7 +1121,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
         //  15. SpecifiedTradePaymentTerms (optional)
         //  The cardinality depends on the profile.
-        switch (_Descriptor.Profile)
+        switch (_EffectiveProfile)
         {
             case Profile.Unknown:
             case Profile.Minimum:
@@ -1142,10 +1171,15 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                         dueDate ??= paymentTerms.DueDate;
                     }
 
-                    _Writer.WriteStartElement("ram", "Description");
-                    _Writer.WriteRawString(sbPaymentNotes.ToString().TrimEnd()); // BT-20
-                    _Writer.WriteRawString("\n");
-                    _Writer.WriteEndElement(); // !ram:Description
+                    string paymentNotes = sbPaymentNotes.ToString().TrimEnd();
+                    if (paymentNotes.EndsWith('#'))
+                    {
+                        // BR-DE-18: a complete #SKONTO#/#VERZUG# entry must be followed by a line break.
+                        // Plain text is written unchanged (without trailing line break or indentation)
+                        // so that it survives a round trip.
+                        paymentNotes += "\n";
+                    }
+                    _Writer.WriteOptionalElementString("ram", "Description", paymentNotes); // BT-20
                     if (dueDate.HasValue)
                     {
                         _Writer.WriteStartElement("ram", "DueDateDateTime");
@@ -1604,6 +1638,24 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
     } // !_WriteItemLevelAppliedTradeAllowanceCharge()
 
 
+    /// <summary>
+    /// In Extended, invoice data sheets (TypeCode 130) of a line can also be referenced in
+    /// SpecifiedLineTradeAgreement (BG-X-3). The reference in SpecifiedLineTradeSettlement (BT-128)
+    /// does not allow LineID, Name, URIID, attachment or issue date, so documents carrying such
+    /// data are written in the trade agreement to avoid losing them.
+    /// </summary>
+    private bool _isLineAgreementInvoiceDataSheet(AdditionalReferencedDocument document)
+    {
+        return _EffectiveProfile == Profile.Extended
+            && document.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet
+            && (!string.IsNullOrWhiteSpace(document.LineID)
+                || !string.IsNullOrWhiteSpace(document.Name)
+                || !string.IsNullOrWhiteSpace(document.URIID)
+                || document.AttachmentBinaryObject != null
+                || document.IssueDateTime.HasValue);
+    } // !_isLineAgreementInvoiceDataSheet()
+
+
     private void _writeAdditionalReferencedDocument(AdditionalReferencedDocument document, Profile profile, string parentElement = "")
     {
         if (string.IsNullOrWhiteSpace(document?.ID))
@@ -1619,7 +1671,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         {
             case "BT-18-00":
             case "BG-24":
-                subProfile = Profile.Comfort | Profile.Extended | Profile.XRechnung;
+                subProfile = PROFILE_COMFORT_EXTENDED_XRECHNUNG;
                 break;
             case "BG-X-3":
                 subProfile = Profile.Extended;
@@ -1850,10 +1902,10 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 // all profiles
                 break;
             case PartyTypes.ShipToTradeParty:
-                if (_Descriptor.Profile == Profile.Minimum) { return; } // it is also possible to add ShipToTradeParty() to a LineItem. In this case, the correct profile filter is different!
+                if (_EffectiveProfile == Profile.Minimum) { return; } // it is also possible to add ShipToTradeParty() to a LineItem. In this case, the correct profile filter is different!
                 break;
             case PartyTypes.PayeeTradeParty:
-                if (_Descriptor.Profile == Profile.Minimum) { return; } // BT-61 / BT-X-508-00
+                if (_EffectiveProfile == Profile.Minimum) { return; } // BT-61 / BT-X-508-00
                 break;
             case PartyTypes.BuyerAgentTradeParty:
             case PartyTypes.BuyerTaxRepresentativeTradeParty:
@@ -1870,7 +1922,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 return;
         }
 
-        writer.WriteStartElement(prefix, legalOrganizationTag, _Descriptor.Profile);
+        writer.WriteStartElement(prefix, legalOrganizationTag, _EffectiveProfile);
         if (!string.IsNullOrWhiteSpace(legalOrganization.ID?.ID))
         {
             if (legalOrganization.ID.SchemeID.HasValue && !string.IsNullOrWhiteSpace(legalOrganization.ID.SchemeID.Value.EnumToString()))
@@ -1888,10 +1940,10 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
         // filter according to https://github.com/stephanstapel/ZUGFeRD-csharp/pull/221
         if ((_Descriptor.Profile == Profile.Extended) ||
-            ((partyType == PartyTypes.SellerTradeParty) && (_Descriptor.Profile != Profile.Minimum)) ||
+            ((partyType == PartyTypes.SellerTradeParty) && (_EffectiveProfile != Profile.Minimum)) ||
             ((partyType == PartyTypes.BuyerTradeParty) && _Descriptor.Profile.In(Profile.Comfort, Profile.XRechnung1, Profile.XRechnung, Profile.Extended)))
         {
-            writer.WriteOptionalElementString("ram", "TradingBusinessName", legalOrganization.TradingBusinessName, _Descriptor.Profile);
+            writer.WriteOptionalElementString("ram", "TradingBusinessName", legalOrganization.TradingBusinessName, _EffectiveProfile);
         }
         writer.WriteEndElement();
     } // !_writeOptionalLegalOrganization()
@@ -2008,9 +2060,9 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             // for buyer : BT-48
             foreach (TaxRegistration taxRegistration in taxRegistrations.Where(tr => !string.IsNullOrWhiteSpace(tr.No)))
             {
-                // FC allowed only in Comfort, Extended and XRechnung profile for SellerTradeParty (and TODO: ItemSellerTradeParty)
+                // FC (BT-32) is allowed for SellerTradeParty in all profiles, from Minimum to Extended (and TODO: ItemSellerTradeParty)
                 if (taxRegistration.SchemeID == TaxRegistrationSchemeID.FC
-                    && !(partyType == PartyTypes.SellerTradeParty && _Descriptor.Profile.In(Profile.Extended, Profile.Comfort, Profile.XRechnung1, Profile.XRechnung)))
+                    && partyType != PartyTypes.SellerTradeParty)
                 {
                     continue;
                 }
@@ -2063,63 +2115,6 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
         writer.WriteEndElement();
     } // !_writeOptionalContact()
-
-
-    private static string _TranslateTaxCategoryCode(TaxCategoryCodes? taxCategoryCode)
-    {
-        if (!taxCategoryCode.HasValue)
-        {
-            return null;
-        }
-
-        switch (taxCategoryCode)
-        {
-            case TaxCategoryCodes.A:
-                break;
-            case TaxCategoryCodes.AA:
-                break;
-            case TaxCategoryCodes.AB:
-                break;
-            case TaxCategoryCodes.AC:
-                break;
-            case TaxCategoryCodes.AD:
-                break;
-            case TaxCategoryCodes.AE:
-                return "Umkehrung der Steuerschuldnerschaft";
-            case TaxCategoryCodes.B:
-                break;
-            case TaxCategoryCodes.C:
-                break;
-            case TaxCategoryCodes.E:
-                return "steuerbefreit";
-            case TaxCategoryCodes.G:
-                return "freier Ausfuhrartikel, Steuer nicht erhoben";
-            case TaxCategoryCodes.H:
-                break;
-            case TaxCategoryCodes.O:
-                return "Dienstleistungen außerhalb des Steueranwendungsbereichs";
-            case TaxCategoryCodes.S:
-                return null; // don't write exemption reason for standard tax category code
-            case TaxCategoryCodes.Z:
-                return "nach dem Nullsatz zu versteuernde Waren";
-            case TaxCategoryCodes.D:
-                break;
-            case TaxCategoryCodes.F:
-                break;
-            case TaxCategoryCodes.I:
-                break;
-            case TaxCategoryCodes.J:
-                break;
-            case TaxCategoryCodes.K:
-                return "Kein Ausweis der Umsatzsteuer bei innergemeinschaftlichen Lieferungen";
-            case TaxCategoryCodes.L:
-                return "IGIC (Kanarische Inseln)";
-            case TaxCategoryCodes.M:
-                return "IPSI (Ceuta/Melilla)";
-        }
-
-        return null;
-    }
 
 
     /// <summary>

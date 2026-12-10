@@ -134,6 +134,14 @@ public class InvoiceDescriptor
 
 
     /// <summary>
+    /// Exchange rate between invoice currency and local currency
+    ///
+    /// BG-X-80 (Extended only)
+    /// </summary>
+    public TradeCurrencyExchange TaxApplicableTradeCurrencyExchange { get; set; }
+
+
+    /// <summary>
     /// Information about the buyer
     ///
     /// BG-7
@@ -251,6 +259,12 @@ public class InvoiceDescriptor
     /// BG-X-26
     /// </summary>
     public Contact ShipToContact { get; set; }
+
+    /// <summary>
+    /// Electronic address of the recipient (ShipToTradeParty/URIUniversalCommunication)
+    /// This is only relevant for Extended profile
+    /// </summary>
+    public ElectronicAddress ShipToElectronicAddress { get; set; }
 
     /// <summary>
     /// This party is optional and only relevant for Extended profile
