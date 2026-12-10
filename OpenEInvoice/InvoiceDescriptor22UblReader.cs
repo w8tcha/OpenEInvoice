@@ -581,16 +581,17 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
         var resultList = new List<TradeLineItem>();
 
-        var lineId = XmlUtils.NodeAsString(tradeLineItem, ".//cbc:ID", nsmgr);
-        var isInvoice = XmlUtils.NodeExists(tradeLineItem, ".//cbc:InvoicedQuantity", nsmgr);
+        // only read the line's own elements, sub lines (cac:SubInvoiceLine) are nested inside and parsed separately
+        var lineId = XmlUtils.NodeAsString(tradeLineItem, "cbc:ID", nsmgr);
+        var isInvoice = XmlUtils.NodeExists(tradeLineItem, "cbc:InvoicedQuantity", nsmgr);
         var billedQuantity = isInvoice
-            ? XmlUtils.NodeAsDecimal(tradeLineItem, ".//cbc:InvoicedQuantity", nsmgr)
-            : XmlUtils.NodeAsDecimal(tradeLineItem, ".//cbc:CreditedQuantity", nsmgr);
+            ? XmlUtils.NodeAsDecimal(tradeLineItem, "cbc:InvoicedQuantity", nsmgr)
+            : XmlUtils.NodeAsDecimal(tradeLineItem, "cbc:CreditedQuantity", nsmgr);
         var unitCode = isInvoice
-            ? XmlUtils.NodeAsString(tradeLineItem, ".//cbc:InvoicedQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>()
-            : XmlUtils.NodeAsString(tradeLineItem, ".//cbc:CreditedQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>();
+            ? XmlUtils.NodeAsString(tradeLineItem, "cbc:InvoicedQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>()
+            : XmlUtils.NodeAsString(tradeLineItem, "cbc:CreditedQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>();
 
-        var netUnitPrice = XmlUtils.NodeAsDecimal(tradeLineItem, ".//cac:Price/cbc:PriceAmount", nsmgr, 0).Value; // BT-146
+        var netUnitPrice = XmlUtils.NodeAsDecimal(tradeLineItem, "cac:Price/cbc:PriceAmount", nsmgr, 0).Value; // BT-146
         var priceAllowanceChargeNode = tradeLineItem.SelectSingleNode("./cac:Price/cac:AllowanceCharge", nsmgr);
         var priceBasisAmount = XmlUtils.NodeAsDecimal(priceAllowanceChargeNode, "./cbc:BaseAmount", nsmgr); // BT-148
         var grossUnitPrice = priceBasisAmount;
@@ -607,18 +608,18 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             SellerAssignedID = XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cac:SellersItemIdentification/cbc:ID", nsmgr),
             BuyerAssignedID = XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cac:BuyersItemIdentification/cbc:ID", nsmgr),
             Name = XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cbc:Name", nsmgr),
-            Description = XmlUtils.NodeAsString(tradeLineItem, ".//cac:Item/cbc:Description", nsmgr),
-            NetQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, ".//cac:Price/cbc:BaseQuantity", nsmgr),
+            Description = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cbc:Description", nsmgr),
+            NetQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, "cac:Price/cbc:BaseQuantity", nsmgr),
             BilledQuantity = billedQuantity ?? 0,
-            LineTotalAmount = XmlUtils.NodeAsDecimal(tradeLineItem, ".//cbc:LineExtensionAmount", nsmgr, 0),
-            TaxCategoryCode = XmlUtils.NodeAsString(tradeLineItem, ".//cac:Item/cac:ClassifiedTaxCategory/cbc:ID", nsmgr).StringToEnum<TaxCategoryCodes>(),
-            TaxType = XmlUtils.NodeAsString(tradeLineItem, ".//cac:Item/cac:ClassifiedTaxCategory/cac:TaxScheme/cbc:ID", nsmgr).StringToEnum<TaxTypes>(),
-            TaxPercent = XmlUtils.NodeAsDecimal(tradeLineItem, ".//cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", nsmgr, 0).Value,
+            LineTotalAmount = XmlUtils.NodeAsDecimal(tradeLineItem, "cbc:LineExtensionAmount", nsmgr, 0),
+            TaxCategoryCode = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:ClassifiedTaxCategory/cbc:ID", nsmgr).StringToEnum<TaxCategoryCodes>(),
+            TaxType = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:ClassifiedTaxCategory/cac:TaxScheme/cbc:ID", nsmgr).StringToEnum<TaxTypes>(),
+            TaxPercent = XmlUtils.NodeAsDecimal(tradeLineItem, "cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", nsmgr, 0).Value,
             NetUnitPrice = netUnitPrice,
             GrossUnitPrice = grossUnitPrice,
             UnitCode = unitCode,
-            BillingPeriodStart = XmlUtils.NodeAsDateTime(tradeLineItem, ".//cac:InvoicePeriod/cbc:StartDate", nsmgr),
-            BillingPeriodEnd = XmlUtils.NodeAsDateTime(tradeLineItem, ".//cac:InvoicePeriod/cbc:EndDate", nsmgr)
+            BillingPeriodStart = XmlUtils.NodeAsDateTime(tradeLineItem, "cac:InvoicePeriod/cbc:StartDate", nsmgr),
+            BillingPeriodEnd = XmlUtils.NodeAsDateTime(tradeLineItem, "cac:InvoicePeriod/cbc:EndDate", nsmgr)
         };
 
         if (!string.IsNullOrWhiteSpace(parentLineId))
@@ -627,9 +628,9 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // Read ApplicableProductCharacteristic
-        if (tradeLineItem.SelectNodes(".//cac:Item/cac:CommodityClassification", nsmgr) != null)
+        if (tradeLineItem.SelectNodes("cac:Item/cac:CommodityClassification", nsmgr) != null)
         {
-            foreach (XmlNode commodityClassification in tradeLineItem.SelectNodes(".//cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode", nsmgr))
+            foreach (XmlNode commodityClassification in tradeLineItem.SelectNodes("cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode", nsmgr))
             {
                 var listID = XmlUtils.NodeAsString(commodityClassification, "./@listID", nsmgr).StringToNullableEnum<DesignatedProductClassificationClassCodes>();
                 item._AddDesignatedProductClassification(
@@ -642,9 +643,9 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // Read ApplicableProductCharacteristic
-        if (tradeLineItem.SelectNodes(".//cac:Item/cac:AdditionalItemProperty", nsmgr) != null)
+        if (tradeLineItem.SelectNodes("cac:Item/cac:AdditionalItemProperty", nsmgr) != null)
         {
-            foreach (XmlNode applicableProductCharacteristic in tradeLineItem.SelectNodes(".//cac:Item/cac:AdditionalItemProperty", nsmgr))
+            foreach (XmlNode applicableProductCharacteristic in tradeLineItem.SelectNodes("cac:Item/cac:AdditionalItemProperty", nsmgr))
             {
                 item.ApplicableProductCharacteristics.Add(new ApplicableProductCharacteristic()
                 {
@@ -740,7 +741,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         //  }
         //}
 
-        var noteNodes = tradeLineItem.SelectNodes(".//cbc:Note", nsmgr);
+        var noteNodes = tradeLineItem.SelectNodes("cbc:Note", nsmgr);
         foreach (XmlNode noteNode in noteNodes)
         {
             item.AssociatedDocument.Notes.Add(new Note(
@@ -815,8 +816,8 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         if (!item.UnitCode.HasValue)
         {
             // UnitCode alternativ aus InvoicedQuantity oder CreditedQuantity extrahieren
-            item.UnitCode = XmlUtils.NodeAsString(tradeLineItem, ".//cbc:InvoicedQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>()
-                            ?? XmlUtils.NodeAsString(tradeLineItem, ".//cbc:CreditedQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>();
+            item.UnitCode = XmlUtils.NodeAsString(tradeLineItem, "cbc:InvoicedQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>()
+                            ?? XmlUtils.NodeAsString(tradeLineItem, "cbc:CreditedQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>();
         }
 
         // TODO: Find value //if (tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeDelivery/ram:DeliveryNoteReferencedDocument/ram:IssuerAssignedID", nsmgr) != null)

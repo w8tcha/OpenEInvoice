@@ -498,5 +498,50 @@ namespace OpenEInvoice.Test
             Assert.AreEqual("Vergabe-und Losreferenz", tenderReferences[0].ID);
             Assert.AreEqual("P1", desc2.SpecifiedProcuringProject?.ID);
         } // !TestTenderOrLotReferenceIsWrittenAsOriginatorDocumentReference()
+
+
+        [TestMethod]
+        public void TestSubLineDataIsNotReadIntoParentLine()
+        {
+            var xml = _MinimalInvoice("").Replace("""
+                    <cac:Price><cbc:PriceAmount currencyID="EUR">10.00</cbc:PriceAmount></cac:Price>
+                """, """
+                    <cac:Price><cbc:PriceAmount currencyID="EUR">10.00</cbc:PriceAmount></cac:Price>
+                    <cac:SubInvoiceLine>
+                      <cbc:ID>1.1</cbc:ID>
+                      <cbc:Note>Sub line note</cbc:Note>
+                      <cbc:InvoicedQuantity unitCode="H87">2</cbc:InvoicedQuantity>
+                      <cbc:LineExtensionAmount currencyID="EUR">10.00</cbc:LineExtensionAmount>
+                      <cac:Item>
+                        <cbc:Description>Sub line description</cbc:Description>
+                        <cbc:Name>Sub item</cbc:Name>
+                        <cac:CommodityClassification><cbc:ItemClassificationCode listID="IB">0721-880X</cbc:ItemClassificationCode></cac:CommodityClassification>
+                        <cac:ClassifiedTaxCategory>
+                          <cbc:ID>S</cbc:ID>
+                          <cbc:Percent>19</cbc:Percent>
+                          <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+                        </cac:ClassifiedTaxCategory>
+                        <cac:AdditionalItemProperty><cbc:Name>Farbe</cbc:Name><cbc:Value>Blau</cbc:Value></cac:AdditionalItemProperty>
+                      </cac:Item>
+                      <cac:Price><cbc:PriceAmount currencyID="EUR">5.00</cbc:PriceAmount></cac:Price>
+                    </cac:SubInvoiceLine>
+                """);
+            Assert.Contains("SubInvoiceLine", xml);
+
+            var desc = _LoadUBL(xml);
+            var parent = desc.GetTradeLineItems().Single(l => l.AssociatedDocument.LineID == "1");
+            var sub = desc.GetTradeLineItems().Single(l => l.AssociatedDocument.LineID == "1.1");
+
+            Assert.IsEmpty(parent.AssociatedDocument.Notes);
+            Assert.IsEmpty(parent.GetDesignatedProductClassifications());
+            Assert.IsEmpty(parent.ApplicableProductCharacteristics);
+            Assert.IsTrue(string.IsNullOrEmpty(parent.Description));
+
+            Assert.AreEqual("Sub line note", sub.AssociatedDocument.Notes.Single().Content);
+            Assert.AreEqual("0721-880X", sub.GetDesignatedProductClassifications().Single().ClassCode);
+            Assert.AreEqual("Blau", sub.ApplicableProductCharacteristics.Single().Value);
+            Assert.AreEqual("Sub line description", sub.Description);
+            Assert.AreEqual(2m, sub.BilledQuantity);
+        } // !TestSubLineDataIsNotReadIntoParentLine()
     }
 }
