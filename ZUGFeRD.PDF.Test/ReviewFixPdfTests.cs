@@ -55,6 +55,23 @@ public sealed class ReviewFixPdfTests : TestBase
     } // !XmpExtensionSchemaMatchesPropertyNamespace()
 
 
+    [TestMethod]
+    public void PdfDateTimeUsesLocalTimeWithMatchingOffset()
+    {
+        var east = new DateTimeOffset(2026, 12, 10, 8, 34, 46, TimeSpan.FromHours(1));
+        Assert.AreEqual("D:20261210083446+01'00'", InvoiceDescriptorPdfSaver._FormatPdfDateTime(east));
+
+        var west = new DateTimeOffset(2026, 12, 10, 2, 34, 46, TimeSpan.FromHours(-5));
+        Assert.AreEqual("D:20261210023446-05'00'", InvoiceDescriptorPdfSaver._FormatPdfDateTime(west));
+
+        var newfoundland = new DateTimeOffset(2026, 12, 10, 4, 4, 46, new TimeSpan(-3, -30, 0));
+        Assert.AreEqual("D:20261210040446-03'30'", InvoiceDescriptorPdfSaver._FormatPdfDateTime(newfoundland));
+
+        var utc = new DateTime(2026, 12, 10, 7, 34, 46, DateTimeKind.Utc);
+        Assert.AreEqual("D:20261210073446+00'00'", InvoiceDescriptorPdfSaver._FormatPdfDateTime(utc));
+    } // !PdfDateTimeUsesLocalTimeWithMatchingOffset()
+
+
     private static async Task<(PdfDocument Document, XmlDocument Xmp)> _SaveAndOpenAsync(ZUGFeRDVersion version, Profile profile, string sourceFile = "dummy.pdf")
     {
         var sourcePath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\" + sourceFile);

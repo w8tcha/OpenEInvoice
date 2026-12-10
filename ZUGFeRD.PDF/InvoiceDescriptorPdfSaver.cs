@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -177,7 +178,7 @@ internal static class InvoiceDescriptorPdfSaver
 
         var xmlParamsDict = new PdfDictionary();
         xmlParamsDict.Elements.Add("/CheckSum", new PdfLiteral($"<{xmlChecksum}>"));
-        xmlParamsDict.Elements.Add("/ModDate", new PdfString(_FormatPdfDateTime(DateTime.UtcNow)));
+        xmlParamsDict.Elements.Add("/ModDate", new PdfString(_FormatPdfDateTime(DateTimeOffset.Now)));
         xmlParamsDict.Elements.Add("/Size", new PdfInteger(xmlFileBytes.Length));
 
 
@@ -515,16 +516,16 @@ internal static class InvoiceDescriptorPdfSaver
     } // !_DetermineFilenameBasedOnVersionAndProfile()
 
 
-    private static string _FormatPdfDateTime(DateTime dateTime)
+    internal static string _FormatPdfDateTime(DateTimeOffset dateTime)
     {
-        // Get the offset for the current time zone
-        var offset = TimeZoneInfo.Local.GetUtcOffset(dateTime);
-
-        // Format the offset as "+HH'mm'" or "-HH'mm'"
-        var offsetString = $"{(offset >= TimeSpan.Zero ? "+" : "-")}{offset.Hours:00}'{offset.Minutes:00}'";
+        // Format the offset as "+HH'mm'" or "-HH'mm'" (the sign is written once, the parts are absolute values)
+        var offset = dateTime.Offset;
+        var sign = offset < TimeSpan.Zero ? "-" : "+";
+        var absoluteOffset = offset.Duration();
+        var offsetString = string.Format(CultureInfo.InvariantCulture, "{0}{1:00}'{2:00}'", sign, absoluteOffset.Hours, absoluteOffset.Minutes);
 
         // Format the datetime according to the PDF specification
-        return $"D:{dateTime:yyyyMMddHHmmss}{offsetString}";
+        return $"D:{dateTime.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture)}{offsetString}";
     } // !_FormatPdfDateTime()
 
 
