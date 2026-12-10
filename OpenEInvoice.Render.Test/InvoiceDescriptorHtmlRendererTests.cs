@@ -185,6 +185,22 @@ public class InvoiceDescriptorHtmlRendererTests
 
 
     [TestMethod]
+    public async Task ProductClassificationsShowCodeAndName()
+    {
+        var desc = _CreateInvoice();
+        var item = desc.GetTradeLineItems()[0];
+        item.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.HS, "2022", "8471", "Computers");
+        item.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.ZZZ, "1", "X-1", "Custom");
+
+        var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
+
+        StringAssert.Contains(html, "HS 8471: Computers");
+        StringAssert.Contains(html, "ZZZ X-1: Custom");
+        Assert.DoesNotContain("DesignatedProductClassification", html);
+    } // !ProductClassificationsShowCodeAndName()
+
+
+    [TestMethod]
     public async Task RendersDemoInvoiceFile()
     {
         var path = Path.Combine("..", "..", "..", "..", "demodata", "zugferd22", "zugferd_2p2_EXTENDED_Fremdwaehrung-factur-x.xml");

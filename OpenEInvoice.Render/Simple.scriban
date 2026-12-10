@@ -111,10 +111,8 @@
 									{{ end }}
 								</td>
 								<td>
-									{{ item.DesignatedProductClassifications }}
-									{{ item.DesignatedProductClassifications?.Count }}
 									{{ for classification in item.DesignatedProductClassifications }}
-									{{ classification.ListVersionID | html.escape }}
+									<small>{{ classification.ListID }} {{ classification.ClassCode | html.escape }}: {{ classification.ClassName | html.escape }}</small><br />
 									{{ end }}
 								</td>
 								<td>
