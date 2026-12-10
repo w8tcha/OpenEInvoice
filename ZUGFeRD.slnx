@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Tests/">
     <Project Path="ZUGFeRD.Excel.Test/ZUGFeRD.Excel.Test.csproj" />
+    <Project Path="ZUGFeRD.Excel.UnitTest/ZUGFeRD.Excel.UnitTest.csproj" />
     <Project Path="ZUGFeRD.PDF.Test/ZUGFeRD.PDF.Test.csproj" />
     <Project Path="ZUGFeRD.Render.Demo/ZUGFeRD.Render.Demo.csproj" />
     <Project Path="ZUGFeRD.Test/ZUGFeRD.Test.csproj" />
