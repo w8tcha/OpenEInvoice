@@ -135,10 +135,15 @@ public class InvoiceValidator
             allowanceTotal += allowance.ActualAmount;
         }
 
+        // logistics service charges (ram:SpecifiedLogisticsServiceCharge) are part of the charge total (BT-108)
         retval.Messages.Add("Adding tax amounts from invoice service charge...");
-        // TODO
+        foreach (var serviceCharge in descriptor.GetLogisticsServiceCharges())
+        {
+            retval.Messages.Add($"==> added {serviceCharge.Amount:0.00} to {serviceCharge.Tax?.Percent ?? 0m:0.00}%");
 
-        // TODO ausgeben: Recalculating tax basis for tax percentages: [Key{percentage=7.00, code=[VAT] Value added tax, category=[S] Standard rate}, Key{percentage=19.00, code=[VAT] Value added tax, category=[S] Standard rate}]
+            chargeTotal += serviceCharge.Amount;
+        }
+
         retval.Messages.Add($"Recalculated tax basis = {lineTotal - allowanceTotal + chargeTotal:0.0000}");
         retval.Messages.Add("Calculating tax total...");
 

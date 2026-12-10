@@ -111,6 +111,39 @@ public class InvoiceValidatorTests
 
 
     [TestMethod]
+    public void LogisticsServiceChargeIsPartOfChargeTotal()
+    {
+        // line total 200 + logistics service charge 10 = tax basis 210 (as in the official EXTENDED sample)
+        var descriptor = InvoiceDescriptor.CreateInvoice("RE-4712", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
+        descriptor.AddTradeLineItem(
+            name: "Test item",
+            netUnitPrice: 100m,
+            unitCode: QuantityCodes.H87,
+            billedQuantity: 2m,
+            lineTotalAmount: 200m,
+            taxType: TaxTypes.VAT,
+            categoryCode: TaxCategoryCodes.S,
+            taxPercent: 19m);
+        descriptor.AddLogisticsServiceCharge(10m, "Transport", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+        descriptor.AddApplicableTradeTax(210m, 19m, 39.90m, TaxTypes.VAT, TaxCategoryCodes.S);
+        descriptor.SetTotals(
+            lineTotalAmount: 200m,
+            chargeTotalAmount: 10m,
+            allowanceTotalAmount: 0m,
+            taxBasisAmount: 210m,
+            taxTotalAmount: 39.90m,
+            grandTotalAmount: 249.90m,
+            totalPrepaidAmount: 0m,
+            duePayableAmount: 249.90m);
+
+        var result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
+
+        Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
+        Assert.DoesNotContain(message => message.Contains("BR-CO-12", StringComparison.Ordinal), result.Messages);
+    }
+
+
+    [TestMethod]
     public void MissingTaxBasisAmountIsReported()
     {
         var descriptor = InvoiceProvider.CreateInvoice();
