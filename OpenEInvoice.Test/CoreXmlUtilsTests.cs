@@ -237,6 +237,19 @@ public class CoreXmlUtilsTests
 
 
     [TestMethod]
+    public void NodeAsDateTimeAcceptsXsdDatesAndDateTimesWithTimeZone()
+    {
+        var root = Root("<a>2024-01-15Z</a><b>2024-01-15-05:00</b><c>2024-01-15T13:45:30Z</c><d>2024-01-15T13:45:30.123+01:00</d><e>2024-01-15T13:45:30.5</e>");
+
+        Assert.AreEqual(new DateTime(2024, 1, 15), XmlUtils.NodeAsDateTime(root, "a"));
+        Assert.AreEqual(new DateTime(2024, 1, 15), XmlUtils.NodeAsDateTime(root, "b"));
+        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30), XmlUtils.NodeAsDateTime(root, "c"));
+        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30), XmlUtils.NodeAsDateTime(root, "d"));
+        Assert.AreEqual(new DateTime(2024, 1, 15, 13, 45, 30), XmlUtils.NodeAsDateTime(root, "e"));
+    }
+
+
+    [TestMethod]
     public void NodeAsDateTimeRejectsUnsupportedLengths()
     {
         var root = Root("<a>2024-01-5</a>");

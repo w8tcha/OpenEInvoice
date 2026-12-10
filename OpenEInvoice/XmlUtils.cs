@@ -228,16 +228,42 @@ internal static class XmlUtils
 
             return _safeParseDateTime(year, month, day);
         }
-        else if (((rawValue.Length == 10) && (rawValue[4] == '-') && (rawValue[7] == '-')) // yyyy-mm-dd
-            || (rawValue.Length == 16 && rawValue[4] == '-' && rawValue[7] == '-' && rawValue[10] == '+')) // yyyy-mm-dd+hh:mm
+        else if (rawValue.Length >= 10 && rawValue[4] == '-' && rawValue[7] == '-')
         {
+            // xs:date / xs:dateTime: yyyy-mm-dd[Thh:mm:ss[.fff]][Z|(+|-)hh:mm]
+            // invoice dates carry no time zone information, so a time zone is ignored
             var year = rawValue.Substring(0, 4);
             var month = rawValue.Substring(5, 2);
             var day = rawValue.Substring(8, 2);
+            var rest = rawValue.Substring(10);
 
-            return _safeParseDateTime(year, month, day);
+            if (rest.Length == 0 || _IsTimeZone(rest))
+            {
+                return _safeParseDateTime(year, month, day);
+            }
+
+            if (rest.Length >= 9 && rest[0] == 'T' && rest[3] == ':' && rest[6] == ':')
+            {
+                var tail = rest.Substring(9);
+                if (tail.Length > 1 && tail[0] == '.' && char.IsDigit(tail[1]))
+                {
+                    var end = 1;
+                    while (end < tail.Length && char.IsDigit(tail[end]))
+                    {
+                        end++;
+                    }
+
+                    tail = tail.Substring(end);
+                }
+
+                if (tail.Length == 0 || _IsTimeZone(tail))
+                {
+                    return _safeParseDateTime(year, month, day, rest.Substring(1, 2), rest.Substring(4, 2), rest.Substring(7, 2));
+                }
+            }
         }
-        else if (rawValue.Length == 19) // yyyy-mm-ddThh:mm:ss
+
+        if (rawValue.Length == 19) // yyyy-mm-ddThh:mm:ss with arbitrary separators
         {
             var year = rawValue.Substring(0, 4);
             var month = rawValue.Substring(5, 2);
@@ -269,6 +295,21 @@ internal static class XmlUtils
             return defaultValue;
         }
     } // !NodeAsEnum<T>()
+
+
+    private static bool _IsTimeZone(string value)
+    {
+        if (value == "Z")
+        {
+            return true;
+        }
+
+        return value.Length == 6
+            && (value[0] == '+' || value[0] == '-')
+            && char.IsDigit(value[1]) && char.IsDigit(value[2])
+            && value[3] == ':'
+            && char.IsDigit(value[4]) && char.IsDigit(value[5]);
+    } // !_IsTimeZone()
 
 
     private static bool _TryParseDigits(string value, out int result)
