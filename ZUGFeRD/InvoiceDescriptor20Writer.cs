@@ -295,8 +295,9 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
             }
             else
             {
-                // For other profiles, either is sufficient
-                needToWriteGrossUnitPrice = hasGrossUnitPrice || hasAllowanceCharges;
+                // For other profiles, the gross price is written whenever it is present.
+                // Without it the mandatory ChargeAmount of GrossPriceProductTradePrice would be missing.
+                needToWriteGrossUnitPrice = hasGrossUnitPrice;
             }
 
             if (needToWriteGrossUnitPrice)

@@ -228,6 +228,28 @@ public class ReviewFixLegacyWriterTests : TestBase
     } // !TestVersion20ShipToTradeParty()
 
 
+    [TestMethod]
+    public void TestVersion20ExtendedGrossPriceOnlyWithChargeAmount()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        var withoutGrossPrice = desc.GetTradeLineItems()[0];
+        withoutGrossPrice.GrossUnitPrice = null;
+        withoutGrossPrice.AddTradeAllowance(CurrencyCodes.EUR, 10m, 1m, "Rabatt");
+        var withGrossPrice = desc.GetTradeLineItems()[1];
+        withGrossPrice.GrossUnitPrice = 6m;
+        withGrossPrice.AddTradeAllowance(CurrencyCodes.EUR, 6m, 0.5m, "Rabatt");
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, Profile.Extended);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version20, Profile.Extended);
+
+        var nsmgr = _createNamespaceManager(doc);
+        var lines = doc.SelectNodes("//ram:IncludedSupplyChainTradeLineItem", nsmgr)!;
+        Assert.IsNull(lines[0]!.SelectSingleNode(".//ram:GrossPriceProductTradePrice", nsmgr));
+        Assert.AreEqual("6.00", lines[1]!.SelectSingleNode(".//ram:GrossPriceProductTradePrice/ram:ChargeAmount", nsmgr)?.InnerText);
+        Assert.IsNotNull(lines[1]!.SelectSingleNode(".//ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge", nsmgr));
+    } // !TestVersion20ExtendedGrossPriceOnlyWithChargeAmount()
+
+
     private static MemoryStream _toStream(XmlDocument doc)
     {
         var stream = new MemoryStream();
