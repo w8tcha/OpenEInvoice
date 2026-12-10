@@ -291,6 +291,17 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
         }
         retval.OrderNo = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableSupplyChainTradeAgreement/ram:BuyerOrderReferencedDocument/ram:ID", nsmgr);
 
+        foreach (XmlNode referenceNode in doc.DocumentElement.SelectNodes("//ram:ApplicableSupplyChainTradeAgreement/ram:AdditionalReferencedDocument", nsmgr))
+        {
+            retval.AdditionalReferencedDocuments.Add(new AdditionalReferencedDocument()
+            {
+                ID = XmlUtils.NodeAsString(referenceNode, "ram:ID", nsmgr),
+                IssueDateTime = XmlUtils.NodeAsDateTime(referenceNode, "ram:IssueDateTime", nsmgr),
+                TypeCode = XmlUtils.NodeAsString(referenceNode, "ram:TypeCode", nsmgr).StringToNullableEnum<AdditionalReferencedDocumentTypeCode>(),
+                ReferenceTypeCode = XmlUtils.NodeAsString(referenceNode, "ram:ReferenceTypeCode", nsmgr).StringToNullableEnum<ReferenceTypeCodes>()
+            });
+        }
+
 
         foreach (XmlNode node in doc.SelectNodes("//ram:IncludedSupplyChainTradeLineItem", nsmgr))
         {

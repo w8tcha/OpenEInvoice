@@ -306,4 +306,31 @@ public class ReviewFixReaderTests : TestBase
         Assert.Contains("urn:zugferd.de:2p0:comfort", xml);
         Assert.AreEqual(Profile.Comfort, _load(xml).Profile);
     } // !TestZugferd20BasicWLProfileIsRecognized()
+
+
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion1HeaderAdditionalReferencedDocumentsAreRead(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AdditionalReferencedDocuments.Clear();
+        desc.AddAdditionalReferencedDocument("ADD-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, new DateTime(2018, 3, 4), referenceTypeCode: ReferenceTypeCodes.AAB);
+        desc.AddAdditionalReferencedDocument("ADD-2", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet);
+
+        var loaded = _roundTrip(desc, ZUGFeRDVersion.Version1, profile);
+
+        var docs = loaded.GetAdditionalReferencedDocuments();
+        Assert.HasCount(2, docs);
+        Assert.AreEqual("ADD-1", docs[0].ID);
+        Assert.AreEqual(AdditionalReferencedDocumentTypeCode.ReferenceDocument, docs[0].TypeCode);
+        Assert.AreEqual(ReferenceTypeCodes.AAB, docs[0].ReferenceTypeCode);
+        Assert.AreEqual(new DateTime(2018, 3, 4), docs[0].IssueDateTime);
+        Assert.AreEqual("ADD-2", docs[1].ID);
+        Assert.AreEqual(AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, docs[1].TypeCode);
+        Assert.IsNull(docs[1].IssueDateTime);
+
+        // line-level documents must not be picked up as header documents
+        Assert.IsTrue(docs.TrueForAll(d => d.ID != null && d.ID.StartsWith("ADD-")));
+    } // !TestVersion1HeaderAdditionalReferencedDocumentsAreRead()
 }
