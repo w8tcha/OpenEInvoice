@@ -319,6 +319,23 @@ public class CorpusFixLegacyTests : TestBase
 
 
     [TestMethod]
+    public void TestVersion20SaveBasicWLToFile()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        string path = Path.Combine(Path.GetTempPath(), $"basicwl20_{Guid.NewGuid():N}.xml");
+        try
+        {
+            desc.Save(path, ZUGFeRDVersion.Version20, Profile.BasicWL);
+            Assert.AreEqual(Profile.BasicWL, InvoiceDescriptor.Load(path).Profile);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    } // !TestVersion20SaveBasicWLToFile()
+
+
+    [TestMethod]
     public void TestVersion20LineTaxExemptionReasonFromSample()
     {
         const string reason = "Kein Ausweis der Umsatzsteuer bei innergemeinschaftlichen Lieferungen";
