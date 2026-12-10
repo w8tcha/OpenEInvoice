@@ -224,34 +224,14 @@ internal class ProfileAwareXmlTextWriter
             return;
         }
 
-        if (!_IsValidXmlString(value))
-        {
-            if (_AutomaticallyCleanInvalidXmlCharacters)
-            {
-                value = _CleanInvalidXmlChars(value);
-            }
-            else
-            {
-                throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
-            }
-        }
+        value = _EnsureValidXmlString(value);
 
         WriteElementString(prefix, tagName, value, profile);
     } // !WriteOptionalElementString()
 
     public void WriteElementString(string prefix, string localName, string ns, string value, Profile profile = Profile.Unknown)
     {
-        if (!_IsValidXmlString(value))
-        {
-            if (_AutomaticallyCleanInvalidXmlCharacters)
-            {
-                value = _CleanInvalidXmlChars(value);
-            }
-            else
-            {
-                throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
-            }
-        }
+        value = _EnsureValidXmlString(value);
 
         var safeProfile = profile;
         if (profile == Profile.Unknown)
@@ -298,6 +278,8 @@ internal class ProfileAwareXmlTextWriter
 
     public void WriteAttributeString(string prefix, string localName, string value, Profile profile = Profile.Unknown)
     {
+        value = _EnsureValidXmlString(value);
+
         var infoForCurrentNode = XmlStack.First();
         if (!infoForCurrentNode.IsVisible)
         {
@@ -328,17 +310,7 @@ internal class ProfileAwareXmlTextWriter
 
     public void WriteValue(string value)
     {
-        if (!_IsValidXmlString(value))
-        {
-            if (_AutomaticallyCleanInvalidXmlCharacters)
-            {
-                value = _CleanInvalidXmlChars(value);
-            }
-            else
-            {
-                throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
-            }
-        }
+        value = _EnsureValidXmlString(value);
 
         var infoForCurrentNode = XmlStack.First();
         if (!infoForCurrentNode.IsVisible)
@@ -354,17 +326,7 @@ internal class ProfileAwareXmlTextWriter
 
     public void WriteComment(string comment)
     {
-        if (!_IsValidXmlString(comment))
-        {
-            if (_AutomaticallyCleanInvalidXmlCharacters)
-            {
-                comment = _CleanInvalidXmlChars(comment);
-            }
-            else
-            {
-                throw new IllegalCharacterException($"'{comment}' contains illegal characters for xml.");
-            }
-        }
+        comment = _EnsureValidXmlString(comment);
 
         var infoForCurrentNode = XmlStack.FirstOrDefault();
         if (infoForCurrentNode is { IsVisible: false })
@@ -380,17 +342,7 @@ internal class ProfileAwareXmlTextWriter
 
     public void WriteRawString(string value)
     {
-        if (!_IsValidXmlString(value))
-        {
-            if (_AutomaticallyCleanInvalidXmlCharacters)
-            {
-                value = _CleanInvalidXmlChars(value);
-            }
-            else
-            {
-                throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
-            }
-        }
+        value = _EnsureValidXmlString(value);
 
         var infoForCurrentNode = XmlStack.First();
         if (!infoForCurrentNode.IsVisible)
@@ -576,6 +528,25 @@ internal class ProfileAwareXmlTextWriter
     private static bool _IsValidXmlString(string input)
     {
         return ScanXmlString(input, false, out _);
+    }
+
+    /// <summary>
+    /// Returns the value if it only contains valid XML characters. Otherwise the invalid characters are
+    /// removed if cleaning is enabled, or an IllegalCharacterException is thrown.
+    /// </summary>
+    private string _EnsureValidXmlString(string value)
+    {
+        if (_IsValidXmlString(value))
+        {
+            return value;
+        }
+
+        if (_AutomaticallyCleanInvalidXmlCharacters)
+        {
+            return _CleanInvalidXmlChars(value);
+        }
+
+        throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
     }
     #endregion // !Cleanup function
 }

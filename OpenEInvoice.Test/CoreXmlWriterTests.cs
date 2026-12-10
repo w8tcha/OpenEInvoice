@@ -246,6 +246,27 @@ public class CoreXmlWriterTests
 
 
     [TestMethod]
+    public void IllegalCharactersInAttributesAreRejectedOrCleanedLikeElementValues()
+    {
+        // attribute values carry user data, too, e.g. the file name of an attachment
+        using (var f = new WriterFixture(Profile.Comfort))
+        {
+            f.Writer.WriteStartElement("ram", "Root");
+            Assert.Throws<IllegalCharacterException>(() => f.Writer.WriteAttributeString("filename", "a\u0001b.pdf"));
+        }
+
+        using (var f = new WriterFixture(Profile.Comfort, clean: true))
+        {
+            f.Writer.WriteStartElement("ram", "Root");
+            f.Writer.WriteAttributeString("filename", "a\u0001b.pdf");
+            f.Writer.WriteEndElement();
+
+            Assert.AreEqual($"<ram:Root filename=\"ab.pdf\" xmlns:ram=\"{RamNamespace}\" />", Compact(f.Output()));
+        }
+    }
+
+
+    [TestMethod]
     public void RawStringIsFollowedByIndentedEndElement()
     {
         using var f = new WriterFixture(Profile.Comfort);
