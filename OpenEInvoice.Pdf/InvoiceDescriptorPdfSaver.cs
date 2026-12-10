@@ -170,7 +170,9 @@ internal static class InvoiceDescriptorPdfSaver
 
         var xmlChecksum = string.Empty;
         byte[] xmlFileBytes = null;
+#pragma warning disable S4790 // /Params /CheckSum of an embedded file is an MD5 digest by definition (ISO 32000-1, 7.11.4), not a security feature
         using (var md5 = MD5.Create())
+#pragma warning restore S4790
         {                
             xmlStream.Seek(0, SeekOrigin.Begin);
             xmlFileBytes = xmlStream.ToArray();
@@ -610,7 +612,7 @@ internal static class InvoiceDescriptorPdfSaver
         using var stream = assembly.GetManifestResourceStream(path);
         if (stream == null)
         {
-            return null;
+            throw new InvalidOperationException($"Embedded resource {path} is missing");
         }
 
         using var memoryStream = new MemoryStream();

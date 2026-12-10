@@ -72,7 +72,9 @@ internal class SystemFontResolver : IFontResolver
             return File.ReadAllBytes(faceName);
         }
 
+#pragma warning disable S1168 // IFontResolver contract: null means the face is unknown
         return null;
+#pragma warning restore S1168
     }
 
     private static (string Name, bool HasBold, bool HasItalic)[] _BuildCandidates(string familyName, bool isBold, bool isItalic)

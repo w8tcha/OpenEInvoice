@@ -21,6 +21,7 @@ namespace OpenEInvoice;
 /// <summary>
 /// Structure containing details of the associated order confirmation (BT-14)
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Major Code Smell", "S2094:Classes should not be empty", Justification = "Own type for this reference in the public model")]
 public class SellerOrderReferencedDocument : BaseReferencedDocument
 {
 }

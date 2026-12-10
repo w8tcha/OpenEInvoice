@@ -153,7 +153,7 @@ public class CorpusFixCII23Tests : TestBase
         Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
         var node = doc.SelectSingleNode("//ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument/ram:AttachmentBinaryObject", nsmgr);
         Assert.IsNotNull(node);
-        Assert.AreEqual("Betriebskostenabrechnung.pdf", node!.Attributes!["filename"]?.Value);
+        Assert.AreEqual("Betriebskostenabrechnung.pdf", node.Attributes!["filename"]?.Value);
         Assert.AreEqual("application/pdf", node.Attributes["mimeCode"]?.Value);
     } // !TestEmptyAttachmentBinaryObjectKeepsFilename()
 
@@ -324,7 +324,7 @@ public class CorpusFixCII23Tests : TestBase
         var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
         var lines = doc.SelectNodes("//ram:IncludedSupplyChainTradeLineItem", nsmgr);
         Assert.IsNull(lines![0]!.SelectSingleNode("ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr));
-        Assert.AreEqual("Kleinunternehmer gemäß § 19 UStG", lines![1]!.SelectSingleNode("ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr)?.InnerText);
+        Assert.AreEqual("Kleinunternehmer gemäß § 19 UStG", lines[1]!.SelectSingleNode("ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr)?.InnerText);
     } // !TestNoLineTaxExemptionReasonIsInvented()
 
 

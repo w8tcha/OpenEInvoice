@@ -247,8 +247,8 @@ public sealed class PdfSaveStructureTests : TestBase
         var first = await _SaveAsync(ZUGFeRDVersion.Version23, Profile.Comfort, descriptor);
         var second = await _SaveAsync(ZUGFeRDVersion.Version23, Profile.Extended, descriptor);
 
-        Assert.AreEqual(Profile.Comfort, (await InvoicePdfProcessor.LoadFromPdfAsync(new MemoryStream(first)))!.Profile);
-        Assert.AreEqual(Profile.Extended, (await InvoicePdfProcessor.LoadFromPdfAsync(new MemoryStream(second)))!.Profile);
+        Assert.AreEqual(Profile.Comfort, (await InvoicePdfProcessor.LoadFromPdfAsync(new MemoryStream(first))).Profile);
+        Assert.AreEqual(Profile.Extended, (await InvoicePdfProcessor.LoadFromPdfAsync(new MemoryStream(second))).Profile);
     } // !SaveIsRepeatableOnTheSameDescriptor()
 
 

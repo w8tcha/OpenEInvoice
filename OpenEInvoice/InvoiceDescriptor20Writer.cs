@@ -1194,6 +1194,10 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
     /// <summary>
     /// Writes a quantity, the unitCode attribute is only written if a unit code is given.
     /// </summary>
+    /// <param name="writer">The writer to write to</param>
+    /// <param name="tagName">The element name, without prefix</param>
+    /// <param name="quantity">The quantity</param>
+    /// <param name="unitCode">The unit code, optional</param>
     /// <param name="isPackageUnit">
     /// The ZUGFeRD 2.0 samples use the two-letter UNTDID 7065 package codes (e.g. CT), which the library
     /// maps to the UN/ECE Rec. 21 codes with an X prefix (e.g. XCT). Those are written in their 2.0 form.
@@ -1204,7 +1208,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         if (unitCode.HasValue)
         {
             var unitCodeAsString = unitCode.Value.EnumToString();
-            if (isPackageUnit && (unitCodeAsString.Length == 3) && unitCodeAsString.StartsWith("X"))
+            if (isPackageUnit && (unitCodeAsString.Length == 3) && unitCodeAsString[0] == 'X')
             {
                 var legacyValues = typeof(QuantityCodes).GetField(unitCode.Value.ToString())?.GetCustomAttribute<EnumStringValueAttribute>()?.LegacyValues ?? [];
                 unitCodeAsString = legacyValues.FirstOrDefault(v => v == unitCodeAsString.Substring(1)) ?? unitCodeAsString;

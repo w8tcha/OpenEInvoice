@@ -29,6 +29,9 @@ namespace OpenEInvoice;
 
 internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 {
+    // BT-21 as prefix of the note text: #ADU#text
+    private static readonly Regex _NoteSubjectCodePrefix = new Regex("^#([A-Za-z0-9]{3})#(.*)$", RegexOptions.Singleline, TimeSpan.FromSeconds(1));
+
     /// <summary>
     /// Parses the ZUGFeRD invoice from the given stream.
     ///
@@ -80,7 +83,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             if (string.IsNullOrWhiteSpace(content)) continue;
             // BT-21 is transported as prefix of the note text: #ADU#text (Peppol BIS 3 / XRechnung)
             SubjectCodes? subjectCode = null;
-            var match = Regex.Match(content, "^#([A-Za-z0-9]{3})#(.*)$", RegexOptions.Singleline);
+            var match = _NoteSubjectCodePrefix.Match(content);
             if (match.Success)
             {
                 subjectCode = match.Groups[1].Value.StringToNullableEnum<SubjectCodes>();
@@ -502,12 +505,11 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
     private static List<TradeLineItem> _parseTradeLineItem(XmlNode tradeLineItem, CurrencyCodes documentCurrency, XmlNamespaceManager nsmgr = null, string parentLineId = null)
     {
+        var resultList = new List<TradeLineItem>();
         if (tradeLineItem == null)
         {
-            return null;
+            return resultList;
         }
-
-        var resultList = new List<TradeLineItem>();
 
         // only read the line's own elements, sub lines (cac:SubInvoiceLine) are nested inside and parsed separately
         var lineId = XmlUtils.NodeAsString(tradeLineItem, "cbc:ID", nsmgr);

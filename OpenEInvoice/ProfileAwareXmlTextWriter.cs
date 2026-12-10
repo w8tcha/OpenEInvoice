@@ -504,7 +504,9 @@ internal class ProfileAwareXmlTextWriter
                 {
                     sb?.Append(current);
                     sb?.Append(next);
-                    i++; // consume low surrogate
+#pragma warning disable S127 // the low surrogate of the pair is consumed here
+                    i++;
+#pragma warning restore S127
                     continue;
                 }
             }

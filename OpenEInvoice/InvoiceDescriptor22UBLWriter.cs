@@ -32,7 +32,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
     /// <summary>
     /// Schreibt UBL; BR-53 und R054 koppeln BT-6 an die tatsächliche BT-111-Ausgabe.
     /// </summary>
-    public override void Save(InvoiceDescriptor descriptor, Stream stream, ZUGFeRDFormats format = ZUGFeRDFormats.UBL, InvoiceFormatOptions options = null)
+    public override void Save(InvoiceDescriptor descriptor, Stream stream, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
     {
         if (!stream.CanWrite || !stream.CanSeek)
         {

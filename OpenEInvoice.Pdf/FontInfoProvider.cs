@@ -34,15 +34,15 @@ public static class FontInfoProvider
     private const int UnicodePlatformId = 0;
     private const int WindowsPlatformId = 3;
 
-    private static readonly Encoding _iso88591;
-    private static readonly Encoding _macRoman;
+    private static readonly Encoding _iso88591 = _GetCodePageEncoding("ISO-8859-1");
+    private static readonly Encoding _macRoman = _GetCodePageEncoding("macintosh");
     private static readonly Encoding _utf16Be = Encoding.BigEndianUnicode;
 
-    static FontInfoProvider()
+    private static Encoding _GetCodePageEncoding(string name)
     {
+        // registering the provider more than once is harmless
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        _iso88591 = Encoding.GetEncoding("ISO-8859-1");
-        _macRoman = Encoding.GetEncoding("macintosh");
+        return Encoding.GetEncoding(name);
     }
 
     internal static List<InstalledFont> GetInstalledFonts()

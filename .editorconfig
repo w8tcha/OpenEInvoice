@@ -64,3 +64,5 @@ dotnet_diagnostic.S3267.severity = none
 dotnet_diagnostic.S3358.severity = none
 # S4136: overloads are grouped by feature, not necessarily next to each other
 dotnet_diagnostic.S4136.severity = none
+# S101: names of standards and syntaxes keep their established spelling (ZUGFeRD, CII, UBL, ID)
+dotnet_diagnostic.S101.severity = none

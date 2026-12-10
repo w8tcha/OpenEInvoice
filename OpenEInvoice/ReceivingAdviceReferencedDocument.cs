@@ -22,6 +22,7 @@ namespace OpenEInvoice;
 /// <summary>
 /// Structure containing detailed information about the corresponding receiving advice
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Major Code Smell", "S2094:Classes should not be empty", Justification = "Own type for this reference in the public model")]
 public class ReceivingAdviceReferencedDocument : BaseReferencedDocument
 {
 }
