@@ -155,6 +155,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         }
 
         retval.ShipTo = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty", nsmgr);
+        retval.ShipToContact = _nodeAsContact(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:DefinedTradeContact", nsmgr);
         retval.ShipFrom = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipFromTradeParty", nsmgr);
         retval.ActualDeliveryDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime/udt:DateTimeString", nsmgr);
 
@@ -683,6 +684,25 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
         return retval;
     } // !_nodeAsParty()
+
+
+    private static Contact _nodeAsContact(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr)
+    {
+        var node = baseNode?.SelectSingleNode(xpath, nsmgr);
+        if (node == null)
+        {
+            return null;
+        }
+
+        return new Contact()
+        {
+            Name = XmlUtils.NodeAsString(node, "ram:PersonName", nsmgr),
+            OrgUnit = XmlUtils.NodeAsString(node, "ram:DepartmentName", nsmgr),
+            PhoneNo = XmlUtils.NodeAsString(node, "ram:TelephoneUniversalCommunication/ram:CompleteNumber", nsmgr),
+            FaxNo = XmlUtils.NodeAsString(node, "ram:FaxUniversalCommunication/ram:CompleteNumber", nsmgr),
+            EmailAddress = XmlUtils.NodeAsString(node, "ram:EmailURIUniversalCommunication/ram:URIID", nsmgr)
+        };
+    } // !_nodeAsContact()
 
 
     /// <summary>

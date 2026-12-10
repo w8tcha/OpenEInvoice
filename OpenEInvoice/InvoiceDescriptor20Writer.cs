@@ -587,7 +587,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         if (_Descriptor.Profile == Profile.Comfort || _Descriptor.Profile == Profile.Extended)
         {
             // BG-13: deliver to, part of the EN16931 and Extended schema
-            _writeOptionalParty(_Writer, "ram", "ShipToTradeParty", _Descriptor.ShipTo);
+            _writeOptionalParty(_Writer, "ram", "ShipToTradeParty", _Descriptor.ShipTo, _Descriptor.ShipToContact);
         }
 
         if (_Descriptor.Profile == Profile.Extended)

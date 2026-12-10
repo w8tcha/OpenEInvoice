@@ -158,6 +158,41 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion1LineNoteSubjectCode()
 
 
+    [TestMethod]
+    [DataRow(ZUGFeRD1ExtendedSample, ZUGFeRDVersion.Version1)]
+    [DataRow(@"..\..\..\..\demodata\zugferd20\zugferd_2p0_EXTENDED_Warenrechnung.xml", ZUGFeRDVersion.Version20)]
+    public void TestShipToContactFromSample(string path, ZUGFeRDVersion version)
+    {
+        var desc = InvoiceDescriptor.Load(_makeSurePathIsCrossPlatformCompatible(path));
+        Assert.IsNotNull(desc.ShipToContact);
+        Assert.AreEqual("8211", desc.ShipToContact.OrgUnit);
+
+        var reloaded = _roundtrip(desc, version, Profile.Extended);
+        Assert.IsNotNull(reloaded.ShipToContact);
+        Assert.AreEqual("8211", reloaded.ShipToContact.OrgUnit);
+        Assert.AreEqual(desc.ShipTo.Name, reloaded.ShipTo.Name);
+    } // !TestShipToContactFromSample()
+
+
+    [TestMethod]
+    [DataRow(ZUGFeRDVersion.Version1, Profile.Extended)]
+    [DataRow(ZUGFeRDVersion.Version20, Profile.Comfort)]
+    [DataRow(ZUGFeRDVersion.Version20, Profile.Extended)]
+    public void TestShipToContactRoundtrip(ZUGFeRDVersion version, Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.ShipTo = new Party { Name = "Lager", Street = "Hafenstr. 1", Postcode = "20457", City = "Hamburg", Country = CountryCodes.DE };
+        desc.ShipToContact = new Contact { Name = "Max Lager", OrgUnit = "Wareneingang", PhoneNo = "+49 40 1234", EmailAddress = "lager@example.com" };
+
+        var reloaded = _roundtrip(desc, version, profile);
+        Assert.IsNotNull(reloaded.ShipToContact);
+        Assert.AreEqual("Max Lager", reloaded.ShipToContact.Name);
+        Assert.AreEqual("Wareneingang", reloaded.ShipToContact.OrgUnit);
+        Assert.AreEqual("+49 40 1234", reloaded.ShipToContact.PhoneNo);
+        Assert.AreEqual("lager@example.com", reloaded.ShipToContact.EmailAddress);
+    } // !TestShipToContactRoundtrip()
+
+
     private static InvoiceDescriptor _roundtrip(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
     {
         var doc = _save(desc, version, profile);

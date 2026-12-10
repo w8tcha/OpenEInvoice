@@ -203,7 +203,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
 
         if (_Descriptor.Profile == Profile.Extended)
         {
-            _writeOptionalParty(_Writer, "ram", "ShipToTradeParty", _Descriptor.ShipTo);
+            _writeOptionalParty(_Writer, "ram", "ShipToTradeParty", _Descriptor.ShipTo, _Descriptor.ShipToContact);
             _writeOptionalParty(_Writer, "ram", "ShipFromTradeParty", _Descriptor.ShipFrom);
         }
 
