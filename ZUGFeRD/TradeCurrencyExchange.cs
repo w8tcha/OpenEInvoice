@@ -17,65 +17,61 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
-using System.Text;
-using s2industries.ZUGFeRD;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Specification of the invoice currency, local currency and exchange rate
+/// </summary>
+public class TradeCurrencyExchange
 {
     /// <summary>
-    /// Specification of the invoice currency, local currency and exchange rate
+    /// Invoice currency
     /// </summary>
-    public class TradeCurrencyExchange
+    public CurrencyCodes SourceCurrency { get; private set; }
+
+    /// <summary>
+    /// Local currency
+    /// </summary>
+    public CurrencyCodes TargetCurrency { get; private set; }
+
+    /// <summary>
+    /// Exchange rate
+    /// </summary>
+    public decimal ConversionRate { get; private set; }
+
+    /// <summary>
+    /// Exchange rate date
+    /// </summary>
+    public DateTime? ConversionRateTimestamp { get; private set; }
+
+
+    /// <summary>
+    /// Constructor without exchange rate date
+    /// </summary>
+    /// <param name="sourceCurrency">Invoice currency</param>
+    /// <param name="targetCurrency">Local currency</param>
+    /// <param name="conversionRate">Exchange rate</param>
+    public TradeCurrencyExchange(CurrencyCodes sourceCurrency, CurrencyCodes targetCurrency, decimal conversionRate)
     {
-        /// <summary>
-        /// Invoice currency
-        /// </summary>
-        public CurrencyCodes SourceCurrency { get; private set; }
-
-        /// <summary>
-        /// Local currency
-        /// </summary>
-        public CurrencyCodes TargetCurrency { get; private set; }
-
-        /// <summary>
-        /// Exchange rate
-        /// </summary>
-        public decimal ConversionRate { get; private set; }
-
-        /// <summary>
-        /// Exchange rate date
-        /// </summary>
-        public DateTime? ConversionRateTimestamp { get; private set; }
+        SourceCurrency = sourceCurrency;
+        TargetCurrency = targetCurrency;
+        ConversionRate = conversionRate;
+    } // !TradeCurrencyExchange()
 
 
-        /// <summary>
-        /// Constructor without exchange rate date
-        /// </summary>
-        /// <param name="sourceCurrency">Invoice currency</param>
-        /// <param name="targetCurrency">Local currency</param>
-        /// <param name="conversionRate">Exchange rate</param>
-        public TradeCurrencyExchange(CurrencyCodes sourceCurrency, CurrencyCodes targetCurrency, decimal conversionRate)
-        {
-            SourceCurrency = sourceCurrency;
-            TargetCurrency = targetCurrency;
-            ConversionRate = conversionRate;
-        } // !TradeCurrencyExchange()
-
-
-        /// <summary>
-        /// Constructor with exchange rate date
-        /// </summary>
-        /// <param name="sourceCurrency">Invoice currency</param>
-        /// <param name="targetCurrency">Local currency</param>
-        /// <param name="conversionRate">Exchange rate</param>
-        /// <param name="conversionRateTimestamp">Exchange rate date</param>
-        public TradeCurrencyExchange(CurrencyCodes sourceCurrency, CurrencyCodes targetCurrency, decimal conversionRate, DateTime conversionRateTimestamp)
-        {
-            SourceCurrency = sourceCurrency;
-            TargetCurrency = targetCurrency;
-            ConversionRate = conversionRate;
-            ConversionRateTimestamp = conversionRateTimestamp;
-        } // !TradeCurrencyExchange()
-    }
+    /// <summary>
+    /// Constructor with exchange rate date
+    /// </summary>
+    /// <param name="sourceCurrency">Invoice currency</param>
+    /// <param name="targetCurrency">Local currency</param>
+    /// <param name="conversionRate">Exchange rate</param>
+    /// <param name="conversionRateTimestamp">Exchange rate date</param>
+    public TradeCurrencyExchange(CurrencyCodes sourceCurrency, CurrencyCodes targetCurrency, decimal conversionRate, DateTime conversionRateTimestamp)
+    {
+        SourceCurrency = sourceCurrency;
+        TargetCurrency = targetCurrency;
+        ConversionRate = conversionRate;
+        ConversionRateTimestamp = conversionRateTimestamp;
+    } // !TradeCurrencyExchange()
 }

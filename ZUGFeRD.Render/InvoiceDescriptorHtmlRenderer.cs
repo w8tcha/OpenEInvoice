@@ -17,40 +17,37 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Text;
 using System.Threading.Tasks;
 using Scriban;
 
-namespace s2industries.ZUGFeRD.Render
+namespace s2industries.ZUGFeRD.Render;
+
+public class InvoiceDescriptorHtmlRenderer
 {
-    public class InvoiceDescriptorHtmlRenderer
+    public static async Task<string> RenderAsync(InvoiceDescriptor invoice)
     {
-        public static async Task<string> RenderAsync(InvoiceDescriptor invoice)
+        var templateContent = _LoadEmbeddedResource("Simple.scriban");
+        var template = Template.Parse(templateContent);
+        var model = new
         {
-            var templateContent = _LoadEmbeddedResource("Simple.scriban");
-            var template = Template.Parse(templateContent);
-            var model = new
-            {
-                Invoice = invoice
-            };
+            Invoice = invoice
+        };
 
-            var result = await template.RenderAsync(model, memberRenamer: member => member.Name);
-            return result;
-        } // !RenderAsync()
+        var result = await template.RenderAsync(model, memberRenamer: member => member.Name);
+        return result;
+    } // !RenderAsync()
 
 
-        private static string _LoadEmbeddedResource(string resourceName)
-        {
-            var assembly = Assembly.GetExecutingAssembly();
-            var resourcePath = assembly.GetManifestResourceNames()
-                                       .FirstOrDefault(r => r.EndsWith(resourceName, StringComparison.OrdinalIgnoreCase)) ?? throw new FileNotFoundException($"The embedded resource '{resourceName}' was not found.");
-            using var stream = assembly.GetManifestResourceStream(resourcePath);
-            using var reader = new StreamReader(stream);
-            return reader.ReadToEnd();
-        } // !_LoadEmbeddedResource()
-    }
+    private static string _LoadEmbeddedResource(string resourceName)
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var resourcePath = assembly.GetManifestResourceNames()
+            .FirstOrDefault(r => r.EndsWith(resourceName, StringComparison.OrdinalIgnoreCase)) ?? throw new FileNotFoundException($"The embedded resource '{resourceName}' was not found.");
+        using var stream = assembly.GetManifestResourceStream(resourcePath);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    } // !_LoadEmbeddedResource()
 }

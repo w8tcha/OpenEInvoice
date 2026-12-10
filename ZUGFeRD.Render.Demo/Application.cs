@@ -6,9 +6,9 @@
  * to you under the Apache License, Version 2.0 (the
  * "License"); you may not use this file except in compliance
  * with the License.  You may obtain a copy of the License at
- * 
+ *
  *   http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing,
  * software distributed under the License is distributed on an
  * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
@@ -16,24 +16,16 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using s2industries.ZUGFeRD;
-using s2industries.ZUGFeRD.Render;
 
-namespace s2industries.ZUGFeRD.Render.Demo
+namespace s2industries.ZUGFeRD.Render.Demo;
+
+internal static class Application
 {
-    internal class Application
+    internal static async Task RunAsync()
     {
-        internal static async Task RunAsync()
-        {
-            var desc = InvoiceDescriptor.Load("../../../../demodata/zugferd22/zugferd_2p2_EXTENDED_Fremdwaehrung-factur-x.xml");
-            desc.GetTradeLineItems().First().AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.ZZZ, "Version Id", "Class Code", "Class Name");
-            var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
-            System.IO.File.WriteAllText("output.html", html);
-        } // !RunAsync()
+        var desc = InvoiceDescriptor.Load("../../../../demodata/zugferd22/zugferd_2p2_EXTENDED_Fremdwaehrung-factur-x.xml");
+        desc.GetTradeLineItems()[0].AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.ZZZ, "Version Id", "Class Code", "Class Name");
+        var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
+        await File.WriteAllTextAsync("output.html", html);
     }
 }

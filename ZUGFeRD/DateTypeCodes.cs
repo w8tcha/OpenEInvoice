@@ -16,37 +16,34 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Linq.Expressions;
-using System.Text;
+
+
 
 // UNTID 2475 codes
 //
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Date type codes (UNTDID 2475)
+/// </summary>
+public enum DateTypeCodes
 {
     /// <summary>
-    /// Date type codes (UNTDID 2475)
+    /// Date of invoice
     /// </summary>
-    public enum DateTypeCodes
-    {
-        /// <summary>
-        /// Date of invoice
-        /// </summary>
-        [EnumStringValue("5")]
-        InvoiceDate = 5,
+    [EnumStringValue("5")]
+    InvoiceDate = 5,
 
-        /// <summary>
-        /// Date of delivery of goods to establishments/domicile/site
-        /// </summary>
-        [EnumStringValue("29")]
-        DeliveryDate = 29,
+    /// <summary>
+    /// Date of delivery of goods to establishments/domicile/site
+    /// </summary>
+    [EnumStringValue("29")]
+    DeliveryDate = 29,
 
-        /// <summary>
-        /// Payment date
-        /// </summary>
-        [EnumStringValue("72")]
-        PaymentDate = 72
+    /// <summary>
+    /// Payment date
+    /// </summary>
+    [EnumStringValue("72")]
+    PaymentDate = 72
 
-    }
 }

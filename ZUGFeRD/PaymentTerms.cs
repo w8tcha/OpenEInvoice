@@ -19,53 +19,52 @@
 using System;
 using System.Diagnostics;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Condition that surrounds the payment part of an invoice, describing the specific details and the due date of the invoice.
+/// </summary>
+[DebuggerDisplay("{Description} - {DueDate,nq}")]
+public class PaymentTerms
 {
     /// <summary>
-    /// Condition that surrounds the payment part of an invoice, describing the specific details and the due date of the invoice.
+    /// A textual description of the payment terms that apply to the amount due for payment (including description of possible penalties).
     /// </summary>
-    [DebuggerDisplay("{Description} - {DueDate,nq}")]
-    public class PaymentTerms
-    {
-        /// <summary>
-        /// A textual description of the payment terms that apply to the amount due for payment (including description of possible penalties).
-        /// </summary>
-        public string Description { get; set; }
+    public string Description { get; set; }
 
-        /// <summary>
-        /// The date when the payment is due
-        /// </summary>
-        public DateTime? DueDate { get; set; } = null;
+    /// <summary>
+    /// The date when the payment is due
+    /// </summary>
+    public DateTime? DueDate { get; set; } = null;
 
-        /// <summary>
-        /// Type whether it's a discount or a surcharge / interest
-        /// </summary>
-        public PaymentTermsType? PaymentTermsType { get; set; }
+    /// <summary>
+    /// Type whether it's a discount or a surcharge / interest
+    /// </summary>
+    public PaymentTermsType? PaymentTermsType { get; set; }
 
-        /// <summary>
-        /// Number of days within terms are valid
-        /// </summary>
-        public int? DueDays { get; set; }
+    /// <summary>
+    /// Number of days within terms are valid
+    /// </summary>
+    public int? DueDays { get; set; }
 
-        /// <summary>
-        /// Fälligkeitsdatum im Kontext der spezifischen Zahlungsbedingung
-        /// </summary>
-        /// BT-X-276-0/BT-X-282-0
-        public DateTime? MaturityDate { get; set; } = null; 
+    /// <summary>
+    /// Fälligkeitsdatum im Kontext der spezifischen Zahlungsbedingung
+    /// </summary>
+    /// BT-X-276-0/BT-X-282-0
+    public DateTime? MaturityDate { get; set; } = null; 
 
-        /// <summary>
-        /// Percentage of discount or surcharge
-        /// </summary>
-        public decimal? Percentage { get; set; }
+    /// <summary>
+    /// Percentage of discount or surcharge
+    /// </summary>
+    public decimal? Percentage { get; set; }
 
-        /// <summary>
-        /// Base amount applied to percentage of discount or surcharge
-        /// </summary>
-        public decimal? BaseAmount { get; set; }
+    /// <summary>
+    /// Base amount applied to percentage of discount or surcharge
+    /// </summary>
+    public decimal? BaseAmount { get; set; }
 
-        /// <summary>
-        /// The actual amount of discount or surcharge
-        /// </summary>
-        public decimal? ActualAmount { get; set; }
-    }
+    /// <summary>
+    /// The actual amount of discount or surcharge
+    /// </summary>
+    public decimal? ActualAmount { get; set; }
 }

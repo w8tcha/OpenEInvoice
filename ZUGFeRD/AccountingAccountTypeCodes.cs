@@ -16,58 +16,52 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+//based on https://www.unece.org/fileadmin/DAM/uncefact/codelist/standard/EDIFICASEU_AccountingAccountType_D11A.xsd
+
+/// <summary>Account Types (EDIFICAS-EU Code List)</summary>
+public enum AccountingAccountTypeCodes
 {
-    //based on https://www.unece.org/fileadmin/DAM/uncefact/codelist/standard/EDIFICASEU_AccountingAccountType_D11A.xsd
+    /// <summary>
+    /// The code indicates a financial account
+    /// </summary>
+    [EnumStringValue("1")]
+    Financial = 1,
 
-    /// <summary>Account Types (EDIFICAS-EU Code List)</summary>
-    public enum AccountingAccountTypeCodes
-    {
-        /// <summary>
-        /// The code indicates a financial account
-        /// </summary>
-        [EnumStringValue("1")]
-        Financial = 1,
+    /// <summary>
+    /// The code indicates a subsidiary account
+    /// </summary>
+    [EnumStringValue("2")]
+    Subsidiary = 2,
 
-        /// <summary>
-        /// The code indicates a subsidiary account
-        /// </summary>
-        [EnumStringValue("2")]
-        Subsidiary = 2,
+    /// <summary>
+    /// The code indicates a budget account
+    /// </summary>
+    [EnumStringValue("3")]
+    Budget = 3,
 
-        /// <summary>
-        /// The code indicates a budget account
-        /// </summary>
-        [EnumStringValue("3")]
-        Budget = 3,
+    /// <summary>
+    /// The code indicates a cost accounting account
+    /// </summary>
+    [EnumStringValue("4")]
+    Cost_Accounting = 4,
 
-        /// <summary>
-        /// The code indicates a cost accounting account
-        /// </summary>
-        [EnumStringValue("4")]
-        Cost_Accounting = 4,
+    /// <summary>
+    /// The code indicates a receivable account
+    /// </summary>
+    [EnumStringValue("5")]
+    Receivable = 5,
 
-        /// <summary>
-        /// The code indicates a receivable account
-        /// </summary>
-        [EnumStringValue("5")]
-        Receivable = 5,
+    /// <summary>
+    /// The code indicates a payable account
+    /// </summary>
+    [EnumStringValue("6")]
+    Payable = 6,
 
-        /// <summary>
-        /// The code indicates a payable account
-        /// </summary>
-        [EnumStringValue("6")]
-        Payable = 6,
-
-        /// <summary>
-        /// The code indicates a job cost accounting
-        /// </summary>
-        [EnumStringValue("7")]
-        Job_Cost_Accounting = 7
-    }
+    /// <summary>
+    /// The code indicates a job cost accounting
+    /// </summary>
+    [EnumStringValue("7")]
+    Job_Cost_Accounting = 7
 }

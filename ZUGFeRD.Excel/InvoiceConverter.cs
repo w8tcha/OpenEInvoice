@@ -19,277 +19,280 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
-using OfficeOpenXml;
-using s2industries.ZUGFeRD;
+using System.Linq;
 
-namespace s2industries.ZUGFeRD.Excel
+using OfficeOpenXml;
+
+namespace s2industries.ZUGFeRD.Excel;
+
+public class InvoiceConverter
 {
-    public class InvoiceConverter
+    internal class PosColumns
     {
-        internal class PosColumns
+        public static readonly string LINE_ITEM_NO = "A";
+        public static readonly string DESCRIPTION = "B";
+        public static readonly string SELLER_ASSIGNED_ID = "C";
+        public static readonly string NET_UNIT_PRICE = "D";
+        public static readonly string GROSS_UNIT_PRICE = "E";
+        public static readonly string QUANTITY = "F";
+        public static readonly string LINE_TOTAL_AMOUNT = "G";
+        public static readonly string TRADE_ALLOWANCE_CHARGE_0 = "H";
+        public static readonly string TRADE_ALLOWANCE_CHARGE_1 = "I";
+        public static readonly string TRADE_ALLOWANCE_CHARGE_2 = "J";
+        public static readonly string TRADE_ALLOWANCE_CHARGE_TOTAL = "K";
+        public static readonly string ADDITIONAL_REFERENCE = "L";
+    }
+
+    internal class HeadColumns
+    {
+        public static readonly string DESCRIPTION = "A";
+        public static readonly string VALUE = "B";
+        public static readonly string ANALYSIS = "C";
+        public static readonly string EXPLANATION = "D";
+    }        
+
+
+
+    public static void ToExcel(string inputPath, string outputPath)
+    {
+        var desc = InvoiceDescriptor.Load(inputPath);
+        ToExcel(desc, outputPath);
+    } // !ToExcel()
+
+
+    public static void ToExcel(InvoiceDescriptor descriptor, string outputPath)
+    {
+        if (System.IO.File.Exists(outputPath))
         {
-            public static readonly string LINE_ITEM_NO = "A";
-            public static readonly string DESCRIPTION = "B";
-            public static readonly string SELLER_ASSIGNED_ID = "C";
-            public static readonly string NET_UNIT_PRICE = "D";
-            public static readonly string GROSS_UNIT_PRICE = "E";
-            public static readonly string QUANTITY = "F";
-            public static readonly string LINE_TOTAL_AMOUNT = "G";
-            public static readonly string TRADE_ALLOWANCE_CHARGE_0 = "H";
-            public static readonly string TRADE_ALLOWANCE_CHARGE_1 = "I";
-            public static readonly string TRADE_ALLOWANCE_CHARGE_2 = "J";
-            public static readonly string TRADE_ALLOWANCE_CHARGE_TOTAL = "K";
-            public static readonly string ADDITIONAL_REFERENCE = "L";
+            try
+            {
+                System.IO.File.Delete(outputPath);
+            }
+            catch
+            {                    
+            }
         }
 
-        internal class HeadColumns
+        if (System.IO.File.Exists(outputPath))
         {
-            public static readonly string DESCRIPTION = "A";
-            public static readonly string VALUE = "B";
-            public static readonly string ANALYSIS = "C";
-            public static readonly string EXPLANATION = "D";
-        }        
+            throw new Exception($"Output file {outputPath} exists and could not be deleted");
+        }
+
+        // create/ open  Excel file
+        var pck = new ExcelPackage(new FileInfo(outputPath));
 
 
+        var positionWorksheet = pck.Workbook.Worksheets.Add("Positions");
 
-        public static void ToExcel(string inputPath, string outputPath)
+        new ExcelCell(positionWorksheet, PosColumns.LINE_ITEM_NO, 1).setText("No").setBold().setBorderBottom();
+        new ExcelCell(positionWorksheet, PosColumns.DESCRIPTION, 1).setText("Name").setBold().setBorderBottom();
+        new ExcelCell(positionWorksheet, PosColumns.SELLER_ASSIGNED_ID, 1).setText("Seller assigned Id").setBold().setBorderBottom();
+        new ExcelCell(positionWorksheet, PosColumns.NET_UNIT_PRICE, 1).setText("Net Unit Price").setBold().setBorderBottom();
+        new ExcelCell(positionWorksheet, PosColumns.GROSS_UNIT_PRICE, 1).setText("Gross Unit Price").setBold().setBorderBottom();
+        new ExcelCell(positionWorksheet, PosColumns.QUANTITY, 1).setText("Billed Quantity").setBold().setBorderBottom();
+        new ExcelCell(positionWorksheet, PosColumns.LINE_TOTAL_AMOUNT, 1).setText("Line Total Amount").setBold().setBorderBottom();
+        new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_0, 1).setText("Trade Allowance Charge per Unit (0)").setBold().setBorderBottom();
+        new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_1, 1).setText("Trade Allowance Charge per Unit (1)").setBold().setBorderBottom();
+        new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_2, 1).setText("Trade Allowance Charge per Unit (2)").setBold().setBorderBottom();
+        new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, 1).setText("Trade Allowance Charge Total").setBold().setBorderBottom();
+        new ExcelCell(positionWorksheet, PosColumns.ADDITIONAL_REFERENCE, 1).setText("Reference").setBold().setBorderBottom();
+
+        var i = 2;
+        foreach (var lineItem in descriptor.GetTradeLineItems())
         {
-            var desc = InvoiceDescriptor.Load(inputPath);
-            ToExcel(desc, outputPath);
-        } // !ToExcel()
+            new ExcelCell(positionWorksheet, PosColumns.LINE_ITEM_NO, i).setText(lineItem.AssociatedDocument?.LineID);
 
-
-        public static void ToExcel(InvoiceDescriptor descriptor, string outputPath)
-        {
-            if (System.IO.File.Exists(outputPath))
+            if (!string.IsNullOrEmpty(lineItem.Name))
             {
-                try
+                new ExcelCell(positionWorksheet, PosColumns.DESCRIPTION, i).setText(lineItem.Name);
+            }
+            else if ((lineItem.AssociatedDocument != null) && (lineItem.AssociatedDocument.Notes.Count > 0))
+            {
+                new ExcelCell(positionWorksheet, PosColumns.DESCRIPTION, i).setText(lineItem.AssociatedDocument.Notes[0].Content);
+            }
+            new ExcelCell(positionWorksheet, PosColumns.SELLER_ASSIGNED_ID, i).setText(lineItem.SellerAssignedID);
+            new ExcelCell(positionWorksheet, PosColumns.NET_UNIT_PRICE, i).setValue(lineItem.NetUnitPrice, "0.00##");
+            new ExcelCell(positionWorksheet, PosColumns.GROSS_UNIT_PRICE, i).setValue(lineItem.GrossUnitPrice, "0.00##");
+            new ExcelCell(positionWorksheet, PosColumns.QUANTITY, i).setValue(lineItem.BilledQuantity, "0.00##");
+            if (lineItem.LineTotalAmount.HasValue)
+            {
+                new ExcelCell(positionWorksheet, PosColumns.LINE_TOTAL_AMOUNT, i).setValue(lineItem.LineTotalAmount.Value, "0.00");
+            }
+
+            foreach (AdditionalReferencedDocument ard in lineItem.GetAdditionalReferencedDocuments())
+            {
+                if (ard.ReferenceTypeCode == ReferenceTypeCodes.IV)
                 {
-                    System.IO.File.Delete(outputPath);
-                }
-                catch
-                {                    
+                    new ExcelCell(positionWorksheet, PosColumns.ADDITIONAL_REFERENCE, i).setText(ard.ID);
                 }
             }
 
-            if (System.IO.File.Exists(outputPath))
+
+            new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_0, i).setValue(0m, "0.00##").formatWithDecimals();
+            new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_1, i).setValue(0m, "0.00##").formatWithDecimals();
+            new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_2, i).setValue(0m, "0.00##").formatWithDecimals();
+
+            IList<AbstractTradeAllowanceCharge> tradeAllowanceCharges = lineItem.GetTradeAllowanceCharges();
+            for (var j = 0; j < tradeAllowanceCharges.Count; j++)
             {
-                throw new Exception($"Output file {outputPath} exists and could not be deleted");
-            }
-
-            // create/ open  Excel file
-            var pck = new ExcelPackage(new FileInfo(outputPath));
-
-
-            var positionWorksheet = pck.Workbook.Worksheets.Add("Positions");
-
-            new ExcelCell(positionWorksheet, PosColumns.LINE_ITEM_NO, 1).setText("No").setBold().setBorderBottom();
-            new ExcelCell(positionWorksheet, PosColumns.DESCRIPTION, 1).setText("Name").setBold().setBorderBottom();
-            new ExcelCell(positionWorksheet, PosColumns.SELLER_ASSIGNED_ID, 1).setText("Seller assigned Id").setBold().setBorderBottom();
-            new ExcelCell(positionWorksheet, PosColumns.NET_UNIT_PRICE, 1).setText("Net Unit Price").setBold().setBorderBottom();
-            new ExcelCell(positionWorksheet, PosColumns.GROSS_UNIT_PRICE, 1).setText("Gross Unit Price").setBold().setBorderBottom();
-            new ExcelCell(positionWorksheet, PosColumns.QUANTITY, 1).setText("Billed Quantity").setBold().setBorderBottom();
-            new ExcelCell(positionWorksheet, PosColumns.LINE_TOTAL_AMOUNT, 1).setText("Line Total Amount").setBold().setBorderBottom();
-            new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_0, 1).setText("Trade Allowance Charge per Unit (0)").setBold().setBorderBottom();
-            new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_1, 1).setText("Trade Allowance Charge per Unit (1)").setBold().setBorderBottom();
-            new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_2, 1).setText("Trade Allowance Charge per Unit (2)").setBold().setBorderBottom();
-            new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, 1).setText("Trade Allowance Charge Total").setBold().setBorderBottom();
-            new ExcelCell(positionWorksheet, PosColumns.ADDITIONAL_REFERENCE, 1).setText("Reference").setBold().setBorderBottom();
-
-            var i = 2;
-            foreach (var lineItem in descriptor.GetTradeLineItems())
-            {
-                new ExcelCell(positionWorksheet, PosColumns.LINE_ITEM_NO, i).setText(lineItem.AssociatedDocument?.LineID);
-
-                if (!string.IsNullOrEmpty(lineItem.Name))
+                var tac = tradeAllowanceCharges[j];
+                var column = PosColumns.TRADE_ALLOWANCE_CHARGE_0;
+                if (j == 1)
                 {
-                    new ExcelCell(positionWorksheet, PosColumns.DESCRIPTION, i).setText(lineItem.Name);
+                    column = PosColumns.TRADE_ALLOWANCE_CHARGE_1;
                 }
-                else if ((lineItem.AssociatedDocument != null) && (lineItem.AssociatedDocument.Notes.Count > 0))
+                else if (j == 2)
                 {
-                    new ExcelCell(positionWorksheet, PosColumns.DESCRIPTION, i).setText(lineItem.AssociatedDocument.Notes[0].Content);
+                    column = PosColumns.TRADE_ALLOWANCE_CHARGE_2;
                 }
-                new ExcelCell(positionWorksheet, PosColumns.SELLER_ASSIGNED_ID, i).setText(lineItem.SellerAssignedID);
-                new ExcelCell(positionWorksheet, PosColumns.NET_UNIT_PRICE, i).setValue(lineItem.NetUnitPrice, "0.00##");
-                new ExcelCell(positionWorksheet, PosColumns.GROSS_UNIT_PRICE, i).setValue(lineItem.GrossUnitPrice, "0.00##");
-                new ExcelCell(positionWorksheet, PosColumns.QUANTITY, i).setValue(lineItem.BilledQuantity, "0.00##");
-                if (lineItem.LineTotalAmount.HasValue)
+                if (!tac.ChargeIndicator) // Allowance
                 {
-                    new ExcelCell(positionWorksheet, PosColumns.LINE_TOTAL_AMOUNT, i).setValue(lineItem.LineTotalAmount.Value, "0.00");
-                }
-
-                foreach (AdditionalReferencedDocument ard in lineItem.GetAdditionalReferencedDocuments())
-                {
-                    if (ard.ReferenceTypeCode == ReferenceTypeCodes.IV)
-                    {
-                        new ExcelCell(positionWorksheet, PosColumns.ADDITIONAL_REFERENCE, i).setText(ard.ID);
-                    }
-                }
-
-
-                new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_0, i).setValue(0m, "0.00##").formatWithDecimals();
-                new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_1, i).setValue(0m, "0.00##").formatWithDecimals();
-                new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_2, i).setValue(0m, "0.00##").formatWithDecimals();
-
-                IList<AbstractTradeAllowanceCharge> tradeAllowanceCharges = lineItem.GetTradeAllowanceCharges();
-                for (var j = 0; j < tradeAllowanceCharges.Count; j++)
-                {
-                    var tac = tradeAllowanceCharges[j];
-                    var column = PosColumns.TRADE_ALLOWANCE_CHARGE_0;
-                    if (j == 1)
-                    {
-                        column = PosColumns.TRADE_ALLOWANCE_CHARGE_1;
-                    }
-                    else if (j == 2)
-                    {
-                        column = PosColumns.TRADE_ALLOWANCE_CHARGE_2;
-                    }
-                    if (tac.ChargeIndicator == false) // Allowance
-                    {
-                        new ExcelCell(positionWorksheet, column, i).setValue(-tac.ActualAmount, "0.00##");
-                    }
-                    else
-                    {
-                        new ExcelCell(positionWorksheet, column, i).setValue(tac.ActualAmount, "0.00##");
-                    }
-                }
-
-                new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, i).setFormula($"=SUM({PosColumns.TRADE_ALLOWANCE_CHARGE_0}{i}:{PosColumns.TRADE_ALLOWANCE_CHARGE_2}{i})*{PosColumns.QUANTITY}{i}")
-                    .formatWithDecimals()
-                    .setColor(ExcelColors.Green);
-
-                i += 1;
-            }
-
-            i += 2;
-            var cell = new ExcelCell(positionWorksheet, PosColumns.LINE_TOTAL_AMOUNT, i).setFormula($"=sum({PosColumns.LINE_TOTAL_AMOUNT}2:{PosColumns.LINE_TOTAL_AMOUNT}{i - 3})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
-            var cellForLineTotal = cell.getCellAddress();
-
-            new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, i).setFormula($"=sum({PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{2}:{PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{i - 3})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
-
-            positionWorksheet.Cells[positionWorksheet.Dimension.Address].AutoFilter = true;
-            positionWorksheet.View.FreezePanes(2, 1);
-            positionWorksheet.Cells[positionWorksheet.Dimension.Address].AutoFitColumns();
-
-            // ---- head area ----
-            var headWorksheet = pck.Workbook.Worksheets.Add("Head");
-
-
-            i = 1;
-
-            // output allowance charges
-            var cellsForAllowanceChargesPerVAT = new List<string>();
-            var cellForAllowanceAnalysis = "";
-            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Allowances and charges").setBold().joinColumns("B").setAlignCenter();
-
-            i += 1;
-            foreach (var tac in descriptor.TradeAllowanceCharges)
-            {
-                new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Base amount");
-                new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tac.BasisAmount, "0.00");
-
-                i += 1;
-                if (tac.ChargeIndicator == false)
-                {
-                    new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Allowance amount");
-                    new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(-tac.ActualAmount, "0.00");
+                    new ExcelCell(positionWorksheet, column, i).setValue(-tac.ActualAmount, "0.00##");
                 }
                 else
                 {
-                    new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Charge amount");
-                    new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tac.ActualAmount, "0.00");
+                    new ExcelCell(positionWorksheet, column, i).setValue(tac.ActualAmount, "0.00##");
                 }
-                new ExcelCell(headWorksheet, HeadColumns.EXPLANATION, i).setText("Negative value indicates allowance (discount), position value indicates (sur)charge").setItalic();
-
-                cellForAllowanceAnalysis = string.Format("{0}{1}", HeadColumns.ANALYSIS, i); // placeholder for later
-                cellsForAllowanceChargesPerVAT.Add(string.Format("{0}{1}", HeadColumns.VALUE, i));
-
-                i += 1;
-
-                new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax percent");
-                new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tac.Tax.Percent, "0.00");
-
-                i += 1;
             }
 
-            // analysis of allowance charges
-            var calculation = "=";
-            foreach(var cellName in cellsForAllowanceChargesPerVAT) { calculation += $"{cellName}+"; }
-            calculation = calculation.Substring(0, calculation.Length - 1);
-            new ExcelCell(headWorksheet, cellForAllowanceAnalysis).setFormula(calculation).formatWithDecimals().setColor(ExcelColors.Green);
+            new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, i).setFormula($"=SUM({PosColumns.TRADE_ALLOWANCE_CHARGE_0}{i}:{PosColumns.TRADE_ALLOWANCE_CHARGE_2}{i})*{PosColumns.QUANTITY}{i}")
+                .formatWithDecimals()
+                .setColor(ExcelColors.Green);
 
             i += 1;
+        }
 
-            // output taxes
-            var cellsForTaxes = new List<string>();
-            var cellForTaxAnalysis = "";
-            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax").setBold().joinColumns("B").setAlignCenter();
+        i += 2;
+        var cell = new ExcelCell(positionWorksheet, PosColumns.LINE_TOTAL_AMOUNT, i).setFormula($"=sum({PosColumns.LINE_TOTAL_AMOUNT}2:{PosColumns.LINE_TOTAL_AMOUNT}{i - 3})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
+        var cellForLineTotal = cell.getCellAddress();
+
+        new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, i).setFormula($"=sum({PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{2}:{PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{i - 3})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
+
+        positionWorksheet.Cells[positionWorksheet.Dimension.Address].AutoFilter = true;
+        positionWorksheet.View.FreezePanes(2, 1);
+        positionWorksheet.Cells[positionWorksheet.Dimension.Address].AutoFitColumns();
+
+        // ---- head area ----
+        var headWorksheet = pck.Workbook.Worksheets.Add("Head");
+
+
+        i = 1;
+
+        // output allowance charges
+        var cellsForAllowanceChargesPerVAT = new List<string>();
+        var cellForAllowanceAnalysis = "";
+        new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Allowances and charges").setBold().joinColumns("B").setAlignCenter();
+
+        i += 1;
+        foreach (var tac in descriptor.TradeAllowanceCharges)
+        {
+            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Base amount");
+            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tac.BasisAmount, "0.00");
+
             i += 1;
-
-            foreach (var tax in descriptor.GetApplicableTradeTaxes())
+            if (!tac.ChargeIndicator)
             {
-                new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Base Amount");
-                new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tax.BasisAmount, "0.00");
-
-                i += 1;
-                new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax percent");
-                new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tax.Percent, "0.00");
-
-                i += 1;
-                new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax amount");
-                new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tax.TaxAmount, "0.00");
-
-                cellsForTaxes.Add(string.Format("{0}{1}", HeadColumns.VALUE, i));
-                cellForTaxAnalysis = string.Format("{0}{1}", HeadColumns.ANALYSIS, i);
-
-                i += 1;
+                new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Allowance amount");
+                new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(-tac.ActualAmount, "0.00");
             }
-
-            // analysis of taxes
-            calculation = "=";
-            foreach(var cellName in cellsForTaxes)
+            else
             {
-                calculation += $"{cellName}+";
+                new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Charge amount");
+                new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tac.ActualAmount, "0.00");
             }
-            calculation = calculation.Substring(0, calculation.Length - 1);
-            new ExcelCell(headWorksheet, cellForTaxAnalysis).setFormula(calculation).formatWithDecimals().setColor(ExcelColors.Green);
+            new ExcelCell(headWorksheet, HeadColumns.EXPLANATION, i).setText("Negative value indicates allowance (discount), position value indicates (sur)charge").setItalic();
+
+            cellForAllowanceAnalysis = $"{HeadColumns.ANALYSIS}{i}"; // placeholder for later
+            cellsForAllowanceChargesPerVAT.Add($"{HeadColumns.VALUE}{i}");
 
             i += 1;
-            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Totals").setBold().joinColumns("B").setAlignCenter();
+
+            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax percent");
+            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tac.Tax.Percent, "0.00");
 
             i += 1;
-            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Line total amount");
-            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.LineTotalAmount, "0.00");
-            var cellForLineTotalAmount = new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(string.Format("={0}", cellForLineTotal)).formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
+        }
+
+        // analysis of allowance charges
+        var calculation = cellsForAllowanceChargesPerVAT.Aggregate("=", (current, cellName) => $"{current}{cellName}+");
+        calculation = calculation.Substring(0, calculation.Length - 1);
+        new ExcelCell(headWorksheet, cellForAllowanceAnalysis).setFormula(calculation).formatWithDecimals().setColor(ExcelColors.Green);
+
+        i += 1;
+
+        // output taxes
+        var cellsForTaxes = new List<string>();
+        var cellForTaxAnalysis = "";
+        new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax").setBold().joinColumns("B").setAlignCenter();
+        i += 1;
+
+        foreach (var tax in descriptor.GetApplicableTradeTaxes())
+        {
+            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Base Amount");
+            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tax.BasisAmount, "0.00");
 
             i += 1;
-            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Charge total amount");
-            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.ChargeTotalAmount.Value, "0.00");
+            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax percent");
+            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tax.Percent, "0.00");
 
             i += 1;
-            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Allowance total amount");
-            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.AllowanceTotalAmount.Value, "0.00");
-            var cellForAllowanceTotal = new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(string.Format("={0}", cellForAllowanceAnalysis)).formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
+            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax amount");
+            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tax.TaxAmount, "0.00");
+
+            cellsForTaxes.Add($"{HeadColumns.VALUE}{i}");
+            cellForTaxAnalysis = $"{HeadColumns.ANALYSIS}{i}";
 
             i += 1;
-            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax basis amount");
-            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.TaxBasisAmount.Value, "0.00");
-            var cellForTaxBasisAmount = new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(string.Format("={0}+{1}", cellForLineTotalAmount, cellForAllowanceTotal)).formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
+        }
 
-            i += 1;
-            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax total amount");
-            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.TaxTotalAmount, "0.00");
-            var cellForTaxTotalAmount = new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(string.Format("={0}", cellForTaxAnalysis)).formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
+        // analysis of taxes
+        calculation = "=";
+        foreach(var cellName in cellsForTaxes)
+        {
+            calculation += $"{cellName}+";
+        }
+        calculation = calculation.Substring(0, calculation.Length - 1);
+        new ExcelCell(headWorksheet, cellForTaxAnalysis).setFormula(calculation).formatWithDecimals().setColor(ExcelColors.Green);
 
-            i += 1;
-            new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Grand total amount");
-            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.GrandTotalAmount, "0.00");
-            new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(string.Format("={0}+{1}", cellForTaxBasisAmount, cellForTaxTotalAmount)).formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
+        i += 1;
+        new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Totals").setBold().joinColumns("B").setAlignCenter();
 
-            headWorksheet.Cells[headWorksheet.Dimension.Address].AutoFitColumns();
+        i += 1;
+        new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Line total amount");
+        new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.LineTotalAmount, "0.00");
+        var cellForLineTotalAmount = new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(
+            $"={cellForLineTotal}").formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
 
-            pck.Save();
-        } // !ToExcel()
-    }
+        i += 1;
+        new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Charge total amount");
+        new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.ChargeTotalAmount.Value, "0.00");
+
+        i += 1;
+        new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Allowance total amount");
+        new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.AllowanceTotalAmount.Value, "0.00");
+        var cellForAllowanceTotal = new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(
+            $"={cellForAllowanceAnalysis}").formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
+
+        i += 1;
+        new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax basis amount");
+        new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.TaxBasisAmount.Value, "0.00");
+        var cellForTaxBasisAmount = new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(
+            $"={cellForLineTotalAmount}+{cellForAllowanceTotal}").formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
+
+        i += 1;
+        new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax total amount");
+        new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.TaxTotalAmount, "0.00");
+        var cellForTaxTotalAmount = new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(
+            $"={cellForTaxAnalysis}").formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
+
+        i += 1;
+        new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Grand total amount");
+        new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(descriptor.GrandTotalAmount, "0.00");
+        new ExcelCell(headWorksheet, HeadColumns.ANALYSIS, i).setFormula(
+            $"={cellForTaxBasisAmount}+{cellForTaxTotalAmount}").formatWithDecimals().setColor(ExcelColors.Green).getCellAddress();
+
+        headWorksheet.Cells[headWorksheet.Dimension.Address].AutoFitColumns();
+
+        pck.Save();
+    } // !ToExcel()
 }

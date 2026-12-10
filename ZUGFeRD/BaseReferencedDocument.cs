@@ -17,28 +17,23 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Base class for reference documents of all kinds.
+/// </summary>
+public class BaseReferencedDocument
 {
     /// <summary>
-    /// Base class for reference documents of all kinds.
+    /// The identifier of the tendering or batch the invoice refers to, or an identifier for an object 
+    /// given by the seller the invoice refers to, or an identifier of the documents substantiating the invoice.
     /// </summary>
-    public class BaseReferencedDocument
-    {
-        /// <summary>
-        /// The identifier of the tendering or batch the invoice refers to, or an identifier for an object 
-        /// given by the seller the invoice refers to, or an identifier of the documents substantiating the invoice.
-        /// </summary>
-        public string ID { get; set; }
+    public string ID { get; set; }
 
 
-        /// <summary>
-        /// Bestelldatum / Lieferdatum
-        /// </summary>
-        public DateTime? IssueDateTime { get; set; }
-    }
+    /// <summary>
+    /// Bestelldatum / Lieferdatum
+    /// </summary>
+    public DateTime? IssueDateTime { get; set; }
 }

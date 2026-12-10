@@ -17,29 +17,26 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Maps an enum field to its string representation in the invoice XML
+/// </summary>
+/// <remarks>
+/// Initializes the mapping
+/// </remarks>
+/// <param name="value">String representation used when writing</param>
+/// <param name="legacyValues">Additional string representations accepted when reading</param>
+[AttributeUsage(AttributeTargets.Field, AllowMultiple = false)]
+public class EnumStringValueAttribute(string value, params string[] legacyValues) : Attribute
 {
     /// <summary>
-    /// Maps an enum field to its string representation in the invoice XML
+    /// String representation used when writing the enum value
     /// </summary>
-    /// <remarks>
-    /// Initializes the mapping
-    /// </remarks>
-    /// <param name="value">String representation used when writing</param>
-    /// <param name="legacyValues">Additional string representations accepted when reading</param>
-    [AttributeUsage(AttributeTargets.Field, AllowMultiple = false)]
-    public class EnumStringValueAttribute(string value, params string[] legacyValues) : Attribute
-    {
-        /// <summary>
-        /// String representation used when writing the enum value
-        /// </summary>
-        public string Value { get; } = value;
-        /// <summary>
-        /// Additional string representations that are accepted when reading the enum value
-        /// </summary>
-        public string[] LegacyValues { get; } = legacyValues ?? [];
-    }
+    public string Value { get; } = value;
+    /// <summary>
+    /// Additional string representations that are accepted when reading the enum value
+    /// </summary>
+    public string[] LegacyValues { get; } = legacyValues ?? [];
 }

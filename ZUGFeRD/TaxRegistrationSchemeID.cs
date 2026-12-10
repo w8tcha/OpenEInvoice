@@ -17,59 +17,60 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// For a reference see:
+/// https://service.unece.org/trade/untdid/d21a/tred/tred1153.htm
+/// </summary>
+public enum TaxRegistrationSchemeID
 {
     /// <summary>
-    /// For a reference see:
-    /// https://service.unece.org/trade/untdid/d21a/tred/tred1153.htm
+    /// Fiscal number
+    /// 
+    /// Tax payer's number. Number assigned to individual
+    /// persons as well as to corporates by a public
+    /// institution; this number is different from the VAT
+    /// registration number.
     /// </summary>
-    public enum TaxRegistrationSchemeID
+    FC,
+
+    /// <summary>
+    /// VAT registration number
+    /// 
+    /// Unique number assigned by the relevant tax authority to
+    /// identify a party for use in relation to Value Added Tax
+    /// (VAT).
+    /// </summary>
+    VA,
+
+    /// <summary>
+    /// Unknown/ invalid value
+    /// </summary>
+    Unknown
+}
+
+
+internal static class TaxRegistrationSchemeIDExtensions
+{
+    extension(TaxRegistrationSchemeID _)
     {
-        /// <summary>
-        /// Fiscal number
-        /// 
-        /// Tax payer's number. Number assigned to individual
-        /// persons as well as to corporates by a public
-        /// institution; this number is different from the VAT
-        /// registration number.
-        /// </summary>
-        FC,
-
-        /// <summary>
-        /// VAT registration number
-        /// 
-        /// Unique number assigned by the relevant tax authority to
-        /// identify a party for use in relation to Value Added Tax
-        /// (VAT).
-        /// </summary>
-        VA,
-
-        /// <summary>
-        /// Unknown/ invalid value
-        /// </summary>
-        Unknown
-    }
-
-
-    internal static class TaxRegistrationSchemeIDExtensions
-    {
-        public static TaxRegistrationSchemeID FromString(this TaxRegistrationSchemeID _, string s)
+        public TaxRegistrationSchemeID FromString(string s)
         {
             if (Enum.TryParse(s, true, out TaxRegistrationSchemeID result))
             {
                 return result;
             }
             return TaxRegistrationSchemeID.Unknown;
-        } // !FromString()
+        }
 
-
-        public static string EnumToString(this TaxRegistrationSchemeID codes)
+        public string EnumToString()
         {
-            return codes.ToString("g");
-        } // !ToString()
-    }
+            return _.ToString("g");
+        }
+    } // !FromString()
+
+
+    // !ToString()
 }

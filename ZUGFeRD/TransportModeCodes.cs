@@ -6,9 +6,9 @@
  * to you under the Apache License, Version 2.0 (the
  * "License"); you may not use this file except in compliance
  * with the License.  You may obtain a copy of the License at
- * 
+ *
  *   http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing,
  * software distributed under the License is distributed on an
  * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
@@ -17,73 +17,72 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+///     Eine Konsignation auf Kopfebene, die mit dieser Handelslieferung zusammenhängt.
+///     A logistics transport movement specified for this supply chain consignment.
+///     BT-X-152
+/// </summary>
+public enum TransportModeCodes
 {
     /// <summary>
-    ///     Eine Konsignation auf Kopfebene, die mit dieser Handelslieferung zusammenhängt.
-    ///     A logistics transport movement specified for this supply chain consignment.
-    ///     BT-X-152
+    /// Transport mode not specified
     /// </summary>
-    public enum TransportModeCodes
-    {
-        /// <summary>
-        /// Transport mode not specified
-        /// </summary>
-        [EnumStringValue("0")]
-        TransportModeNotSpecified,
+    [EnumStringValue("0")]
+    TransportModeNotSpecified,
 
-        /// <summary>
-        /// Maritime transport
-        /// </summary>
-        [EnumStringValue("1")]
-        Maritime,
+    /// <summary>
+    /// Maritime transport
+    /// </summary>
+    [EnumStringValue("1")]
+    Maritime,
 
-        /// <summary>
-        /// Rail Transport
-        /// </summary>
-        [EnumStringValue("2")]
-        Rail,
+    /// <summary>
+    /// Rail Transport
+    /// </summary>
+    [EnumStringValue("2")]
+    Rail,
 
-        /// <summary>
-        /// Road Transport
-        /// </summary>
-        [EnumStringValue("3")]
-        Road,
+    /// <summary>
+    /// Road Transport
+    /// </summary>
+    [EnumStringValue("3")]
+    Road,
 
-        /// <summary>
-        /// Air Transport
-        /// </summary>
-        [EnumStringValue("4")]
-        Air,
+    /// <summary>
+    /// Air Transport
+    /// </summary>
+    [EnumStringValue("4")]
+    Air,
 
-        /// <summary>
-        /// Via Mail
-        /// </summary>
-        [EnumStringValue("5")]
-        Mail,
+    /// <summary>
+    /// Via Mail
+    /// </summary>
+    [EnumStringValue("5")]
+    Mail,
 
-        /// <summary>
-        /// Multimodal transport
-        /// </summary>
-        [EnumStringValue("6")]
-        MultiMode,
+    /// <summary>
+    /// Multimodal transport
+    /// </summary>
+    [EnumStringValue("6")]
+    MultiMode,
 
-        /// <summary>
-        /// Fixed transport installation
-        /// </summary>
-        [EnumStringValue("7")]
-        FixedTransport,
+    /// <summary>
+    /// Fixed transport installation
+    /// </summary>
+    [EnumStringValue("7")]
+    FixedTransport,
 
-        /// <summary>
-        /// Inland water transport
-        /// </summary>
-        [EnumStringValue("8")]
-        InlandWater,
+    /// <summary>
+    /// Inland water transport
+    /// </summary>
+    [EnumStringValue("8")]
+    InlandWater,
 
-        /// <summary>
-        /// Transport mode not applicable
-        /// </summary>
-        [EnumStringValue("9")]
-        NotApplicable
-    }
+    /// <summary>
+    /// Transport mode not applicable
+    /// </summary>
+    [EnumStringValue("9")]
+    NotApplicable
 }

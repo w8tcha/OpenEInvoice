@@ -16,24 +16,22 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+using System.Collections.Generic;
+
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Result of an invoice validation
+/// </summary>
+public class ValidationResult
 {
     /// <summary>
-    /// Result of an invoice validation
+    /// True if the invoice passed the validation
     /// </summary>
-    public class ValidationResult
-    {
-        /// <summary>
-        /// True if the invoice passed the validation
-        /// </summary>
-        public bool IsValid { get; set; } = false;
-        /// <summary>
-        /// Validation messages
-        /// </summary>
-        public List<string> Messages { get; set; } = [];
-    }
+    public bool IsValid { get; set; } = false;
+    /// <summary>
+    /// Validation messages
+    /// </summary>
+    public List<string> Messages { get; set; } = [];
 }

@@ -6,9 +6,9 @@
  * to you under the Apache License, Version 2.0 (the
  * "License"); you may not use this file except in compliance
  * with the License.  You may obtain a copy of the License at
- * 
+ *
  *   http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing,
  * software distributed under the License is distributed on an
  * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
@@ -16,59 +16,56 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using s2industries.ZUGFeRD;
-using s2industries.ZUGFeRD.PDF;
 
-namespace s2industries.ZUGFeRD.PDF.Test
+namespace s2industries.ZUGFeRD.PDF.Test;
+
+[TestClass]
+public sealed class LoadTests : TestBase
 {
-    [TestClass]
-    public sealed class LoadTests : TestBase
+    [TestMethod]
+    public async Task BasicLoadExampleFile()
     {
-        [TestMethod]
-        public async Task BasicLoadExampleFile()
-        {
-            var path = @"..\..\..\..\documentation\zugferd23en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\EXTENDED_Warenrechnung.pdf";
-            path = _makeSurePathIsCrossPlatformCompatible(path);
-            InvoiceDescriptor desc = await InvoicePdfProcessor.LoadFromPdfAsync(path);
+        var path = @"..\..\..\..\documentation\zugferd23en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\EXTENDED_Warenrechnung.pdf";
+        path = _makeSurePathIsCrossPlatformCompatible(path);
+        InvoiceDescriptor desc = await InvoicePdfProcessor.LoadFromPdfAsync(path);
 
-            Assert.IsNotNull(desc);
-            Assert.AreEqual("R87654321012345", desc.InvoiceNo);
-        } // !BasicLoadExampleFile()
+        Assert.IsNotNull(desc);
+        Assert.AreEqual("R87654321012345", desc.InvoiceNo);
+    } // !BasicLoadExampleFile()
 
 
-        [TestMethod]
-        public async Task BasicLoadNonExistingFile()
-        {
-            var path = @"doesnotexist.pdf";
-            path = _makeSurePathIsCrossPlatformCompatible(path);
-            await Assert.ThrowsExactlyAsync<FileNotFoundException>(() => InvoicePdfProcessor.LoadFromPdfAsync(path));
-        } // !BasicLoadNonExistingFile()
+    [TestMethod]
+    public async Task BasicLoadNonExistingFile()
+    {
+        var path = @"doesnotexist.pdf";
+        path = _makeSurePathIsCrossPlatformCompatible(path);
+        await Assert.ThrowsExactlyAsync<FileNotFoundException>(() => InvoicePdfProcessor.LoadFromPdfAsync(path));
+    } // !BasicLoadNonExistingFile()
 
 
-        [TestMethod]
-        public async Task BasicLoadFileWithNonLowerXMLName()
-        {
-            var path = @"..\..\..\..\documentation\zugferd10\Beispiele\ZUGFeRD_1p0_BASIC_Einfach.pdf";
-            path = _makeSurePathIsCrossPlatformCompatible(path);
+    [TestMethod]
+    public async Task BasicLoadFileWithNonLowerXMLName()
+    {
+        var path = @"..\..\..\..\documentation\zugferd10\Beispiele\ZUGFeRD_1p0_BASIC_Einfach.pdf";
+        path = _makeSurePathIsCrossPlatformCompatible(path);
 
-            InvoiceDescriptor? desc = await InvoicePdfProcessor.LoadFromPdfAsync(path);
+        InvoiceDescriptor? desc = await InvoicePdfProcessor.LoadFromPdfAsync(path);
 
-            Assert.IsNotNull(desc);
-            Assert.AreEqual("471102", desc.InvoiceNo);
-        } // !BasicLoadFileWithNonLowerXMLName()
+        Assert.IsNotNull(desc);
+        Assert.AreEqual("471102", desc.InvoiceNo);
+    } // !BasicLoadFileWithNonLowerXMLName()
 
 
-        [TestMethod]
-        public async Task BasicLoadPdfFileWithPassword()
-        {
-            var path = @"..\..\..\..\ZUGFeRD.PDF.Test\PDFWithPassword.pdf";
-            path = _makeSurePathIsCrossPlatformCompatible(path);
+    [TestMethod]
+    public async Task BasicLoadPdfFileWithPassword()
+    {
+        var path = @"..\..\..\..\ZUGFeRD.PDF.Test\PDFWithPassword.pdf";
+        path = _makeSurePathIsCrossPlatformCompatible(path);
 
-            var ex = await Assert.ThrowsExactlyAsync<Exception>(async () => await InvoicePdfProcessor.LoadFromPdfAsync(path));
+        var ex = await Assert.ThrowsExactlyAsync<Exception>(async () => await InvoicePdfProcessor.LoadFromPdfAsync(path));
 
-            Assert.IsFalse(string.IsNullOrWhiteSpace(ex.Source));
-            Assert.IsTrue(ex.Source.Equals("s2industries.ZUGFeRD.PDF"));
-            Assert.IsTrue(ex.Message.Trim().Equals("Could not find PDF Element AF containing"));
-        } // BasicLoadPdfFileWithPassword()
-    }
+        Assert.IsFalse(string.IsNullOrWhiteSpace(ex.Source));
+        Assert.IsTrue(ex.Source.Equals("s2industries.ZUGFeRD.PDF"));
+        Assert.IsTrue(ex.Message.Trim().Equals("Could not find PDF Element AF containing"));
+    } // BasicLoadPdfFileWithPassword()
 }

@@ -18,14 +18,14 @@
  */
 using System.Text;
 
-namespace s2industries.ZUGFeRD.Test
+namespace s2industries.ZUGFeRD.Test;
+
+[TestClass]
+public class Format616DateTests
 {
-    [TestClass]
-    public class Format616DateTests
+    private static InvoiceDescriptor LoadWeek(string coded)
     {
-        private static InvoiceDescriptor LoadWeek(string coded)
-        {
-            var xml = $@"<?xml version=""1.0"" encoding=""utf-8""?>
+        var xml = $@"<?xml version=""1.0"" encoding=""utf-8""?>
 <rsm:CrossIndustryInvoice xmlns:rsm=""urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"" xmlns:ram=""urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"" xmlns:udt=""urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100"">
   <rsm:ExchangedDocumentContext>
     <ram:GuidelineSpecifiedDocumentContextParameter>
@@ -38,40 +38,39 @@ namespace s2industries.ZUGFeRD.Test
     </ram:IssueDateTime>
   </rsm:ExchangedDocument>
 </rsm:CrossIndustryInvoice>";
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-            return InvoiceDescriptor.Load(stream);
-        }
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        return InvoiceDescriptor.Load(stream);
+    }
 
-        [TestMethod]
-        public void Format616Week1Of2024IsTheMonday()
-        {
-            var invoiceDate = LoadWeek("202401").InvoiceDate;
-            Assert.AreEqual(new DateTime(2024, 1, 1), invoiceDate);
-            Assert.AreEqual(DateTimeKind.Unspecified, invoiceDate?.Kind);
-        }
+    [TestMethod]
+    public void Format616Week1Of2024IsTheMonday()
+    {
+        var invoiceDate = LoadWeek("202401").InvoiceDate;
+        Assert.AreEqual(new DateTime(2024, 1, 1), invoiceDate);
+        Assert.AreEqual(DateTimeKind.Unspecified, invoiceDate?.Kind);
+    }
 
-        [TestMethod]
-        public void Format616Week53Of2020IsTheMonday()
-        {
-            Assert.AreEqual(new DateTime(2020, 12, 28), LoadWeek("202053").InvoiceDate);
-        }
+    [TestMethod]
+    public void Format616Week53Of2020IsTheMonday()
+    {
+        Assert.AreEqual(new DateTime(2020, 12, 28), LoadWeek("202053").InvoiceDate);
+    }
 
-        [TestMethod]
-        public void Format616Week1CanStartInThePreviousYear()
-        {
-            Assert.AreEqual(new DateTime(2014, 12, 29), LoadWeek("201501").InvoiceDate);
-        }
+    [TestMethod]
+    public void Format616Week1CanStartInThePreviousYear()
+    {
+        Assert.AreEqual(new DateTime(2014, 12, 29), LoadWeek("201501").InvoiceDate);
+    }
 
-        [TestMethod]
-        public void Format616DoesNotTurnWeek99IntoAnInvoiceDate()
-        {
-            Assert.IsNull(LoadWeek("202499").InvoiceDate);
-        }
+    [TestMethod]
+    public void Format616DoesNotTurnWeek99IntoAnInvoiceDate()
+    {
+        Assert.IsNull(LoadWeek("202499").InvoiceDate);
+    }
 
-        [TestMethod]
-        public void Format616DoesNotInventWeek53()
-        {
-            Assert.IsNull(LoadWeek("202453").InvoiceDate);
-        }
+    [TestMethod]
+    public void Format616DoesNotInventWeek53()
+    {
+        Assert.IsNull(LoadWeek("202453").InvoiceDate);
     }
 }

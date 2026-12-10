@@ -16,45 +16,39 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Xml.Linq;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Zu- und Abschlag
+///
+/// Beispiel:
+/// <SpecifiedTradeAllowanceCharge>
+///   <ChargeIndicator>false</ChargeIndicator>
+///      <BasisAmount currencyID="EUR">137.30</BasisAmount>
+///      <ActualAmount>13.73</ActualAmount>
+///      <Reason>Sondernachlass</Reason>
+///      <CategoryTradeTax>
+///        <TypeCode>VAT</TypeCode>
+///        <CategoryCode>S</CategoryCode>
+///        <ApplicablePercent>7</ApplicablePercent>
+///      </CategoryTradeTax>
+///    </SpecifiedTradeAllowanceCharge>
+/// </summary>
+public class TradeCharge : AbstractTradeAllowanceCharge
 {
     /// <summary>
-    /// Zu- und Abschlag
-    ///
-    /// Beispiel:
-    /// <SpecifiedTradeAllowanceCharge>
-	///   <ChargeIndicator>false</ChargeIndicator>
-    ///      <BasisAmount currencyID="EUR">137.30</BasisAmount>
-    ///      <ActualAmount>13.73</ActualAmount>
-    ///      <Reason>Sondernachlass</Reason>
-    ///      <CategoryTradeTax>
-    ///        <TypeCode>VAT</TypeCode>
-    ///        <CategoryCode>S</CategoryCode>
-    ///        <ApplicablePercent>7</ApplicablePercent>
-    ///      </CategoryTradeTax>
-    ///    </SpecifiedTradeAllowanceCharge>
+    /// Initializes a new charge
     /// </summary>
-    public class TradeCharge : AbstractTradeAllowanceCharge
+    public TradeCharge()
     {
-        /// <summary>
-        /// Initializes a new charge
-        /// </summary>
-        public TradeCharge()
-        {
-            this.ChargeIndicator = true;
-        } // !TradeCharge()
+        this.ChargeIndicator = true;
+    } // !TradeCharge()
 
 
 
-        /// <summary>
-        /// The reason code for the surcharge or discount
-        /// </summary>
-        public ChargeReasonCodes? ReasonCode { get; internal set; }
-    }
+    /// <summary>
+    /// The reason code for the surcharge or discount
+    /// </summary>
+    public ChargeReasonCodes? ReasonCode { get; internal set; }
 }

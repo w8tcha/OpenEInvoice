@@ -16,34 +16,29 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// http://www.unece.org/trade/untdid/d00a/tred/tred5153.htm
+/// </summary>
+public enum AdditionalReferencedDocumentTypeCode
 {
     /// <summary>
-    /// http://www.unece.org/trade/untdid/d00a/tred/tred5153.htm
+    /// simple reference document
     /// </summary>
-    public enum AdditionalReferencedDocumentTypeCode
-    {
-        /// <summary>
-        /// simple reference document
-        /// </summary>
-        [EnumStringValue("916")]
-        ReferenceDocument = 916,
+    [EnumStringValue("916")]
+    ReferenceDocument = 916,
 
-        /// <summary>
-        /// an invoice which could contain items
-        /// </summary>
-        [EnumStringValue("130")]
-        InvoiceDataSheet = 130,
+    /// <summary>
+    /// an invoice which could contain items
+    /// </summary>
+    [EnumStringValue("130")]
+    InvoiceDataSheet = 130,
 
-        /// <summary>
-        /// price and sales catalog
-        /// </summary>
-        [EnumStringValue("50")]
-        PriceSalesCatalogueResponse = 50,
-    }
+    /// <summary>
+    /// price and sales catalog
+    /// </summary>
+    [EnumStringValue("50")]
+    PriceSalesCatalogueResponse = 50
 }

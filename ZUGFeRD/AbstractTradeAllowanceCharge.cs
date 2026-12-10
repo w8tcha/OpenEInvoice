@@ -16,68 +16,62 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Xml.Linq;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Zu- und Abschlag
+///
+/// Beispiel:
+/// <SpecifiedTradeAllowanceCharge>
+///   <ChargeIndicator>false</ChargeIndicator>
+///      <BasisAmount currencyID="EUR">137.30</BasisAmount>
+///      <ActualAmount>13.73</ActualAmount>
+///      <Reason>Sondernachlass</Reason>
+///      <CategoryTradeTax>
+///        <TypeCode>VAT</TypeCode>
+///        <CategoryCode>S</CategoryCode>
+///        <ApplicablePercent>7</ApplicablePercent>
+///      </CategoryTradeTax>
+///    </SpecifiedTradeAllowanceCharge>
+/// </summary>
+public abstract class AbstractTradeAllowanceCharge : Charge
 {
     /// <summary>
-    /// Zu- und Abschlag
+    /// Switch for discount and surcharge
     ///
-    /// Beispiel:
-    /// <SpecifiedTradeAllowanceCharge>
-	///   <ChargeIndicator>false</ChargeIndicator>
-    ///      <BasisAmount currencyID="EUR">137.30</BasisAmount>
-    ///      <ActualAmount>13.73</ActualAmount>
-    ///      <Reason>Sondernachlass</Reason>
-    ///      <CategoryTradeTax>
-    ///        <TypeCode>VAT</TypeCode>
-    ///        <CategoryCode>S</CategoryCode>
-    ///        <ApplicablePercent>7</ApplicablePercent>
-    ///      </CategoryTradeTax>
-    ///    </SpecifiedTradeAllowanceCharge>
+    /// false: Skonto
+    /// true: Verzug
+    ///
+    /// In case of a discount (BG-27) the value of the ChargeIndicators has to be "false". In case of a surcharge (BG-28) the value of the ChargeIndicators has to be "true".
     /// </summary>
-    public abstract class AbstractTradeAllowanceCharge : Charge
-    {
-        /// <summary>
-        /// Switch for discount and surcharge
-        ///
-        /// false: Skonto
-        /// true: Verzug
-        ///
-        /// In case of a discount (BG-27) the value of the ChargeIndicators has to be "false". In case of a surcharge (BG-28) the value of the ChargeIndicators has to be "true".
-        /// </summary>
-        public bool ChargeIndicator { get; protected set; }
+    public bool ChargeIndicator { get; protected set; }
 
 
-        /// <summary>
-        /// The reason for the surcharge or discount in written form
-        /// </summary>
-        public string Reason { get; internal set; }
+    /// <summary>
+    /// The reason for the surcharge or discount in written form
+    /// </summary>
+    public string Reason { get; internal set; }
 
-        /// <summary>
-        /// The base amount that may be used in conjunction with the percentage of the invoice line discount to calculate the amount of the invoice line discount
-        /// </summary>
-        public decimal? BasisAmount { get; internal set; }
+    /// <summary>
+    /// The base amount that may be used in conjunction with the percentage of the invoice line discount to calculate the amount of the invoice line discount
+    /// </summary>
+    public decimal? BasisAmount { get; internal set; }
 
-        /// <summary>
-        /// Currency that is used for representing BasisAmount and ActualAmount
-        /// </summary>
-        public CurrencyCodes Currency { get; internal set; }
+    /// <summary>
+    /// Currency that is used for representing BasisAmount and ActualAmount
+    /// </summary>
+    public CurrencyCodes Currency { get; internal set; }
 
-        /// <summary>
-        /// The amount of the discount / surcharge or discount without VAT
-        /// </summary>
-        public decimal ActualAmount { get; internal set; }
+    /// <summary>
+    /// The amount of the discount / surcharge or discount without VAT
+    /// </summary>
+    public decimal ActualAmount { get; internal set; }
 
-        /// <summary>
-        /// The percentage that may be used in conjunction with the document level discount base amount, to calculate the
-        /// document level discount amount.
-        /// BT-101
-        /// </summary>
-        public decimal? ChargePercentage { get; internal set; }
-    }
+    /// <summary>
+    /// The percentage that may be used in conjunction with the document level discount base amount, to calculate the
+    /// document level discount amount.
+    /// BT-101
+    /// </summary>
+    public decimal? ChargePercentage { get; internal set; }
 }

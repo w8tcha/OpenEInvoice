@@ -19,78 +19,80 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// ZUGFeRD allows reading and writing invoices in various profiles, each containing different density of information.
+/// </summary>
+public enum Profile
 {
     /// <summary>
-    /// ZUGFeRD allows reading and writing invoices in various profiles, each containing different density of information.
+    /// Fallback value
     /// </summary>
-    public enum Profile
-    {
-        /// <summary>
-        /// Fallback value
-        /// </summary>
-        Unknown = 65536,
-
-        /// <summary>
-        /// Contains core line
-        /// information required or useful for buyers for their process automation.
-        /// </summary>
-        Basic = 1,
-
-        /// <summary>
-        /// The Comfort profile corresponds to the European standard EN 16931.
-        ///
-        /// Invoices in this profile contain all necessary information and thus are valid electronic invoices.
-        /// </summary>
-        Comfort = 2,
-
-        /// <summary>
-        /// Based on the Comfort/ EN 16931 profile. Contains additional information.
-        /// </summary>
-        Extended = 4,
-
-        /// <summary>
-        /// corresponding to the minimum invoice information
-        /// Invoices in this profile are no valid electronic invoices.
-        /// They contain document level invoice information that are mostly required or useful for buyers for their process automation.
-        /// </summary>
-        Minimum = 8,
-
-        /// <summary>
-        /// Invoices in this profile are no valid electronic invoices.
-        /// They contain document level invoice information that are mostly required or useful for buyers for their process automation.
-        /// </summary>
-        BasicWL = 16,
-
-        /// <summary>
-        /// Invoice format based on EU Directive 2014/55/EU, adopted to Germany in E-Invoice Law of April 4, 2017 (BGBl. I p. 770)
-        /// </summary>
-        XRechnung = 32,
-
-        /// <summary>
-        /// Invoice format based on EU Directive 2014/55/EU, adopted to Germany in E-Invoice Law of April 4, 2017 (BGBl. I p. 770).
-        /// Important note: using this profile will generate a version 1 XRechnung (as valid until 31/12/2020)
-        /// </summary>
-        XRechnung1 = 64,
-
-        /// <summary>
-        /// The e-reporting (https://www.impots.gouv.fr/e-reporting-la-transmission-de-donnees-de-transaction-ladministration)
-        /// concern companies subject to VAT in France and trading with private individuals and, more generally, non-taxable persons
-        /// (business to consumer or BtoC), with companies not established on French territory (i.e. taxable persons who do not have
-        /// an establishment, domicile or habitual residence in France).
-        /// </summary>
-        EReporting = 128,
-    }
-
+    Unknown = 65536,
 
     /// <summary>
-    /// Extension methods for <see cref="Profile"/>
+    /// Contains core line
+    /// information required or useful for buyers for their process automation.
     /// </summary>
-    public static class ProfileExtensions
+    Basic = 1,
+
+    /// <summary>
+    /// The Comfort profile corresponds to the European standard EN 16931.
+    ///
+    /// Invoices in this profile contain all necessary information and thus are valid electronic invoices.
+    /// </summary>
+    Comfort = 2,
+
+    /// <summary>
+    /// Based on the Comfort/ EN 16931 profile. Contains additional information.
+    /// </summary>
+    Extended = 4,
+
+    /// <summary>
+    /// corresponding to the minimum invoice information
+    /// Invoices in this profile are no valid electronic invoices.
+    /// They contain document level invoice information that are mostly required or useful for buyers for their process automation.
+    /// </summary>
+    Minimum = 8,
+
+    /// <summary>
+    /// Invoices in this profile are no valid electronic invoices.
+    /// They contain document level invoice information that are mostly required or useful for buyers for their process automation.
+    /// </summary>
+    BasicWL = 16,
+
+    /// <summary>
+    /// Invoice format based on EU Directive 2014/55/EU, adopted to Germany in E-Invoice Law of April 4, 2017 (BGBl. I p. 770)
+    /// </summary>
+    XRechnung = 32,
+
+    /// <summary>
+    /// Invoice format based on EU Directive 2014/55/EU, adopted to Germany in E-Invoice Law of April 4, 2017 (BGBl. I p. 770).
+    /// Important note: using this profile will generate a version 1 XRechnung (as valid until 31/12/2020)
+    /// </summary>
+    XRechnung1 = 64,
+
+    /// <summary>
+    /// The e-reporting (https://www.impots.gouv.fr/e-reporting-la-transmission-de-donnees-de-transaction-ladministration)
+    /// concern companies subject to VAT in France and trading with private individuals and, more generally, non-taxable persons
+    /// (business to consumer or BtoC), with companies not established on French territory (i.e. taxable persons who do not have
+    /// an establishment, domicile or habitual residence in France).
+    /// </summary>
+    EReporting = 128
+}
+
+
+/// <summary>
+/// Extension methods for <see cref="Profile"/>
+/// </summary>
+public static class ProfileExtensions
+{
+    /// <param name="_">Profile</param>
+    extension(Profile _)
     {
-        internal static Profile FromString(this Profile _, string s)
+        internal Profile FromString(string s)
         {
             var profileMap = new Dictionary<string, Profile>(StringComparer.OrdinalIgnoreCase)
             {
@@ -135,33 +137,32 @@ namespace s2industries.ZUGFeRD
             {
                 return Profile.Unknown;
             }
-        } // !FromString()
+        }
 
-
-        internal static string EnumToString(this Profile profile, ZUGFeRDVersion version)
+        internal string EnumToString(ZUGFeRDVersion version)
         {
             switch (version)
             {
                 case ZUGFeRDVersion.Version1:
-                    return profile switch
+                    return _ switch
                     {
                         Profile.Basic => "urn:ferd:CrossIndustryDocument:invoice:1p0:basic",
                         Profile.Comfort => "urn:ferd:CrossIndustryDocument:invoice:1p0:comfort",
                         Profile.Extended => "urn:ferd:CrossIndustryDocument:invoice:1p0:extended",
-                        _ => throw new Exception("Unsupported profile for ZUGFeRD version 1"),
+                        _ => throw new Exception("Unsupported profile for ZUGFeRD version 1")
                     };
                 case ZUGFeRDVersion.Version20:
-                    return profile switch
+                    return _ switch
                     {
                         Profile.Minimum => "urn:zugferd.de:2p0:minimum",
                         Profile.Basic => "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:basic",
                         Profile.BasicWL => "urn:zugferd.de:2p0:basicwl",
                         Profile.Comfort => "urn:cen.eu:en16931:2017",
                         Profile.Extended => "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended",
-                        _ => throw new Exception("Unsupported profile for ZUGFeRD version 20"),
+                        _ => throw new Exception("Unsupported profile for ZUGFeRD version 20")
                     };
                 case ZUGFeRDVersion.Version23:
-                    switch (profile)
+                    switch (_)
                     {
                         case Profile.Minimum: return "urn:factur-x.eu:1p0:minimum";
                         case Profile.Basic: return "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic";
@@ -170,16 +171,16 @@ namespace s2industries.ZUGFeRD
                         case Profile.Extended: return "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended";
                         case Profile.XRechnung1: return "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_1.2";
                         case Profile.XRechnung:
+                        {
+                            if (DateTime.Now >= new DateTime(2024, 02, 01))
                             {
-                                if (DateTime.Now >= new DateTime(2024, 02, 01))
-                                {
-                                    return "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
-                                }
-                                else
-                                {
-                                    return "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.3";
-                                }
+                                return "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
                             }
+                            else
+                            {
+                                return "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.3";
+                            }
+                        }
                         case Profile.EReporting: return "urn.cpro.gouv.fr:1p0:ereporting";
                         default: throw new Exception("Unsupported profile for ZUGFeRD version 21");
                     }
@@ -187,28 +188,31 @@ namespace s2industries.ZUGFeRD
                     // return "";
                     throw new UnsupportedException($"New ZUGFeRDVersion '{version}' defined but not implemented!");
             }
-        } // !EnumToString()
-
+        }
 
         /// <summary>
         /// Returns the profile name as used in the PDF/A XMP metadata
         /// </summary>
-        /// <param name="profile">Profile</param>
-        public static string GetXMPName(this Profile profile)
+        public string GetXMPName()
         {
-            return profile switch
+            return _ switch
             {
                 Profile.BasicWL => "BASIC WL",
                 Profile.Comfort => "EN 16931",
                 Profile.XRechnung1 or Profile.XRechnung => "XRECHNUNG",
-                _ => profile.ToString().ToUpper(),
+                _ => _.ToString().ToUpper()
             };
-        } // !GetXMPName()
-
-
-        internal static bool In(this Profile profile, params Profile[] allowedProfiles)
-        {
-            return allowedProfiles.Contains(profile);
         }
-    }
+
+        internal bool In(params Profile[] allowedProfiles)
+        {
+            return allowedProfiles.Contains(_);
+        }
+    } // !FromString()
+
+
+    // !EnumToString()
+
+
+    // !GetXMPName()
 }

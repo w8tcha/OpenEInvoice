@@ -17,12 +17,9 @@
  * under the License.
  */
 using System.Globalization;
-using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-using s2industries.ZUGFeRD;
 
 namespace s2industries.ZUGFeRD.Test
 {
@@ -691,7 +688,6 @@ namespace s2industries.ZUGFeRD.Test
                 {
                     var indention = line.TakeWhile(char.IsWhiteSpace).Count();
                     Assert.AreEqual(noteIndentation + 2, indention); // Ensure next line is indented one more
-                    continue;
                 }
             }
 
@@ -765,7 +761,6 @@ namespace s2industries.ZUGFeRD.Test
                 {
                     var indention = line.TakeWhile(char.IsWhiteSpace).Count();
                     Assert.AreEqual(noteIndentation + 2, indention); // Ensure next line is indented one more
-                    continue;
                 }
             }
 

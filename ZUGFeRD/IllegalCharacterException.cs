@@ -17,20 +17,17 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// In case that the values that should be written into the xml document contains any
+/// illegal character according to the xml 1.0 specifiction, this exception is thrown
+/// </summary>
+/// <remarks>
+/// Initializes a new IllegalStreamException object
+/// </remarks>
+/// <param name="message"></param>
+public class IllegalCharacterException(string message = "") : Exception(message)
 {
-    /// <summary>
-    /// In case that the values that should be written into the xml document contains any
-    /// illegal character according to the xml 1.0 specifiction, this exception is thrown
-    /// </summary>
-    /// <remarks>
-    /// Initializes a new IllegalStreamException object
-    /// </remarks>
-    /// <param name="message"></param>
-    public class IllegalCharacterException(string message = "") : Exception(message)
-    {
-    }
 }

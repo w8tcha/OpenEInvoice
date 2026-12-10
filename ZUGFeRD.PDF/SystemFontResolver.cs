@@ -19,100 +19,99 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
+
 using PdfSharp.Fonts;
 
-namespace s2industries.ZUGFeRD.PDF
+namespace s2industries.ZUGFeRD.PDF;
+
+/// <summary>
+/// Cross-platform font resolver that uses installed system fonts
+/// discovered by <see cref="FontInfoProvider"/>.
+/// </summary>
+internal class SystemFontResolver : IFontResolver
 {
-    /// <summary>
-    /// Cross-platform font resolver that uses installed system fonts
-    /// discovered by <see cref="FontInfoProvider"/>.
-    /// </summary>
-    internal class SystemFontResolver : IFontResolver
+    private readonly Dictionary<string, InstalledFont> _fontsByName;
+
+    internal SystemFontResolver()
     {
-        private readonly Dictionary<string, InstalledFont> _fontsByName;
-
-        internal SystemFontResolver()
+        var installedFonts = FontInfoProvider.GetInstalledFonts();
+        _fontsByName = new Dictionary<string, InstalledFont>(StringComparer.OrdinalIgnoreCase);
+        foreach (var font in installedFonts)
         {
-            var installedFonts = FontInfoProvider.GetInstalledFonts();
-            _fontsByName = new Dictionary<string, InstalledFont>(StringComparer.OrdinalIgnoreCase);
-            foreach (var font in installedFonts)
+            // first entry wins for duplicate family names
+            if (!_fontsByName.ContainsKey(font.FamilyName))
             {
-                // first entry wins for duplicate family names
-                if (!_fontsByName.ContainsKey(font.FamilyName))
-                {
-                    _fontsByName[font.FamilyName] = font;
-                }
+                _fontsByName[font.FamilyName] = font;
+            }
+        }
+    }
+
+    public FontResolverInfo ResolveTypeface(string familyName, bool isBold, bool isItalic)
+    {
+        // Try exact match first, then build style-specific candidates
+        var candidates = _BuildCandidates(familyName, isBold, isItalic);
+
+        foreach (var candidate in candidates)
+        {
+            if (_fontsByName.TryGetValue(candidate, out var font))
+            {
+                return new FontResolverInfo(font.FilePath, isBold, isItalic);
             }
         }
 
-        public FontResolverInfo ResolveTypeface(string familyName, bool isBold, bool isItalic)
+        // fallback: return the base family without style suffix
+        if (_fontsByName.TryGetValue(familyName, out var fallback))
         {
-            // Try exact match first, then build style-specific candidates
-            var candidates = _BuildCandidates(familyName, isBold, isItalic);
-
-            foreach (var candidate in candidates)
-            {
-                if (_fontsByName.TryGetValue(candidate, out var font))
-                {
-                    return new FontResolverInfo(font.FilePath, isBold, isItalic);
-                }
-            }
-
-            // fallback: return the base family without style suffix
-            if (_fontsByName.TryGetValue(familyName, out var fallback))
-            {
-                return new FontResolverInfo(fallback.FilePath, isBold, isItalic);
-            }
-
-            return null;
+            return new FontResolverInfo(fallback.FilePath, isBold, isItalic);
         }
 
-        public byte[] GetFont(string faceName)
-        {
-            // faceName is the file path set in ResolveTypeface
-            if (File.Exists(faceName))
-            {
-                return File.ReadAllBytes(faceName);
-            }
+        return null;
+    }
 
-            return null;
+    public byte[] GetFont(string faceName)
+    {
+        // faceName is the file path set in ResolveTypeface
+        if (File.Exists(faceName))
+        {
+            return File.ReadAllBytes(faceName);
         }
 
-        private static string[] _BuildCandidates(string familyName, bool isBold, bool isItalic)
+        return null;
+    }
+
+    private static string[] _BuildCandidates(string familyName, bool isBold, bool isItalic)
+    {
+        if (isBold && isItalic)
         {
-            if (isBold && isItalic)
-            {
-                return
-                [
-                    $"{familyName} Bold Italic",
-                    $"{familyName} Bold Oblique",
-                    $"{familyName} BoldItalic",
-                    $"{familyName} Bold",
-                    familyName
-                ];
-            }
-
-            if (isBold)
-            {
-                return
-                [
-                    $"{familyName} Bold",
-                    familyName
-                ];
-            }
-
-            if (isItalic)
-            {
-                return
-                [
-                    $"{familyName} Italic",
-                    $"{familyName} Oblique",
-                    familyName
-                ];
-            }
-
-            return [familyName];
+            return
+            [
+                $"{familyName} Bold Italic",
+                $"{familyName} Bold Oblique",
+                $"{familyName} BoldItalic",
+                $"{familyName} Bold",
+                familyName
+            ];
         }
+
+        if (isBold)
+        {
+            return
+            [
+                $"{familyName} Bold",
+                familyName
+            ];
+        }
+
+        if (isItalic)
+        {
+            return
+            [
+                $"{familyName} Italic",
+                $"{familyName} Oblique",
+                familyName
+            ];
+        }
+
+        return [familyName];
     }
 }

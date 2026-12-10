@@ -16,42 +16,37 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Detail information of a contact person of e.g. a party
+/// </summary>
+public class Contact
 {
     /// <summary>
-    /// Detail information of a contact person of e.g. a party
+    /// Contact Name
     /// </summary>
-    public class Contact
-    {
-        /// <summary>
-        /// Contact Name
-        /// </summary>
-        public string Name { get; set; }
+    public string Name { get; set; }
 
-        /// <summary>
-        /// Contact organizational unit (with a party)
-        /// </summary>
-        public string OrgUnit { get; set; }
+    /// <summary>
+    /// Contact organizational unit (with a party)
+    /// </summary>
+    public string OrgUnit { get; set; }
 
-        /// <summary>
-        /// Contact email address
-        /// </summary>
-        public string EmailAddress { get; set; }
+    /// <summary>
+    /// Contact email address
+    /// </summary>
+    public string EmailAddress { get; set; }
 
-        /// <summary>
-        /// Contact phone number
-        /// </summary>
-        public string PhoneNo { get; set; }
+    /// <summary>
+    /// Contact phone number
+    /// </summary>
+    public string PhoneNo { get; set; }
 
 
-        /// <summary>
-        /// Contact fax number
-        /// </summary>
-        public string FaxNo { get; set; }
-    }
+    /// <summary>
+    /// Contact fax number
+    /// </summary>
+    public string FaxNo { get; set; }
 }

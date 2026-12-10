@@ -17,20 +17,16 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// The stream where the ZUGFeRD data shall be saved is not valid, e.g. closed.
+/// </summary>
+/// <remarks>
+/// Initializes a new IllegalStreamException object
+/// </remarks>
+/// <param name="message"></param>
+public class IllegalStreamException(string message = "") : Exception(message)
 {
-    /// <summary>
-    /// The stream where the ZUGFeRD data shall be saved is not valid, e.g. closed.
-    /// </summary>
-    /// <remarks>
-    /// Initializes a new IllegalStreamException object
-    /// </remarks>
-    /// <param name="message"></param>
-    public class IllegalStreamException(string message = "") : Exception(message)
-    {
-    }
 }

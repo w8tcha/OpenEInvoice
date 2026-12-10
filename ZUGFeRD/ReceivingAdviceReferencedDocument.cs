@@ -17,12 +17,11 @@
  * under the License.
  */
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Structure containing detailed information about the corresponding receiving advice
+/// </summary>
+public class ReceivingAdviceReferencedDocument : BaseReferencedDocument
 {
-    /// <summary>
-    /// Structure containing detailed information about the corresponding receiving advice
-    /// </summary>
-    public class ReceivingAdviceReferencedDocument : BaseReferencedDocument
-    {
-    }
 }

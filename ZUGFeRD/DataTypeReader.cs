@@ -17,35 +17,26 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Xml;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Common reader for both qdt and udt data types
+/// </summary>
+internal class DataTypeReader
 {
-    /// <summary>
-    /// Common reader for both qdt and udt data types
-    /// </summary>
-    internal class DataTypeReader
+    internal static DateTime? ReadFormattedIssueDateTime(XmlNode node, string xpath, XmlNamespaceManager nsmgr, DateTime? defaultValue = null)
     {
-        internal static DateTime? ReadFormattedIssueDateTime(XmlNode node, string xpath, XmlNamespaceManager nsmgr, DateTime? defaultValue = null)
+        try
         {
-            try
-            {
-                var selectedNode = node.SelectSingleNode(xpath, nsmgr);
-                if (selectedNode == null)
-                {
-                    return defaultValue;
-                }
+            var selectedNode = node.SelectSingleNode(xpath, nsmgr);
+            return selectedNode == null ? defaultValue : XmlUtils.NodeAsDateTime(selectedNode, "./*[local-name()='DateTimeString']", nsmgr, defaultValue);
+        }
+        catch
+        {
+        }
 
-                return XmlUtils.NodeAsDateTime(selectedNode, "./*[local-name()='DateTimeString']", nsmgr, defaultValue);
-            }
-            catch
-            {
-            }
-
-            return defaultValue;
-        } // !ReadFormattedIssueDateTime()
-    }
+        return defaultValue;
+    } // !ReadFormattedIssueDateTime()
 }

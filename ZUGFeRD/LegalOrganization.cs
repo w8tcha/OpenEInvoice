@@ -16,42 +16,40 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Details about a legal organization
+/// </summary>
+public class LegalOrganization
 {
     /// <summary>
-    /// Details about a legal organization
+    /// Create a new LegalOrganization instance
     /// </summary>
-    public class LegalOrganization
+    public LegalOrganization()
     {
-        /// <summary>
-        /// Create a new LegalOrganization instance
-        /// </summary>
-        public LegalOrganization()
-        {
-            ID = null;
-            TradingBusinessName = string.Empty;
-        }
-        /// <summary>
-        /// Create a new LegalOrganization instance
-        /// </summary>
-        /// <param name="id"></param>
-        /// <param name="schemeID"></param>
-        /// <param name="tradingBusinessName"></param>
-        public LegalOrganization(GlobalIDSchemeIdentifiers? schemeID = null, string id = "", string tradingBusinessName = "")
-        {
-            ID = new GlobalID(schemeID, id);
-            TradingBusinessName = tradingBusinessName;
-        }
-        /// <summary>
-        /// Legal organization ID
-        /// </summary>
-        public GlobalID ID { get; set; }
-
-        /// <summary>
-        /// A name by which the party is known, other than party name (also known as Business name).
-        /// </summary>
-        public string TradingBusinessName { get; set; }
+        ID = null;
+        TradingBusinessName = string.Empty;
     }
+    /// <summary>
+    /// Create a new LegalOrganization instance
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="schemeID"></param>
+    /// <param name="tradingBusinessName"></param>
+    public LegalOrganization(GlobalIDSchemeIdentifiers? schemeID = null, string id = "", string tradingBusinessName = "")
+    {
+        ID = new GlobalID(schemeID, id);
+        TradingBusinessName = tradingBusinessName;
+    }
+    /// <summary>
+    /// Legal organization ID
+    /// </summary>
+    public GlobalID ID { get; set; }
+
+    /// <summary>
+    /// A name by which the party is known, other than party name (also known as Business name).
+    /// </summary>
+    public string TradingBusinessName { get; set; }
 }

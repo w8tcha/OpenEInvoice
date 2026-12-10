@@ -16,37 +16,34 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
+
 using System.Linq;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+internal enum PartyTypes
 {
-    internal enum PartyTypes
-    {
-        Unknown,
-        SellerTradeParty,
-        BuyerTradeParty,
-        ShipToTradeParty,
-        UltimateShipToTradeParty,
-        ShipFromTradeParty,
-        InvoiceeTradeParty,
-        PayeeTradeParty,
-        SalesAgentTradeParty,
-        BuyerTaxRepresentativeTradeParty,
-        ProductEndUserTradeParty,
-        BuyerAgentTradeParty,
-        InvoicerTradeParty,
-        PayerTradeParty,
-        SellerTaxRepresentativeTradeParty
-    }
+    Unknown,
+    SellerTradeParty,
+    BuyerTradeParty,
+    ShipToTradeParty,
+    UltimateShipToTradeParty,
+    ShipFromTradeParty,
+    InvoiceeTradeParty,
+    PayeeTradeParty,
+    SalesAgentTradeParty,
+    BuyerTaxRepresentativeTradeParty,
+    ProductEndUserTradeParty,
+    BuyerAgentTradeParty,
+    InvoicerTradeParty,
+    PayerTradeParty,
+    SellerTaxRepresentativeTradeParty
+}
 
-    internal static class PartyTypeExtensions
+internal static class PartyTypeExtensions
+{
+    internal static bool In(this PartyTypes partyType, params PartyTypes[] allowedPartyTypes)
     {
-        internal static bool In(this PartyTypes partyType, params PartyTypes[] allowedPartyTypes)
-        {
-            return allowedPartyTypes.Contains(partyType);
-        }
+        return allowedPartyTypes.Contains(partyType);
     }
 }

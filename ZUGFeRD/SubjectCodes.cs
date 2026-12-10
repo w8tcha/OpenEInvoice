@@ -16,203 +16,197 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// UNTDID 4451 — Text subject qualifier
+/// Version 24A
+/// https://service.unece.org/trade/untdid/d23a/tred/tred4451.htm
+/// </summary>
+public enum SubjectCodes
 {
+    /// <summary>
+    /// Terms of payments
+    /// </summary>
+    /// [4276] Conditions of payment between the parties to a transaction(generic term).
+    AAB,
 
     /// <summary>
-    /// UNTDID 4451 — Text subject qualifier
-    /// Version 24A
-    /// https://service.unece.org/trade/untdid/d23a/tred/tred4451.htm
+    /// Dangerous goods additional information
     /// </summary>
-    public enum SubjectCodes
-    {
-        /// <summary>
-        /// Terms of payments
-        /// </summary>
-        /// [4276] Conditions of payment between the parties to a transaction(generic term).
-        AAB,
+    /// Additional information concerning dangerous goods.
+    AAC,
 
-        /// <summary>
-        /// Dangerous goods additional information
-        /// </summary>
-        /// Additional information concerning dangerous goods.
-        AAC,
+    /// <summary>
+    /// General information
+    ///
+    /// Generelle Informationen
+    /// </summary>
+    /// Generelle Informationen zu diesem Kauf
+    AAI,
 
-        /// <summary>
-        /// General information
-        ///
-        /// Generelle Informationen
-        /// </summary>
-        /// Generelle Informationen zu diesem Kauf
-        AAI,
+    /// <summary>
+    /// Zusätzliche Konditionen zu diesem Kauf
+    ///
+    /// Angaben zum Eigentumsvorbehalt
+    /// </summary>
+    AAJ,
 
-        /// <summary>
-        /// Zusätzliche Konditionen zu diesem Kauf
-        ///
-        /// Angaben zum Eigentumsvorbehalt
-        /// </summary>
-        AAJ,
+    /// <summary>
+    /// Price conditions
+    /// 
+    /// Preiskonditionen
+    ///
+    /// Angaben zu Entgeltminderungen
+    /// </summary>
+    AAK,
 
-        /// <summary>
-        /// Price conditions
-        /// 
-        /// Preiskonditionen
-        ///
-        /// Angaben zu Entgeltminderungen
-        /// </summary>
-        AAK,
+    /// <summary>
+    /// Government information
+    /// </summary>
+    /// Self explanatory.
+    ABL,
 
-        /// <summary>
-        /// Government information
-        /// </summary>
-        /// Self explanatory.
-        ABL,
+    /// <summary>
+    /// Accounting information
+    ///
+    /// Buchhaltungsinformationen
+    /// </summary>
+    /// Informationen für die Buchaltung zu diesem Kauf
+    ABN,
 
-        /// <summary>
-        /// Accounting information
-        ///
-        /// Buchhaltungsinformationen
-        /// </summary>
-        /// Informationen für die Buchaltung zu diesem Kauf
-        ABN,
+    /// <summary>
+    /// Factor assignment clause
+    /// </summary>
+    /// Assignment based on an agreement between seller and factor.
+    ACC,
 
-        /// <summary>
-        /// Factor assignment clause
-        /// </summary>
-        /// Assignment based on an agreement between seller and factor.
-        ACC,
+    /// <summary>
+    /// Additional information
+    ///
+    /// Zusätzliche Angaben
+    /// </summary>
+    /// Zusaätzliche Angaben zu diesem Kauf
+    ACB,
 
-        /// <summary>
-        /// Additional information
-        ///
-        /// Zusätzliche Angaben
-        /// </summary>
-        /// Zusaätzliche Angaben zu diesem Kauf
-        ACB,
+    /// <summary>
+    /// Text subject is note.
+    /// </summary>
+    ADU,
 
-        /// <summary>
-        /// Text subject is note.
-        /// </summary>
-        ADU,
+    /// <summary>
+    /// Instructions to the paying and/or accepting and/or negotiating bank
+    /// </summary>
+    AET,
 
-        /// <summary>
-        /// Instructions to the paying and/or accepting and/or negotiating bank
-        /// </summary>
-        AET,
+    /// <summary>
+    /// Consignment routing
+    /// </summary>
+    /// Information on routing of the consignment.
+    AIN,
 
-        /// <summary>
-        /// Consignment routing
-        /// </summary>
-        /// Information on routing of the consignment.
-        AIN,
+    /// <summary>
+    /// Processing Instructions
+    /// </summary>
+    BAR,
 
-        /// <summary>
-        /// Processing Instructions
-        /// </summary>
-        BAR,
+    /// <summary>
+    /// Waste information
+    /// </summary>
+    /// Text describing waste related information.
+    BLU,
 
-        /// <summary>
-        /// Waste information
-        /// </summary>
-        /// Text describing waste related information.
-        BLU,
+    /// <summary>
+    /// Order information
+    /// </summary>
+    COI,
 
-        /// <summary>
-        /// Order information
-        /// </summary>
-        COI,
+    /// <summary>
+    /// Customs declaration information
+    /// </summary>
+    /// Note contains customs declaration information.
+    CUS,
 
-        /// <summary>
-        /// Customs declaration information
-        /// </summary>
-        /// Note contains customs declaration information.
-        CUS,
-
-        /// <summary>
-        /// Payment detail/remittance information
-        /// </summary>
-        /// The free text contains payment details.
-        PMD,
+    /// <summary>
+    /// Payment detail/remittance information
+    /// </summary>
+    /// The free text contains payment details.
+    PMD,
         
-        /// <summary>
-        /// Delivery information
-        /// </summary>
-        DEL,
+    /// <summary>
+    /// Delivery information
+    /// </summary>
+    DEL,
         
-        /// <summary>
-        /// Delivery instructions
-        /// </summary>
-        /// The free text contains delivery instructions.
-        DIN,
+    /// <summary>
+    /// Delivery instructions
+    /// </summary>
+    /// The free text contains delivery instructions.
+    DIN,
 
-        /// <summary>
-        /// Payment information
-        ///
-        /// Zahlungsinformation
-        ///
-        /// Bekanntgabe der Abtretung der
-        /// Forderung (Zession)
-        /// </summary>
-        PMT,
+    /// <summary>
+    /// Payment information
+    ///
+    /// Zahlungsinformation
+    ///
+    /// Bekanntgabe der Abtretung der
+    /// Forderung (Zession)
+    /// </summary>
+    PMT,
 
-        /// <summary>
-        /// Price calculation formula
-        ///
-        /// Preiskalkulationsschema
-        ///
-        /// Zum Beispiel Angabe Zählerstand,
-        /// Zähler etc. oder andere Hinweise
-        /// bezüglich Abrechnung.
-        /// </summary>
-        PRF,
+    /// <summary>
+    /// Price calculation formula
+    ///
+    /// Preiskalkulationsschema
+    ///
+    /// Zum Beispiel Angabe Zählerstand,
+    /// Zähler etc. oder andere Hinweise
+    /// bezüglich Abrechnung.
+    /// </summary>
+    PRF,
 
-        /// <summary>
-        /// Regulatory information
-        ///
-        /// Regulatorische Informationen
-        ///
-        /// Angaben zum leistenden Unternehmen
-        /// (Angabe Geschäftsführer, HR-Nummer
-        /// etc.)
-        /// </summary>
-        REG,
+    /// <summary>
+    /// Regulatory information
+    ///
+    /// Regulatorische Informationen
+    ///
+    /// Angaben zum leistenden Unternehmen
+    /// (Angabe Geschäftsführer, HR-Nummer
+    /// etc.)
+    /// </summary>
+    REG,
 
-        /// <summary>
-        /// Supplier remarks
-        /// Remarks from or for a supplier of goods or services.
-        /// </summary>
-        SUR,
+    /// <summary>
+    /// Supplier remarks
+    /// Remarks from or for a supplier of goods or services.
+    /// </summary>
+    SUR,
 
-        /// <summary>
-        /// Tax declaration
-        ///
-        /// Grund der Steuerbefreiung
-        /// </summary>
-        TXD,
+    /// <summary>
+    /// Tax declaration
+    ///
+    /// Grund der Steuerbefreiung
+    /// </summary>
+    TXD,
 
-        /// <summary>
-        /// Warehouse instruction/information
-        ///
-        /// Note contains warehouse information.
-        /// </summary>
-        WHI,
+    /// <summary>
+    /// Warehouse instruction/information
+    ///
+    /// Note contains warehouse information.
+    /// </summary>
+    WHI,
 
-        /// <summary>
-        /// Mutually defined
-        ///
-        /// Note contains information mutually defined by trading partners.
-        /// </summary>
-        ZZZ,
+    /// <summary>
+    /// Mutually defined
+    ///
+    /// Note contains information mutually defined by trading partners.
+    /// </summary>
+    ZZZ,
 
-        /// <summary>
-        /// Other service information
-        /// OSI is a code from the UNTDID 4451 code list.
-        /// </summary>
-        OSI
-    }
+    /// <summary>
+    /// Other service information
+    /// OSI is a code from the UNTDID 4451 code list.
+    /// </summary>
+    OSI
 }

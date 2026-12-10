@@ -17,22 +17,19 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace s2industries.ZUGFeRD.PDF
+namespace s2industries.ZUGFeRD.PDF;
+
+public class SaveFailedException : Exception
 {
-    public class SaveFailedException : Exception
+    public SaveFailedException(Exception ex) : base("Save failed", ex)
     {
-        public SaveFailedException(Exception ex) : base("Save failed", ex)
-        {
 
-        }
+    }
 
 
-        public SaveFailedException(string message, Exception ex) : base(message, ex)
-        {
+    public SaveFailedException(string message, Exception ex) : base(message, ex)
+    {
 
-        }
     }
 }

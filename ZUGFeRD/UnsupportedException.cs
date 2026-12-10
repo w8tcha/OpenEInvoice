@@ -17,20 +17,16 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// A certain value or setting is not supported, e.g. in the selected version of ZUGFeRD
+/// </summary>
+/// <remarks>
+/// Initializes a new UnsupportedException exception object
+/// </remarks>
+/// <param name="message">The message that is hold within the exception object, given further information about the error</param>
+public class UnsupportedException(string message) : Exception(message)
 {
-    /// <summary>
-    /// A certain value or setting is not supported, e.g. in the selected version of ZUGFeRD
-    /// </summary>
-    /// <remarks>
-    /// Initializes a new UnsupportedException exception object
-    /// </remarks>
-    /// <param name="message">The message that is hold within the exception object, given further information about the error</param>
-    public class UnsupportedException(string message) : Exception(message)
-    {
-    }
 }

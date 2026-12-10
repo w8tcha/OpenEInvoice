@@ -16,45 +16,39 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Xml.Linq;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Zu- und Abschlag
+///
+/// Beispiel:
+/// <SpecifiedTradeAllowanceCharge>
+///   <ChargeIndicator>false</ChargeIndicator>
+///      <BasisAmount currencyID="EUR">137.30</BasisAmount>
+///      <ActualAmount>13.73</ActualAmount>
+///      <Reason>Sondernachlass</Reason>
+///      <CategoryTradeTax>
+///        <TypeCode>VAT</TypeCode>
+///        <CategoryCode>S</CategoryCode>
+///        <ApplicablePercent>7</ApplicablePercent>
+///      </CategoryTradeTax>
+///    </SpecifiedTradeAllowanceCharge>
+/// </summary>
+public class TradeAllowance : AbstractTradeAllowanceCharge
 {
     /// <summary>
-    /// Zu- und Abschlag
-    ///
-    /// Beispiel:
-    /// <SpecifiedTradeAllowanceCharge>
-	///   <ChargeIndicator>false</ChargeIndicator>
-    ///      <BasisAmount currencyID="EUR">137.30</BasisAmount>
-    ///      <ActualAmount>13.73</ActualAmount>
-    ///      <Reason>Sondernachlass</Reason>
-    ///      <CategoryTradeTax>
-    ///        <TypeCode>VAT</TypeCode>
-    ///        <CategoryCode>S</CategoryCode>
-    ///        <ApplicablePercent>7</ApplicablePercent>
-    ///      </CategoryTradeTax>
-    ///    </SpecifiedTradeAllowanceCharge>
+    /// Initializes a new allowance
     /// </summary>
-    public class TradeAllowance : AbstractTradeAllowanceCharge
+    public TradeAllowance()
     {
-        /// <summary>
-        /// Initializes a new allowance
-        /// </summary>
-        public TradeAllowance()
-        {
-            this.ChargeIndicator = false;
-        } // !TradeAllowance()
+        this.ChargeIndicator = false;
+    } // !TradeAllowance()
 
 
 
-        /// <summary>
-        /// The reason code for the surcharge or discount
-        /// </summary>
-        public AllowanceReasonCodes? ReasonCode { get; internal set; }
-    }
+    /// <summary>
+    /// The reason code for the surcharge or discount
+    /// </summary>
+    public AllowanceReasonCodes? ReasonCode { get; internal set; }
 }

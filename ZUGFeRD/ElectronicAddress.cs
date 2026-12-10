@@ -16,26 +16,21 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+///  Structure for holding detailed information on Endpoint information for sender, businss partner and recipient
+/// </summary>
+public class ElectronicAddress
 {
     /// <summary>
-    ///  Structure for holding detailed information on Endpoint information for sender, businss partner and recipient
+    /// Endpoint address of the party
     /// </summary>
-    public class ElectronicAddress
-    {
-        /// <summary>
-        /// Endpoint address of the party
-        /// </summary>
-        public string Address { get; set; }
+    public string Address { get; set; }
 
-        /// <summary>
-        /// Scheme identifier attribute
-        /// </summary>
-        public ElectronicAddressSchemeIdentifiers ElectronicAddressSchemeID { get; set; }
-    }
+    /// <summary>
+    /// Scheme identifier attribute
+    /// </summary>
+    public ElectronicAddressSchemeIdentifiers ElectronicAddressSchemeID { get; set; }
 }

@@ -17,19 +17,16 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// This exception is thrown when data is missing that is mandatory for a certain ZUGFeRD version or profile.
+/// </summary>
+/// <remarks>
+/// Initializes a new MissingDataException object
+/// </remarks>
+/// <param name="message">Cleartext message of the exception containing clear text information about the reason for the exception</param>
+public class MissingDataException(string message) : Exception(message)
 {
-    /// <summary>
-    /// This exception is thrown when data is missing that is mandatory for a certain ZUGFeRD version or profile.
-    /// </summary>
-    /// <remarks>
-    /// Initializes a new MissingDataException object
-    /// </remarks>
-    /// <param name="message">Cleartext message of the exception containing clear text information about the reason for the exception</param>
-    public class MissingDataException(string message) : Exception(message)
-    {
-    }
 }

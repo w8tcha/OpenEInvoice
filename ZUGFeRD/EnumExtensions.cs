@@ -17,70 +17,70 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+internal static class EnumExtensions
 {
-    internal static class EnumExtensions
+    internal static string EnumToString<T>(this T value) where T : Enum
     {
-        internal static string EnumToString<T>(this T value) where T : Enum
+        if (typeof(T) == typeof(Profile))
         {
-            if (typeof(T) == typeof(Profile))
-            {
-                throw new InvalidOperationException("This method is not allowed for Profile enum. Please use Profile extension functions instead.");
-            }
+            throw new InvalidOperationException("This method is not allowed for Profile enum. Please use Profile extension functions instead.");
+        }
 
-            // eventually use attribute value
-            var field = value.GetType().GetField(value.ToString());
-            if (field != null)
-            {
-                // Prüft, ob das EnumStringValueAttribute gesetzt ist
-                var attribute = field.GetCustomAttribute<EnumStringValueAttribute>();
-                if (attribute != null)
-                {
-                    return attribute.Value;
-                }
-            }
-
-            return value.ToString("g");
-        } // !EnumToString()
-
-
-        internal static string EnumToString<T>(this T? value) where T : struct, Enum
+        // eventually use attribute value
+        var field = value.GetType().GetField(value.ToString());
+        if (field != null)
         {
-            if (typeof(T) == typeof(Profile))
+            // Prüft, ob das EnumStringValueAttribute gesetzt ist
+            var attribute = field.GetCustomAttribute<EnumStringValueAttribute>();
+            if (attribute != null)
             {
-                throw new InvalidOperationException("This method is not allowed for Profile enum. Please use Profile extension functions instead.");
+                return attribute.Value;
             }
+        }
 
-            if (!value.HasValue)
-            {
-                return string.Empty;
-            }
-
-            return EnumToString(value.Value);
-        } // !EnumToString()
+        return value.ToString("g");
+    } // !EnumToString()
 
 
-        internal static T IntToEnum<T>(this int value) where T : Enum
+    internal static string EnumToString<T>(this T? value) where T : struct, Enum
+    {
+        if (typeof(T) == typeof(Profile))
         {
-            if (Enum.IsDefined(typeof(T), value))
-            {
-                return (T)Enum.ToObject(typeof(T), value);
-            }
-            else
-            {
-                return default;
-            }
-        } // !IntToEnum()
+            throw new InvalidOperationException("This method is not allowed for Profile enum. Please use Profile extension functions instead.");
+        }
 
-        internal static T StringToEnum<T>(this string value) where T : struct, Enum
+        if (!value.HasValue)
         {
-            var result = StringToNullableEnum<T>(value);
+            return string.Empty;
+        }
+
+        return value.Value.EnumToString();
+    } // !EnumToString()
+
+
+    internal static T IntToEnum<T>(this int value) where T : Enum
+    {
+        if (Enum.IsDefined(typeof(T), value))
+        {
+            return (T)Enum.ToObject(typeof(T), value);
+        }
+        else
+        {
+            return default;
+        }
+    } // !IntToEnum()
+
+    extension(string value)
+    {
+        internal T StringToEnum<T>() where T : struct, Enum
+        {
+            var result = value.StringToNullableEnum<T>();
             if (result.HasValue)
             {
                 return result.Value;
@@ -89,10 +89,9 @@ namespace s2industries.ZUGFeRD
             {
                 return default;
             }
-        } // !StringToEnum()
+        }
 
-
-        internal static T? StringToNullableEnum<T>(this string value) where T : struct, Enum
+        internal T? StringToNullableEnum<T>() where T : struct, Enum
         {
             if (string.IsNullOrEmpty(value))
             {
@@ -122,13 +121,17 @@ namespace s2industries.ZUGFeRD
             {
                 return null;
             }
-        } // !StringToNullableEnum()
+        }
+    } // !StringToEnum()
 
 
-        internal static int EnumToInt<T>(this T value) where T : Enum
-        {
-            return (int)(object)value;
-        } // !EnumToInt()
+    // !StringToNullableEnum()
+
+
+    internal static int EnumToInt<T>(this T value) where T : Enum
+    {
+        return (int)(object)value;
+    } // !EnumToInt()
 
 
 /*
@@ -163,14 +166,13 @@ namespace s2industries.ZUGFeRD
         */
 
 
-        internal static bool In<T>(this T? input, params T[] allowedValues) where T : struct, Enum
+    internal static bool In<T>(this T? input, params T[] allowedValues) where T : struct, Enum
+    {
+        if (input == null)
         {
-            if (input == null)
-            {
-                return false;
-            }
+            return false;
+        }
 
-            return allowedValues.Contains(input.Value);
-        } // !In()
-    }
+        return allowedValues.Contains(input.Value);
+    } // !In()
 }

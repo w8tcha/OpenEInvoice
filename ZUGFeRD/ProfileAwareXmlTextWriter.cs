@@ -17,557 +17,552 @@
  * under the License.
  */
 
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 using System.Xml;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+internal class StackInfo
 {
-    internal class StackInfo
-    {
-        public Profile Profile;
-        public bool IsVisible;
-        public string Prefix;
-        public string LocalName;
-        public bool IsWritten;
-    }
+    public Profile Profile;
+    public bool IsVisible;
+    public string Prefix;
+    public string LocalName;
+    public bool IsWritten;
+}
+
+/// <summary>
+/// Profilgesteuerter XML-Writer, der einen <see cref="XmlWriter"/> kapselt und zwei
+/// zentrale Verhaltensweisen hinzufügt:
+///
+/// <para><strong>1. Profilfilterung:</strong><br/>
+/// Jedes XML-Element und -Attribut kann mit einem <see cref="Profile"/> verknüpft werden.
+/// Elemente, deren Profil nicht zum <c>CurrentProfile</c> des Writers passt, werden
+/// stillschweigend unterdrückt – einschließlich aller Kindelemente. Dadurch kann ein
+/// einziger Codepfad XML für verschiedene ZUGFeRD-/XRechnungs-Profile erzeugen.</para>
+///
+/// <para><strong>2. Unterdrückung leerer Elemente (verzögertes Schreiben):</strong><br/>
+/// Start-Elemente werden <em>nicht</em> sofort in den zugrundeliegenden
+/// <see cref="XmlWriter"/> geschrieben. Stattdessen speichert
+/// <see cref="WriteStartElement"/> die Element-Informationen (Prefix, lokaler Name,
+/// Profil, Sichtbarkeit) lediglich auf einem internen Stack.
+/// Das eigentliche Start-Tag wird erst dann in die Ausgabe geschrieben, wenn
+/// konkreter Inhalt innerhalb des Elements geschrieben wird – d.h. wenn eine der
+/// folgenden Methoden aufgerufen wird:
+/// <list type="bullet">
+///   <item><see cref="WriteElementString(string, string, string, string, Profile)"/></item>
+///   <item><see cref="WriteAttributeString(string, string, string, Profile)"/></item>
+///   <item><see cref="WriteValue"/></item>
+///   <item><see cref="WriteComment"/></item>
+///   <item><see cref="WriteRawString"/></item>
+///   <item><see cref="WriteRawIndention"/></item>
+/// </list>
+/// Wird <see cref="WriteEndElement"/> erreicht, ohne dass Inhalt geschrieben wurde,
+/// werden weder Start- noch End-Tag ausgegeben – das leere Element wird damit
+/// vollständig aus der Ausgabe entfernt.</para>
+///
+/// <para><strong>Interne Funktionsweise:</strong><br/>
+/// <see cref="StackInfo.IsWritten"/> verfolgt, ob ein Start-Tag bereits geschrieben
+/// ("geflusht") wurde. Vor dem Schreiben jeglichen Inhalts durchläuft die private
+/// Methode <c>_FlushPendingStartElements()</c> den Stack von der Wurzel bis zum
+/// aktuellen Element und schreibt alle ausstehenden (sichtbaren, noch nicht
+/// geschriebenen) Start-Tags in Dokumentreihenfolge. Dadurch wird sichergestellt,
+/// dass Elternelemente vor ihren Kindelementen geöffnet werden.</para>
+///
+/// <para><strong>Beispiele:</strong></para>
+///
+/// <para><em>Beispiel 1 – Leeres Element wird unterdrückt:</em></para>
+/// <code>
+/// writer.WriteStartElement("ram", "PartyName");
+/// // kein Inhalt geschrieben
+/// writer.WriteEndElement();
+/// // Ergebnis: es wird nichts in die Ausgabe geschrieben
+/// </code>
+///
+/// <para><em>Beispiel 2 – Element mit Inhalt wird normal geschrieben:</em></para>
+/// <code>
+/// writer.WriteStartElement("ram", "PartyName");
+///   writer.WriteElementString("ram", "Name", "Lieferant GmbH");
+/// writer.WriteEndElement();
+/// // Ergebnis: &lt;ram:PartyName&gt;&lt;ram:Name&gt;Lieferant GmbH&lt;/ram:Name&gt;&lt;/ram:PartyName&gt;
+/// </code>
+///
+/// <para><em>Beispiel 3 – Verschachtelte leere Elemente werden alle unterdrückt:</em></para>
+/// <code>
+/// writer.WriteStartElement("ram", "SellerTradeParty");
+///   writer.WriteStartElement("ram", "PostalTradeAddress");
+///     // kein Inhalt
+///   writer.WriteEndElement();
+/// writer.WriteEndElement();
+/// // Ergebnis: nichts wird geschrieben – beide Elemente werden unterdrückt,
+/// //           da keines von ihnen Inhalt hat
+/// </code>
+///
+/// <para><em>Beispiel 4 – Verschachtelte Elemente, bei denen nur das innere Inhalt hat:</em></para>
+/// <code>
+/// writer.WriteStartElement("ram", "SellerTradeParty");
+///   writer.WriteStartElement("ram", "PostalTradeAddress");
+///     writer.WriteElementString("ram", "CityName", "Berlin");
+///   writer.WriteEndElement();
+/// writer.WriteEndElement();
+/// // Ergebnis: beide Elemente werden geschrieben, weil das innere Element Inhalt hat.
+/// //           Das löst das Flushen aller Vorfahren-Start-Tags aus:
+/// // &lt;ram:SellerTradeParty&gt;
+/// //   &lt;ram:PostalTradeAddress&gt;
+/// //     &lt;ram:CityName&gt;Berlin&lt;/ram:CityName&gt;
+/// //   &lt;/ram:PostalTradeAddress&gt;
+/// // &lt;/ram:SellerTradeParty&gt;
+/// </code>
+///
+/// <para><em>Beispiel 5 – Element nur mit Attribut wird geschrieben (Attribute zählen als Inhalt):</em></para>
+/// <code>
+/// writer.WriteStartElement("ram", "ID");
+///   writer.WriteAttributeString("schemeID", "0088");
+/// writer.WriteEndElement();
+/// // Ergebnis: &lt;ram:ID schemeID="0088" /&gt;
+/// </code>
+/// </summary>
+internal class ProfileAwareXmlTextWriter
+{
+    private readonly XmlWriter TextWriter;
+    private readonly Stack<StackInfo> XmlStack = new();
+    private readonly Profile CurrentProfile = Profile.Unknown;
+    private Dictionary<string, string> Namespaces = [];
+    private readonly bool _AutomaticallyCleanInvalidXmlCharacters = false;
 
     /// <summary>
-    /// Profilgesteuerter XML-Writer, der einen <see cref="XmlWriter"/> kapselt und zwei
-    /// zentrale Verhaltensweisen hinzufügt:
-    ///
-    /// <para><strong>1. Profilfilterung:</strong><br/>
-    /// Jedes XML-Element und -Attribut kann mit einem <see cref="Profile"/> verknüpft werden.
-    /// Elemente, deren Profil nicht zum <c>CurrentProfile</c> des Writers passt, werden
-    /// stillschweigend unterdrückt – einschließlich aller Kindelemente. Dadurch kann ein
-    /// einziger Codepfad XML für verschiedene ZUGFeRD-/XRechnungs-Profile erzeugen.</para>
-    ///
-    /// <para><strong>2. Unterdrückung leerer Elemente (verzögertes Schreiben):</strong><br/>
-    /// Start-Elemente werden <em>nicht</em> sofort in den zugrundeliegenden
-    /// <see cref="XmlWriter"/> geschrieben. Stattdessen speichert
-    /// <see cref="WriteStartElement"/> die Element-Informationen (Prefix, lokaler Name,
-    /// Profil, Sichtbarkeit) lediglich auf einem internen Stack.
-    /// Das eigentliche Start-Tag wird erst dann in die Ausgabe geschrieben, wenn
-    /// konkreter Inhalt innerhalb des Elements geschrieben wird – d.h. wenn eine der
-    /// folgenden Methoden aufgerufen wird:
-    /// <list type="bullet">
-    ///   <item><see cref="WriteElementString(string, string, string, string, Profile)"/></item>
-    ///   <item><see cref="WriteAttributeString(string, string, string, Profile)"/></item>
-    ///   <item><see cref="WriteValue"/></item>
-    ///   <item><see cref="WriteComment"/></item>
-    ///   <item><see cref="WriteRawString"/></item>
-    ///   <item><see cref="WriteRawIndention"/></item>
-    /// </list>
-    /// Wird <see cref="WriteEndElement"/> erreicht, ohne dass Inhalt geschrieben wurde,
-    /// werden weder Start- noch End-Tag ausgegeben – das leere Element wird damit
-    /// vollständig aus der Ausgabe entfernt.</para>
-    ///
-    /// <para><strong>Interne Funktionsweise:</strong><br/>
-    /// <see cref="StackInfo.IsWritten"/> verfolgt, ob ein Start-Tag bereits geschrieben
-    /// ("geflusht") wurde. Vor dem Schreiben jeglichen Inhalts durchläuft die private
-    /// Methode <c>_FlushPendingStartElements()</c> den Stack von der Wurzel bis zum
-    /// aktuellen Element und schreibt alle ausstehenden (sichtbaren, noch nicht
-    /// geschriebenen) Start-Tags in Dokumentreihenfolge. Dadurch wird sichergestellt,
-    /// dass Elternelemente vor ihren Kindelementen geöffnet werden.</para>
-    ///
-    /// <para><strong>Beispiele:</strong></para>
-    ///
-    /// <para><em>Beispiel 1 – Leeres Element wird unterdrückt:</em></para>
-    /// <code>
-    /// writer.WriteStartElement("ram", "PartyName");
-    /// // kein Inhalt geschrieben
-    /// writer.WriteEndElement();
-    /// // Ergebnis: es wird nichts in die Ausgabe geschrieben
-    /// </code>
-    ///
-    /// <para><em>Beispiel 2 – Element mit Inhalt wird normal geschrieben:</em></para>
-    /// <code>
-    /// writer.WriteStartElement("ram", "PartyName");
-    ///   writer.WriteElementString("ram", "Name", "Lieferant GmbH");
-    /// writer.WriteEndElement();
-    /// // Ergebnis: &lt;ram:PartyName&gt;&lt;ram:Name&gt;Lieferant GmbH&lt;/ram:Name&gt;&lt;/ram:PartyName&gt;
-    /// </code>
-    ///
-    /// <para><em>Beispiel 3 – Verschachtelte leere Elemente werden alle unterdrückt:</em></para>
-    /// <code>
-    /// writer.WriteStartElement("ram", "SellerTradeParty");
-    ///   writer.WriteStartElement("ram", "PostalTradeAddress");
-    ///     // kein Inhalt
-    ///   writer.WriteEndElement();
-    /// writer.WriteEndElement();
-    /// // Ergebnis: nichts wird geschrieben – beide Elemente werden unterdrückt,
-    /// //           da keines von ihnen Inhalt hat
-    /// </code>
-    ///
-    /// <para><em>Beispiel 4 – Verschachtelte Elemente, bei denen nur das innere Inhalt hat:</em></para>
-    /// <code>
-    /// writer.WriteStartElement("ram", "SellerTradeParty");
-    ///   writer.WriteStartElement("ram", "PostalTradeAddress");
-    ///     writer.WriteElementString("ram", "CityName", "Berlin");
-    ///   writer.WriteEndElement();
-    /// writer.WriteEndElement();
-    /// // Ergebnis: beide Elemente werden geschrieben, weil das innere Element Inhalt hat.
-    /// //           Das löst das Flushen aller Vorfahren-Start-Tags aus:
-    /// // &lt;ram:SellerTradeParty&gt;
-    /// //   &lt;ram:PostalTradeAddress&gt;
-    /// //     &lt;ram:CityName&gt;Berlin&lt;/ram:CityName&gt;
-    /// //   &lt;/ram:PostalTradeAddress&gt;
-    /// // &lt;/ram:SellerTradeParty&gt;
-    /// </code>
-    ///
-    /// <para><em>Beispiel 5 – Element nur mit Attribut wird geschrieben (Attribute zählen als Inhalt):</em></para>
-    /// <code>
-    /// writer.WriteStartElement("ram", "ID");
-    ///   writer.WriteAttributeString("schemeID", "0088");
-    /// writer.WriteEndElement();
-    /// // Ergebnis: &lt;ram:ID schemeID="0088" /&gt;
-    /// </code>
+    /// In case we are writing raw values, the automatic indention of end elements might get broken.
+    /// In order to heal that, we need to manually add indention.
     /// </summary>
-    internal class ProfileAwareXmlTextWriter
+    private bool _NeedToIndentEndElement = false;
+
+    public ProfileAwareXmlTextWriter(string filename, System.Text.Encoding encoding, Profile profile, bool automaticallyCleanInvalicXmlCharacters = false)
     {
-        private readonly XmlWriter TextWriter;
-        private readonly Stack<StackInfo> XmlStack = new();
-        private readonly Profile CurrentProfile = Profile.Unknown;
-        private Dictionary<string, string> Namespaces = [];
-        private readonly bool _AutomaticallyCleanInvalidXmlCharacters = false;
-
-        /// <summary>
-        /// In case we are writing raw values, the automatic indention of end elements might get broken.
-        /// In order to heal that, we need to manually add indention.
-        /// </summary>
-        private bool _NeedToIndentEndElement = false;
-
-        public ProfileAwareXmlTextWriter(string filename, System.Text.Encoding encoding, Profile profile, bool automaticallyCleanInvalicXmlCharacters = false)
+        this.TextWriter = XmlWriter.Create(filename, new XmlWriterSettings()
         {
-            this.TextWriter = XmlWriter.Create(filename, new XmlWriterSettings()
+            Encoding = encoding,
+            Indent = true
+        });
+
+        this.CurrentProfile = profile;
+        this._AutomaticallyCleanInvalidXmlCharacters = automaticallyCleanInvalicXmlCharacters;
+    } // !ProfileAwareXmlTextWriter()
+
+    public ProfileAwareXmlTextWriter(System.IO.Stream w, Profile profile, bool automaticallyCleanInvalicXmlCharacters = false)
+    {
+        this.TextWriter = XmlWriter.Create(w, new XmlWriterSettings()
+        {
+            Encoding = new UTF8Encoding(false, true),
+            Indent = true
+        });
+        this.CurrentProfile = profile;
+        this._AutomaticallyCleanInvalidXmlCharacters = automaticallyCleanInvalicXmlCharacters;
+    } // !ProfileAwareXmlTextWriter()
+
+    public void Close()
+    {
+        this.TextWriter?.Close();
+    } // !Close()
+
+    public void Flush()
+    {
+        this.TextWriter?.Flush();
+    } // !Flush()
+
+    public void WriteStartElement(string prefix, string localName, Profile profile = Profile.Unknown)
+    {
+        var safeProfile = profile;
+        if (profile == Profile.Unknown)
+        {
+            safeProfile = this.CurrentProfile;
+        }
+
+        if (!_IsNodeVisible() || !_DoesProfileFitToCurrentProfile(safeProfile))
+        {
+            this.XmlStack.Push(new StackInfo() { Profile = safeProfile, IsVisible = false, Prefix = prefix, LocalName = localName });
+        }
+        else
+        {
+            this.XmlStack.Push(new StackInfo() { Profile = safeProfile, IsVisible = true, Prefix = prefix, LocalName = localName });
+        }
+    } // !WriteStartElement()
+
+    public void WriteEndElement()
+    {
+        var infoForCurrentXmlLevel = this.XmlStack.Pop();
+        if (infoForCurrentXmlLevel.IsWritten)
+        {
+            if (_NeedToIndentEndElement)
             {
-                Encoding = encoding,
-                Indent = true
-            });
-
-            this.CurrentProfile = profile;
-            this._AutomaticallyCleanInvalidXmlCharacters = automaticallyCleanInvalicXmlCharacters;
-        } // !ProfileAwareXmlTextWriter()
-
-        public ProfileAwareXmlTextWriter(System.IO.Stream w, Profile profile, bool automaticallyCleanInvalicXmlCharacters = false)
-        {
-            this.TextWriter = XmlWriter.Create(w, new XmlWriterSettings()
-            {
-                Encoding = new UTF8Encoding(false, true),
-                Indent = true
-            });
-            this.CurrentProfile = profile;
-            this._AutomaticallyCleanInvalidXmlCharacters = automaticallyCleanInvalicXmlCharacters;
-        } // !ProfileAwareXmlTextWriter()
-
-        public void Close()
-        {
-            this.TextWriter?.Close();
-        } // !Close()
-
-        public void Flush()
-        {
-            this.TextWriter?.Flush();
-        } // !Flush()
-
-        public void WriteStartElement(string prefix, string localName, Profile profile = Profile.Unknown)
-        {
-            var safeProfile = profile;
-            if (profile == Profile.Unknown)
-            {
-                safeProfile = this.CurrentProfile;
+                WriteRawIndention();
+                _NeedToIndentEndElement = false;
             }
 
-            if (!_IsNodeVisible() || !_DoesProfileFitToCurrentProfile(safeProfile))
+            this.TextWriter?.WriteEndElement();
+        }
+    } // !WriteEndElement()
+
+    public void WriteOptionalElementString(string prefix, string tagName, string value, Profile profile = Profile.Unknown)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        if (!_IsValidXmlString(value))
+        {
+            if (_AutomaticallyCleanInvalidXmlCharacters)
             {
-                this.XmlStack.Push(new StackInfo() { Profile = safeProfile, IsVisible = false, Prefix = prefix, LocalName = localName });
-                return;
+                value = _CleanInvalidXmlChars(value);
             }
             else
             {
-                this.XmlStack.Push(new StackInfo() { Profile = safeProfile, IsVisible = true, Prefix = prefix, LocalName = localName });
+                throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
             }
-        } // !WriteStartElement()
+        }
 
-        public void WriteEndElement()
+        WriteElementString(prefix, tagName, value, profile);
+    } // !WriteOptionalElementString()
+
+    public void WriteElementString(string prefix, string localName, string ns, string value, Profile profile = Profile.Unknown)
+    {
+        if (!_IsValidXmlString(value))
         {
-            var infoForCurrentXmlLevel = this.XmlStack.Pop();
-            if (infoForCurrentXmlLevel.IsWritten)
+            if (_AutomaticallyCleanInvalidXmlCharacters)
             {
-                if (_NeedToIndentEndElement)
-                {
-                    WriteRawIndention();
-                    _NeedToIndentEndElement = false;
-                }
-
-                this.TextWriter?.WriteEndElement();
+                value = _CleanInvalidXmlChars(value);
             }
-        } // !WriteEndElement()
+            else
+            {
+                throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
+            }
+        }
 
-        public void WriteOptionalElementString(string prefix, string tagName, string value, Profile profile = Profile.Unknown)
+        var safeProfile = profile;
+        if (profile == Profile.Unknown)
         {
-            if (string.IsNullOrWhiteSpace(value))
+            safeProfile = this.CurrentProfile;
+        }
+
+        if (this.TextWriter == null || !_IsNodeVisible() || !_DoesProfileFitToCurrentProfile(safeProfile))
+        {
+            return;
+        }
+
+        _FlushPendingStartElements();
+
+        // write value
+        if (!string.IsNullOrWhiteSpace(prefix))
+        {
+            this.TextWriter.WriteElementString(prefix, localName, ns, value);
+        }
+        else if (!string.IsNullOrWhiteSpace(ns))
+        {
+            this.TextWriter.WriteElementString(localName, ns, value);
+        }
+        else
+        {
+            this.TextWriter.WriteElementString(localName, value);
+        }
+    } // !WriteElementString()
+
+    public void WriteStartDocument()
+    {
+        this.TextWriter?.WriteStartDocument();
+    }
+
+    public void WriteStartDocument(bool standalone)
+    {
+        this.TextWriter?.WriteStartDocument(standalone);
+    }
+
+    public void WriteEndDocument()
+    {
+        this.TextWriter?.WriteEndDocument();
+    }
+
+    public void WriteAttributeString(string prefix, string localName, string value, Profile profile = Profile.Unknown)
+    {
+        var infoForCurrentNode = this.XmlStack.First();
+        if (!infoForCurrentNode.IsVisible)
+        {
+            return;
+        }
+
+        if (profile != Profile.Unknown)
+        {
+            var bitmask = profile & this.CurrentProfile;
+            if (bitmask != this.CurrentProfile)
+            {
+                return;
+            }
+        }
+
+        _FlushPendingStartElements();
+
+        // write value
+        if (!string.IsNullOrWhiteSpace(prefix))
+        {
+            this.TextWriter?.WriteAttributeString(prefix, localName, null, value);
+        }
+        else
+        {
+            this.TextWriter?.WriteAttributeString(localName, value);
+        }
+    } // !WriteAttributeString()
+
+    public void WriteValue(string value)
+    {
+        if (!_IsValidXmlString(value))
+        {
+            if (_AutomaticallyCleanInvalidXmlCharacters)
+            {
+                value = _CleanInvalidXmlChars(value);
+            }
+            else
+            {
+                throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
+            }
+        }
+
+        var infoForCurrentNode = this.XmlStack.First();
+        if (!infoForCurrentNode.IsVisible)
+        {
+            return;
+        }
+
+        _FlushPendingStartElements();
+
+        // write value
+        this.TextWriter?.WriteValue(value);
+    } // !WriteAttributeString()
+
+    public void WriteComment(string comment)
+    {
+        if (!_IsValidXmlString(comment))
+        {
+            if (_AutomaticallyCleanInvalidXmlCharacters)
+            {
+                comment = _CleanInvalidXmlChars(comment);
+            }
+            else
+            {
+                throw new IllegalCharacterException($"'{comment}' contains illegal characters for xml.");
+            }
+        }
+
+        var infoForCurrentNode = this.XmlStack.FirstOrDefault();
+        if (infoForCurrentNode is { IsVisible: false })
+        {
+            return;
+        }
+
+        _FlushPendingStartElements();
+
+        // write value
+        this.TextWriter?.WriteComment(comment);
+    } // !WriteComment()
+
+    public void WriteRawString(string value)
+    {
+        if (!_IsValidXmlString(value))
+        {
+            if (_AutomaticallyCleanInvalidXmlCharacters)
+            {
+                value = _CleanInvalidXmlChars(value);
+            }
+            else
+            {
+                throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
+            }
+        }
+
+        var infoForCurrentNode = this.XmlStack.First();
+        if (!infoForCurrentNode.IsVisible)
+        {
+            return;
+        }
+
+        _FlushPendingStartElements();
+        _NeedToIndentEndElement = true;
+
+        // write value
+        this.TextWriter?.WriteString(value);
+    } // !WriteRawString()
+
+    /// <summary>
+    /// Writes the raw indention using IndentChars according to the current xml tree position.
+    /// </summary>
+    public void WriteRawIndention()
+    {
+        if (this.TextWriter == null)
+        {
+            return;
+        }
+
+        var infoForCurrentNode = this.XmlStack.First();
+        if (!infoForCurrentNode.IsVisible)
+        {
+            return;
+        }
+
+        _FlushPendingStartElements();
+        _NeedToIndentEndElement = true;
+
+        // write value
+        for (var i = 0; i < this.XmlStack.Count; i++)
+        {
+            this.TextWriter?.WriteString(this.TextWriter.Settings.IndentChars);
+        }
+    } // !WriteRawIndention()
+
+
+    #region Stack Management
+    private void _FlushPendingStartElements()
+    {
+        if (this.TextWriter == null)
+        {
+            return;
+        }
+
+        var items = this.XmlStack.ToArray();
+        // items[0] = top (current), items[Length-1] = bottom (root)
+        // iterate from root to current so start elements are written in document order
+        for (var i = items.Length - 1; i >= 0; i--)
+        {
+            var info = items[i];
+            if (!info.IsVisible)
             {
                 return;
             }
 
-            if (!_IsValidXmlString(value))
+            if (info.IsWritten)
             {
-                if (_AutomaticallyCleanInvalidXmlCharacters == true)
-                {
-                    value = _CleanInvalidXmlChars(value);
-                }
-                else
-                {
-                    throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
-                }
+                continue;
             }
 
-            WriteElementString(prefix, tagName, value, profile);
-        } // !WriteOptionalElementString()
+            var ns = Namespaces.TryGetValue(info.Prefix, out string value) ? value : null;
 
-        public void WriteElementString(string prefix, string localName, string ns, string value, Profile profile = Profile.Unknown)
-        {
-            if (!_IsValidXmlString(value))
+            if (!string.IsNullOrWhiteSpace(info.Prefix))
             {
-                if (_AutomaticallyCleanInvalidXmlCharacters == true)
-                {
-                    value = _CleanInvalidXmlChars(value);
-                }
-                else
-                {
-                    throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
-                }
-            }
-
-            var safeProfile = profile;
-            if (profile == Profile.Unknown)
-            {
-                safeProfile = this.CurrentProfile;
-            }
-
-            if (this.TextWriter == null || !_IsNodeVisible() || !_DoesProfileFitToCurrentProfile(safeProfile))
-            {
-                return;
-            }
-
-            _FlushPendingStartElements();
-
-            // write value
-            if (!string.IsNullOrWhiteSpace(prefix))
-            {
-                this.TextWriter.WriteElementString(prefix, localName, ns, value);
+                this.TextWriter.WriteStartElement(info.Prefix, info.LocalName, ns);
             }
             else if (!string.IsNullOrWhiteSpace(ns))
             {
-                this.TextWriter.WriteElementString(localName, ns, value);
+                this.TextWriter.WriteStartElement(info.LocalName, ns);
             }
             else
             {
-                this.TextWriter.WriteElementString(localName, value);
+                this.TextWriter.WriteStartElement(info.LocalName);
             }
-        } // !WriteElementString()
 
-        public void WriteStartDocument()
+            info.IsWritten = true;
+        }
+    } // !_FlushPendingStartElements()
+
+
+    private bool _DoesProfileFitToCurrentProfile(Profile profile)
+    {
+        if (profile != Profile.Unknown)
         {
-            this.TextWriter?.WriteStartDocument();
+            var maskedProfile = (profile & this.CurrentProfile);
+            if (maskedProfile != this.CurrentProfile)
+            {
+                return false;
+            }
         }
 
-        public void WriteStartDocument(bool standalone)
+        return true;
+    } // !_DoesProfileFitToCurrentProfile()
+
+    private bool _IsNodeVisible()
+    {
+        foreach (var stackInfo in this.XmlStack)
         {
-            this.TextWriter?.WriteStartDocument(standalone);
+            if (!stackInfo.IsVisible)
+            {
+                return false;
+            }
         }
 
-        public void WriteEndDocument()
-        {
-            this.TextWriter?.WriteEndDocument();
-        }
+        return true;
+    } // !_IsNodeVisible()
+    #endregion // !Stack Management
 
-        public void WriteAttributeString(string prefix, string localName, string value, Profile profile = Profile.Unknown)
-        {
-            var infoForCurrentNode = this.XmlStack.First();
-            if (!infoForCurrentNode.IsVisible)
-            {
-                return;
-            }
+    #region Convenience functions
+    public void WriteElementString(string prefix, string localName, string value, Profile profile = Profile.Unknown)
+    {
+        this.WriteElementString(prefix, localName, null, value, profile);
+    } // !WriteElementString()
 
-            if (profile != Profile.Unknown)
-            {
-                var bitmask = profile & this.CurrentProfile;
-                if (bitmask != this.CurrentProfile)
-                {
-                    return;
-                }
-            }
+    public void WriteAttributeString(string localName, string value, Profile profile = Profile.Unknown)
+    {
+        this.WriteAttributeString(null, localName, value, profile);
+    } // !WriteAttributeString(
 
-            _FlushPendingStartElements();
+    internal void SetNamespaces(Dictionary<string, string> namespaces)
+    {
+        this.Namespaces = namespaces;
+    }
+    #endregion // !Convenience functions
 
-            // write value
-            if (!string.IsNullOrWhiteSpace(prefix))
-            {
-                this.TextWriter?.WriteAttributeString(prefix, localName, null, value);
-            }
-            else
-            {
-                this.TextWriter?.WriteAttributeString(localName, value);
-            }
-        } // !WriteAttributeString()
+    #region Cleanup functions
+    private static bool ScanXmlString(string input, bool cleanInvalidCharacters, out string cleaned)
+    {
+        cleaned = input;
 
-        public void WriteValue(string value)
-        {
-            if (!_IsValidXmlString(value))
-            {
-                if (_AutomaticallyCleanInvalidXmlCharacters == true)
-                {
-                    value = _CleanInvalidXmlChars(value);
-                }
-                else
-                {
-                    throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
-                }
-            }
-
-            var infoForCurrentNode = this.XmlStack.First();
-            if (!infoForCurrentNode.IsVisible)
-            {
-                return;
-            }
-
-            _FlushPendingStartElements();
-
-            // write value
-            this.TextWriter?.WriteValue(value);
-        } // !WriteAttributeString()
-
-        public void WriteComment(string comment)
-        {
-            if (!_IsValidXmlString(comment))
-            {
-                if (_AutomaticallyCleanInvalidXmlCharacters == true)
-                {
-                    comment = _CleanInvalidXmlChars(comment);
-                }
-                else
-                {
-                    throw new IllegalCharacterException($"'{comment}' contains illegal characters for xml.");
-                }
-            }
-
-            var infoForCurrentNode = this.XmlStack.FirstOrDefault();
-            if ((infoForCurrentNode != null) && !infoForCurrentNode.IsVisible)
-            {
-                return;
-            }
-
-            _FlushPendingStartElements();
-
-            // write value
-            this.TextWriter?.WriteComment(comment);
-        } // !WriteComment()
-
-        public void WriteRawString(string value)
-        {
-            if (!_IsValidXmlString(value))
-            {
-                if (_AutomaticallyCleanInvalidXmlCharacters == true)
-                {
-                    value = _CleanInvalidXmlChars(value);
-                }
-                else
-                {
-                    throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
-                }
-            }
-
-            var infoForCurrentNode = this.XmlStack.First();
-            if (!infoForCurrentNode.IsVisible)
-            {
-                return;
-            }
-
-            _FlushPendingStartElements();
-            _NeedToIndentEndElement = true;
-
-            // write value
-            this.TextWriter?.WriteString(value);
-        } // !WriteRawString()
-
-        /// <summary>
-        /// Writes the raw indention using IndentChars according to the current xml tree position.
-        /// </summary>
-        public void WriteRawIndention()
-        {
-            if (this.TextWriter == null)
-            {
-                return;
-            }
-
-            var infoForCurrentNode = this.XmlStack.First();
-            if (!infoForCurrentNode.IsVisible)
-            {
-                return;
-            }
-
-            _FlushPendingStartElements();
-            _NeedToIndentEndElement = true;
-
-            // write value
-            for (var i = 0; i < this.XmlStack.Count; i++)
-            {
-                this.TextWriter?.WriteString(this.TextWriter.Settings.IndentChars);
-            }
-        } // !WriteRawIndention()
-
-
-        #region Stack Management
-        private void _FlushPendingStartElements()
-        {
-            if (this.TextWriter == null)
-            {
-                return;
-            }
-
-            var items = this.XmlStack.ToArray();
-            // items[0] = top (current), items[Length-1] = bottom (root)
-            // iterate from root to current so start elements are written in document order
-            for (var i = items.Length - 1; i >= 0; i--)
-            {
-                var info = items[i];
-                if (!info.IsVisible)
-                {
-                    return;
-                }
-
-                if (info.IsWritten)
-                {
-                    continue;
-                }
-
-                var ns = Namespaces.TryGetValue(info.Prefix, out string value) ? value : null;
-
-                if (!string.IsNullOrWhiteSpace(info.Prefix))
-                {
-                    this.TextWriter.WriteStartElement(info.Prefix, info.LocalName, ns);
-                }
-                else if (!string.IsNullOrWhiteSpace(ns))
-                {
-                    this.TextWriter.WriteStartElement(info.LocalName, ns);
-                }
-                else
-                {
-                    this.TextWriter.WriteStartElement(info.LocalName);
-                }
-
-                info.IsWritten = true;
-            }
-        } // !_FlushPendingStartElements()
-
-
-        private bool _DoesProfileFitToCurrentProfile(Profile profile)
-        {
-            if (profile != Profile.Unknown)
-            {
-                var maskedProfile = (profile & this.CurrentProfile);
-                if (maskedProfile != this.CurrentProfile)
-                {
-                    return false;
-                }
-            }
-
+        if (string.IsNullOrEmpty(input))
             return true;
-        } // !_DoesProfileFitToCurrentProfile()
 
-        private bool _IsNodeVisible()
+        var sb = cleanInvalidCharacters ? new StringBuilder(input.Length) : null;
+
+        var len = input.Length;
+        for (var i = 0; i < len; i++)
         {
-            foreach (var stackInfo in this.XmlStack)
+            var current = input[i];
+
+            // 1) Normal BMP XML char
+            if (XmlConvert.IsXmlChar(current))
             {
-                if (!stackInfo.IsVisible)
-                {
-                    return false;
-                }
+                sb?.Append(current);
+                continue;
             }
 
-            return true;
-        } // !_IsNodeVisible()
-        #endregion // !Stack Management
-
-        #region Convenience functions
-        public void WriteElementString(string prefix, string localName, string value, Profile profile = Profile.Unknown)
-        {
-            this.WriteElementString(prefix, localName, null, value, profile);
-        } // !WriteElementString()
-
-        public void WriteAttributeString(string localName, string value, Profile profile = Profile.Unknown)
-        {
-            this.WriteAttributeString(null, localName, value, profile);
-        } // !WriteAttributeString(
-
-        internal void SetNamespaces(Dictionary<string, string> namespaces)
-        {
-            this.Namespaces = namespaces;
-        }
-        #endregion // !Convenience functions
-
-        #region Cleanup functions
-        private static bool ScanXmlString(string input, bool cleanInvalidCharacters, out string cleaned)
-        {
-            cleaned = input;
-
-            if (string.IsNullOrEmpty(input))
-                return true;
-
-            var sb = cleanInvalidCharacters ? new StringBuilder(input.Length) : null;
-
-            var len = input.Length;
-            for (var i = 0; i < len; i++)
+            // 2) Surrogate pair (supplementary plane)
+            if (char.IsHighSurrogate(current) && i + 1 < len)
             {
-                var current = input[i];
-
-                // 1) Normal BMP XML char
-                if (XmlConvert.IsXmlChar(current))
+                var next = input[i + 1];
+                if (char.IsLowSurrogate(next) && XmlConvert.IsXmlSurrogatePair(next, current))
                 {
                     sb?.Append(current);
+                    sb?.Append(next);
+                    i++; // consume low surrogate
                     continue;
                 }
-
-                // 2) Surrogate pair (supplementary plane)
-                if (char.IsHighSurrogate(current) && i + 1 < len)
-                {
-                    var next = input[i + 1];
-                    if (char.IsLowSurrogate(next) && XmlConvert.IsXmlSurrogatePair(next, current))
-                    {
-                        sb?.Append(current);
-                        sb?.Append(next);
-                        i++; // consume low surrogate
-                        continue;
-                    }
-                }
-
-                // 3) Invalid XML char
-                if (!cleanInvalidCharacters)
-                    return false;
             }
 
-            if (sb != null)
-                cleaned = sb.ToString();
-
-            return true;
+            // 3) Invalid XML char
+            if (!cleanInvalidCharacters)
+                return false;
         }
 
-        private static string _CleanInvalidXmlChars(string input)
-        {
-            ScanXmlString(input, true, out var cleaned);
-            return cleaned;
-        }
+        if (sb != null)
+            cleaned = sb.ToString();
 
-        private static bool _IsValidXmlString(string input)
-        {
-            return ScanXmlString(input, false, out _);
-        }
-        #endregion // !Cleanup function
+        return true;
     }
+
+    private static string _CleanInvalidXmlChars(string input)
+    {
+        ScanXmlString(input, true, out var cleaned);
+        return cleaned;
+    }
+
+    private static bool _IsValidXmlString(string input)
+    {
+        return ScanXmlString(input, false, out _);
+    }
+    #endregion // !Cleanup function
 }

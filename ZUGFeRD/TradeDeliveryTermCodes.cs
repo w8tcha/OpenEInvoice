@@ -17,111 +17,107 @@
  * under the License.
  */
 
-using System.ComponentModel;
+namespace s2industries.ZUGFeRD;
 
-
-namespace s2industries.ZUGFeRD
+/// <summary>
+/// Delivery term codes according to UNTDID 4053 + INCOTERMS code lists
+/// Lieferbedingung (Code), BT-X-145
+/// </summary>
+public enum TradeDeliveryTermCodes
 {
     /// <summary>
-    /// Delivery term codes according to UNTDID 4053 + INCOTERMS code lists
-	/// Lieferbedingung (Code), BT-X-145
+    /// Lieferung durch den Lieferanten organisiert
+    /// Delivery arranged by the supplier
+    ///
+    /// Indicates that the supplier will arrange delivery of the goods.
     /// </summary>
-	public enum TradeDeliveryTermCodes
-	{
-		/// <summary>
-		/// Lieferung durch den Lieferanten organisiert
-		/// Delivery arranged by the supplier
-		///
-		/// Indicates that the supplier will arrange delivery of the goods.
-		/// </summary>
-		[EnumStringValue("1")]
-		_1,
+    [EnumStringValue("1")]
+    _1,
 
-		/// <summary>
-		/// Lieferung durch Logistikdienstleister organisiert
-		/// Delivery arranged by logistic service provider
-		///
-		/// Code indicating that the logistic service provider has
-		/// arranged the delivery of goods.
-		/// </summary>
-		[EnumStringValue("2")]
-		_2,
+    /// <summary>
+    /// Lieferung durch Logistikdienstleister organisiert
+    /// Delivery arranged by logistic service provider
+    ///
+    /// Code indicating that the logistic service provider has
+    /// arranged the delivery of goods.
+    /// </summary>
+    [EnumStringValue("2")]
+    _2,
 
-        /// <summary>
-        /// CFR
-        /// Kosten und Fracht
-        /// </summary>
-        [EnumStringValue("CFR")]
-        CFR,
+    /// <summary>
+    /// CFR
+    /// Kosten und Fracht
+    /// </summary>
+    [EnumStringValue("CFR")]
+    CFR,
 
-        /// <summary>
-        /// CIF
-        /// Kosten, Versicherung und Fracht
-        /// </summary>
-        [EnumStringValue("CIF")]
-        CIF,
+    /// <summary>
+    /// CIF
+    /// Kosten, Versicherung und Fracht
+    /// </summary>
+    [EnumStringValue("CIF")]
+    CIF,
 
-        /// <summary>
-        /// CIP
-        /// Transport und Versicherung bezahlt nach (benannten Bestimmungsort einfügen)
-        /// </summary>
-        [EnumStringValue("CIP")]
-        CIP,
+    /// <summary>
+    /// CIP
+    /// Transport und Versicherung bezahlt nach (benannten Bestimmungsort einfügen)
+    /// </summary>
+    [EnumStringValue("CIP")]
+    CIP,
 
-        /// <summary>
-        /// CPT
-        /// Frachtfrei nach (benannten Bestimmungsort einfügen)
-        /// </summary>
-        [EnumStringValue("CPT")]
-        CPT,
+    /// <summary>
+    /// CPT
+    /// Frachtfrei nach (benannten Bestimmungsort einfügen)
+    /// </summary>
+    [EnumStringValue("CPT")]
+    CPT,
 
-        /// <summary>
-        /// DAP
-        /// Geliefert am Ort (benannten Bestimmungsort einfügen)
-        /// </summary>
-        [EnumStringValue("DAP")]
-        DAP,
+    /// <summary>
+    /// DAP
+    /// Geliefert am Ort (benannten Bestimmungsort einfügen)
+    /// </summary>
+    [EnumStringValue("DAP")]
+    DAP,
 
-        /// <summary>
-        /// DDP
-        /// Geliefert verzollt (benannten Bestimmungsort einfügen)
-        /// </summary>
-        [EnumStringValue("DDP")]
-        DDP,
+    /// <summary>
+    /// DDP
+    /// Geliefert verzollt (benannten Bestimmungsort einfügen)
+    /// </summary>
+    [EnumStringValue("DDP")]
+    DDP,
 
-        /// <summary>
-        /// DPU
-        /// Geliefert am Ort der Entladung (benannten Ort der Entladung einfügen)
-        /// </summary>
-        [EnumStringValue("DPU")]
-        DPU,
+    /// <summary>
+    /// DPU
+    /// Geliefert am Ort der Entladung (benannten Ort der Entladung einfügen)
+    /// </summary>
+    [EnumStringValue("DPU")]
+    DPU,
 
-        /// <summary>
-        /// EXW
-        /// Ab Werk (benannten Ort der Lieferung einfügen)
-        /// </summary>
-        [EnumStringValue("EXW")]
-        EXW,
+    /// <summary>
+    /// EXW
+    /// Ab Werk (benannten Ort der Lieferung einfügen)
+    /// </summary>
+    [EnumStringValue("EXW")]
+    EXW,
 
-        /// <summary>
-        /// FAS
-        /// Frei Längsseite Schiff (benannten Verschiffungshafen einfügen)
-        /// </summary>
-        [EnumStringValue("FAS")]
-        FAS,
+    /// <summary>
+    /// FAS
+    /// Frei Längsseite Schiff (benannten Verschiffungshafen einfügen)
+    /// </summary>
+    [EnumStringValue("FAS")]
+    FAS,
 
-        /// <summary>
-        /// FCA
-        /// Frei Frachtführer (benannten Ort der Zustellung einfügen)
-        /// </summary>
-        [EnumStringValue("FCA")]
-        FCA,
+    /// <summary>
+    /// FCA
+    /// Frei Frachtführer (benannten Ort der Zustellung einfügen)
+    /// </summary>
+    [EnumStringValue("FCA")]
+    FCA,
 
-        /// <summary>
-        /// FOB
-        /// Frei an Bord (benannten Verschiffungshafen einfügen)
-        /// </summary>
-        [EnumStringValue("FOB")]
-        FOB
-	}
+    /// <summary>
+    /// FOB
+    /// Frei an Bord (benannten Verschiffungshafen einfügen)
+    /// </summary>
+    [EnumStringValue("FOB")]
+    FOB
 }

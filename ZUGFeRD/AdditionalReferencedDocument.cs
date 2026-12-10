@@ -16,67 +16,61 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace s2industries.ZUGFeRD
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Reference documents are supposed to hold additional data you might want to show on item level.
+///
+/// Reference documents are used e.g. for commissions on item level
+/// </summary>
+public class AdditionalReferencedDocument : BaseReferencedDocument
 {
     /// <summary>
-    /// Reference documents are supposed to hold additional data you might want to show on item level.
-    ///
-    /// Reference documents are used e.g. for commissions on item level
+    /// External document location
+    /// BT-124, BT-X-28
     /// </summary>
-    public class AdditionalReferencedDocument : BaseReferencedDocument
-    {
-        /// <summary>
-        /// External document location
-        /// BT-124, BT-X-28
-        /// </summary>
-        public string URIID { get; set; }
+    public string URIID { get; set; }
 
-        /// <summary>
-        /// Referenced position
-        /// BT-X-29
-        /// </summary>
-        public string LineID { get; set; }
+    /// <summary>
+    /// Referenced position
+    /// BT-X-29
+    /// </summary>
+    public string LineID { get; set; }
 
-        /// <summary>
-        /// Type of the reference document
-        /// BT-17-0, BT-18-0, BT-122-0, BT-X-30
-        /// </summary>
-        public AdditionalReferencedDocumentTypeCode? TypeCode { get; set; }
+    /// <summary>
+    /// Type of the reference document
+    /// BT-17-0, BT-18-0, BT-122-0, BT-X-30
+    /// </summary>
+    public AdditionalReferencedDocumentTypeCode? TypeCode { get; set; }
 
-        /// <summary>
-        /// Reference documents are strongly typed, specify ReferenceTypeCode to allow easy processing by invoicee
-        /// BT-18-1
-        /// </summary>
-        public ReferenceTypeCodes? ReferenceTypeCode { get; set; }
+    /// <summary>
+    /// Reference documents are strongly typed, specify ReferenceTypeCode to allow easy processing by invoicee
+    /// BT-18-1
+    /// </summary>
+    public ReferenceTypeCodes? ReferenceTypeCode { get; set; }
 
-        /// <summary>
-        /// Description of document
-        /// BT-123, BT-X-299
-        /// </summary>
-        public string Name { get; set; }
+    /// <summary>
+    /// Description of document
+    /// BT-123, BT-X-299
+    /// </summary>
+    public string Name { get; set; }
 
-        /// <summary>
-        /// An attached document embedded as binary object or sent together with the invoice.
-        /// BT-125
-        /// </summary>
-        public byte[] AttachmentBinaryObject { get; set; } = null;
+    /// <summary>
+    /// An attached document embedded as binary object or sent together with the invoice.
+    /// BT-125
+    /// </summary>
+    public byte[] AttachmentBinaryObject { get; set; } = null;
 
-        /// <summary>
-        /// Filename of attachment
-        /// BT-125-2
-        /// </summary>
-        public string Filename { get; set; }
+    /// <summary>
+    /// Filename of attachment
+    /// BT-125-2
+    /// </summary>
+    public string Filename { get; set; }
 
-        /// <summary>
-        /// MimeType of the attached document embedded as binary object.
-        /// BT-125-1
-        /// </summary>
-        public string MimeType => MimeTypeMapper.GetMimeType(Filename);
-    }
+    /// <summary>
+    /// MimeType of the attached document embedded as binary object.
+    /// BT-125-1
+    /// </summary>
+    public string MimeType => MimeTypeMapper.GetMimeType(Filename);
 }

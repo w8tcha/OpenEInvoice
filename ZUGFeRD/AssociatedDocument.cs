@@ -16,77 +16,73 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace s2industries.ZUGFeRD
+using System.Collections.Generic;
+
+namespace s2industries.ZUGFeRD;
+
+/// <summary>
+/// Representation for general information on item level
+/// </summary>
+public class AssociatedDocument
 {
     /// <summary>
-    /// Representation for general information on item level
+    ///  Detailed information in free text form
     /// </summary>
-    public class AssociatedDocument
+    public List<Note> Notes { get; set; } = [];
+
+    /// <summary>
+    /// identifier of the invoice line item
+    /// </summary>
+    public string LineID { get; internal set; }
+
+    /// <summary>
+    /// Refers to the superior line in a hierarchical structure. 
+    /// This property is used to map a hierarchy tree of invoice items, allowing child items to reference their parent line.
+    /// BT-X-304
+    /// 
+    /// Example usage:
+    /// <code>
+    /// var tradeLineItem = new TradeLineItem();
+    /// tradeLineItem.SetParentLineId("1");
+    /// </code>
+    /// </summary>
+    public string ParentLineID { get; internal set; }
+
+
+    /// <summary>
+    /// Initializes a new associated document object, optionally passing a certain lineID
+    /// </summary>
+    /// <param name="lineID"></param>
+    internal AssociatedDocument(string lineID)
     {
-        /// <summary>
-        ///  Detailed information in free text form
-        /// </summary>
-        public List<Note> Notes { get; set; } = [];
+        this.LineID = lineID;
+    }
 
-        /// <summary>
-        /// identifier of the invoice line item
-        /// </summary>
-        public string LineID { get; internal set; }
+    /// <summary>
+    /// Type of the invoice line item
+    /// 
+    /// If the LineStatusCode element is used, the LineStatusReasonCode must be filled.
+    /// 
+    /// BT-X-7
+    /// </summary>
+    public LineStatusCodes? LineStatusCode { get; internal set; } = null;
 
-        /// <summary>
-        /// Refers to the superior line in a hierarchical structure. 
-        /// This property is used to map a hierarchy tree of invoice items, allowing child items to reference their parent line.
-        /// BT-X-304
-        /// 
-        /// Example usage:
-        /// <code>
-        /// var tradeLineItem = new TradeLineItem();
-        /// tradeLineItem.SetParentLineId("1");
-        /// </code>
-        /// </summary>
-        public string ParentLineID { get; internal set; }
+    /// <summary>
+    /// Subtype of the invoice line item
+    /// 
+    /// BT-X-8
+    /// </summary>
+    public LineStatusReasonCodes? LineStatusReasonCode { get; internal set; } = null;
 
 
-        /// <summary>
-        /// Initializes a new associated document object, optionally passing a certain lineID
-        /// </summary>
-        /// <param name="lineID"></param>
-        internal AssociatedDocument(string lineID)
-        {
-            this.LineID = lineID;
-        }
-
-        /// <summary>
-        /// Type of the invoice line item
-        /// 
-        /// If the LineStatusCode element is used, the LineStatusReasonCode must be filled.
-        /// 
-        /// BT-X-7
-        /// </summary>
-        public LineStatusCodes? LineStatusCode { get; internal set; } = null;
-
-        /// <summary>
-        /// Subtype of the invoice line item
-        /// 
-        /// BT-X-8
-        /// </summary>
-        public LineStatusReasonCodes? LineStatusReasonCode { get; internal set; } = null;
-
-
-        /// <summary>
-        /// Sets independently read optional line status values during import.
-        /// Both CII fields are optional and must be preserved independently.
-        /// </summary>
-        internal void SetLineStatus(LineStatusCodes? lineStatusCode, LineStatusReasonCodes? lineStatusReasonCode)
-        {
-            this.LineStatusCode = lineStatusCode;
-            this.LineStatusReasonCode = lineStatusReasonCode;
-        }
+    /// <summary>
+    /// Sets independently read optional line status values during import.
+    /// Both CII fields are optional and must be preserved independently.
+    /// </summary>
+    internal void SetLineStatus(LineStatusCodes? lineStatusCode, LineStatusReasonCodes? lineStatusReasonCode)
+    {
+        this.LineStatusCode = lineStatusCode;
+        this.LineStatusReasonCode = lineStatusReasonCode;
     }
 }
