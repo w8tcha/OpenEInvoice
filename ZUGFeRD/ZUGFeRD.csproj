@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.0;netstandard2.1;net461;net480;net10.0;net11.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;netstandard2.1;net480;net10.0;net11.0</TargetFrameworks>
     <Version>18.0.1</Version>
     <Authors>Stephan Stapel</Authors>
     <Company>STwo Industries GmbH</Company>
