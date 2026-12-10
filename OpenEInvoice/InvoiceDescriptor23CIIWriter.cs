@@ -2069,7 +2069,10 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
                 writer.WriteStartElement("ram", "SpecifiedTaxRegistration");
                 writer.WriteStartElement("ram", "ID");
-                writer.WriteAttributeString("schemeID", taxRegistration.SchemeID.EnumToString());
+                if (taxRegistration.SchemeID != TaxRegistrationSchemeID.Unknown) // schemeID is optional, there is no code for Unknown
+                {
+                    writer.WriteAttributeString("schemeID", taxRegistration.SchemeID.EnumToString());
+                }
                 writer.WriteValue(taxRegistration.No);
                 writer.WriteEndElement();
                 writer.WriteEndElement();

@@ -21,6 +21,10 @@ namespace OpenEInvoice;
 
 /// <summary>
 /// ISO 4217 currency codes
+///
+/// Contains all codes of the ISO 4217 lists of Factur-X 1.08 and of the CII D22B schema, plus XAD and XCG.
+/// Members are named after their code and sorted alphabetically, except for codes added later, which are
+/// appended at the end so that existing members keep their numeric values.
 /// </summary>
 public enum CurrencyCodes
 {
@@ -1090,5 +1094,57 @@ public enum CurrencyCodes
     /// Zimbabwe Gold
     /// </summary>
     [EnumStringValue("ZWG")]
-    ZWG
+    ZWG,
+
+    /// <summary>
+    /// Yuan Renminbi (offshore)
+    ///
+    /// Not part of ISO 4217, but allowed by the EN 16931 / Factur-X code list.
+    /// </summary>
+    [EnumStringValue("CNH")]
+    CNH,
+
+    /// <summary>
+    /// Peso Convertible
+    ///
+    /// Withdrawn from ISO 4217, still part of the ISO 4217 list of the CII D22B schema.
+    /// </summary>
+    [EnumStringValue("CUC")]
+    CUC,
+
+    /// <summary>
+    /// Kuna
+    ///
+    /// Withdrawn from ISO 4217 (replaced by EUR in 2023), still part of the ISO 4217 list of the CII D22B schema.
+    /// </summary>
+    [EnumStringValue("HRK")]
+    HRK,
+
+    /// <summary>
+    /// Zimbabwe Dollar
+    ///
+    /// Withdrawn from ISO 4217 (replaced by ZWG in 2024), still part of the ISO 4217 list of the CII D22B schema.
+    /// </summary>
+    [EnumStringValue("ZWL")]
+    ZWL,
+
+    /// <summary>
+    /// Arab Accounting Dinar
+    /// </summary>
+    [EnumStringValue("XAD")]
+    XAD,
+
+    /// <summary>
+    /// Caribbean Guilder
+    /// </summary>
+    [EnumStringValue("XCG")]
+    XCG,
+
+    /// <summary>
+    /// Unknown or missing currency code.
+    ///
+    /// Set by the readers when the invoice carries a currency code that is not part of this list.
+    /// It has no code representation, so an invoice with this currency cannot be saved.
+    /// </summary>
+    Unknown = -1
 }

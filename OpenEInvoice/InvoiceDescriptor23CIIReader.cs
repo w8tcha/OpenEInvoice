@@ -198,7 +198,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
         //Read TransportModeCodes --> BT-X-152
         if (XmlUtils.NodeExists(doc, "//ram:ApplicableHeaderTradeDelivery/ram:RelatedSupplyChainConsignment/ram:SpecifiedLogisticsTransportMovement/ram:ModeCode", nsmgr))
         {
-            retval.TransportMode = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:RelatedSupplyChainConsignment/ram:SpecifiedLogisticsTransportMovement/ram:ModeCode", nsmgr).StringToEnum<TransportModeCodes>();
+            retval.TransportMode = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:RelatedSupplyChainConsignment/ram:SpecifiedLogisticsTransportMovement/ram:ModeCode", nsmgr).StringToNullableEnum<TransportModeCodes>();
         }
 
         retval.ShipTo = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty", nsmgr);
@@ -1013,7 +1013,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
         return new AdditionalReferencedDocument
         {
             ID = XmlUtils.NodeAsString(node, "ram:IssuerAssignedID", nsmgr),
-            TypeCode = XmlUtils.NodeAsString(node, "ram:TypeCode", nsmgr).StringToEnum<AdditionalReferencedDocumentTypeCode>(),
+            TypeCode = XmlUtils.NodeAsString(node, "ram:TypeCode", nsmgr).StringToNullableEnum<AdditionalReferencedDocumentTypeCode>(),
             Name = XmlUtils.NodeAsString(node, "ram:Name", nsmgr),
             IssueDateTime = DataTypeReader.ReadFormattedIssueDateTime(node, "ram:FormattedIssueDateTime", nsmgr),
             // an empty attachment element (e.g. carrying only filename/mimeCode) is kept as an empty array

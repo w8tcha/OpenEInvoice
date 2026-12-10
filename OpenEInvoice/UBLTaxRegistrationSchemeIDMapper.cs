@@ -54,7 +54,8 @@ internal static class UBLTaxRegistrationSchemeIDMapper
         }
         else
         {
-            return type.EnumToString();
+            // Unknown has no code representation, the caller omits the tax scheme ID
+            return null;
         }
     } // !Map()
 }

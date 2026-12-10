@@ -267,7 +267,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         // Der öffentliche Enum-Standard AED ist kein Präsenznachweis für BT-5.
         // Für die Summenzuordnung zählt nur eine tatsächlich gelesene Dokumentwährung.
         var documentCurrency = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:DocumentCurrencyCode", nsmgr).StringToNullableEnum<CurrencyCodes>();
-        retval.Currency = documentCurrency.GetValueOrDefault();
+        retval.Currency = documentCurrency ?? CurrencyCodes.Unknown;
 
         // BT-6: AED ist ein gültiger Code, kein Ersatz für eine fehlende Angabe.
         retval.TaxCurrency = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:TaxCurrencyCode", nsmgr).StringToNullableEnum<CurrencyCodes>();
@@ -312,11 +312,11 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
         foreach (XmlNode node in doc.SelectNodes("/*/cac:TaxTotal/cac:TaxSubtotal", nsmgr))
         {
-            retval.AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, "cbc:TaxableAmount", nsmgr, 0).Value,
+            retval._AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, "cbc:TaxableAmount", nsmgr, 0).Value,
                 XmlUtils.NodeAsDecimal(node, "cac:TaxCategory/cbc:Percent", nsmgr, 0).Value,
                 XmlUtils.NodeAsDecimal(node, "cbc:TaxAmount", nsmgr, 0).Value,
-                XmlUtils.NodeAsString(node, "cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr).StringToEnum<TaxTypes>(),
-                XmlUtils.NodeAsString(node, "cac:TaxCategory/cbc:ID", nsmgr).StringToEnum<TaxCategoryCodes>(),
+                XmlUtils.NodeAsString(node, "cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr).StringToNullableEnum<TaxTypes>(),
+                XmlUtils.NodeAsString(node, "cac:TaxCategory/cbc:ID", nsmgr).StringToNullableEnum<TaxCategoryCodes>(),
                 null,
                 XmlUtils.NodeAsString(node, "cac:TaxCategory/cbc:TaxExemptionReasonCode", nsmgr).StringToNullableEnum<TaxExemptionReasonCodes>(),
                 XmlUtils.NodeAsString(node, "cac:TaxCategory/cbc:TaxExemptionReason", nsmgr)
@@ -495,7 +495,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             {
                 ID = XmlUtils.NodeAsString(node, ".//cbc:ID", nsmgr),
                 ReferenceTypeCode = XmlUtils.NodeAsString(node, ".//cbc:ID/@schemeID", nsmgr).StringToNullableEnum<ReferenceTypeCodes>(),
-                TypeCode = XmlUtils.NodeAsString(node, ".//cbc:DocumentTypeCode", nsmgr).StringToEnum<AdditionalReferencedDocumentTypeCode>(),
+                TypeCode = XmlUtils.NodeAsString(node, ".//cbc:DocumentTypeCode", nsmgr).StringToNullableEnum<AdditionalReferencedDocumentTypeCode>(),
                 Name = XmlUtils.NodeAsString(node, ".//cbc:DocumentDescription", nsmgr)
             };
 
@@ -614,8 +614,8 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             NetQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, "cac:Price/cbc:BaseQuantity", nsmgr),
             BilledQuantity = billedQuantity ?? 0,
             LineTotalAmount = XmlUtils.NodeAsDecimal(tradeLineItem, "cbc:LineExtensionAmount", nsmgr, 0),
-            TaxCategoryCode = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:ClassifiedTaxCategory/cbc:ID", nsmgr).StringToEnum<TaxCategoryCodes>(),
-            TaxType = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:ClassifiedTaxCategory/cac:TaxScheme/cbc:ID", nsmgr).StringToEnum<TaxTypes>(),
+            TaxCategoryCode = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:ClassifiedTaxCategory/cbc:ID", nsmgr).StringToNullableEnum<TaxCategoryCodes>(),
+            TaxType = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:ClassifiedTaxCategory/cac:TaxScheme/cbc:ID", nsmgr).StringToNullableEnum<TaxTypes>(),
             TaxPercent = XmlUtils.NodeAsDecimal(tradeLineItem, "cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", nsmgr, 0).Value,
             NetUnitPrice = netUnitPrice,
             GrossUnitPrice = grossUnitPrice,
@@ -684,7 +684,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             {
                 ID = XmlUtils.NodeAsString(node, ".//cbc:ID", nsmgr),
                 ReferenceTypeCode = XmlUtils.NodeAsString(node, ".//cbc:ID/@schemeID", nsmgr).StringToNullableEnum<ReferenceTypeCodes>(),
-                TypeCode = XmlUtils.NodeAsString(node, ".//cbc:DocumentTypeCode", nsmgr).StringToEnum<AdditionalReferencedDocumentTypeCode>(),
+                TypeCode = XmlUtils.NodeAsString(node, ".//cbc:DocumentTypeCode", nsmgr).StringToNullableEnum<AdditionalReferencedDocumentTypeCode>(),
                 Name = XmlUtils.NodeAsString(node, ".//cbc:DocumentDescription", nsmgr)
             };
 
