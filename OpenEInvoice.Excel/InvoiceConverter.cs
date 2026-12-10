@@ -200,7 +200,7 @@ public class InvoiceConverter
             i += 1;
 
             new ExcelCell(headWorksheet, HeadColumns.DESCRIPTION, i).setText("Tax percent");
-            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tac.Tax.Percent, "0.00");
+            new ExcelCell(headWorksheet, HeadColumns.VALUE, i).setValue(tac.Tax?.Percent, "0.00");
 
             i += 1;
         }

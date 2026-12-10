@@ -187,6 +187,22 @@ public class InvoiceConverterContentTests
 
 
     [TestMethod]
+    public void DocumentLevelAllowanceWithoutTaxIsWritten()
+    {
+        var desc = _EmptyInvoice();
+        desc.AddTradeAllowance(100m, CurrencyCodes.EUR, 10m, "discount", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+        desc.TradeAllowanceCharges[0].Tax = null;
+
+        using var workbook = _Convert(desc);
+        var head = workbook.Worksheet("Head");
+        _AssertNoFormulaErrors(workbook);
+
+        Assert.AreEqual(-10.0, _HeadValue(head, "Allowance amount").GetDouble());
+        Assert.IsTrue(_HeadValue(head, "Tax percent").IsEmpty());
+    } // !DocumentLevelAllowanceWithoutTaxIsWritten()
+
+
+    [TestMethod]
     public void LineAllowancesAndChargesAreMultipliedWithQuantity()
     {
         var desc = _EmptyInvoice();
