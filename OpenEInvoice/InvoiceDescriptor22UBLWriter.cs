@@ -628,6 +628,16 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
         _Writer.WriteValue(_Descriptor.PaymentMeans.TypeCode.EnumToString()); // BT-81
         _Writer.WriteEndElement(); // !PaymentMeansCode
+
+        // BT-9: the UBL CreditNote has no cbc:DueDate on document level, the due date is part of the payment means
+        if (!_IsInvoiceAccordingToUBLSpecification(_Descriptor.Type))
+        {
+            var dueDate = _Descriptor.GetTradePaymentTerms().FirstOrDefault(x => x.DueDate != null)?.DueDate;
+            if (dueDate != null)
+            {
+                _Writer.WriteElementString("cbc", "PaymentDueDate", _formatDate(dueDate.Value, false, true));
+            }
+        }
     } // !_writePaymentMeansCode()
 
 

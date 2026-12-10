@@ -388,7 +388,9 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
         retval.AddTradePaymentTerms(
             description: _readPaymentTermsNote(XmlUtils.NodeAsString(doc.DocumentElement, "//cac:PaymentTerms/cbc:Note", nsmgr)),
-            dueDate: XmlUtils.NodeAsDateTime(doc.DocumentElement, "//cbc:DueDate", nsmgr)
+            // BT-9: cbc:DueDate in the Invoice, cac:PaymentMeans/cbc:PaymentDueDate in the CreditNote
+            dueDate: XmlUtils.NodeAsDateTime(doc.DocumentElement, "/*/cbc:DueDate", nsmgr)
+                     ?? XmlUtils.NodeAsDateTime(doc.DocumentElement, "/*/cac:PaymentMeans/cbc:PaymentDueDate", nsmgr)
         );
 
         retval.LineTotalAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//cac:LegalMonetaryTotal/cbc:LineExtensionAmount", nsmgr);

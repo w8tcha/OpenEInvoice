@@ -543,5 +543,27 @@ namespace OpenEInvoice.Test
             Assert.AreEqual("Sub line description", sub.Description);
             Assert.AreEqual(2m, sub.BilledQuantity);
         } // !TestSubLineDataIsNotReadIntoParentLine()
+
+
+        [TestMethod]
+        public void TestCreditNoteDueDateIsWrittenAsPaymentDueDate()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.Type = InvoiceType.CreditNote;
+            desc.PaymentTerms.Clear();
+            desc.AddTradePaymentTerms("Zahlbar innerhalb 30 Tagen", new DateTime(2024, 2, 15));
+            desc.PaymentReference = "REF-1";
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            Assert.AreEqual("CreditNote", doc.DocumentElement!.LocalName);
+            Assert.IsNull(doc.SelectSingleNode("/*/cbc:DueDate", nsmgr));
+            var paymentMeans = doc.SelectSingleNode("/*/cac:PaymentMeans", nsmgr)!;
+            Assert.AreEqual("2024-02-15", paymentMeans.SelectSingleNode("cbc:PaymentDueDate", nsmgr)?.InnerText);
+            var names = paymentMeans.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
+            Assert.AreEqual(names.IndexOf("PaymentMeansCode") + 1, names.IndexOf("PaymentDueDate"));
+            Assert.AreEqual(names.IndexOf("PaymentDueDate") + 1, names.IndexOf("PaymentID"));
+
+            Assert.AreEqual(new DateTime(2024, 2, 15), _RoundTrip(desc).GetTradePaymentTerms()[0].DueDate);
+        } // !TestCreditNoteDueDateIsWrittenAsPaymentDueDate()
     }
 }
