@@ -30,6 +30,12 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
     private ProfileAwareXmlTextWriter _Writer;
     private InvoiceDescriptor _Descriptor;
 
+    /// <summary>
+    /// Profile used for filtering the written elements. EReporting has no own element set,
+    /// it is written with the elements of the Minimum profile.
+    /// </summary>
+    private Profile _EffectiveProfile;
+
 
     private readonly Profile PROFILE_COMFORT_EXTENDED_XRECHNUNG = Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
     private readonly Profile ALL_PROFILES = Profile.Minimum | Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
@@ -69,8 +75,9 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         long streamPosition = stream.Position;
 
         _Descriptor = descriptor;
+        _EffectiveProfile = descriptor.Profile == Profile.EReporting ? Profile.Minimum : descriptor.Profile;
         _validateAdvancePayments();
-        _Writer = new ProfileAwareXmlTextWriter(stream, descriptor.Profile, options?.AutomaticallyCleanInvalidCharacters ?? false);
+        _Writer = new ProfileAwareXmlTextWriter(stream, _EffectiveProfile, options?.AutomaticallyCleanInvalidCharacters ?? false);
         _Writer.SetNamespaces(_Namespaces);
 
         _Writer.WriteStartDocument();
@@ -1095,7 +1102,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
         //  15. SpecifiedTradePaymentTerms (optional)
         //  The cardinality depends on the profile.
-        switch (_Descriptor.Profile)
+        switch (_EffectiveProfile)
         {
             case Profile.Unknown:
             case Profile.Minimum:
@@ -1853,10 +1860,10 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 // all profiles
                 break;
             case PartyTypes.ShipToTradeParty:
-                if (_Descriptor.Profile == Profile.Minimum) { return; } // it is also possible to add ShipToTradeParty() to a LineItem. In this case, the correct profile filter is different!
+                if (_EffectiveProfile == Profile.Minimum) { return; } // it is also possible to add ShipToTradeParty() to a LineItem. In this case, the correct profile filter is different!
                 break;
             case PartyTypes.PayeeTradeParty:
-                if (_Descriptor.Profile == Profile.Minimum) { return; } // BT-61 / BT-X-508-00
+                if (_EffectiveProfile == Profile.Minimum) { return; } // BT-61 / BT-X-508-00
                 break;
             case PartyTypes.BuyerAgentTradeParty:
             case PartyTypes.BuyerTaxRepresentativeTradeParty:
@@ -1873,7 +1880,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 return;
         }
 
-        writer.WriteStartElement(prefix, legalOrganizationTag, _Descriptor.Profile);
+        writer.WriteStartElement(prefix, legalOrganizationTag, _EffectiveProfile);
         if (!string.IsNullOrWhiteSpace(legalOrganization.ID?.ID))
         {
             if (legalOrganization.ID.SchemeID.HasValue && !string.IsNullOrWhiteSpace(legalOrganization.ID.SchemeID.Value.EnumToString()))
@@ -1891,10 +1898,10 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
         // filter according to https://github.com/stephanstapel/ZUGFeRD-csharp/pull/221
         if ((_Descriptor.Profile == Profile.Extended) ||
-            ((partyType == PartyTypes.SellerTradeParty) && (_Descriptor.Profile != Profile.Minimum)) ||
+            ((partyType == PartyTypes.SellerTradeParty) && (_EffectiveProfile != Profile.Minimum)) ||
             ((partyType == PartyTypes.BuyerTradeParty) && _Descriptor.Profile.In(Profile.Comfort, Profile.XRechnung1, Profile.XRechnung, Profile.Extended)))
         {
-            writer.WriteOptionalElementString("ram", "TradingBusinessName", legalOrganization.TradingBusinessName, _Descriptor.Profile);
+            writer.WriteOptionalElementString("ram", "TradingBusinessName", legalOrganization.TradingBusinessName, _EffectiveProfile);
         }
         writer.WriteEndElement();
     } // !_writeOptionalLegalOrganization()

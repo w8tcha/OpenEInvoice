@@ -177,4 +177,27 @@ public class CorpusFixCII23Tests : TestBase
         Assert.IsTrue(loaded.SellerTaxRegistration.Any(t => t.SchemeID == TaxRegistrationSchemeID.FC && t.No == "201/113/40209"));
         Assert.IsTrue(loaded.SellerTaxRegistration.Any(t => t.SchemeID == TaxRegistrationSchemeID.VA && t.No == "DE123456789"));
     } // !TestSellerFiscalTaxRegistrationIsWrittenInAllProfiles()
+
+
+    [TestMethod]
+    public void TestEReportingKeepsSellerAndBuyer()
+    {
+        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\zugferd21\zugferd_2p1_EREPORTING-factur-x.xml");
+        var desc = InvoiceDescriptor.Load(path);
+        Assert.AreEqual(Profile.EReporting, desc.Profile);
+
+        var doc = _SaveAndLoadXml(desc, Profile.EReporting, out var nsmgr);
+        Assert.AreEqual("urn.cpro.gouv.fr:1p0:ereporting", doc.SelectSingleNode("//ram:GuidelineSpecifiedDocumentContextParameter/ram:ID", nsmgr)?.InnerText);
+        var errors = _ValidateAgainstSchema(doc, Profile.Minimum); // EReporting uses the Minimum element set
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+
+        var loaded = _RoundTrip(desc, Profile.EReporting);
+        Assert.AreEqual(Profile.EReporting, loaded.Profile);
+        Assert.AreEqual("Lieferant GmbH", loaded.Seller?.Name);
+        Assert.AreEqual(CountryCodes.DE, loaded.Seller?.Country);
+        Assert.AreEqual("Kunden AG Frankreich", loaded.Buyer?.Name);
+        Assert.AreEqual(CountryCodes.FR, loaded.Buyer?.Country);
+        Assert.HasCount(2, loaded.SellerTaxRegistration);
+        Assert.AreEqual(235.62m, loaded.GrandTotalAmount);
+    } // !TestEReportingKeepsSellerAndBuyer()
 }
