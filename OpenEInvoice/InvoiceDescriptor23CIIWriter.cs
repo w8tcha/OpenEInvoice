@@ -2011,9 +2011,9 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             // for buyer : BT-48
             foreach (TaxRegistration taxRegistration in taxRegistrations.Where(tr => !string.IsNullOrWhiteSpace(tr.No)))
             {
-                // FC allowed only in Comfort, Extended and XRechnung profile for SellerTradeParty (and TODO: ItemSellerTradeParty)
+                // FC (BT-32) is allowed for SellerTradeParty in all profiles, from Minimum to Extended (and TODO: ItemSellerTradeParty)
                 if (taxRegistration.SchemeID == TaxRegistrationSchemeID.FC
-                    && !(partyType == PartyTypes.SellerTradeParty && _Descriptor.Profile.In(Profile.Extended, Profile.Comfort, Profile.XRechnung1, Profile.XRechnung)))
+                    && partyType != PartyTypes.SellerTradeParty)
                 {
                     continue;
                 }

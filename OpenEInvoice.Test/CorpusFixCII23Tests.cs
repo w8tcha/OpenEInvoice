@@ -156,4 +156,25 @@ public class CorpusFixCII23Tests : TestBase
         Assert.AreEqual("Betriebskostenabrechnung.pdf", node.Attributes["filename"]?.Value);
         Assert.AreEqual("application/pdf", node.Attributes["mimeCode"]?.Value);
     } // !TestEmptyAttachmentBinaryObjectKeepsFilename()
+
+
+    [TestMethod]
+    [DataRow(Profile.Minimum)]
+    [DataRow(Profile.BasicWL)]
+    [DataRow(Profile.Basic)]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestSellerFiscalTaxRegistrationIsWrittenInAllProfiles(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice(); // contains seller FC and VA registrations
+
+        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+        var errors = _ValidateAgainstSchema(doc, profile);
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+
+        var loaded = _RoundTrip(desc, profile);
+        Assert.HasCount(2, loaded.SellerTaxRegistration);
+        Assert.IsTrue(loaded.SellerTaxRegistration.Any(t => t.SchemeID == TaxRegistrationSchemeID.FC && t.No == "201/113/40209"));
+        Assert.IsTrue(loaded.SellerTaxRegistration.Any(t => t.SchemeID == TaxRegistrationSchemeID.VA && t.No == "DE123456789"));
+    } // !TestSellerFiscalTaxRegistrationIsWrittenInAllProfiles()
 }
