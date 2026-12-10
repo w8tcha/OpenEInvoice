@@ -88,7 +88,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
 
         _Writer.WriteElementString("cbc", "CustomizationID", "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0");
-        _Writer.WriteElementString("cbc", "ProfileID", "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0");
+        // BT-23, falls back to the Peppol billing process if none is given
+        _Writer.WriteElementString("cbc", "ProfileID", string.IsNullOrWhiteSpace(_Descriptor.BusinessProcess) ? "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0" : _Descriptor.BusinessProcess);
 
         _Writer.WriteElementString("cbc", "ID", _Descriptor.InvoiceNo); //Rechnungsnummer
 

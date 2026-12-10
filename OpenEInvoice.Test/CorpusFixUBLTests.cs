@@ -392,5 +392,21 @@ namespace OpenEInvoice.Test
             Assert.IsInstanceOfType<TradeCharge>(desc2.TradeAllowanceCharges[0]);
             Assert.IsInstanceOfType<TradeAllowance>(desc2.TradeAllowanceCharges[1]);
         } // !TestDocumentLevelAllowancesAndChargesKeepTheirOrder()
+
+
+        [TestMethod]
+        public void TestBusinessProcessIsWrittenAsProfileID()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.BusinessProcess = "urn:fdc:peppol.eu:2017:poacc:selfbilling:01:1.0";
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            Assert.AreEqual("urn:fdc:peppol.eu:2017:poacc:selfbilling:01:1.0", doc.SelectSingleNode("/*/cbc:ProfileID", nsmgr)?.InnerText);
+            Assert.AreEqual("urn:fdc:peppol.eu:2017:poacc:selfbilling:01:1.0", _RoundTrip(desc).BusinessProcess);
+
+            desc.BusinessProcess = null;
+            doc = _SaveAsUBL(desc, out nsmgr);
+            Assert.AreEqual("urn:fdc:peppol.eu:2017:poacc:billing:01:1.0", doc.SelectSingleNode("/*/cbc:ProfileID", nsmgr)?.InnerText);
+        } // !TestBusinessProcessIsWrittenAsProfileID()
     }
 }
