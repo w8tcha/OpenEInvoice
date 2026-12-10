@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ZUGFeRD.Render\ZUGFeRD.Render.csproj" />
+    <ProjectReference Include="..\ZUGFeRD\ZUGFeRD.csproj" />
   </ItemGroup>
 
 </Project>

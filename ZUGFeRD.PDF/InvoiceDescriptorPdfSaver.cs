@@ -93,7 +93,8 @@ internal class InvoiceDescriptorPdfSaver
         using var targetStream = new MemoryStream();
         await SaveAsync(targetStream, version, profile, format, pdfSourceStream, descriptor, password);
         targetStream.Seek(0, SeekOrigin.Begin);
-        await System.IO.File.WriteAllBytesAsync(targetPath, targetStream.ToArray());
+        using var fileStream = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true);
+        await targetStream.CopyToAsync(fileStream);
     } // !SaveAsync()
 
 

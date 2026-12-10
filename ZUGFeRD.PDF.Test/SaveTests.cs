@@ -53,7 +53,6 @@ public sealed class SaveTests : TestBase
 
         var descriptor = InvoiceProvider.CreateInvoice();
         await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
-        await InvoicePdfProcessor.SaveToPdfAsync("e:\\out.pdf", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
 
         // very basic test
         var result = await System.IO.File.ReadAllTextAsync(targetPath);
