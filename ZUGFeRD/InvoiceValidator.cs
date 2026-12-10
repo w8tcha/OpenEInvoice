@@ -100,6 +100,29 @@ public class InvoiceValidator
             total -= item.GetSpecifiedTradeAllowances().Sum(allowance => allowance.ActualAmount);
             total += item.GetSpecifiedTradeCharges().Sum(charge => charge.ActualAmount);
 
+            // BR-DEC-23 limits BT-131 to two decimal places; BR-CO-10 sums the (rounded) BT-131 values into BT-106.
+            total = Math.Round(total, 2, MidpointRounding.AwayFromZero);
+            if (item.LineTotalAmount.HasValue)
+            {
+                var declaredLineTotal = item.LineTotalAmount.Value;
+                if (declaredLineTotal != Math.Round(declaredLineTotal, 2, MidpointRounding.AwayFromZero))
+                {
+                    retval.Messages.Add(
+                        $"BR-DEC-23: Declared line total amount [{declaredLineTotal:0.0000}] for line item [{item.Name}] has more than two decimal places");
+                    retval.IsValid = false;
+                }
+
+                // allow for a different rounding mode of the line net amount
+                if (Math.Abs(declaredLineTotal - total) > 0.01m)
+                {
+                    retval.Messages.Add(
+                        $"BT-131: Recalculated line total amount for line item [{item.Name}] is [{total:0.0000}] but declared value is [{declaredLineTotal:0.0000}]");
+                    retval.IsValid = false;
+                }
+
+                total = declaredLineTotal;
+            }
+
             lineTotal += total;
 
             /*

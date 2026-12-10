@@ -80,4 +80,62 @@ public class ReviewFixModelTests
         Assert.Contains($"Global identifier scheme {GlobalIDSchemeIdentifiers.Sirene} is not supported for sellers in ZUGFeRD 1.0", result.Messages);
         Assert.DoesNotContain(message => message.Contains("for buyers", StringComparison.Ordinal), result.Messages);
     }
+
+
+    private static InvoiceDescriptor CreateInvoiceWithFourDecimalUnitPrices(decimal declaredLineTotal = 0.33m)
+    {
+        var descriptor = InvoiceDescriptor.CreateInvoice("RE-ROUND-LINES", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
+        for (var i = 0; i < 4; i++)
+        {
+            descriptor.AddTradeLineItem(
+                name: $"Item {i + 1}",
+                netUnitPrice: 0.3333m,
+                unitCode: QuantityCodes.H87,
+                billedQuantity: 1m,
+                lineTotalAmount: i == 0 ? declaredLineTotal : 0.33m,
+                taxType: TaxTypes.VAT,
+                categoryCode: TaxCategoryCodes.S,
+                taxPercent: 19m);
+        }
+        descriptor.AddApplicableTradeTax(1.32m, 19m, 0.25m, TaxTypes.VAT, TaxCategoryCodes.S);
+        descriptor.SetTotals(1.32m, 0m, 0m, 1.32m, 0.25m, 1.57m, 0m, 1.57m);
+        return descriptor;
+    }
+
+
+    [TestMethod]
+    public void RoundedLineTotalsWithFourDecimalUnitPricesAreAccepted()
+    {
+        var descriptor = CreateInvoiceWithFourDecimalUnitPrices();
+
+        var result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
+
+        Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
+    }
+
+
+    [TestMethod]
+    public void DeclaredLineTotalDeviatingFromRecalculationIsReported()
+    {
+        var descriptor = CreateInvoiceWithFourDecimalUnitPrices(declaredLineTotal: 0.35m);
+        descriptor.SetTotals(1.34m, 0m, 0m, 1.34m, 0.25m, 1.59m, 0m, 1.59m);
+        descriptor.Taxes[0].BasisAmount = 1.34m;
+
+        var result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
+
+        Assert.IsFalse(result.IsValid);
+        Assert.Contains(message => message.Contains("BT-131", StringComparison.Ordinal), result.Messages);
+    }
+
+
+    [TestMethod]
+    public void DeclaredLineTotalWithMoreThanTwoDecimalsIsReported()
+    {
+        var descriptor = CreateInvoiceWithFourDecimalUnitPrices(declaredLineTotal: 0.3333m);
+
+        var result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
+
+        Assert.IsFalse(result.IsValid);
+        Assert.Contains(message => message.Contains("BR-DEC-23", StringComparison.Ordinal), result.Messages);
+    }
 }

@@ -421,8 +421,8 @@ public class InvoiceValidatorTests
     public void NegativeMidpointTaxAmountIsRoundedAwayFromZero()
     {
         var descriptor = InvoiceDescriptor.CreateInvoice("RE-ROUND-NEGATIVE", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.EUR);
-        AddTaxGroup(descriptor, "Negative midpoint", -0.025m, 20m, -0.01m, TaxCategoryCodes.S);
-        descriptor.SetTotals(-0.025m, 0m, 0m, -0.025m, -0.01m, -0.035m, 0m, -0.035m);
+        AddTaxGroup(descriptor, "Negative midpoint", -0.05m, 10m, -0.01m, TaxCategoryCodes.S);
+        descriptor.SetTotals(-0.05m, 0m, 0m, -0.05m, -0.01m, -0.06m, 0m, -0.06m);
 
         var result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
