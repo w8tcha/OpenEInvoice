@@ -36,13 +36,12 @@ internal abstract class IInvoiceDescriptorReader
     {
         if (!File.Exists(filename))
         {
-            throw new FileNotFoundException();
+            throw new FileNotFoundException($"Could not find invoice file '{filename}'.", filename);
         }
 
-        var fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
-        var retval = Load(fs);
-        fs.Close();
-        return retval;
+        // dispose the stream even if reading fails, otherwise the file stays locked
+        using var fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
+        return Load(fs);
     } // !Load()
 
 
@@ -50,13 +49,11 @@ internal abstract class IInvoiceDescriptorReader
     {
         if (!File.Exists(filename))
         {
-            throw new FileNotFoundException();
+            throw new FileNotFoundException($"Could not find invoice file '{filename}'.", filename);
         }
 
-        var fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
-        var retval = IsReadableByThisReaderVersion(fs);
-        fs.Close();
-        return retval;
+        using var fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
+        return IsReadableByThisReaderVersion(fs);
     } // !IsReadableByThisReaderVersion()
 
 
