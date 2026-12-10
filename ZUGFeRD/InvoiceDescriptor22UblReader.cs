@@ -44,53 +44,23 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             throw new IllegalStreamException("Cannot read from stream");
         }
 
-        var firstPartOfDocumentBuffer = new byte[1024];
-        var bytesRead = 0;
-        int read;
-        while (bytesRead < firstPartOfDocumentBuffer.Length && (read = stream.Read(firstPartOfDocumentBuffer, bytesRead, firstPartOfDocumentBuffer.Length - bytesRead)) > 0)
-        {
-            bytesRead += read;
-        }
-        stream.Position = 0;
-        var firstPartOfDocument = Encoding.UTF8.GetString(firstPartOfDocumentBuffer, 0, bytesRead);
-        var isInvoice = true;
-
         var doc = new XmlDocument();
         doc.Load(stream);
         var nsmgr = new XmlNamespaceManager(doc.DocumentElement.OwnerDocument.NameTable);
 
-        if ((firstPartOfDocument.IndexOf("<CreditNote", StringComparison.OrdinalIgnoreCase) > -1) ||
-            (firstPartOfDocument.IndexOf("<ubl:CreditNote", StringComparison.OrdinalIgnoreCase) > -1) ||
-            (firstPartOfDocument.IndexOf("<ns0:CreditNote", StringComparison.OrdinalIgnoreCase) > -1))
-        {
-            isInvoice = false;
-        }
-
-        if (isInvoice)
-        {
-            nsmgr.AddNamespace("ubl", "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2");
-        }
-        else
-        {
-            nsmgr.AddNamespace("ubl", "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2");
-        }
+        // decide on the parsed root element, the namespace prefix of the root element is arbitrary
+        XmlNode baseNode = doc.DocumentElement;
+        var isInvoice = baseNode.LocalName != "CreditNote";
 
         nsmgr.AddNamespace("cac", "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2");
         nsmgr.AddNamespace("cbc", "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2");
 
         var typeSelector = "//cbc:InvoiceTypeCode";
         var tradeLineItemSelector = "//cac:InvoiceLine";
-        XmlNode baseNode;
-        if (isInvoice)
-        {
-            baseNode = doc.SelectSingleNode("/ubl:Invoice", nsmgr) ?? doc.SelectSingleNode("/Invoice", nsmgr);
-        }
-        else
+        if (!isInvoice)
         {
             typeSelector = "//cbc:CreditNoteTypeCode";
             tradeLineItemSelector = "//cac:CreditNoteLine";
-            baseNode = (doc.SelectSingleNode("/ubl:CreditNote", nsmgr) ?? doc.SelectSingleNode("/CreditNote", nsmgr)) ??
-                       doc.SelectSingleNode("/ns0:CreditNote", nsmgr);
         }
 
         var retval = new InvoiceDescriptor

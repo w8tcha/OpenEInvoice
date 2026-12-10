@@ -154,4 +154,32 @@ public class ReviewFixReaderTests : TestBase
         Assert.AreEqual("OBJ-1", loaded.TradeLineItems[0].AdditionalReferencedDocuments[0].ID);
         Assert.AreEqual(0, loaded.TradeLineItems[1].AdditionalReferencedDocuments.Count);
     } // !TestUblLineDocumentReferenceStaysOnItsLine()
+
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TestUblCreditNoteWithOtherRootPrefix(bool leadingComment)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Type = InvoiceType.CreditNote;
+        var xml = _save(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+
+        // move the root element to an arbitrary prefix
+        xml = System.Text.RegularExpressions.Regex.Replace(xml, @"<(\w+:)?CreditNote ", "<cn:CreditNote xmlns:cn=\"urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2\" ");
+        xml = System.Text.RegularExpressions.Regex.Replace(xml, @"</(\w+:)?CreditNote>", "</cn:CreditNote>");
+        Assert.Contains("<cn:CreditNote ", xml);
+        if (leadingComment)
+        {
+            var rootIndex = xml.IndexOf("<cn:CreditNote ", StringComparison.Ordinal);
+            xml = xml.Insert(rootIndex, $"<!--{new string('x', 2048)}-->");
+        }
+
+        var loaded = _load(xml);
+
+        Assert.AreEqual(InvoiceType.CreditNote, loaded.Type);
+        Assert.AreEqual("471102", loaded.InvoiceNo);
+        Assert.AreEqual(2, loaded.TradeLineItems.Count);
+        Assert.AreEqual(2, loaded.Notes.Count);
+    } // !TestUblCreditNoteWithOtherRootPrefix()
 }
