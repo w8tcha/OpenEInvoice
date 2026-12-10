@@ -592,4 +592,65 @@ public class CorpusFixCII23Tests : TestBase
         advancePayment.PaidAmount = null;
         Assert.ThrowsExactly<MissingDataException>(() => _Save(desc, Profile.Extended)); // no paid amount
     } // !TestInvalidAdvancePaymentsAreRejected()
+
+
+    private static void _SaveToTempFile(InvoiceDescriptor desc, Profile profile, ZUGFeRDFormats format = ZUGFeRDFormats.CII)
+    {
+        var filename = Path.Combine(Path.GetTempPath(), $"cii23_validate_{Guid.NewGuid():N}.xml");
+        try
+        {
+            desc.Save(filename, ZUGFeRDVersion.Version23, profile, format);
+        }
+        finally
+        {
+            File.Delete(filename);
+        }
+    } // !_SaveToTempFile()
+
+
+    [TestMethod]
+    public void TestValidateRejectsNonVatTaxTypesOutsideExtended()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.TradeLineItems[0].TaxType = TaxTypes.AAA;
+        Assert.ThrowsExactly<UnsupportedException>(() => _SaveToTempFile(desc, Profile.Comfort));
+        _SaveToTempFile(desc, Profile.Extended); // allowed in Extended
+    } // !TestValidateRejectsNonVatTaxTypesOutsideExtended()
+
+
+    [TestMethod]
+    [DataRow("contact")]
+    [DataRow("email")]
+    [DataRow("phone")]
+    [DataRow("name")]
+    public void TestValidateRequiresXRechnungSellerContact(string missing)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        switch (missing)
+        {
+            case "contact": desc.SellerContact = null; break;
+            case "email": desc.SellerContact.EmailAddress = null; break;
+            case "phone": desc.SellerContact.PhoneNo = null; break;
+            case "name": desc.SellerContact.Name = null; desc.SellerContact.OrgUnit = null; break;
+        }
+        Assert.ThrowsExactly<MissingDataException>(() => _SaveToTempFile(desc, Profile.XRechnung));
+        Assert.ThrowsExactly<MissingDataException>(() => _SaveToTempFile(desc, Profile.XRechnung1));
+    } // !TestValidateRequiresXRechnungSellerContact()
+
+
+    [TestMethod]
+    public void TestValidateRejectsXRechnungInvoiceTypeOutsideBRDE17()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Type = InvoiceType.DebitNote;
+        Assert.ThrowsExactly<UnsupportedException>(() => _SaveToTempFile(desc, Profile.XRechnung));
+    } // !TestValidateRejectsXRechnungInvoiceTypeOutsideBRDE17()
+
+
+    [TestMethod]
+    public void TestUblIsOnlySupportedForXRechnung()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        Assert.ThrowsExactly<UnsupportedException>(() => desc.Save(new MemoryStream(), ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.UBL));
+    } // !TestUblIsOnlySupportedForXRechnung()
 }
