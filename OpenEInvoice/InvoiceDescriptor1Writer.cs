@@ -304,11 +304,14 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                 _Writer.WriteOptionalElementString("ram", "ProprietaryID", creditorBankAccount.ID);
                 _Writer.WriteEndElement(); // !PayeePartyCreditorFinancialAccount
 
-                _Writer.WriteStartElement("ram", "PayeeSpecifiedCreditorFinancialInstitution");
-                _Writer.WriteElementString("ram", "BICID", creditorBankAccount.BIC);
-                _Writer.WriteOptionalElementString("ram", "GermanBankleitzahlID", creditorBankAccount.Bankleitzahl);
-                _Writer.WriteOptionalElementString("ram", "Name", creditorBankAccount.BankName);
-                _Writer.WriteEndElement(); // !PayeeSpecifiedCreditorFinancialInstitution
+                if (!string.IsNullOrWhiteSpace(creditorBankAccount.BIC) || !string.IsNullOrWhiteSpace(creditorBankAccount.Bankleitzahl) || !string.IsNullOrWhiteSpace(creditorBankAccount.BankName))
+                {
+                    _Writer.WriteStartElement("ram", "PayeeSpecifiedCreditorFinancialInstitution");
+                    _Writer.WriteOptionalElementString("ram", "BICID", creditorBankAccount.BIC);
+                    _Writer.WriteOptionalElementString("ram", "GermanBankleitzahlID", creditorBankAccount.Bankleitzahl);
+                    _Writer.WriteOptionalElementString("ram", "Name", creditorBankAccount.BankName);
+                    _Writer.WriteEndElement(); // !PayeeSpecifiedCreditorFinancialInstitution
+                }
                 _Writer.WriteEndElement(); // !SpecifiedTradeSettlementPaymentMeans
             }
 
@@ -335,11 +338,14 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                 _Writer.WriteOptionalElementString("ram", "ProprietaryID", debitorBankAccount.ID);
                 _Writer.WriteEndElement(); // !PayerPartyDebtorFinancialAccount
 
-                _Writer.WriteStartElement("ram", "PayerSpecifiedDebtorFinancialInstitution");
-                _Writer.WriteElementString("ram", "BICID", debitorBankAccount.BIC);
-                _Writer.WriteOptionalElementString("ram", "GermanBankleitzahlID", debitorBankAccount.Bankleitzahl);
-                _Writer.WriteOptionalElementString("ram", "Name", debitorBankAccount.BankName);
-                _Writer.WriteEndElement(); // !PayerSpecifiedDebtorFinancialInstitution
+                if (!string.IsNullOrWhiteSpace(debitorBankAccount.BIC) || !string.IsNullOrWhiteSpace(debitorBankAccount.Bankleitzahl) || !string.IsNullOrWhiteSpace(debitorBankAccount.BankName))
+                {
+                    _Writer.WriteStartElement("ram", "PayerSpecifiedDebtorFinancialInstitution");
+                    _Writer.WriteOptionalElementString("ram", "BICID", debitorBankAccount.BIC);
+                    _Writer.WriteOptionalElementString("ram", "GermanBankleitzahlID", debitorBankAccount.Bankleitzahl);
+                    _Writer.WriteOptionalElementString("ram", "Name", debitorBankAccount.BankName);
+                    _Writer.WriteEndElement(); // !PayerSpecifiedDebtorFinancialInstitution
+                }
                 _Writer.WriteEndElement(); // !SpecifiedTradeSettlementPaymentMeans
             }
         }

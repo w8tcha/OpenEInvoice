@@ -1,0 +1,136 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+using System.Xml;
+using System.Xml.Schema;
+
+namespace OpenEInvoice.Test;
+
+/// <summary>
+/// Regression tests for data that got lost when ZUGFeRD 1.0 and 2.0 sample invoices
+/// were loaded and written again.
+/// </summary>
+[TestClass]
+public class CorpusFixLegacyTests : TestBase
+{
+    private const string ZUGFeRD1ExtendedSample = @"..\..\..\..\demodata\ZUGFeRD-invoice-1.0.xml";
+    private const string ZUGFeRD20NonRsmSample = @"..\..\..\..\demodata\xRechnung\non_rsm_zugferd-invoice.xml";
+
+
+    [TestMethod]
+    public void TestVersion20CreditorAccountWithoutFinancialInstitution()
+    {
+        var desc = InvoiceDescriptor.Load(_makeSurePathIsCrossPlatformCompatible(ZUGFeRD20NonRsmSample));
+
+        Assert.HasCount(1, desc.CreditorBankAccounts);
+        Assert.AreEqual("DE12 1234 4321 9876 00", desc.CreditorBankAccounts[0].IBAN);
+        Assert.AreEqual("Global Supplies Financial Services", desc.CreditorBankAccounts[0].Name);
+
+        var reloaded = _roundtrip(desc, ZUGFeRDVersion.Version20, Profile.Extended);
+        Assert.HasCount(1, reloaded.CreditorBankAccounts);
+        Assert.AreEqual("DE12 1234 4321 9876 00", reloaded.CreditorBankAccounts[0].IBAN);
+        Assert.AreEqual("Global Supplies Financial Services", reloaded.CreditorBankAccounts[0].Name);
+    } // !TestVersion20CreditorAccountWithoutFinancialInstitution()
+
+
+    [TestMethod]
+    public void TestVersion1AccountsWithoutFinancialInstitution()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddCreditorFinancialAccount("DE02120300000000202099", null, name: "Second Account");
+        desc.AddDebitorFinancialAccount("DE02120300000000202052", null);
+
+        var doc = _save(desc, ZUGFeRDVersion.Version1, Profile.Extended);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version1, Profile.Extended);
+        var nsmgr = _createNamespaceManager(doc);
+        Assert.IsNull(doc.SelectSingleNode("//ram:SpecifiedTradeSettlementPaymentMeans[ram:PayeePartyCreditorFinancialAccount/ram:IBANID='DE02120300000000202099']/ram:PayeeSpecifiedCreditorFinancialInstitution", nsmgr));
+        Assert.IsNull(doc.SelectSingleNode("//ram:PayerSpecifiedDebtorFinancialInstitution", nsmgr));
+
+        var reloaded = InvoiceDescriptor.Load(_toStream(doc));
+        Assert.HasCount(2, reloaded.CreditorBankAccounts);
+        Assert.AreEqual("DE02120300000000202099", reloaded.CreditorBankAccounts[1].IBAN);
+        Assert.AreEqual("Second Account", reloaded.CreditorBankAccounts[1].Name);
+        Assert.HasCount(1, reloaded.DebitorBankAccounts);
+        Assert.AreEqual("DE02120300000000202052", reloaded.DebitorBankAccounts[0].IBAN);
+    } // !TestVersion1AccountsWithoutFinancialInstitution()
+
+
+    private static InvoiceDescriptor _roundtrip(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
+    {
+        var doc = _save(desc, version, profile);
+        _assertSchemaValid(doc, version, profile);
+        return InvoiceDescriptor.Load(_toStream(doc));
+    } // !_roundtrip()
+
+
+    private static MemoryStream _toStream(XmlDocument doc)
+    {
+        var stream = new MemoryStream();
+        doc.Save(stream);
+        stream.Position = 0;
+        return stream;
+    } // !_toStream()
+
+
+    private static XmlDocument _save(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
+    {
+        using var stream = new MemoryStream();
+        desc.Save(stream, version, profile);
+        stream.Position = 0;
+        var doc = new XmlDocument();
+        doc.Load(stream);
+        return doc;
+    } // !_save()
+
+
+    private static XmlNamespaceManager _createNamespaceManager(XmlDocument doc)
+    {
+        var nsmgr = new XmlNamespaceManager(doc.NameTable);
+        foreach (var prefix in new[] { "rsm", "ram", "udt", "qdt" })
+        {
+            var ns = doc.DocumentElement!.GetNamespaceOfPrefix(prefix);
+            if (!string.IsNullOrEmpty(ns))
+            {
+                nsmgr.AddNamespace(prefix, ns);
+            }
+        }
+        return nsmgr;
+    } // !_createNamespaceManager()
+
+
+    private static void _assertSchemaValid(XmlDocument doc, ZUGFeRDVersion version, Profile profile)
+    {
+        string schemaPath = version switch
+        {
+            ZUGFeRDVersion.Version1 => @"..\..\..\..\documentation\zugferd10\Schema\ZUGFeRD1p0.xsd",
+            ZUGFeRDVersion.Version20 when profile == Profile.Extended => @"..\..\..\..\documentation\zugferd20\Schema\EXTENDED\zugferd2p0_extended.xsd",
+            ZUGFeRDVersion.Version20 when profile == Profile.Comfort || profile == Profile.Basic => @"..\..\..\..\documentation\zugferd20\Schema\EN16931\zugferd2p0_en16931.xsd",
+            ZUGFeRDVersion.Version20 when profile == Profile.Minimum || profile == Profile.BasicWL => @"..\..\..\..\documentation\zugferd20\Schema\BASIC und MINIMUM\zugferd2p0_basicwl_minimum.xsd",
+            _ => throw new NotSupportedException($"No schema for {version}/{profile}")
+        };
+
+        var schemas = new XmlSchemaSet { XmlResolver = new XmlUrlResolver() };
+        schemas.Add(null, _makeSurePathIsCrossPlatformCompatible(schemaPath));
+        doc.Schemas = schemas;
+
+        var errors = new List<string>();
+        doc.Validate((_, args) => errors.Add($"{args.Severity}: {args.Message}"));
+        Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+    } // !_assertSchemaValid()
+}
