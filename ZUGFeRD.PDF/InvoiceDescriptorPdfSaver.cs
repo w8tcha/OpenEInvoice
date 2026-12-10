@@ -36,6 +36,12 @@ namespace s2industries.ZUGFeRD.PDF;
 
 internal static class InvoiceDescriptorPdfSaver
 {
+    /// <summary>
+    /// Creator tool written to both the document information dictionary (/Creator) and the XMP metadata (xmp:CreatorTool).
+    /// PDF/A requires both values to be identical.
+    /// </summary>
+    private const string CreatorTool = "s2industries.ZUGFeRD.PDF";
+
     internal static async Task SaveAsync(Stream targetStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
     {
         if (pdfSourceStream == null)
@@ -176,9 +182,14 @@ internal static class InvoiceDescriptorPdfSaver
 
         var xmlFileEncodedBytes = PdfSharp.Pdf.Filters.Filtering.FlateDecode.Encode(xmlFileBytes);
 
+        // one timestamp (local time, whole seconds) for the info dictionary, the XMP metadata and the embedded file,
+        // since PDF/A requires the info dictionary dates to match their XMP counterparts
+        var dateTimeNow = DateTime.Now;
+        dateTimeNow = dateTimeNow.AddTicks(-(dateTimeNow.Ticks % TimeSpan.TicksPerSecond));
+
         var xmlParamsDict = new PdfDictionary();
         xmlParamsDict.Elements.Add("/CheckSum", new PdfLiteral($"<{xmlChecksum}>"));
-        xmlParamsDict.Elements.Add("/ModDate", new PdfString(_FormatPdfDateTime(DateTimeOffset.Now)));
+        xmlParamsDict.Elements.Add("/ModDate", new PdfString(_FormatPdfDateTime(dateTimeNow)));
         xmlParamsDict.Elements.Add("/Size", new PdfInteger(xmlFileBytes.Length));
 
 
@@ -215,7 +226,14 @@ internal static class InvoiceDescriptorPdfSaver
         outputDocument.Internals.Catalog.Elements.Add("/AF", afPdfArray.Reference);
 
 
-        var dateTimeNow = DateTime.UtcNow;
+        // PDFsharp keeps a producer that starts with its own product name and prefixes any other value,
+        // so the producer is set explicitly to the value that is actually written into the info dictionary
+        var producer = PdfSharp.PdfSharpProductVersionInformation.Creator;
+        outputDocument.Info.Creator = CreatorTool;
+        outputDocument.Info.Elements.SetString("/Producer", producer);
+        outputDocument.Info.CreationDate = dateTimeNow;
+        outputDocument.Info.ModificationDate = dateTimeNow;
+
         var conformanceLevelName = profile.GetXMPName();
         string xmpVersion = version switch
         {
@@ -235,6 +253,8 @@ internal static class InvoiceDescriptorPdfSaver
         var pdfMetadataTemplate = System.Text.Encoding.Default.GetString(_LoadEmbeddedResource(metadataResource));
         var xmpmeta = pdfMetadataTemplate
             .Replace("{{InvoiceFilename}}", invoiceFilename)
+            .Replace("{{Producer}}", System.Security.SecurityElement.Escape(producer))
+            .Replace("{{CreatorTool}}", System.Security.SecurityElement.Escape(CreatorTool))
             .Replace("{{CreationDate}}", _FormatXMPDateTime(dateTimeNow))
             .Replace("{{ModificationDate}}", _FormatXMPDateTime(dateTimeNow))
             .Replace("{{DocumentTitle}}", safeDocumentTitle)
@@ -312,7 +332,6 @@ internal static class InvoiceDescriptorPdfSaver
         var outputIntentsArray = new PdfArray();
         outputIntentsArray.Elements.Add(outputIntent0Dict.Reference);
         outputDocument.Internals.Catalog.Elements.Add("/OutputIntents", outputIntentsArray);
-        outputDocument.Info.Creator = "S2 Industries";
 
         _EmbedFonts(outputDocument);
 
@@ -529,10 +548,10 @@ internal static class InvoiceDescriptorPdfSaver
     } // !_FormatPdfDateTime()
 
 
-    private static string _FormatXMPDateTime(DateTime dateTime)
+    private static string _FormatXMPDateTime(DateTimeOffset dateTime)
     {
-        var utcTime = dateTime.ToUniversalTime();
-        return $"{utcTime:yyyy-MM-ddTHH:mm}Z";
+        // seconds and offset are included so the value matches the info dictionary date (see PDF/A, ISO 19005-2, 6.6.2.3.1)
+        return dateTime.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
     } // !_FormatXMPDateTime()
 
 

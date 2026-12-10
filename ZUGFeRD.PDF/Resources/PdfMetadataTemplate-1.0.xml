@@ -23,10 +23,10 @@
 		</dc:description>
 	</rdf:Description>
 	<rdf:Description xmlns:pdf="http://ns.adobe.com/pdf/1.3/" rdf:about="">
-		<pdf:Producer>S2 Industries</pdf:Producer>
+		<pdf:Producer>{{Producer}}</pdf:Producer>
 	</rdf:Description>
 	<rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" rdf:about="">
-		<xmp:CreatorTool>s2industries.ZUGFeRD.PDF</xmp:CreatorTool>
+		<xmp:CreatorTool>{{CreatorTool}}</xmp:CreatorTool>
 		<xmp:CreateDate>{{CreationDate}}</xmp:CreateDate>
 		<xmp:ModifyDate>{{ModificationDate}}</xmp:ModifyDate>
 	</rdf:Description>	

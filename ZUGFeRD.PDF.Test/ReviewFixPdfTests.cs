@@ -72,6 +72,30 @@ public sealed class ReviewFixPdfTests : TestBase
     } // !PdfDateTimeUsesLocalTimeWithMatchingOffset()
 
 
+    [TestMethod]
+    [DataRow(ZUGFeRDVersion.Version1, Profile.Comfort)]
+    [DataRow(ZUGFeRDVersion.Version20, Profile.Comfort)]
+    [DataRow(ZUGFeRDVersion.Version23, Profile.Comfort)]
+    public async Task InfoDictionaryMatchesXmpMetadata(ZUGFeRDVersion version, Profile profile)
+    {
+        var (document, xmp) = await _SaveAndOpenAsync(version, profile);
+
+        var nsmgr = new XmlNamespaceManager(xmp.NameTable);
+        nsmgr.AddNamespace("pdf", "http://ns.adobe.com/pdf/1.3/");
+        nsmgr.AddNamespace("xmp", "http://ns.adobe.com/xap/1.0/");
+
+        var info = document.Info.Elements;
+
+        Assert.AreEqual(info.GetString("/Producer"), xmp.SelectSingleNode("//pdf:Producer", nsmgr)?.InnerText);
+        Assert.AreEqual(info.GetString("/Creator"), xmp.SelectSingleNode("//xmp:CreatorTool", nsmgr)?.InnerText);
+
+        var xmpCreateDate = DateTimeOffset.Parse(xmp.SelectSingleNode("//xmp:CreateDate", nsmgr)!.InnerText, System.Globalization.CultureInfo.InvariantCulture);
+        var xmpModifyDate = DateTimeOffset.Parse(xmp.SelectSingleNode("//xmp:ModifyDate", nsmgr)!.InnerText, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.AreEqual(info.GetString("/CreationDate"), InvoiceDescriptorPdfSaver._FormatPdfDateTime(xmpCreateDate));
+        Assert.AreEqual(info.GetString("/ModDate"), InvoiceDescriptorPdfSaver._FormatPdfDateTime(xmpModifyDate));
+    } // !InfoDictionaryMatchesXmpMetadata()
+
+
     private static async Task<(PdfDocument Document, XmlDocument Xmp)> _SaveAndOpenAsync(ZUGFeRDVersion version, Profile profile, string sourceFile = "dummy.pdf")
     {
         var sourcePath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\" + sourceFile);
