@@ -133,7 +133,8 @@ public static class ProfileExtensions
                 { "urn.cpro.gouv.fr:1p0:ereporting", Profile.EReporting }
             };
 
-            if (profileMap.TryGetValue(s, out var profile))
+            // the identifier may be surrounded by white space in pretty printed XML
+            if (s != null && profileMap.TryGetValue(s.Trim(), out var profile))
             {
                 return profile;
             }

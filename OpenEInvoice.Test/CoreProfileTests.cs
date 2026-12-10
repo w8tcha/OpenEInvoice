@@ -85,6 +85,15 @@ public class CoreProfileTests
 
 
     [TestMethod]
+    public void FromStringIgnoresSurroundingWhiteSpaceAndNull()
+    {
+        Assert.AreEqual(Profile.Comfort, default(Profile).FromString(" urn:cen.eu:en16931:2017\r\n "));
+        Assert.AreEqual(Profile.Extended, default(Profile).FromString("\turn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended"));
+        Assert.AreEqual(Profile.Unknown, default(Profile).FromString(null!));
+    }
+
+
+    [TestMethod]
     [DataRow(Profile.Minimum)]
     [DataRow(Profile.BasicWL)]
     [DataRow(Profile.XRechnung)]
