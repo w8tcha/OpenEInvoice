@@ -565,5 +565,96 @@ namespace OpenEInvoice.Test
 
             Assert.AreEqual(new DateTime(2024, 2, 15), _RoundTrip(desc).GetTradePaymentTerms()[0].DueDate);
         } // !TestCreditNoteDueDateIsWrittenAsPaymentDueDate()
+
+
+        [TestMethod]
+        public void TestFinancialCardRoundTrip()
+        {
+            // with creditor account
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.SetPaymentMeansBankCard("123456", "Max Mustermann", "Kartenzahlung");
+            var desc2 = _RoundTrip(desc);
+            Assert.AreEqual(PaymentMeansTypeCodes.BankCard, desc2.PaymentMeans.TypeCode);
+            Assert.AreEqual("123456", desc2.PaymentMeans.FinancialCard?.Id);
+            Assert.AreEqual("Max Mustermann", desc2.PaymentMeans.FinancialCard?.CardholderName);
+
+            // without any account
+            desc.CreditorBankAccounts.Clear();
+            desc2 = _RoundTrip(desc);
+            Assert.AreEqual("123456", desc2.PaymentMeans.FinancialCard?.Id);
+            Assert.AreEqual("Kartenzahlung", desc2.PaymentMeans.Information);
+        } // !TestFinancialCardRoundTrip()
+
+
+        [TestMethod]
+        public void TestBillingReferenceRoundTrip()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.AddInvoiceReferencedDocument("RE-2023-1", new DateTime(2023, 12, 1));
+            desc.AddInvoiceReferencedDocument("RE-2023-2", new DateTime(2023, 12, 2));
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            // only one preceding invoice reference is allowed in UBL
+            Assert.AreEqual(1, doc.SelectNodes("/*/cac:BillingReference/cac:InvoiceDocumentReference", nsmgr)!.Count);
+
+            var references = _RoundTrip(desc).GetInvoiceReferencedDocuments();
+            Assert.HasCount(1, references);
+            Assert.AreEqual("RE-2023-1", references[0].ID);
+            Assert.AreEqual(new DateTime(2023, 12, 1), references[0].IssueDateTime);
+        } // !TestBillingReferenceRoundTrip()
+
+
+        [TestMethod]
+        public void TestAllowanceChargeReasonCodesRoundTrip()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.TradeAllowanceCharges.Clear();
+            desc.AddTradeCharge(100m, CurrencyCodes.EUR, 5m, "Werbung", TaxTypes.VAT, TaxCategoryCodes.S, 19m, ChargeReasonCodes.Advertising);
+            desc.AddTradeAllowance(100m, CurrencyCodes.EUR, 2m, "Bonus", TaxTypes.VAT, TaxCategoryCodes.S, 19m, AllowanceReasonCodes.OtherBonus);
+            var line = desc.GetTradeLineItems()[0];
+            line.AddSpecifiedTradeCharge(CurrencyCodes.EUR, 10m, 1m, 10m, "Werbung", ChargeReasonCodes.Advertising);
+            line.AddSpecifiedTradeAllowance(CurrencyCodes.EUR, 10m, 1m, 10m, "Bonus", AllowanceReasonCodes.OtherBonus);
+
+            var desc2 = _RoundTrip(desc);
+            Assert.AreEqual(ChargeReasonCodes.Advertising, desc2.GetTradeCharges().Single().ReasonCode);
+            Assert.AreEqual(AllowanceReasonCodes.OtherBonus, desc2.GetTradeAllowances().Single().ReasonCode);
+            var line2 = desc2.GetTradeLineItems()[0];
+            Assert.AreEqual(ChargeReasonCodes.Advertising, line2.GetSpecifiedTradeCharges().Single(c => c.Reason == "Werbung").ReasonCode);
+            Assert.AreEqual(AllowanceReasonCodes.OtherBonus, line2.GetSpecifiedTradeAllowances().Single(a => a.Reason == "Bonus").ReasonCode);
+        } // !TestAllowanceChargeReasonCodesRoundTrip()
+
+
+        [TestMethod]
+        public void TestCreditNoteSubLinesAndBuyerItemIdRoundTrip()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            desc.Type = InvoiceType.CreditNote;
+            var lines = desc.GetTradeLineItems();
+            lines[0].BuyerAssignedID = "B-4711";
+            lines[1].SetParentLineId(lines[0].AssociatedDocument.LineID);
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            Assert.AreEqual(1, doc.SelectNodes("/*/cac:CreditNoteLine/cac:SubCreditNoteLine", nsmgr)!.Count);
+            Assert.AreEqual("B-4711", doc.SelectSingleNode("/*/cac:CreditNoteLine/cac:Item/cac:BuyersItemIdentification/cbc:ID", nsmgr)?.InnerText);
+
+            var lines2 = _RoundTrip(desc).GetTradeLineItems();
+            Assert.HasCount(lines.Count, lines2);
+            Assert.AreEqual("B-4711", lines2[0].BuyerAssignedID);
+            Assert.AreEqual(lines[0].AssociatedDocument.LineID, lines2.Single(l => l.AssociatedDocument.LineID == lines[1].AssociatedDocument.LineID).AssociatedDocument.ParentLineID);
+        } // !TestCreditNoteSubLinesAndBuyerItemIdRoundTrip()
+
+
+        [TestMethod]
+        public void TestSaveToNonSeekableStreamThrows()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            Assert.ThrowsExactly<IllegalStreamException>(() => desc.Save(new NonSeekableStream(), ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL));
+        } // !TestSaveToNonSeekableStreamThrows()
+
+
+        private sealed class NonSeekableStream : MemoryStream
+        {
+            public override bool CanSeek => false;
+        }
     }
 }
