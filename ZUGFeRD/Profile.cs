@@ -24,7 +24,9 @@ namespace s2industries.ZUGFeRD;
 
 /// <summary>
 /// ZUGFeRD allows reading and writing invoices in various profiles, each containing different density of information.
+/// Values can be combined to describe the set of profiles an element is valid for.
 /// </summary>
+[Flags]
 public enum Profile
 {
     /// <summary>
