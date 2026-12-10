@@ -182,4 +182,33 @@ public class ReviewFixReaderTests : TestBase
         Assert.AreEqual(2, loaded.TradeLineItems.Count);
         Assert.AreEqual(2, loaded.Notes.Count);
     } // !TestUblCreditNoteWithOtherRootPrefix()
+
+
+    [TestMethod]
+    public void TestZugferd20DeliveryNoteReferencedDocumentIsRead()
+    {
+        // written by this library
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.SetDeliveryNoteReferenceDocument("DN-1", new DateTime(2024, 1, 2, 0, 0, 0, DateTimeKind.Unspecified));
+        var loaded = _roundTrip(desc, ZUGFeRDVersion.Version20, Profile.Extended);
+        Assert.IsNotNull(loaded.DeliveryNoteReferencedDocument);
+        Assert.AreEqual("DN-1", loaded.DeliveryNoteReferencedDocument.ID);
+        Assert.AreEqual(new DateTime(2024, 1, 2, 0, 0, 0, DateTimeKind.Unspecified), loaded.DeliveryNoteReferencedDocument.IssueDateTime);
+
+        // schema conform D16B structure
+        var xml = _save(desc, ZUGFeRDVersion.Version20, Profile.Extended);
+        xml = System.Text.RegularExpressions.Regex.Replace(xml,
+            @"<ram:DeliveryNoteReferencedDocument>.*?</ram:DeliveryNoteReferencedDocument>",
+            "<ram:DeliveryNoteReferencedDocument><ram:IssuerAssignedID>DN-2</ram:IssuerAssignedID><ram:FormattedIssueDateTime><qdt:DateTimeString format=\"102\">20240305</qdt:DateTimeString></ram:FormattedIssueDateTime></ram:DeliveryNoteReferencedDocument>",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+        Assert.Contains("DN-2", xml);
+        loaded = _load(xml);
+        Assert.AreEqual("DN-2", loaded.DeliveryNoteReferencedDocument.ID);
+        Assert.AreEqual(new DateTime(2024, 3, 5, 0, 0, 0, DateTimeKind.Unspecified), loaded.DeliveryNoteReferencedDocument.IssueDateTime);
+
+        // official demo file
+        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\zugferd20\zugferd_2p0_EXTENDED_Warenrechnung.xml");
+        var demo = InvoiceDescriptor.Load(path);
+        Assert.AreEqual("L87654321012345", demo.DeliveryNoteReferencedDocument?.ID);
+    } // !TestZugferd20DeliveryNoteReferencedDocumentIsRead()
 }

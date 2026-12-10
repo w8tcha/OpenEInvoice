@@ -168,13 +168,11 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             };
         }
 
-        var deliveryNoteNo = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:DeliveryNoteReferencedDocument/ram:ID", nsmgr);
-        var deliveryNoteDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:DeliveryNoteReferencedDocument/ram:IssueDateTime/udt:DateTimeString", nsmgr);
-
-        if (!deliveryNoteDate.HasValue)
-        {
-            deliveryNoteDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:DeliveryNoteReferencedDocument/ram:IssueDateTime", nsmgr);
-        }
+        var deliveryNoteReferencedDocumentNode = doc.DocumentElement.SelectSingleNode("//ram:ApplicableHeaderTradeDelivery/ram:DeliveryNoteReferencedDocument", nsmgr);
+        var deliveryNoteNo = XmlUtils.NodeAsString(deliveryNoteReferencedDocumentNode, "ram:IssuerAssignedID", nsmgr);
+        var deliveryNoteDate = DataTypeReader.ReadFormattedIssueDateTime(deliveryNoteReferencedDocumentNode, "ram:FormattedIssueDateTime", nsmgr)
+                               // older versions of this library wrote the date directly into FormattedIssueDateTime
+                               ?? XmlUtils.NodeAsDateTime(deliveryNoteReferencedDocumentNode, "ram:FormattedIssueDateTime", nsmgr);
 
         if (deliveryNoteDate.HasValue || !string.IsNullOrWhiteSpace(deliveryNoteNo))
         {
