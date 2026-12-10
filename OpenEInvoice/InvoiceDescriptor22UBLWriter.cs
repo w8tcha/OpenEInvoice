@@ -767,6 +767,14 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !InvoicePeriod
         }
 
+        if (!string.IsNullOrWhiteSpace(tradeLineItem.BuyerOrderReferencedDocument?.LineID))
+        {
+            // the order itself (BT-13) is only given on document level
+            _Writer.WriteStartElement("cac", "OrderLineReference");
+            _Writer.WriteElementString("cbc", "LineID", tradeLineItem.BuyerOrderReferencedDocument.LineID); // BT-132
+            _Writer.WriteEndElement(); // !OrderLineReference
+        }
+
         if (tradeLineItem.AdditionalReferencedDocuments.Count > 0)
         {
             foreach (var document in tradeLineItem.AdditionalReferencedDocuments)

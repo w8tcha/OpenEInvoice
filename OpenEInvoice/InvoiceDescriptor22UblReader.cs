@@ -623,13 +623,15 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // Read BuyerOrderReferencedDocument
-        if (tradeLineItem.SelectSingleNode("cac:OrderLineReference", nsmgr) != null)
+        // BT-132 is cac:OrderLineReference/cbc:LineID, only direct children (not the ones of sub lines)
+        var orderLineReferenceNode = tradeLineItem.SelectSingleNode("cac:OrderLineReference", nsmgr);
+        if (orderLineReferenceNode != null)
         {
             item.BuyerOrderReferencedDocument = new BuyerOrderReferencedDocument()
             {
-                ID = XmlUtils.NodeAsString(tradeLineItem, ".//cbc:IssuerAssignedID", nsmgr),
-                IssueDateTime = XmlUtils.NodeAsDateTime(tradeLineItem, ".//cac:FormattedIssueDateTime/cbc:DateTimeString", nsmgr),
-                LineID = XmlUtils.NodeAsString(tradeLineItem, ".//cbc:LineID", nsmgr)
+                ID = XmlUtils.NodeAsString(orderLineReferenceNode, "cac:OrderReference/cbc:ID", nsmgr),
+                IssueDateTime = XmlUtils.NodeAsDateTime(orderLineReferenceNode, "cac:OrderReference/cbc:IssueDate", nsmgr),
+                LineID = XmlUtils.NodeAsString(orderLineReferenceNode, "cbc:LineID", nsmgr)
             };
         }
 

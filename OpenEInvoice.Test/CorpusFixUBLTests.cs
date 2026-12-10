@@ -316,5 +316,44 @@ namespace OpenEInvoice.Test
             desc.SetPaymentMeans(PaymentMeansTypeCodes.InCash, "Barzahlung");
             Assert.AreEqual("Barzahlung", _RoundTrip(desc).PaymentMeans.Information);
         } // !TestPaymentMeansInformationIsWrittenAsName()
+
+
+        [TestMethod]
+        public void TestLineOrderLineReferenceIsWrittenAndRead()
+        {
+            var desc = InvoiceProvider.CreateInvoice();
+            var line = desc.GetTradeLineItems()[0];
+            line.SetOrderReferencedDocument("", null, "6171175.1");
+            line.BillingPeriodStart = new DateTime(2024, 1, 1);
+
+            var doc = _SaveAsUBL(desc, out var nsmgr);
+            var lineNode = doc.SelectSingleNode("(/*/cac:InvoiceLine)[1]", nsmgr)!;
+            Assert.AreEqual("6171175.1", lineNode.SelectSingleNode("cac:OrderLineReference/cbc:LineID", nsmgr)?.InnerText);
+            var names = lineNode.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
+            Assert.AreEqual(names.IndexOf("InvoicePeriod") + 1, names.IndexOf("OrderLineReference"));
+
+            var line2 = _RoundTrip(desc).GetTradeLineItems()[0];
+            Assert.AreEqual("6171175.1", line2.BuyerOrderReferencedDocument?.LineID);
+        } // !TestLineOrderLineReferenceIsWrittenAndRead()
+
+
+        [TestMethod]
+        public void TestLineOrderLineReferenceWithOrderReferenceIsRead()
+        {
+            var desc = _LoadUBL(_MinimalInvoice("", """
+                    <cac:OrderLineReference>
+                      <cbc:LineID>7</cbc:LineID>
+                      <cac:OrderReference>
+                        <cbc:ID>PO-1</cbc:ID>
+                        <cbc:IssueDate>2024-01-02</cbc:IssueDate>
+                      </cac:OrderReference>
+                    </cac:OrderLineReference>
+                """));
+
+            var reference = desc.GetTradeLineItems()[0].BuyerOrderReferencedDocument;
+            Assert.AreEqual("7", reference?.LineID);
+            Assert.AreEqual("PO-1", reference?.ID);
+            Assert.AreEqual(new DateTime(2024, 1, 2), reference?.IssueDateTime);
+        } // !TestLineOrderLineReferenceWithOrderReferenceIsRead()
     }
 }
