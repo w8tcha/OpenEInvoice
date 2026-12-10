@@ -193,6 +193,28 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestShipToContactRoundtrip()
 
 
+    [TestMethod]
+    public void TestVersion1AdditionalReferencedDocumentReferenceTypeCode()
+    {
+        var desc = InvoiceDescriptor.Load(_makeSurePathIsCrossPlatformCompatible(ZUGFeRD1ExtendedSample));
+        Assert.HasCount(1, desc.AdditionalReferencedDocuments);
+        Assert.AreEqual("A456123", desc.AdditionalReferencedDocuments[0].ID);
+        Assert.IsNull(desc.AdditionalReferencedDocuments[0].TypeCode);
+        Assert.AreEqual(ReferenceTypeCodes.VN, desc.AdditionalReferencedDocuments[0].ReferenceTypeCode);
+
+        var doc = _save(desc, ZUGFeRDVersion.Version1, Profile.Extended);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version1, Profile.Extended);
+        var nsmgr = _createNamespaceManager(doc);
+        var node = doc.SelectSingleNode("//ram:ApplicableSupplyChainTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);
+        Assert.AreEqual("VN", node?.SelectSingleNode("ram:TypeCode", nsmgr)?.InnerText);
+        Assert.IsNull(node?.SelectSingleNode("ram:ReferenceTypeCode", nsmgr));
+
+        var reloaded = InvoiceDescriptor.Load(_toStream(doc));
+        Assert.AreEqual(ReferenceTypeCodes.VN, reloaded.AdditionalReferencedDocuments[0].ReferenceTypeCode);
+        Assert.IsNull(reloaded.AdditionalReferencedDocuments[0].TypeCode);
+    } // !TestVersion1AdditionalReferencedDocumentReferenceTypeCode()
+
+
     private static InvoiceDescriptor _roundtrip(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
     {
         var doc = _save(desc, version, profile);

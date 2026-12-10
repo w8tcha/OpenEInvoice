@@ -292,12 +292,23 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
 
         foreach (XmlNode referenceNode in doc.DocumentElement.SelectNodes("//ram:ApplicableSupplyChainTradeAgreement/ram:AdditionalReferencedDocument", nsmgr))
         {
+            var typeCodeAsString = XmlUtils.NodeAsString(referenceNode, "ram:TypeCode", nsmgr);
+            var typeCode = typeCodeAsString.StringToNullableEnum<AdditionalReferencedDocumentTypeCode>();
+            var referenceTypeCode = XmlUtils.NodeAsString(referenceNode, "ram:ReferenceTypeCode", nsmgr).StringToNullableEnum<ReferenceTypeCodes>();
+
+            // The ZUGFeRD 1.0 code list for ReferencedDocument/TypeCode is UNTDID 1153 (e.g. VN, AAJ),
+            // which is modelled as ReferenceTypeCode
+            if (!typeCode.HasValue && !referenceTypeCode.HasValue)
+            {
+                referenceTypeCode = typeCodeAsString.StringToNullableEnum<ReferenceTypeCodes>();
+            }
+
             retval.AdditionalReferencedDocuments.Add(new AdditionalReferencedDocument()
             {
                 ID = XmlUtils.NodeAsString(referenceNode, "ram:ID", nsmgr),
                 IssueDateTime = XmlUtils.NodeAsDateTime(referenceNode, "ram:IssueDateTime", nsmgr),
-                TypeCode = XmlUtils.NodeAsString(referenceNode, "ram:TypeCode", nsmgr).StringToNullableEnum<AdditionalReferencedDocumentTypeCode>(),
-                ReferenceTypeCode = XmlUtils.NodeAsString(referenceNode, "ram:ReferenceTypeCode", nsmgr).StringToNullableEnum<ReferenceTypeCodes>()
+                TypeCode = typeCode,
+                ReferenceTypeCode = referenceTypeCode
             });
         }
 
