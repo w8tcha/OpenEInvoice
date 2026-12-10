@@ -106,7 +106,7 @@ public sealed class SaveTests : TestBase
                 var fontObjectNumber = fontFileRef.ObjectNumber;
                 var fontFileObj = document.Internals.GetObject(new PdfObjectID(fontObjectNumber));
 
-                Assert.IsInstanceOfType(fontFileObj, typeof(PdfDictionary));
+                Assert.IsInstanceOfType<PdfDictionary>(fontFileObj);
                 fontFileOccurs[fontName] = true;                        
             }
         }
