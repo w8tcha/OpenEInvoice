@@ -44,7 +44,7 @@
 					<!-- Optional description of schema -->
 					<pdfaSchema:schema>ZUGFeRD PDFA Extension Schema</pdfaSchema:schema>
 					<!-- Schema namespace URI -->
-					<pdfaSchema:namespaceURI>urn:ferd:pdfa:CrossIndustryDocument:invoice:1p0#</pdfaSchema:namespaceURI>
+					<pdfaSchema:namespaceURI>urn:zugferd:pdfa:CrossIndustryDocument:invoice:2p0#</pdfaSchema:namespaceURI>
 					<!-- Preferred schema namespace prefix -->
 					<pdfaSchema:prefix>zf</pdfaSchema:prefix>
 
