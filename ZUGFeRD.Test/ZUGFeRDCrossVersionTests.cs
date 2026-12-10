@@ -1281,9 +1281,11 @@ public class ZUGFeRDCrossVersionTests : TestBase
         var xmlContent = Encoding.UTF8.GetString(ms.ToArray());
 
         // load dom, find any empty elements (elements without child nodes and without value) and fail if any is found
+        // ApplicableHeaderTradeDelivery is mandatory in all CII profiles and thus must be written even if empty
         var doc = XDocument.Parse(xmlContent, LoadOptions.SetLineInfo);
         var emptyElements = doc.Descendants()
             .Where(e => !e.Nodes().Any() && !e.Attributes().Any())
+            .Where(e => e.Name.LocalName != "ApplicableHeaderTradeDelivery")
             .ToList();
         Assert.IsEmpty(emptyElements, $"Found empty elements in the XML: {string.Join("\r\n* ", emptyElements.Select(e => $"{e.Name.LocalName} (line {((IXmlLineInfo)e).LineNumber})"))}");
     } // !TestAvoidEmptyElementsWithMinimalInvoice()

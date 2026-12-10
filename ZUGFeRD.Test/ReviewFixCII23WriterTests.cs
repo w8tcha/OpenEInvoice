@@ -1,0 +1,117 @@
+﻿/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+using System.Xml;
+using System.Xml.Schema;
+
+namespace s2industries.ZUGFeRD.Test;
+
+/// <summary>
+/// Regression tests for fixes in InvoiceDescriptor23CIIWriter
+/// </summary>
+[TestClass]
+public class ReviewFixCII23WriterTests : TestBase
+{
+    private static XmlDocument _SaveAndLoadXml(InvoiceDescriptor desc, Profile profile, out XmlNamespaceManager nsmgr)
+    {
+        var ms = new MemoryStream();
+        desc.Save(ms, ZUGFeRDVersion.Version23, profile, ZUGFeRDFormats.CII);
+        ms.Seek(0, SeekOrigin.Begin);
+
+        var doc = new XmlDocument();
+        doc.Load(ms);
+        nsmgr = new XmlNamespaceManager(doc.NameTable);
+        nsmgr.AddNamespace("rsm", "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100");
+        nsmgr.AddNamespace("ram", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100");
+        nsmgr.AddNamespace("udt", "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100");
+        nsmgr.AddNamespace("qdt", "urn:un:unece:uncefact:data:standard:QualifiedDataType:100");
+        return doc;
+    } // !_SaveAndLoadXml()
+
+
+    private static string _GetSchemaPath(Profile profile)
+    {
+        var folder = profile switch
+        {
+            Profile.Minimum => @"0. Factur-X_1.07.3_MINIMUM\Factur-X_1.07.3_MINIMUM.xsd",
+            Profile.BasicWL => @"1. Factur-X_1.07.3_BASICWL\Factur-X_1.07.3_BASICWL.xsd",
+            Profile.Basic => @"2. Factur-X_1.07.3_BASIC\Factur-X_1.07.3_BASIC.xsd",
+            Profile.Extended => @"4. Factur-X_1.07.3_EXTENDED\Factur-X_1.07.3_EXTENDED.xsd",
+            _ => @"3. Factur-X_1.07.3_EN16931\Factur-X_1.07.3_EN16931.xsd"
+        };
+        return _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd233de\Schema\" + folder);
+    } // !_GetSchemaPath()
+
+
+    private static List<string> _ValidateAgainstSchema(XmlDocument doc, Profile profile)
+    {
+        var schemas = new XmlSchemaSet
+        {
+            XmlResolver = new XmlUrlResolver()
+        };
+        schemas.Add(null, _GetSchemaPath(profile));
+        doc.Schemas = schemas;
+        var validationErrors = new List<string>();
+        doc.Validate((sender, args) => validationErrors.Add(args.Message));
+        return validationErrors;
+    } // !_ValidateAgainstSchema()
+
+
+    [TestMethod]
+    [DataRow(Profile.Minimum)]
+    [DataRow(Profile.BasicWL)]
+    [DataRow(Profile.Basic)]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    [DataRow(Profile.XRechnung)]
+    public void TestEmptyApplicableHeaderTradeDeliveryIsWritten(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.ActualDeliveryDate = null;
+        desc.ShipTo = null;
+        desc.DeliveryNoteReferencedDocument = null;
+
+        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+
+        var deliveryNode = doc.SelectSingleNode("/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery", nsmgr);
+        Assert.IsNotNull(deliveryNode);
+        Assert.IsFalse(deliveryNode.HasChildNodes);
+
+        // must be located between agreement and settlement
+        Assert.AreEqual("ApplicableHeaderTradeAgreement", deliveryNode.PreviousSibling?.LocalName);
+        Assert.AreEqual("ApplicableHeaderTradeSettlement", deliveryNode.NextSibling?.LocalName);
+
+        var loadedInvoice = InvoiceDescriptor.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(doc.OuterXml)));
+        Assert.IsNull(loadedInvoice.ActualDeliveryDate);
+        Assert.IsNull(loadedInvoice.ShipTo);
+    } // !TestEmptyApplicableHeaderTradeDeliveryIsWritten()
+
+
+    [TestMethod]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestEmptyApplicableHeaderTradeDeliveryValidatesAgainstSchema(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.ActualDeliveryDate = null;
+
+        var doc = _SaveAndLoadXml(desc, profile, out _);
+        var validationErrors = _ValidateAgainstSchema(doc, profile);
+        Assert.IsEmpty(validationErrors, string.Join(Environment.NewLine, validationErrors));
+    } // !TestEmptyApplicableHeaderTradeDeliveryValidatesAgainstSchema()
+}

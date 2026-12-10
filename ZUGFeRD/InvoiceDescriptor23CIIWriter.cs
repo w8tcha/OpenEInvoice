@@ -769,7 +769,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
         #region ApplicableHeaderTradeDelivery
         _WriteComment(_Writer, options, InvoiceCommentConstants.ApplicableHeaderTradeDeliveryComment);
-        _Writer.WriteStartElement("ram", "ApplicableHeaderTradeDelivery");
+        _Writer.WriteStartElement("ram", "ApplicableHeaderTradeDelivery", forceWrite: true); // mandatory in all profiles, even if empty
 
         //RelatedSupplyChainConsignment --> SpecifiedLogisticsTransportMovement --> ModeCode // Only in extended profile
         if (_Descriptor.TransportMode != null)

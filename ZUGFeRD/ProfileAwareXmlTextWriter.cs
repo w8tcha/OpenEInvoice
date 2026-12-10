@@ -31,6 +31,7 @@ internal class StackInfo
     public string Prefix;
     public string LocalName;
     public bool IsWritten;
+    public bool ForceWrite;
 }
 
 /// <summary>
@@ -171,7 +172,12 @@ internal class ProfileAwareXmlTextWriter
         TextWriter?.Flush();
     } // !Flush()
 
-    public void WriteStartElement(string prefix, string localName, Profile profile = Profile.Unknown)
+    /// <summary>
+    /// Opens an element. The start tag is written lazily once content is written.
+    /// If <paramref name="forceWrite"/> is set, the element is written even if it stays empty
+    /// (as long as it is visible for the current profile), e.g. for schema-mandatory containers.
+    /// </summary>
+    public void WriteStartElement(string prefix, string localName, Profile profile = Profile.Unknown, bool forceWrite = false)
     {
         var safeProfile = profile;
         if (profile == Profile.Unknown)
@@ -181,17 +187,24 @@ internal class ProfileAwareXmlTextWriter
 
         if (!_IsNodeVisible() || !_DoesProfileFitToCurrentProfile(safeProfile))
         {
-            XmlStack.Push(new StackInfo() { Profile = safeProfile, IsVisible = false, Prefix = prefix, LocalName = localName });
+            XmlStack.Push(new StackInfo() { Profile = safeProfile, IsVisible = false, Prefix = prefix, LocalName = localName, ForceWrite = forceWrite });
         }
         else
         {
-            XmlStack.Push(new StackInfo() { Profile = safeProfile, IsVisible = true, Prefix = prefix, LocalName = localName });
+            XmlStack.Push(new StackInfo() { Profile = safeProfile, IsVisible = true, Prefix = prefix, LocalName = localName, ForceWrite = forceWrite });
         }
     } // !WriteStartElement()
 
     public void WriteEndElement()
     {
-        var infoForCurrentXmlLevel = XmlStack.Pop();
+        var infoForCurrentXmlLevel = XmlStack.Peek();
+        if (infoForCurrentXmlLevel.ForceWrite && infoForCurrentXmlLevel.IsVisible && !infoForCurrentXmlLevel.IsWritten)
+        {
+            // mandatory element without content: write start tag (and pending ancestors) now
+            _FlushPendingStartElements();
+        }
+
+        XmlStack.Pop();
         if (infoForCurrentXmlLevel.IsWritten)
         {
             if (_NeedToIndentEndElement)
