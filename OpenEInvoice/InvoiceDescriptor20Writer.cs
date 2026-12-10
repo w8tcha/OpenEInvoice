@@ -183,6 +183,13 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 }
             }
 
+            if (tradeLineItem.OriginTradeCountry.HasValue)
+            {
+                _Writer.WriteStartElement("ram", "OriginTradeCountry", PROFILE_COMFORT_EXTENDED_XRECHNUNG); // BT-159
+                _Writer.WriteElementString("ram", "ID", tradeLineItem.OriginTradeCountry.Value.EnumToString());
+                _Writer.WriteEndElement(); // !ram:OriginTradeCountry
+            }
+
             if (tradeLineItem.IncludedReferencedProducts is { Count: > 0 })
             {
                 foreach (var includedItem in tradeLineItem.IncludedReferencedProducts)

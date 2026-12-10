@@ -331,6 +331,42 @@ public class CorpusFixLegacyTests : TestBase
     } // !TestVersion20LineTaxExemptionReasonRoundtrip()
 
 
+    [TestMethod]
+    public void TestVersion20OriginTradeCountryFromSample()
+    {
+        var desc = InvoiceDescriptor.Load(_makeSurePathIsCrossPlatformCompatible(ZUGFeRD20NonRsmSample));
+        Assert.AreEqual(CountryCodes.DE, desc.GetTradeLineItems()[0].OriginTradeCountry);
+
+        var reloaded = _roundtrip(desc, ZUGFeRDVersion.Version20, Profile.Extended);
+        Assert.AreEqual(CountryCodes.DE, reloaded.GetTradeLineItems()[0].OriginTradeCountry);
+    } // !TestVersion20OriginTradeCountryFromSample()
+
+
+    [TestMethod]
+    [DataRow(Profile.Basic)]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void TestVersion20OriginTradeCountryRoundtrip(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.GetTradeLineItems()[0].OriginTradeCountry = CountryCodes.FR;
+
+        var doc = _save(desc, ZUGFeRDVersion.Version20, profile);
+        _assertSchemaValid(doc, ZUGFeRDVersion.Version20, profile);
+        var nsmgr = _createNamespaceManager(doc);
+        var countryNode = doc.SelectSingleNode("//ram:SpecifiedTradeProduct/ram:OriginTradeCountry/ram:ID", nsmgr);
+
+        if (profile == Profile.Basic)
+        {
+            Assert.IsNull(countryNode); // BT-159 is not part of BASIC
+            return;
+        }
+
+        Assert.AreEqual("FR", countryNode?.InnerText);
+        Assert.AreEqual(CountryCodes.FR, InvoiceDescriptor.Load(_toStream(doc)).GetTradeLineItems()[0].OriginTradeCountry);
+    } // !TestVersion20OriginTradeCountryRoundtrip()
+
+
     private static void _assertVersion1SampleLineProductDetails(InvoiceDescriptor desc)
     {
         var items = desc.GetTradeLineItems();
