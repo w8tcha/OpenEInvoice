@@ -301,6 +301,20 @@ public class CoreXmlWriterTests
 
 
     [TestMethod]
+    public void RawStringDirectlyInTheRootElementCanBeClosed()
+    {
+        using var f = new WriterFixture(Profile.Comfort);
+        f.Writer.WriteStartElement("ram", "Root");
+        f.Writer.WriteRawString("text");
+        f.Writer.WriteEndElement();
+
+        var doc = new XmlDocument();
+        doc.LoadXml(f.Output());
+        Assert.AreEqual("text", doc.DocumentElement!.InnerText);
+    }
+
+
+    [TestMethod]
     public void WriteStartDocumentVariantsWriteDeclaration()
     {
         using (var f = new WriterFixture(Profile.Comfort))

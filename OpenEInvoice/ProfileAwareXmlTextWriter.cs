@@ -367,8 +367,9 @@ internal class ProfileAwareXmlTextWriter
             return;
         }
 
-        var infoForCurrentNode = XmlStack.First();
-        if (!infoForCurrentNode.IsVisible)
+        // the stack is empty when the end tag of the root element is indented
+        var infoForCurrentNode = XmlStack.FirstOrDefault();
+        if (infoForCurrentNode is { IsVisible: false })
         {
             return;
         }
