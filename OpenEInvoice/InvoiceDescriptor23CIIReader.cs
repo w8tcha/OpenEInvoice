@@ -508,7 +508,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
         {
             retval.AddReceivableSpecifiedTradeAccountingAccount(
                 AccountID: XmlUtils.NodeAsString(node, ".//ram:ID", nsmgr),
-                AccountTypeCode: XmlUtils.NodeAsEnum<AccountingAccountTypeCodes>(node, ".//ram:TypeCode", nsmgr)
+                AccountTypeCode: XmlUtils.NodeAsString(node, "./ram:TypeCode", nsmgr).StringToNullableEnum<AccountingAccountTypeCodes>()
             );
         }
 

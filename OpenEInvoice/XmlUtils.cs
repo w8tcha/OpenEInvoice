@@ -283,20 +283,6 @@ internal static class XmlUtils
     } // !NodeAsDateTime()
 
 
-    internal static T NodeAsEnum<T>(XmlNode node, string xpath, XmlNamespaceManager nsmgr = null, T defaultValue = default) where T : Enum
-    {
-        var value = NodeAsInt(node, xpath, nsmgr);
-        if (Enum.IsDefined(typeof(T), value))
-        {
-            return (T)(object)value;
-        }
-        else
-        {
-            return defaultValue;
-        }
-    } // !NodeAsEnum<T>()
-
-
     private static bool _IsTimeZone(string value)
     {
         if (value == "Z")

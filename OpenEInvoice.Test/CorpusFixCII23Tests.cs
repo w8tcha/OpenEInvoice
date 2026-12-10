@@ -653,4 +653,23 @@ public class CorpusFixCII23Tests : TestBase
         var desc = InvoiceProvider.CreateInvoice();
         Assert.ThrowsExactly<UnsupportedException>(() => desc.Save(new MemoryStream(), ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.UBL));
     } // !TestUblIsOnlySupportedForXRechnung()
+
+
+    [TestMethod]
+    public void TestHeaderAccountingAccountWithoutTypeCodeStaysWithoutTypeCode()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddReceivableSpecifiedTradeAccountingAccount("H-100");
+
+        var ms = new MemoryStream();
+        desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Extended);
+        var loaded = InvoiceDescriptor.Load(ms);
+
+        // BT-X-290 is optional: a missing type code must not become the undefined value 0
+        Assert.IsNull(loaded.GetReceivableSpecifiedTradeAccountingAccounts()[0].TradeAccountTypeCode);
+
+        var resaved = new MemoryStream();
+        loaded.Save(resaved, ZUGFeRDVersion.Version23, Profile.Extended);
+        StringAssert.DoesNotMatch(System.Text.Encoding.UTF8.GetString(resaved.ToArray()), new System.Text.RegularExpressions.Regex("<ram:TypeCode>0</ram:TypeCode>"));
+    } // !TestHeaderAccountingAccountWithoutTypeCodeStaysWithoutTypeCode()
 }

@@ -265,15 +265,4 @@ public class CoreXmlUtilsTests
 
         Assert.Throws<UnsupportedException>(() => XmlUtils.NodeAsDateTime(root, "a"));
     }
-
-
-    [TestMethod]
-    public void NodeAsEnumMapsDefinedIntegersAndFallsBackToDefault()
-    {
-        var root = Root("<a>200</a><b>999</b><c>abc</c>");
-
-        Assert.AreEqual(ZUGFeRDVersion.Version20, XmlUtils.NodeAsEnum<ZUGFeRDVersion>(root, "a"));
-        Assert.AreEqual(ZUGFeRDVersion.Version1, XmlUtils.NodeAsEnum(root, "b", defaultValue: ZUGFeRDVersion.Version1));
-        Assert.AreEqual(ZUGFeRDVersion.Version23, XmlUtils.NodeAsEnum(root, "c", defaultValue: ZUGFeRDVersion.Version23));
-    }
 }
