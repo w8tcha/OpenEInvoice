@@ -3,14 +3,14 @@
 	<head>
 		<meta charset="utf-8">
 			<meta name="viewport" content="width=device-width, initial-scale=1">
-				<title>Invoice {{ Invoice.InvoiceNo }}</title>
+				<title>Invoice {{ Invoice.InvoiceNo | html.escape }}</title>
 				<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 </head>
 	<body>		
 		<div class="container-fluid">
 			<div class="row">
 				<div class="col-12">
-					<h1>Invoice {{ Invoice.InvoiceNo }}, {{ Invoice.InvoiceDate | date.to_string("%Y-%m-%d") }}</h1>
+					<h1>Invoice {{ Invoice.InvoiceNo | html.escape }}, {{ Invoice.InvoiceDate | date.to_string("%Y-%m-%d") }}</h1>
 				</div>
 			</div>
 			<div class="row">
@@ -18,9 +18,9 @@
 					<div class="card">
 						<div class="card-body">
 							<h5 class="card-title">Buyer</h5>
-							{{ Invoice.Buyer?.Name }}<br />
-							{{ Invoice.Buyer?.Street }}<br />
-							{{ Invoice.Buyer?.Postcode }} {{ Invoice.Buyer?.City }}<br />
+							{{ Invoice.Buyer?.Name | html.escape }}<br />
+							{{ Invoice.Buyer?.Street | html.escape }}<br />
+							{{ Invoice.Buyer?.Postcode | html.escape }} {{ Invoice.Buyer?.City | html.escape }}<br />
 						</div>
 					</div>
 				</div>
@@ -28,9 +28,9 @@
 					<div class="card">
 						<div class="card-body">
 							<h5 class="card-title">Seller</h5>
-							{{ Invoice.Seller?.Name }}<br />
-							{{ Invoice.Seller?.Street }}<br />
-							{{ Invoice.Seller?.Postcode }} {{ Invoice.Seller?.City }}<br />
+							{{ Invoice.Seller?.Name | html.escape }}<br />
+							{{ Invoice.Seller?.Street | html.escape }}<br />
+							{{ Invoice.Seller?.Postcode | html.escape }} {{ Invoice.Seller?.City | html.escape }}<br />
 						</div>
 					</div>
 				</div>
@@ -41,9 +41,9 @@
 					<div class="card">
 						<div class="card-body">
 							<h5 class="card-title">Ship To</h5>
-							{{ Invoice.ShipTo?.Name }}<br />
-							{{ Invoice.ShipTo?.Street }}<br />
-							{{ Invoice.ShipTo?.Postcode }} {{ Invoice.ShipTo?.City }}<br />
+							{{ Invoice.ShipTo?.Name | html.escape }}<br />
+							{{ Invoice.ShipTo?.Street | html.escape }}<br />
+							{{ Invoice.ShipTo?.Postcode | html.escape }} {{ Invoice.ShipTo?.City | html.escape }}<br />
 						</div>
 					</div>
 				</div>
@@ -51,9 +51,9 @@
 					<div class="card">
 						<div class="card-body">
 							<h5 class="card-title">Ship From</h5>
-							{{ Invoice.ShipFrom?.Name }}<br />
-							{{ Invoice.ShipFrom?.Street }}<br />
-							{{ Invoice.ShipFrom?.Postcode }} {{ Invoice.ShipFrom?.City }}<br />
+							{{ Invoice.ShipFrom?.Name | html.escape }}<br />
+							{{ Invoice.ShipFrom?.Street | html.escape }}<br />
+							{{ Invoice.ShipFrom?.Postcode | html.escape }} {{ Invoice.ShipFrom?.City | html.escape }}<br />
 						</div>
 					</div>
 				</div>				
@@ -65,7 +65,7 @@
 					<div class="card">
 						<div class="card-body">
 							<h5 class="card-title">Delivery Note</h5>
-							No: {{ Invoice.DeliveryNoteReferencedDocument?.ID }}<br />
+							No: {{ Invoice.DeliveryNoteReferencedDocument?.ID | html.escape }}<br />
 							Date: {{ Invoice.DeliveryNoteReferencedDocument?.IssueDateTime | date.to_string("%Y-%m-%d") }}
 						</div>
 					</div>
@@ -91,22 +91,22 @@
 							{{ for item in Invoice.TradeLineItems }}
 							<tr>
 								<td>
-									{{ item.Name }}
+									{{ item.Name | html.escape }}
 									{{ if item.Description }}
 									<br />
-									<small>{{ item.Description }}</small>
+									<small>{{ item.Description | html.escape }}</small>
 									{{ end }}
 								</td>
 								<td>									
-									{{ item.SellerAssignedID }}									
+									{{ item.SellerAssignedID | html.escape }}
 									<br />
 									{{ if item.BuyerAssignedID }}
-									<small>Buyer assigned id: {{ item.BuyerAssignedID }}</small>
+									<small>Buyer assigned id: {{ item.BuyerAssignedID | html.escape }}</small>
 									{{ end }}
 									<br />
 									{{ if item.GlobalID }}
 									{{ if item.GlobalID.SchemeID != "Unknown" }}
-									<small>{{ item.GlobalID.SchemeID }}: {{ item.GlobalID.ID }}</small>
+									<small>{{ item.GlobalID.SchemeID }}: {{ item.GlobalID.ID | html.escape }}</small>
 									{{ end }}
 									{{ end }}
 								</td>
@@ -114,7 +114,7 @@
 									{{ item.DesignatedProductClassifications }}
 									{{ item.DesignatedProductClassifications?.Count }}
 									{{ for classification in item.DesignatedProductClassifications }}
-									{{ classification.ListVersionID }}
+									{{ classification.ListVersionID | html.escape }}
 									{{ end }}
 								</td>
 								<td>
@@ -208,7 +208,7 @@
 					<div class="card-body">
 						<h5 class="card-title">Notes</h5>
 						{{ for note in Invoice.Notes }}
-							<p>{{ note.Content }}</p>
+							<p>{{ note.Content | html.escape }}</p>
 						{{ end }}
 					</div>
 				</div>

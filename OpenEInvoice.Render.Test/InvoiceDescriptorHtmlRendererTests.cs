@@ -159,6 +159,32 @@ public class InvoiceDescriptorHtmlRendererTests
 
 
     [TestMethod]
+    public async Task InvoiceTextIsHtmlEscaped()
+    {
+        const string payload = "<script>alert(1)</script>";
+        var desc = InvoiceDescriptor.CreateInvoice("No " + payload, new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        desc.SetBuyer("Buyer " + payload, "PC " + payload, "City " + payload, "Street " + payload, CountryCodes.DE);
+        desc.SetSeller("Seller & Sons " + payload, "1", "2", "3", CountryCodes.DE);
+        desc.ShipTo = new Party { Name = "ShipTo " + payload };
+        desc.ShipFrom = new Party { Name = "ShipFrom " + payload };
+        desc.SetDeliveryNoteReferenceDocument("DN " + payload);
+        desc.AddTradeLineItem(name: "Item " + payload, description: "Desc " + payload, netUnitPrice: 1m, unitCode: QuantityCodes.H87, billedQuantity: 1m,
+            taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m, sellerAssignedID: "SID " + payload, buyerAssignedID: "BID " + payload,
+            id: new GlobalID(GlobalIDSchemeIdentifiers.GLN, "GID " + payload));
+        desc.AddNote("Note " + payload);
+
+        var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
+
+        Assert.DoesNotContain("<script>", html);
+        StringAssert.Contains(html, "Seller &amp; Sons");
+        foreach (var prefix in new[] { "No", "Buyer", "PC", "City", "Street", "ShipTo", "ShipFrom", "DN", "Item", "Desc", "SID", "BID", "GID", "Note" })
+        {
+            StringAssert.Contains(html, $"{prefix} &lt;script&gt;alert(1)&lt;/script&gt;");
+        }
+    } // !InvoiceTextIsHtmlEscaped()
+
+
+    [TestMethod]
     public async Task RendersDemoInvoiceFile()
     {
         var path = Path.Combine("..", "..", "..", "..", "demodata", "zugferd22", "zugferd_2p2_EXTENDED_Fremdwaehrung-factur-x.xml");
