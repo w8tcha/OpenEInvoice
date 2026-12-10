@@ -77,6 +77,30 @@ public class CoreEnumTests
 
 
     [TestMethod]
+    public void StringToEnumDoesNotMapUnknownNumericCodesToArbitraryMembers()
+    {
+        // "5" is no UNTDID 1001 code; it must not become the sixth member of InvoiceType
+        Assert.IsNull("5".StringToNullableEnum<InvoiceType>());
+        // 380 is the code of Invoice, but not its numeric value
+        Assert.IsNull("999".StringToNullableEnum<InvoiceType>());
+        Assert.IsNull("1".StringToNullableEnum<CurrencyCodes>());
+        Assert.IsNull("0".StringToNullableEnum<TaxCategoryCodes>());
+        Assert.IsNull("-1".StringToNullableEnum<TaxTypes>());
+        Assert.IsNull("1,2".StringToNullableEnum<TaxTypes>());
+    }
+
+
+    [TestMethod]
+    public void StringToEnumIgnoresSurroundingWhiteSpace()
+    {
+        Assert.AreEqual(InvoiceType.Invoice, " 380\n ".StringToNullableEnum<InvoiceType>());
+        Assert.AreEqual(CurrencyCodes.EUR, "\tEUR ".StringToEnum<CurrencyCodes>());
+        Assert.AreEqual(TaxCategoryCodes.S, " S ".StringToNullableEnum<TaxCategoryCodes>());
+        Assert.IsNull("   ".StringToNullableEnum<TaxCategoryCodes>());
+    }
+
+
+    [TestMethod]
     public void IntToEnumAndEnumToIntRoundTrip()
     {
         Assert.AreEqual(ZUGFeRDVersion.Version23, 230.IntToEnum<ZUGFeRDVersion>());
