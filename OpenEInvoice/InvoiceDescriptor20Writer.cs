@@ -18,6 +18,7 @@
  */
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -476,6 +477,30 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
             _Writer.WriteElementString("ram", "LineTotalAmount", _formatDecimal(total));
 
             _Writer.WriteEndElement(); // ram:SpecifiedTradeSettlementLineMonetarySummation
+
+            // BT-133
+            foreach (var accountingAccount in tradeLineItem.ReceivableSpecifiedTradeAccountingAccounts)
+            {
+                if (string.IsNullOrWhiteSpace(accountingAccount.TradeAccountID))
+                {
+                    continue;
+                }
+
+                _Writer.WriteStartElement("ram", "ReceivableSpecifiedTradeAccountingAccount", PROFILE_COMFORT_EXTENDED_XRECHNUNG);
+                _Writer.WriteElementString("ram", "ID", accountingAccount.TradeAccountID); // BT-133
+                if (accountingAccount.TradeAccountTypeCode.HasValue)
+                {
+                    _Writer.WriteElementString("ram", "TypeCode", ((int)accountingAccount.TradeAccountTypeCode.Value).ToString(CultureInfo.InvariantCulture), Profile.Extended); // BT-X-99
+                }
+                _Writer.WriteEndElement(); // !ram:ReceivableSpecifiedTradeAccountingAccount
+
+                // only Extended allows more than one account
+                if (_Descriptor.Profile != Profile.Extended)
+                {
+                    break;
+                }
+            }
+
             _Writer.WriteEndElement(); // !ram:SpecifiedLineTradeSettlement
 
             _Writer.WriteEndElement(); // !ram:IncludedSupplyChainTradeLineItemComment
@@ -546,6 +571,22 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !BuyerOrderReferencedDocument
         }
 
+        // BT-12
+        if (_Descriptor.ContractReferencedDocument != null)
+        {
+            _Writer.WriteStartElement("ram", "ContractReferencedDocument", ALL_PROFILES ^ Profile.Minimum);
+            _Writer.WriteElementString("ram", "IssuerAssignedID", _Descriptor.ContractReferencedDocument.ID);
+            if (_Descriptor.ContractReferencedDocument.IssueDateTime.HasValue)
+            {
+                _Writer.WriteStartElement("ram", "FormattedIssueDateTime", ALL_PROFILES ^ (Profile.XRechnung1 | Profile.XRechnung));
+                _Writer.WriteStartElement("qdt", "DateTimeString");
+                _Writer.WriteAttributeString("format", "102");
+                _Writer.WriteValue(_formatDate(_Descriptor.ContractReferencedDocument.IssueDateTime.Value));
+                _Writer.WriteEndElement(); // !qdt:DateTimeString
+                _Writer.WriteEndElement(); // !ram:FormattedIssueDateTime
+            }
+            _Writer.WriteEndElement(); // !ram:ContractReferencedDocument
+        }
 
         if (_Descriptor.AdditionalReferencedDocuments != null)
         {
@@ -586,6 +627,15 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
 
                 _Writer.WriteEndElement(); // !ram:AdditionalReferencedDocument
             } // !foreach(document)
+        }
+
+        // BT-11
+        if (_Descriptor.SpecifiedProcuringProject != null)
+        {
+            _Writer.WriteStartElement("ram", "SpecifiedProcuringProject", PROFILE_COMFORT_EXTENDED_XRECHNUNG);
+            _Writer.WriteElementString("ram", "ID", _Descriptor.SpecifiedProcuringProject.ID);
+            _Writer.WriteElementString("ram", "Name", _Descriptor.SpecifiedProcuringProject.Name);
+            _Writer.WriteEndElement(); // !ram:SpecifiedProcuringProject
         }
 
         _Writer.WriteEndElement(); // !ApplicableHeaderTradeAgreement
@@ -1039,6 +1089,29 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
             break; // only one occurrence allowed in this version!
         }
         #endregion
+
+        //  18. ReceivableSpecifiedTradeAccountingAccount (optional), BT-19
+        foreach (var accountingAccount in _Descriptor.GetReceivableSpecifiedTradeAccountingAccounts())
+        {
+            if (string.IsNullOrWhiteSpace(accountingAccount.TradeAccountID))
+            {
+                continue;
+            }
+
+            _Writer.WriteStartElement("ram", "ReceivableSpecifiedTradeAccountingAccount", ALL_PROFILES ^ Profile.Minimum);
+            _Writer.WriteElementString("ram", "ID", accountingAccount.TradeAccountID); // BT-19
+            if (accountingAccount.TradeAccountTypeCode.HasValue)
+            {
+                _Writer.WriteElementString("ram", "TypeCode", ((int)accountingAccount.TradeAccountTypeCode.Value).ToString(CultureInfo.InvariantCulture), Profile.Extended); // BT-X-290
+            }
+            _Writer.WriteEndElement(); // !ram:ReceivableSpecifiedTradeAccountingAccount
+
+            // only Extended allows more than one account
+            if (_Descriptor.Profile != Profile.Extended)
+            {
+                break;
+            }
+        }
 
 
         _Writer.WriteEndElement(); // !ram:ApplicableHeaderTradeSettlement

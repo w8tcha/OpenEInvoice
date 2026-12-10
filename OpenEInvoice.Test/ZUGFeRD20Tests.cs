@@ -675,13 +675,11 @@ public class ZUGFeRD20Tests : TestBase
         Assert.AreEqual("12345", loadedInvoice.OrderNo);
         Assert.AreEqual(timestamp, loadedInvoice.OrderDate);
 
-        //Currently not implemented
-        //Assert.AreEqual("12345", loadedInvoice.ContractReferencedDocument.ID);
-        //Assert.AreEqual(timestamp, loadedInvoice.ContractReferencedDocument.IssueDateTime);
+        Assert.AreEqual("12345", loadedInvoice.ContractReferencedDocument.ID);
+        Assert.AreEqual(timestamp, loadedInvoice.ContractReferencedDocument.IssueDateTime);
 
-        //Currently not implemented
-        //Assert.AreEqual("123", loadedInvoice.SpecifiedProcuringProject.ID);
-        //Assert.AreEqual("Project 123", loadedInvoice.SpecifiedProcuringProject.Name);
+        Assert.AreEqual("123", loadedInvoice.SpecifiedProcuringProject.ID);
+        Assert.AreEqual("Project 123", loadedInvoice.SpecifiedProcuringProject.Name);
 
         Assert.AreEqual<string>("123", loadedInvoice.ShipTo.ID.ID);
         Assert.AreEqual(GlobalIDSchemeIdentifiers.DUNS, loadedInvoice.ShipTo.GlobalID.SchemeID);
@@ -850,10 +848,9 @@ public class ZUGFeRD20Tests : TestBase
         Assert.AreEqual(timestamp, loadedLineItem.BillingPeriodStart);
         Assert.AreEqual(timestamp.AddDays(10), loadedLineItem.BillingPeriodEnd);
 
-        //Currently not implemented
-        //var accountingAccount = loadedLineItem.ReceivableSpecifiedTradeAccountingAccounts.FirstOrDefault();
-        //Assert.IsNotNull(accountingAccount);
-        //Assert.AreEqual("987654", accountingAccount.TradeAccountID);
+        var accountingAccount = loadedLineItem.ReceivableSpecifiedTradeAccountingAccounts.FirstOrDefault();
+        Assert.IsNotNull(accountingAccount);
+        Assert.AreEqual("987654", accountingAccount.TradeAccountID);
 
 
         var lineItemTradeAllowanceCharge = loadedLineItem.GetTradeAllowanceCharges().FirstOrDefault(i => i.Reason == "Reason: UnitTest");            

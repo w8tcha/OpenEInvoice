@@ -503,6 +503,60 @@ public class CorpusFixLegacyTests : TestBase
     } // !_assertVersion1SampleLineProductDetails()
 
 
+    [TestMethod]
+    [DataRow(Profile.BasicWL)]
+    [DataRow(Profile.Basic)]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.Extended)]
+    public void Version20WritesContractProjectAndAccountingAccounts(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        if (profile == Profile.BasicWL)
+        {
+            desc.Type = InvoiceType.InvoiceInformation; // 2.0 BasicWL only allows 751
+        }
+        var contractDate = new DateTime(2024, 5, 6, 0, 0, 0, DateTimeKind.Unspecified);
+        desc.ContractReferencedDocument = new ContractReferencedDocument { ID = "C-4711", IssueDateTime = contractDate };
+        desc.SpecifiedProcuringProject = new SpecifiedProcuringProject { ID = "P-1", Name = "Project One" };
+        desc.AddReceivableSpecifiedTradeAccountingAccount("H-100", AccountingAccountTypeCodes.Financial);
+        desc.AddReceivableSpecifiedTradeAccountingAccount("H-200");
+        var line = desc.GetTradeLineItems()[0];
+        line.ReceivableSpecifiedTradeAccountingAccounts.Add(new ReceivableSpecifiedTradeAccountingAccount { TradeAccountID = "L-100", TradeAccountTypeCode = AccountingAccountTypeCodes.Financial });
+        line.ReceivableSpecifiedTradeAccountingAccounts.Add(new ReceivableSpecifiedTradeAccountingAccount { TradeAccountID = "L-200" });
+
+        var loaded = _roundtrip(desc, ZUGFeRDVersion.Version20, profile);
+
+        // BT-12, BasicWL and above
+        Assert.AreEqual("C-4711", loaded.ContractReferencedDocument?.ID);
+        Assert.AreEqual(contractDate, loaded.ContractReferencedDocument?.IssueDateTime);
+
+        // BT-19, BasicWL and above; only Extended allows several accounts and the type code
+        var headerAccounts = loaded.GetReceivableSpecifiedTradeAccountingAccounts();
+        Assert.AreEqual("H-100", headerAccounts[0].TradeAccountID);
+        Assert.HasCount(profile == Profile.Extended ? 2 : 1, headerAccounts);
+        Assert.AreEqual(profile == Profile.Extended ? AccountingAccountTypeCodes.Financial : null, headerAccounts[0].TradeAccountTypeCode);
+
+        var isComfortOrExtended = profile == Profile.Comfort || profile == Profile.Extended;
+
+        // BT-11, Comfort and Extended
+        Assert.AreEqual(isComfortOrExtended ? "P-1" : null, loaded.SpecifiedProcuringProject?.ID);
+        Assert.AreEqual(isComfortOrExtended ? "Project One" : null, loaded.SpecifiedProcuringProject?.Name);
+
+        // BT-133, Comfort and Extended
+        if (isComfortOrExtended)
+        {
+            var lineAccounts = loaded.GetTradeLineItems()[0].ReceivableSpecifiedTradeAccountingAccounts;
+            Assert.HasCount(profile == Profile.Extended ? 2 : 1, lineAccounts);
+            Assert.AreEqual("L-100", lineAccounts[0].TradeAccountID);
+            Assert.AreEqual(profile == Profile.Extended ? AccountingAccountTypeCodes.Financial : null, lineAccounts[0].TradeAccountTypeCode);
+        }
+        else if (loaded.GetTradeLineItems().Count > 0)
+        {
+            Assert.IsEmpty(loaded.GetTradeLineItems()[0].ReceivableSpecifiedTradeAccountingAccounts);
+        }
+    } // !Version20WritesContractProjectAndAccountingAccounts()
+
+
     private static InvoiceDescriptor _roundtrip(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile)
     {
         var doc = _save(desc, version, profile);

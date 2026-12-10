@@ -411,6 +411,14 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             );
         }
 
+        // BT-19
+        foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr))
+        {
+            retval.AddReceivableSpecifiedTradeAccountingAccount(
+                AccountID: XmlUtils.NodeAsString(node, "./ram:ID", nsmgr),
+                AccountTypeCode: XmlUtils.NodeAsString(node, "./ram:TypeCode", nsmgr).StringToNullableEnum<AccountingAccountTypeCodes>());
+        }
+
 
 
         var buyerOrderReferencedDocumentNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeAgreement/ram:BuyerOrderReferencedDocument", nsmgr);
@@ -443,6 +451,28 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             {
                 ID = XmlUtils.NodeAsString(sellerOrderReferencedDocumentNode, "ram:IssuerAssignedID", nsmgr),
                 IssueDateTime = DataTypeReader.ReadFormattedIssueDateTime(sellerOrderReferencedDocumentNode, "ram:FormattedIssueDateTime", nsmgr)
+            };
+        }
+
+        // BT-12
+        var contractReferencedDocumentNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeAgreement/ram:ContractReferencedDocument", nsmgr);
+        if (contractReferencedDocumentNode != null)
+        {
+            retval.ContractReferencedDocument = new ContractReferencedDocument()
+            {
+                ID = XmlUtils.NodeAsString(contractReferencedDocumentNode, "ram:IssuerAssignedID", nsmgr),
+                IssueDateTime = DataTypeReader.ReadFormattedIssueDateTime(contractReferencedDocumentNode, "ram:FormattedIssueDateTime", nsmgr)
+            };
+        }
+
+        // BT-11
+        var specifiedProcuringProjectNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeAgreement/ram:SpecifiedProcuringProject", nsmgr);
+        if (specifiedProcuringProjectNode != null)
+        {
+            retval.SpecifiedProcuringProject = new SpecifiedProcuringProject()
+            {
+                ID = XmlUtils.NodeAsString(specifiedProcuringProjectNode, "ram:ID", nsmgr),
+                Name = XmlUtils.NodeAsString(specifiedProcuringProjectNode, "ram:Name", nsmgr)
             };
         }
 
@@ -640,6 +670,16 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         foreach (XmlNode referenceNode in referenceNodes)
         {
             item.AdditionalReferencedDocuments.Add(_getAdditionalReferencedDocument(referenceNode, nsmgr));
+        }
+
+        // BT-133
+        foreach (XmlNode accountNode in tradeLineItem.SelectNodes("./ram:SpecifiedLineTradeSettlement/ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr))
+        {
+            item.ReceivableSpecifiedTradeAccountingAccounts.Add(new ReceivableSpecifiedTradeAccountingAccount()
+            {
+                TradeAccountID = XmlUtils.NodeAsString(accountNode, "./ram:ID", nsmgr),
+                TradeAccountTypeCode = XmlUtils.NodeAsString(accountNode, "./ram:TypeCode", nsmgr).StringToNullableEnum<AccountingAccountTypeCodes>()
+            });
         }
 
         return item;
