@@ -649,8 +649,6 @@ public class ZUGFeRDCrossVersionTests : TestBase
     {
         var grossPrice = 10.1m;
         var netPrice = 10.0m;
-        // Is currently unused, therefore commented out.
-        //decimal discountPercent = 10.0m;
         var discountAmount = 0.1m;
 
         var desc = InvoiceProvider.CreateInvoice();
@@ -1100,9 +1098,6 @@ public class ZUGFeRDCrossVersionTests : TestBase
     [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
     public void TestNulledGlobalIDScheme(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
     {
-        // Is currently unused, therefore commented out.
-        //decimal? desiredNetUnitQuantity = 20.0m;
-        //decimal? desiredGrossUnitQuantity = 23.0m;
 
         var desc = InvoiceProvider.CreateInvoice();
 

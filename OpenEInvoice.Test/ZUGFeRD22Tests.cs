@@ -2786,8 +2786,7 @@ public class ZUGFeRD22Tests : TestBase
         var allowance = loadedInvoice.TradeLineItems[0].GetSpecifiedTradeAllowances()[0];
 
         Assert.IsFalse(allowance.ChargeIndicator);//false = discount
-        //CurrencyCodes are not written bei InvoiceDescriptor22Writer
-        //Assert.AreEqual(allowanceCharge.Currency, CurrencyCodes.EUR);
+        Assert.AreEqual(CurrencyCodes.EUR, allowance.Currency);
         if (profile != Profile.Basic)
         {
             Assert.AreEqual(198m, allowance.BasisAmount);
@@ -3062,7 +3061,7 @@ public class ZUGFeRD22Tests : TestBase
         paymentTerm = loadedInvoice.GetTradePaymentTerms().FirstOrDefault(i => i.PaymentTermsType == PaymentTermsType.Skonto);
         Assert.IsNotNull(paymentTerm);
         Assert.AreEqual("3% Skonto innerhalb 10 Tagen bis 15.03.2018", paymentTerm.Description);
-        // Assert.AreEqual(10, firstPaymentTerm.DueDays);
+        Assert.AreEqual(10, paymentTerm.DueDays);
         Assert.AreEqual(percentage, paymentTerm.Percentage);
         Assert.AreEqual(baseAmount, paymentTerm.BaseAmount);
         Assert.AreEqual(paymentTerm.ActualAmount, actualAmount);
@@ -3345,7 +3344,6 @@ public class ZUGFeRD22Tests : TestBase
 
         var ms = new MemoryStream();
         desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.CII);
-        // desc.Save("e:\\output.xml", ZUGFeRDVersion.Version23, Profile.XRechnung);
 
         var lines = new StreamReader(ms).ReadToEnd().Split([Environment.NewLine], StringSplitOptions.None).ToList();
 
