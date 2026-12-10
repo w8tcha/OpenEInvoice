@@ -96,6 +96,36 @@ public class InvoiceConverterContentTests
 
 
     [TestMethod]
+    public void EmptyInvoiceProducesBothSheetsWithZeroTotals()
+    {
+        using var workbook = _Convert(_EmptyInvoice());
+
+        var positions = workbook.Worksheet("Positions");
+        var head = workbook.Worksheet("Head");
+        _AssertNoFormulaErrors(workbook);
+
+        // header row only, no positions
+        Assert.AreEqual("No", positions.Cell("A1").GetText());
+        Assert.AreEqual("Reference", positions.Cell("L1").GetText());
+        Assert.IsTrue(positions.Cell("A2").IsEmpty());
+
+        // line total and allowance totals of the positions evaluate to zero and do not include the header row
+        var totals = positions.CellsUsed(c => c.HasFormula).ToList();
+        Assert.HasCount(2, totals);
+        foreach (var total in totals)
+        {
+            Assert.AreEqual(0.0, total.Value.GetNumber());
+            var lastRow = int.Parse(System.Text.RegularExpressions.Regex.Match(total.FormulaA1, @":[A-Z]+(\d+)\)").Groups[1].Value);
+            Assert.IsGreaterThanOrEqualTo(2, lastRow, total.FormulaA1);
+        }
+
+        // missing amounts stay empty instead of being written as zero
+        Assert.IsTrue(_HeadValue(head, "Grand total amount").IsEmpty());
+        Assert.AreEqual(0.0, _HeadValue(head, "Grand total amount", column: 3).Value.GetNumber());
+    } // !EmptyInvoiceProducesBothSheetsWithZeroTotals()
+
+
+    [TestMethod]
     public void MultipleTaxRatesAreListedAndSummedUp()
     {
         var desc = _EmptyInvoice();

@@ -162,11 +162,13 @@ public class InvoiceConverter
             i += 1;
         }
 
+        // without positions the range would end in the header row (e.g. G2:G1), so it covers at least the first position row
+        var lastPositionRow = Math.Max(2, i - 1);
         i += 2;
-        var cell = new ExcelCell(positionWorksheet, PosColumns.LINE_TOTAL_AMOUNT, i).setFormula($"=sum({PosColumns.LINE_TOTAL_AMOUNT}2:{PosColumns.LINE_TOTAL_AMOUNT}{i - 3})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
+        var cell = new ExcelCell(positionWorksheet, PosColumns.LINE_TOTAL_AMOUNT, i).setFormula($"=sum({PosColumns.LINE_TOTAL_AMOUNT}2:{PosColumns.LINE_TOTAL_AMOUNT}{lastPositionRow})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
         var cellForLineTotal = cell.getCellAddress();
 
-        new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, i).setFormula($"=sum({PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{2}:{PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{i - 3})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
+        new ExcelCell(positionWorksheet, PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL, i).setFormula($"=sum({PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}2:{PosColumns.TRADE_ALLOWANCE_CHARGE_TOTAL}{lastPositionRow})").setBold(true).setColor(ExcelColors.Green).formatWithDecimals();
 
         positionWorksheet.RangeUsed().SetAutoFilter();
         positionWorksheet.SheetView.FreezeRows(1);
