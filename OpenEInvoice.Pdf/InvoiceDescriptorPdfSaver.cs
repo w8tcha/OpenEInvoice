@@ -234,7 +234,8 @@ internal static class InvoiceDescriptorPdfSaver
         outputDocument.Info.CreationDate = dateTimeNow;
         outputDocument.Info.ModificationDate = dateTimeNow;
 
-        var conformanceLevelName = profile.GetXMPName();
+        // ZUGFeRD 1.0 names its profiles BASIC, COMFORT and EXTENDED; "EN 16931" only exists from ZUGFeRD 2.0 on
+        var conformanceLevelName = (version == ZUGFeRDVersion.Version1 && profile == Profile.Comfort) ? "COMFORT" : profile.GetXMPName();
         string xmpVersion = version switch
         {
             ZUGFeRDVersion.Version1 => "1.0",

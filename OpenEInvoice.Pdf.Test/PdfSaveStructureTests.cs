@@ -93,6 +93,7 @@ public sealed class PdfSaveStructureTests : TestBase
 
     [TestMethod]
     [DataRow(ZUGFeRDVersion.Version1, Profile.Basic, "ZUGFeRD-invoice.xml", FerdNamespace, "1.0", "BASIC", "/Alternative")]
+    [DataRow(ZUGFeRDVersion.Version1, Profile.Comfort, "ZUGFeRD-invoice.xml", FerdNamespace, "1.0", "COMFORT", "/Alternative")]
     [DataRow(ZUGFeRDVersion.Version1, Profile.Extended, "ZUGFeRD-invoice.xml", FerdNamespace, "1.0", "EXTENDED", "/Alternative")]
     [DataRow(ZUGFeRDVersion.Version20, Profile.Basic, "zugferd-invoice.xml", ZugferdNamespace, null, "BASIC", "/Alternative")]
     [DataRow(ZUGFeRDVersion.Version20, Profile.Comfort, "zugferd-invoice.xml", ZugferdNamespace, null, "EN 16931", "/Alternative")]
