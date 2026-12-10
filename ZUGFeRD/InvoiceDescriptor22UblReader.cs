@@ -487,7 +487,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
         foreach (XmlNode node in doc.SelectNodes(tradeLineItemSelector, nsmgr))
         {
-            retval._AddTradeLineItems(_parseTradeLineItem(node, nsmgr));
+            retval._AddTradeLineItems(_parseTradeLineItem(node, retval.Currency, nsmgr));
         }
 
         return retval;
@@ -527,7 +527,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         return false;
     }
 
-    private static List<TradeLineItem> _parseTradeLineItem(XmlNode tradeLineItem, XmlNamespaceManager nsmgr = null, string parentLineId = null)
+    private static List<TradeLineItem> _parseTradeLineItem(XmlNode tradeLineItem, CurrencyCodes documentCurrency, XmlNamespaceManager nsmgr = null, string parentLineId = null)
     {
         if (tradeLineItem == null)
         {
@@ -701,7 +701,11 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         {
             var chargeIndicator = XmlUtils.NodeAsBool(specifiedTradeAllowanceChargeNode, "./cbc:ChargeIndicator", nsmgr);
             var basisAmount = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./cbc:BaseAmount", nsmgr, 0).Value; // BT-137 / BT-142
-            var basisAmountCurrency = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./cbc:BaseAmount/@currencyID", nsmgr);
+            var currency = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./cbc:BaseAmount/@currencyID", nsmgr);
+            if (string.IsNullOrEmpty(currency))
+            {
+                currency = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./cbc:Amount/@currencyID", nsmgr);
+            }
             var actualAmount = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./cbc:Amount", nsmgr, 0).Value; // BT-136 / BT-141
             var chargePercentage = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./cbc:MultiplierFactorNumeric", nsmgr); // BT-138 / BT-143
             var reason = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./cbc:AllowanceChargeReason", nsmgr);
@@ -709,7 +713,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
             if (chargeIndicator) // charge
             {
-                item.AddSpecifiedTradeCharge(basisAmountCurrency.StringToEnum<CurrencyCodes>(),
+                item.AddSpecifiedTradeCharge(currency.StringToNullableEnum<CurrencyCodes>() ?? documentCurrency,
                     basisAmount,
                     actualAmount,
                     chargePercentage,
@@ -718,7 +722,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             }
             else // allowance
             {
-                item.AddSpecifiedTradeAllowance(basisAmountCurrency.StringToEnum<CurrencyCodes>(),
+                item.AddSpecifiedTradeAllowance(currency.StringToNullableEnum<CurrencyCodes>() ?? documentCurrency,
                     basisAmount,
                     actualAmount,
                     chargePercentage,
@@ -738,7 +742,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
             if (chargeIndicator) // charge
             {
-                item.AddTradeCharge(actualAmountCurrency.StringToEnum<CurrencyCodes>(),
+                item.AddTradeCharge(actualAmountCurrency.StringToNullableEnum<CurrencyCodes>() ?? documentCurrency,
                     priceBasisAmount,
                     actualAmount,
                     reason,
@@ -746,7 +750,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             }
             else // allowance
             {
-                item.AddTradeAllowance(actualAmountCurrency.StringToEnum<CurrencyCodes>(),
+                item.AddTradeAllowance(actualAmountCurrency.StringToNullableEnum<CurrencyCodes>() ?? documentCurrency,
                     priceBasisAmount,
                     actualAmount,
                     reason,
@@ -800,7 +804,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         var subInvoiceLineNodes = tradeLineItem.SelectNodes(subSelector, nsmgr);
         foreach (XmlNode subInvoiceLineNode in subInvoiceLineNodes)
         {
-            var parseResultList = _parseTradeLineItem(subInvoiceLineNode, nsmgr, item.AssociatedDocument.LineID);
+            var parseResultList = _parseTradeLineItem(subInvoiceLineNode, documentCurrency, nsmgr, item.AssociatedDocument.LineID);
             foreach (var resultItem in parseResultList)
             {
                 //Don't add nodes that are already in the resultList

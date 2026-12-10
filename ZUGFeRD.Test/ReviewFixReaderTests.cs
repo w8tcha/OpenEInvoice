@@ -79,4 +79,32 @@ public class ReviewFixReaderTests : TestBase
         var resaved = _save(loaded, version, profile, format);
         Assert.IsFalse(resaved.Contains("ReasonCode>"));
     } // !TestMissingAllowanceChargeReasonCodeStaysNull()
+
+
+    [TestMethod]
+    [DataRow(ZUGFeRDVersion.Version1, Profile.Comfort, ZUGFeRDFormats.CII)]
+    [DataRow(ZUGFeRDVersion.Version1, Profile.Extended, ZUGFeRDFormats.CII)]
+    [DataRow(ZUGFeRDVersion.Version20, Profile.Extended, ZUGFeRDFormats.CII)]
+    [DataRow(ZUGFeRDVersion.Version23, Profile.Extended, ZUGFeRDFormats.CII)]
+    [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL)]
+    public void TestLineAllowanceChargeCurrencyFallsBackToInvoiceCurrency(ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Currency = CurrencyCodes.USD;
+        desc.TradeLineItems[0].AddTradeAllowance(CurrencyCodes.USD, null, 1m, "Price discount");
+        if (version == ZUGFeRDVersion.Version23) // line-level SpecifiedTradeAllowanceCharge does not exist in 1.0 and 2.0
+        {
+            desc.TradeLineItems[1].AddSpecifiedTradeCharge(CurrencyCodes.USD, null, 2m, "Line charge");
+        }
+
+        var loaded = _roundTrip(desc, version, profile, format);
+
+        var priceAllowance = loaded.TradeLineItems[0].GetTradeAllowances().Single();
+        Assert.AreEqual(CurrencyCodes.USD, priceAllowance.Currency);
+        Assert.IsNull(priceAllowance.BasisAmount);
+        if (version == ZUGFeRDVersion.Version23) // line-level SpecifiedTradeAllowanceCharge does not exist in 1.0 and 2.0
+        {
+            Assert.AreEqual(CurrencyCodes.USD, loaded.TradeLineItems[1].GetSpecifiedTradeCharges().Single().Currency);
+        }
+    } // !TestLineAllowanceChargeCurrencyFallsBackToInvoiceCurrency()
 }

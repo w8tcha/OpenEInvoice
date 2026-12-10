@@ -294,7 +294,7 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
 
         foreach (XmlNode node in doc.SelectNodes("//ram:IncludedSupplyChainTradeLineItem", nsmgr))
         {
-            retval._AddTradeLineItem(_parseTradeLineItem(node, nsmgr));
+            retval._AddTradeLineItem(_parseTradeLineItem(node, retval.Currency, nsmgr));
         }
         return retval;
     } // !Load()
@@ -316,7 +316,7 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
     } // !IsReadableByThisReaderVersion()
 
 
-    private static TradeLineItem _parseTradeLineItem(XmlNode tradeLineItem, XmlNamespaceManager nsmgr = null)
+    private static TradeLineItem _parseTradeLineItem(XmlNode tradeLineItem, CurrencyCodes documentCurrency, XmlNamespaceManager nsmgr = null)
     {
         if (tradeLineItem == null)
         {
@@ -365,15 +365,19 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
         foreach (XmlNode appliedTradeAllowanceChargeNode in appliedTradeAllowanceChargeNodes)
         {
             var chargeIndicator = XmlUtils.NodeAsBool(appliedTradeAllowanceChargeNode, "./ram:ChargeIndicator/udt:Indicator", nsmgr);
-            var basisAmount = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:BasisAmount", nsmgr, 0).Value;
+            var basisAmount = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:BasisAmount", nsmgr, null);
             var calculationPercent = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:CalculationPercent", nsmgr, 0).Value;
-            var basisAmountCurrency = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:BasisAmount/@currencyID", nsmgr);
+            var currency = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:BasisAmount/@currencyID", nsmgr);
+            if (string.IsNullOrEmpty(currency))
+            {
+                currency = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:ActualAmount/@currencyID", nsmgr);
+            }
             var actualAmount = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:ActualAmount", nsmgr, 0).Value;
             var reason = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:Reason", nsmgr);
 
             if (chargeIndicator) // charge
             {
-                item.AddTradeCharge(basisAmountCurrency.StringToEnum<CurrencyCodes>(),
+                item.AddTradeCharge(currency.StringToNullableEnum<CurrencyCodes>() ?? documentCurrency,
                     basisAmount,
                     actualAmount,
                     calculationPercent,
@@ -381,7 +385,7 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
             }
             else // allowance
             {
-                item.AddTradeAllowance(basisAmountCurrency.StringToEnum<CurrencyCodes>(),
+                item.AddTradeAllowance(currency.StringToNullableEnum<CurrencyCodes>() ?? documentCurrency,
                     basisAmount,
                     actualAmount,
                     calculationPercent,
