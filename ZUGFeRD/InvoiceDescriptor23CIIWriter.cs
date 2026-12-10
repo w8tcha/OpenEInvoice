@@ -1043,10 +1043,26 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             _WriteDocumentLevelSpecifiedTradeAllowanceCharge(_Writer, tradeCharge);
         }
 
+        // SpecifiedLogisticsServiceCharge only exists in Extended profile.
+        // For all other profiles, the logistics service charges are written as document level charges (BG-21)
+        // to keep the charge total (BT-108) consistent.
+        if (_Descriptor.Profile != Profile.Extended)
+        {
+            foreach (ServiceCharge serviceCharge in _Descriptor.GetLogisticsServiceCharges())
+            {
+                _WriteDocumentLevelSpecifiedTradeAllowanceCharge(_Writer, new TradeCharge()
+                {
+                    ActualAmount = serviceCharge.Amount,
+                    Reason = serviceCharge.Description,
+                    Tax = serviceCharge.Tax
+                });
+            }
+        }
+
         //  14. SpecifiedLogisticsServiceCharge (optional)
         foreach (ServiceCharge serviceCharge in _Descriptor.GetLogisticsServiceCharges())
         {
-            _Writer.WriteStartElement("ram", "SpecifiedLogisticsServiceCharge", ALL_PROFILES ^ (Profile.XRechnung1 | Profile.XRechnung));
+            _Writer.WriteStartElement("ram", "SpecifiedLogisticsServiceCharge", Profile.Extended);
             _Writer.WriteOptionalElementString("ram", "Description", serviceCharge.Description);
             _Writer.WriteElementString("ram", "AppliedAmount", _formatDecimal(serviceCharge.Amount));
             if (serviceCharge.Tax != null)

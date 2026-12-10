@@ -145,4 +145,50 @@ public class ReviewFixCII23WriterTests : TestBase
         Assert.IsNotNull(doc.SelectSingleNode("//ram:SellerTaxRepresentativeTradeParty", nsmgr));
         Assert.IsNotNull(doc.SelectSingleNode("//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TotalPrepaidAmount", nsmgr));
     } // !TestMinimumProfileValidatesAgainstSchema()
+
+    [TestMethod]
+    [DataRow(Profile.BasicWL)]
+    [DataRow(Profile.Basic)]
+    [DataRow(Profile.Comfort)]
+    [DataRow(Profile.XRechnung)]
+    public void TestLogisticsServiceChargeIsWrittenAsTradeChargeOutsideExtended(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddLogisticsServiceCharge(10m, "Fracht", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+
+        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+        if (profile != Profile.XRechnung)
+        {
+            var validationErrors = _ValidateAgainstSchema(doc, profile);
+            Assert.IsEmpty(validationErrors, string.Join(Environment.NewLine, validationErrors));
+        }
+
+        Assert.IsNull(doc.SelectSingleNode("//ram:SpecifiedLogisticsServiceCharge", nsmgr));
+        var chargeNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge[ram:Reason='Fracht']", nsmgr);
+        Assert.IsNotNull(chargeNode);
+        Assert.AreEqual("true", chargeNode.SelectSingleNode("ram:ChargeIndicator/udt:Indicator", nsmgr)?.InnerText);
+        Assert.AreEqual("10.00", chargeNode.SelectSingleNode("ram:ActualAmount", nsmgr)?.InnerText);
+        Assert.AreEqual("S", chargeNode.SelectSingleNode("ram:CategoryTradeTax/ram:CategoryCode", nsmgr)?.InnerText);
+        Assert.AreEqual("19.00", chargeNode.SelectSingleNode("ram:CategoryTradeTax/ram:RateApplicablePercent", nsmgr)?.InnerText);
+
+        var loadedInvoice = InvoiceDescriptor.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(doc.OuterXml)));
+        Assert.IsEmpty(loadedInvoice.GetLogisticsServiceCharges());
+        var loadedCharge = loadedInvoice.GetTradeCharges().Single(c => c.Reason == "Fracht");
+        Assert.AreEqual(10m, loadedCharge.ActualAmount);
+    } // !TestLogisticsServiceChargeIsWrittenAsTradeChargeOutsideExtended()
+
+
+    [TestMethod]
+    public void TestLogisticsServiceChargeInExtended()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.AddLogisticsServiceCharge(10m, "Fracht", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        var validationErrors = _ValidateAgainstSchema(doc, Profile.Extended);
+        Assert.IsEmpty(validationErrors, string.Join(Environment.NewLine, validationErrors));
+
+        Assert.IsNotNull(doc.SelectSingleNode("//ram:SpecifiedLogisticsServiceCharge", nsmgr));
+        Assert.IsNull(doc.SelectSingleNode("//ram:SpecifiedTradeAllowanceCharge[ram:Reason='Fracht']", nsmgr));
+    } // !TestLogisticsServiceChargeInExtended()
 }
