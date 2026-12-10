@@ -1172,7 +1172,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                     }
 
                     string paymentNotes = sbPaymentNotes.ToString().TrimEnd();
-                    if (paymentNotes.EndsWith('#'))
+                    if (paymentNotes.EndsWith("#", StringComparison.Ordinal))
                     {
                         // BR-DE-18: a complete #SKONTO#/#VERZUG# entry must be followed by a line break.
                         // Plain text is written unchanged (without trailing line break or indentation)
