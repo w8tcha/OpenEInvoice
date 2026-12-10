@@ -3098,19 +3098,14 @@ public class ZUGFeRD22Tests : TestBase
 
         // Assert
         // PaymentTerms
+        // Basic allows only one SpecifiedTradePaymentTerms, so all terms are merged into one
         var paymentTerms = loadedInvoice.GetTradePaymentTerms();
         Assert.IsNotNull(paymentTerms);
-        Assert.HasCount(2, paymentTerms);
-        var paymentTerm = loadedInvoice.GetTradePaymentTerms().FirstOrDefault(i => i.Description.StartsWith("Zahlbar"));
-        Assert.IsNotNull(paymentTerm);
+        Assert.HasCount(1, paymentTerms);
+        var paymentTerm = paymentTerms[0];
         Assert.IsNull(paymentTerm.PaymentTermsType);
-        Assert.AreEqual("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018", paymentTerm.Description);
+        Assert.AreEqual("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018\n3% Skonto innerhalb 10 Tagen bis 15.03.2018", paymentTerm.Description.Replace("\r\n", "\n"));
         Assert.AreEqual(timestamp.AddDays(14), paymentTerm.DueDate);
-
-        paymentTerm = loadedInvoice.GetTradePaymentTerms().LastOrDefault();
-        Assert.IsNotNull(paymentTerm);
-        Assert.IsNull(paymentTerm.PaymentTermsType);
-        Assert.AreEqual("3% Skonto innerhalb 10 Tagen bis 15.03.2018", paymentTerm.Description);
         Assert.IsNull(paymentTerm.Percentage);
     } // !TestPaymentTermsMultiCardinalityWithBasic()
 

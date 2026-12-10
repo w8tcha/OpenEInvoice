@@ -191,4 +191,41 @@ public class ReviewFixCII23WriterTests : TestBase
         Assert.IsNotNull(doc.SelectSingleNode("//ram:SpecifiedLogisticsServiceCharge", nsmgr));
         Assert.IsNull(doc.SelectSingleNode("//ram:SpecifiedTradeAllowanceCharge[ram:Reason='Fracht']", nsmgr));
     } // !TestLogisticsServiceChargeInExtended()
+
+    [TestMethod]
+    [DataRow(Profile.BasicWL)]
+    [DataRow(Profile.Basic)]
+    [DataRow(Profile.Comfort)]
+    public void TestMultiplePaymentTermsAreMergedOutsideExtended(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.GetTradePaymentTerms().Clear();
+        desc.AddTradePaymentTerms("2% Skonto 10 Tage");
+        desc.AddTradePaymentTerms("30 Tage netto", new DateTime(2018, 4, 4, 0, 0, 0, DateTimeKind.Unspecified));
+
+        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+        var validationErrors = _ValidateAgainstSchema(doc, profile);
+        Assert.IsEmpty(validationErrors, string.Join(Environment.NewLine, validationErrors));
+
+        var paymentTermsNodes = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms", nsmgr);
+        Assert.AreEqual(1, paymentTermsNodes?.Count);
+        Assert.AreEqual("20180404", paymentTermsNodes[0].SelectSingleNode("ram:DueDateDateTime/udt:DateTimeString", nsmgr)?.InnerText);
+
+        var loadedInvoice = InvoiceDescriptor.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(doc.OuterXml)));
+        Assert.HasCount(1, loadedInvoice.GetTradePaymentTerms());
+        Assert.AreEqual("2% Skonto 10 Tage\n30 Tage netto", loadedInvoice.GetTradePaymentTerms()[0].Description.Replace("\r\n", "\n"));
+        Assert.AreEqual(new DateTime(2018, 4, 4, 0, 0, 0, DateTimeKind.Unspecified), loadedInvoice.GetTradePaymentTerms()[0].DueDate);
+    } // !TestMultiplePaymentTermsAreMergedOutsideExtended()
+
+
+    [TestMethod]
+    public void TestSEPAMandateWithoutPaymentTermsIsWrittenOutsideExtended()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.GetTradePaymentTerms().Clear();
+        desc.SetPaymentMeansSepaDirectDebit("DE98ZZZ09999999999", "REF-123");
+
+        var doc = _SaveAndLoadXml(desc, Profile.Comfort, out var nsmgr);
+        Assert.AreEqual("REF-123", doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:DirectDebitMandateID", nsmgr)?.InnerText);
+    } // !TestSEPAMandateWithoutPaymentTermsIsWrittenOutsideExtended()
 }

@@ -1218,14 +1218,21 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 }
                 break;
             default:
-                foreach (PaymentTerms paymentTerms in _Descriptor.GetTradePaymentTerms())
+                // BasicWL, Basic, Comfort: SpecifiedTradePaymentTerms may occur at most once,
+                // thus all payment terms are merged into one element
+                if (_Descriptor.GetTradePaymentTerms().Count > 0 || !string.IsNullOrWhiteSpace(_Descriptor.PaymentMeans?.SEPAMandateReference))
                 {
+                    var descriptions = _Descriptor.GetTradePaymentTerms()
+                        .Where(pt => !string.IsNullOrWhiteSpace(pt.Description))
+                        .Select(pt => pt.Description.Trim());
+                    DateTime? dueDate = _Descriptor.GetTradePaymentTerms().FirstOrDefault(pt => pt.DueDate.HasValue)?.DueDate;
+
                     _Writer.WriteStartElement("ram", "SpecifiedTradePaymentTerms");
-                    _Writer.WriteOptionalElementString("ram", "Description", paymentTerms.Description, ALL_PROFILES ^ Profile.Minimum);
-                    if (paymentTerms.DueDate.HasValue)
+                    _Writer.WriteOptionalElementString("ram", "Description", string.Join("\n", descriptions), ALL_PROFILES ^ Profile.Minimum); // BT-20
+                    if (dueDate.HasValue)
                     {
                         _Writer.WriteStartElement("ram", "DueDateDateTime", ALL_PROFILES ^ Profile.Minimum);
-                        _writeElementWithAttribute(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(paymentTerms.DueDate.Value));
+                        _writeElementWithAttribute(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(dueDate.Value));
                         _Writer.WriteEndElement(); // !ram:DueDateDateTime
                     }
                     _Writer.WriteOptionalElementString("ram", "DirectDebitMandateID", _Descriptor.PaymentMeans?.SEPAMandateReference, ALL_PROFILES ^ Profile.Minimum);
