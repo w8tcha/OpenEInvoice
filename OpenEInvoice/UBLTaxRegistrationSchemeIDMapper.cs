@@ -24,17 +24,20 @@ internal static class UBLTaxRegistrationSchemeIDMapper
 {
     internal static TaxRegistrationSchemeID Map(string value)
     {
-        if (value.Trim().Equals("VAT", StringComparison.OrdinalIgnoreCase))
+        var trimmed = value?.Trim() ?? string.Empty;
+        if (trimmed.Equals("VAT", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("VA", StringComparison.OrdinalIgnoreCase))
         {
             return TaxRegistrationSchemeID.VA;
         }
-        else if (value.Trim().Equals("ID", StringComparison.OrdinalIgnoreCase))
+        else if (trimmed.Length > 0)
         {
+            // In UBL the VAT identifier (BT-31/BT-48/BT-63) is the one with tax scheme "VAT", any other tax scheme
+            // (e.g. "ID", "FC", "TAX", "AAA") marks the local tax registration identifier (BT-32)
             return TaxRegistrationSchemeID.FC;
         }
         else
         {
-            return default(TaxRegistrationSchemeID).FromString(value);
+            return TaxRegistrationSchemeID.Unknown;
         }
     } // !Map()
 
