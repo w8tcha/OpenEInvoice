@@ -92,7 +92,7 @@
 							<tr>
 								<td>
 									{{ item.Name | html.escape }}
-									{{ if item.Description }}
+									{{ if !(string.empty item.Description) }}
 									<br />
 									<small>{{ item.Description | html.escape }}</small>
 									{{ end }}
@@ -100,11 +100,11 @@
 								<td>									
 									{{ item.SellerAssignedID | html.escape }}
 									<br />
-									{{ if item.BuyerAssignedID }}
+									{{ if !(string.empty item.BuyerAssignedID) }}
 									<small>Buyer assigned id: {{ item.BuyerAssignedID | html.escape }}</small>
 									{{ end }}
 									<br />
-									{{ if item.GlobalID }}
+									{{ if item.GlobalID && !(string.empty item.GlobalID.ID) }}
 									{{ if item.GlobalID.SchemeID != "Unknown" }}
 									<small>{{ item.GlobalID.SchemeID }}: {{ item.GlobalID.ID | html.escape }}</small>
 									{{ end }}

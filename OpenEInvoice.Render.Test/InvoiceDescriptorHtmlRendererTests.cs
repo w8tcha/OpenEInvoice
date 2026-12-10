@@ -201,6 +201,23 @@ public class InvoiceDescriptorHtmlRendererTests
 
 
     [TestMethod]
+    public async Task MissingOptionalItemValuesLeaveNoEmptyPlaceholders()
+    {
+        var desc = InvoiceDescriptor.CreateInvoice("RE-1", new DateTime(2024, 1, 1), CurrencyCodes.EUR);
+        desc.AddTradeLineItem(name: "No id", description: "", netUnitPrice: 1m, unitCode: QuantityCodes.H87, billedQuantity: 1m, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
+        desc.AddTradeLineItem(name: "With id", netUnitPrice: 1m, unitCode: QuantityCodes.H87, billedQuantity: 1m, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m,
+            id: new GlobalID(GlobalIDSchemeIdentifiers.EAN, "4012345001235"));
+
+        var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
+
+        StringAssert.Contains(html, "<small>EAN: 4012345001235</small>");
+        Assert.DoesNotContain("<small>: </small>", html);
+        Assert.DoesNotContain("<small></small>", html);
+        Assert.DoesNotContain("Buyer assigned id", html);
+    } // !MissingOptionalItemValuesLeaveNoEmptyPlaceholders()
+
+
+    [TestMethod]
     public async Task RendersDemoInvoiceFile()
     {
         var path = Path.Combine("..", "..", "..", "..", "demodata", "zugferd22", "zugferd_2p2_EXTENDED_Fremdwaehrung-factur-x.xml");
