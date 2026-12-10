@@ -385,6 +385,11 @@ public class InvoiceValidator
                 versionSpecificResults = _ValidateAccordingToVersion1(descriptor);
                 break;
             }
+            case ZUGFeRDVersion.Version20:
+            {
+                versionSpecificResults = _ValidateAccordingToVersion20(descriptor);
+                break;
+            }
             default:
             {
                 versionSpecificResults = new ValidationResult { IsValid = true };
@@ -413,6 +418,26 @@ public class InvoiceValidator
 
         return retval;
     } // !_ValidateAccordingToVersion1()
+
+
+    private static ValidationResult _ValidateAccordingToVersion20(InvoiceDescriptor descriptor)
+    {
+        var retval = new ValidationResult()
+        {
+            IsValid = true
+        };
+
+        // The ZUGFeRD 2.0 MINIMUM and BASIC WL schema only allow document type 751 (invoice information for
+        // accounting purposes): in Germany these profiles are no invoices in the sense of the VAT law.
+        // The type is not changed automatically, the caller has to decide.
+        if ((descriptor.Profile == Profile.Minimum || descriptor.Profile == Profile.BasicWL) && descriptor.Type != InvoiceType.InvoiceInformation)
+        {
+            retval.Messages.Add($"ZUGFeRD 2.0 {descriptor.Profile} only allows document type 751 (InvoiceType.InvoiceInformation), but the invoice has type {descriptor.Type}");
+            retval.IsValid = false;
+        }
+
+        return retval;
+    } // !_ValidateAccordingToVersion20()
 
 
     private static void _ValidateGlobalIDSchemeVersion1(ValidationResult retval, Party party, string role)

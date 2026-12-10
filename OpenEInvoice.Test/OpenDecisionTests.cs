@@ -76,4 +76,30 @@ public class OpenDecisionTests : TestBase
         Assert.AreEqual(0, stream.Position);
         Assert.AreEqual("471102", InvoiceDescriptor.Load(stream).InvoiceNo);
     } // !TestLoadDirectlyAfterSave()
+
+
+    [TestMethod]
+    [DataRow(Profile.Minimum)]
+    [DataRow(Profile.BasicWL)]
+    public void TestValidatorReportsWrongTypeForVersion20MinimumAndBasicWL(Profile profile)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Profile = profile;
+
+        var result = InvoiceValidator.Validate(desc, ZUGFeRDVersion.Version20);
+        Assert.IsTrue(result.Messages.Any(m => m.Contains("751")), string.Join(Environment.NewLine, result.Messages));
+        Assert.IsFalse(result.IsValid);
+
+        // the type is reported, not changed
+        Assert.AreEqual(InvoiceType.Invoice, desc.Type);
+
+        desc.Type = InvoiceType.InvoiceInformation;
+        Assert.IsFalse(InvoiceValidator.Validate(desc, ZUGFeRDVersion.Version20).Messages.Any(m => m.Contains("751")));
+
+        // other versions and profiles are not affected
+        desc.Type = InvoiceType.Invoice;
+        Assert.IsFalse(InvoiceValidator.Validate(desc, ZUGFeRDVersion.Version23).Messages.Any(m => m.Contains("751")));
+        desc.Profile = Profile.Comfort;
+        Assert.IsFalse(InvoiceValidator.Validate(desc, ZUGFeRDVersion.Version20).Messages.Any(m => m.Contains("751")));
+    } // !TestValidatorReportsWrongTypeForVersion20MinimumAndBasicWL()
 }
