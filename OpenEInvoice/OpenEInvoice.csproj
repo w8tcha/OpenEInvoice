@@ -14,7 +14,7 @@
     <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
     <AssemblyName>OpenEInvoice</AssemblyName>
     <SignAssembly>true</SignAssembly>
-    <AssemblyOriginatorKeyFile>ZUGFeRD.snk</AssemblyOriginatorKeyFile>
+    <AssemblyOriginatorKeyFile>OpenEInvoice.snk</AssemblyOriginatorKeyFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageReleaseNotes>First release as OpenEInvoice, the community-maintained continuation of ZUGFeRD-csharp 18.0.1.
 * Breaking: package, assembly and namespace renamed from ZUGFeRD-csharp / s2industries.ZUGFeRD to OpenEInvoice

@@ -18,8 +18,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ZUGFeRD.Excel\ZUGFeRD.Excel.csproj" />
-    <ProjectReference Include="..\ZUGFeRD\ZUGFeRD.csproj" />
+    <ProjectReference Include="..\OpenEInvoice.Excel\OpenEInvoice.Excel.csproj" />
+    <ProjectReference Include="..\OpenEInvoice\OpenEInvoice.csproj" />
   </ItemGroup>
 
 </Project>

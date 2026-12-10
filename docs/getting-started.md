@@ -72,7 +72,7 @@ Prerequisites:
 
 
 
-Open ZUGFeRD/ZUGFeRD.sln solution file. Choose Release or Debug mode and hit 'Build'. That's it.
+Open the OpenEInvoice.slnx solution file. Choose Release or Debug mode and hit 'Build'. That's it.
 
 
 

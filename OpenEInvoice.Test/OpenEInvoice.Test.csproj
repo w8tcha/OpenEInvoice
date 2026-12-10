@@ -26,7 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ZUGFeRD\ZUGFeRD.csproj" />
+    <ProjectReference Include="..\OpenEInvoice\OpenEInvoice.csproj" />
   </ItemGroup>
 
 </Project>

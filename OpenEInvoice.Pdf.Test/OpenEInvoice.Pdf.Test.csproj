@@ -5,11 +5,17 @@
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>OpenEInvoice.Excel.UnitTest</RootNamespace>
-    <AssemblyName>OpenEInvoice.Excel.UnitTest</AssemblyName>
-    <IsPackable>false</IsPackable>
-    <IsTestProject>true</IsTestProject>
+    <RootNamespace>OpenEInvoice.Pdf.Test</RootNamespace>
+    <AssemblyName>OpenEInvoice.Pdf.Test</AssemblyName>
+    <SignAssembly>True</SignAssembly>
+    <AssemblyOriginatorKeyFile>OpenEInvoice.Pdf.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="OpenEInvoice.Pdf.Test\**" />
+    <EmbeddedResource Remove="OpenEInvoice.Pdf.Test\**" />
+    <None Remove="OpenEInvoice.Pdf.Test\**" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
@@ -21,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ZUGFeRD.Excel\ZUGFeRD.Excel.csproj" />
+    <ProjectReference Include="..\OpenEInvoice.Pdf\OpenEInvoice.Pdf.csproj" />
   </ItemGroup>
 
   <ItemGroup>

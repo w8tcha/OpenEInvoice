@@ -59,7 +59,7 @@ public sealed class LoadTests : TestBase
     [TestMethod]
     public async Task BasicLoadPdfFileWithPassword()
     {
-        var path = @"..\..\..\..\ZUGFeRD.PDF.Test\PDFWithPassword.pdf";
+        var path = @"..\..\..\..\OpenEInvoice.Pdf.Test\PDFWithPassword.pdf";
         path = _makeSurePathIsCrossPlatformCompatible(path);
 
         var ex = await Assert.ThrowsExactlyAsync<Exception>(async () => await InvoicePdfProcessor.LoadFromPdfAsync(path));

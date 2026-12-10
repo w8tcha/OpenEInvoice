@@ -28,7 +28,7 @@
     <PackageProjectUrl>https://github.com/w8tcha/ZUGFeRD-csharp/</PackageProjectUrl>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <SignAssembly>True</SignAssembly>
-    <AssemblyOriginatorKeyFile>ZUGFeRD.PDF.snk</AssemblyOriginatorKeyFile>
+    <AssemblyOriginatorKeyFile>OpenEInvoice.Pdf.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -67,7 +67,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ZUGFeRD\ZUGFeRD.csproj" />
+    <ProjectReference Include="..\OpenEInvoice\OpenEInvoice.csproj" />
   </ItemGroup>
 
 </Project>

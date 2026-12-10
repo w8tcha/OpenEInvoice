@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/Tests/">
+    <Project Path="OpenEInvoice.Excel.Test/OpenEInvoice.Excel.Test.csproj" />
+    <Project Path="OpenEInvoice.Excel.UnitTest/OpenEInvoice.Excel.UnitTest.csproj" />
+    <Project Path="OpenEInvoice.Pdf.Test/OpenEInvoice.Pdf.Test.csproj" />
+    <Project Path="OpenEInvoice.Render.Demo/OpenEInvoice.Render.Demo.csproj" />
+    <Project Path="OpenEInvoice.Test/OpenEInvoice.Test.csproj" />
+  </Folder>
+  <Project Path="OpenEInvoice.Excel/OpenEInvoice.Excel.csproj" />
+  <Project Path="OpenEInvoice.Pdf/OpenEInvoice.Pdf.csproj" />
+  <Project Path="OpenEInvoice.Render/OpenEInvoice.Render.csproj" />
+  <Project Path="OpenEInvoice/OpenEInvoice.csproj" />
+</Solution>
