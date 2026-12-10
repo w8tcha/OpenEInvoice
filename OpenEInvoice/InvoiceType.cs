@@ -452,6 +452,17 @@ public enum InvoiceType
     FinalConstructionInvoice,
 
     /// <summary>
+    /// Customs invoice
+    /// EN16931 interpretation: Invoice
+    ///
+    /// Document/message required by the Customs in an importing country in which an exporter states the invoice
+    /// or other price, and specifies costs for freight, insurance and packing, etc., terms of delivery and payment,
+    /// for the purpose of determining the Customs value in the importing country of goods consigned to that country.
+    /// </summary>
+    [EnumStringValue("935")]
+    CustomsInvoice,
+
+    /// <summary>
     /// Unknown or missing document type code.
     ///
     /// Set by the readers when the invoice carries a type code (BT-3) that is not part of this list.

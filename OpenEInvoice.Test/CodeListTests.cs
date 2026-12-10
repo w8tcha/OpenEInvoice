@@ -294,4 +294,27 @@ public class CodeListTests : TestBase
         var document = reloaded.GetAdditionalReferencedDocuments().Single(d => d.ID == "REF-4711");
         Assert.AreEqual(code, document.ReferenceTypeCode);
     }
+
+
+    [TestMethod]
+    [DataRow(ZUGFeRDVersion.Version20)]
+    [DataRow(ZUGFeRDVersion.Version23)]
+    public void CustomsInvoiceTypeRoundTripsThroughCII(ZUGFeRDVersion version)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Type = InvoiceType.CustomsInvoice;
+
+        var output = _SaveToString(desc, version, Profile.Comfort);
+        Assert.Contains("<ram:TypeCode>935</ram:TypeCode>", output);
+        Assert.AreEqual(InvoiceType.CustomsInvoice, _Load(output).Type);
+    }
+
+
+    [TestMethod]
+    public void CustomsInvoiceTypeIsReadFromUBL()
+    {
+        // UBL is written for XRechnung only, where BR-DE-17 does not allow 935, so only reading is checked
+        var desc = _LoadModified(UBLPath, "<cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>", "<cbc:InvoiceTypeCode>935</cbc:InvoiceTypeCode>");
+        Assert.AreEqual(InvoiceType.CustomsInvoice, desc.Type);
+    }
 }
