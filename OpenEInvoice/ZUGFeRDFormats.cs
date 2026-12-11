@@ -175,5 +175,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Declaration of a service (DPS, version 1.02) of the national standard of the Brazilian electronic service invoice (NFS-e Nacional), unsigned
     /// </summary>
-    Nfse
+    Nfse,
+
+    /// <summary>
+    /// Taiwanese e-invoice of the Ministry of Finance (MIG 4.1): invoice F0401 and allowance G0401 for credit notes
+    /// </summary>
+    MigTaiwan
 }

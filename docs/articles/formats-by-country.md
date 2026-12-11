@@ -54,6 +54,7 @@ Most European formats are national specifications of the European standard EN 16
 | Malaysia | [Peppol PINT MY](https://docs.peppol.eu/poac/my/pint-my/) | UBL | Exchange over the Peppol network | Yes (`PintMY`) |
 | New Zealand | [Peppol PINT A-NZ](https://www.procurement.govt.nz) | UBL | B2G | Yes (`PintAUNZ`) |
 | Singapore | [InvoiceNow, Peppol PINT SG](https://www.imda.gov.sg/invoicenow) | UBL | B2G; GST-registered businesses being phased in | Yes (`PintSG`) |
+| Taiwan | [E-invoice (MIG 4.1)](https://www.einvoice.nat.gov.tw) | own XML, uploaded through the Turnkey | Required for B2B and B2C (uniform invoices) | Yes, F0401 and G0401 (`ZUGFeRDFormats.MigTaiwan`) |
 
 ## Middle East and Africa
 
@@ -820,3 +821,28 @@ The signature, the transmission to the Sefin Nacional, the events (cancellation,
 - **Values and ISSQN:** the value of the service is the sum of the lines before their discounts; line discounts and document allowances are written as unconditional discount. Charges are not supported. The ISSQN is the VAT category: `S` taxable, `O` not subject to ISSQN (não incidência); it is included in the prices, not withheld, and its rate comes from the parameters of the municipality, so `pAliq` is not written. For ME/EPP the rate of the lines is the approximate rate of the Simples Nacional (`pTotTribSN`); otherwise no approximate taxes are given (`indTotTrib` 0). When reading an NFS-e, `TaxTotalAmount` is the ISSQN and the line rate the applied rate.
 
 PIS, COFINS and the withheld federal taxes, IBS and CBS of the tax reform, construction works, events, intermediaries and municipalities whose rate must be given in the DPS are not written. The output is checked against the national schemas of version 1.02 (NT 009), as mirrored in the MIT-licensed https://github.com/Fm-s/open-nfse, and DPS and an NFS-e from the MIT-licensed https://github.com/nfse-nacional/nfse-php are read and rewritten to valid DPS with the same values.
+
+## Writing a Taiwanese e-invoice (Taiwan)
+
+Taiwanese businesses issue uniform invoices (統一發票) as e-invoices of the Ministry of Finance, uploaded to the e-invoice platform with the Turnkey software or a value-added center. OpenEInvoice writes and reads the invoice (F0401) and, for credit notes, the allowance (折讓證明單, G0401) of MIG 4.1, and reads MIG 4.0 as well; `InvoiceDescriptor.Load()` recognises them automatically. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("KZ10000101", DateTime.Now, CurrencyCodes.TWD);       // track and number assigned by the Ministry of Finance
+desc.SetSeller("示範股份有限公司", null, "台北市", "中正區重慶南路一段122號", CountryCodes.TW);
+desc.AddSellerTaxRegistration("12345675", TaxRegistrationSchemeID.VA);                           // business administration number (統一編號)
+desc.SetBuyer("買方股份有限公司", null, "新北市", "板橋區中山路一段161號", CountryCodes.TW);
+desc.AddBuyerTaxRegistration("04595257", TaxRegistrationSchemeID.VA);                            // none for a consumer
+desc.AddTradeLineItem("鉛筆", netUnitPrice: 25m, unitCode: QuantityCodes.C62, billedQuantity: 100m, categoryCode: TaxCategoryCodes.S, taxPercent: 5m);
+desc.Save("F0401.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.MigTaiwan);
+```
+
+The envelope and signature of the Turnkey, the upload, the cancellation messages (F0501, G0501), carriers, donations and the printed proof are not part of OpenEInvoice. The mapping:
+
+- **Number:** an invoice number is the track of two letters and eight digits (KZ10000101) from the numbers allocated by the Ministry of Finance; an allowance number has up to 16 characters. The anti-counterfeit random number is that in `UniversallyUniqueIdentifier` when it has four digits, else drawn at random; a read invoice sets it there.
+- **Parties:** the business administration number (eight digits) is a tax registration or legal organization id. The seller needs its name and address (city and street), the person in charge, phone and e-mail come from `SellerContact`. A buyer with a business administration number is a business (B2B); otherwise the invoice is for a consumer (B2C) with the identifier 0000000000.
+- **Business tax:** lines are taxable at 5 % (category S), zero-rated (`Z`) or exempt (`E`); different types give the mixed tax type 9. For businesses the prices are net and the tax of 5 % of the taxable sales is rounded to whole dollars; for consumers the prices include the tax and the tax amount is 0, as the law requires. Zero-rated invoices need the reason (71 to 79) as `TaxExemptionReason` of the zero-rated lines; reason 71 (export of goods) is marked as cleared through customs.
+- **Discounts:** line discounts are part of the unit price. Document allowances and charges and line charges are not supported.
+- **Allowances:** a credit note is an allowance issued by the seller; it refers to the e-invoice it reduces (`AddInvoiceReferencedDocument` with its number and date) and is written with net amounts and the tax per line, also for consumers.
+- **Further fields:** the notes are the main remark, the order number the related number, and the seller's article number of a line its related number.
+
+Only invoices in New Taiwan dollars are written; special tax rates (type 4), foreign currency amounts, bonded area marks and the B2B exchange messages (A0101) are not. The 4.1 schemas are not published outside the e-invoice platform: the output is checked against the MIG 4.0 schemas with the 4.1 namespace, as mirrored in the MIT-licensed https://github.com/uxb2bralph/EIVO2025, and the official MIG 4.1 sample files are read and rewritten to the same totals and line amounts.
