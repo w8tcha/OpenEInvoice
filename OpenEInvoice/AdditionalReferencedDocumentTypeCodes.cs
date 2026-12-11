@@ -54,5 +54,12 @@ public enum AdditionalReferencedDocumentTypeCode
     /// The amount is given in the document description.
     /// </summary>
     [EnumStringValue("sgdtotal-incl-gst")]
-    SgdTotalInclGstSG = 10002
+    SgdTotalInclGstSG = 10002,
+
+    /// <summary>
+    /// AE, invoice total including VAT in AED, when the invoice is in a foreign currency (Peppol PINT AE, BTAE-20, ibr-175-ae).
+    /// The amount is given in the document description.
+    /// </summary>
+    [EnumStringValue("aedtotal-incl-vat")]
+    AedTotalInclVatAE = 10003
 }

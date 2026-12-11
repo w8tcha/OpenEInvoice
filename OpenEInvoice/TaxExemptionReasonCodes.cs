@@ -846,5 +846,29 @@ public enum TaxExemptionReasonCodes
     /// Exempt based on Article 8 of Law 8/1991 of 25 March. Only for domestic invoicing in Spain
     /// </summary>
     [EnumStringValue("VATEX-ES-IPSI8")]
-    VATEX_ES_IPSI8
+    VATEX_ES_IPSI8,
+
+    /// <summary>
+    /// UAE: certain financial services (Peppol PINT AE)
+    /// </summary>
+    [EnumStringValue("DL8.46.1")]
+    DL8_46_1_AE,
+
+    /// <summary>
+    /// UAE: supply of residential units, lease or sale (Peppol PINT AE)
+    /// </summary>
+    [EnumStringValue("DL8.46.2")]
+    DL8_46_2_AE,
+
+    /// <summary>
+    /// UAE: bare land (Peppol PINT AE)
+    /// </summary>
+    [EnumStringValue("DL8.46.3")]
+    DL8_46_3_AE,
+
+    /// <summary>
+    /// UAE: local passenger transport (Peppol PINT AE)
+    /// </summary>
+    [EnumStringValue("DL8.46.4")]
+    DL8_46_4_AE
 }

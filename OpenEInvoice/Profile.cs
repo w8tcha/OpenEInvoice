@@ -113,7 +113,13 @@ public enum Profile
     /// Peppol PINT MY, the billing specification of Malaysia (https://docs.peppol.eu/poac/my/pint-my/).
     /// Only the UBL syntax is supported.
     /// </summary>
-    PintMY = 4096
+    PintMY = 4096,
+
+    /// <summary>
+    /// Peppol PINT AE, the billing specification of the United Arab Emirates (https://docs.peppol.eu/poac/ae/pint-ae/).
+    /// Only the UBL syntax is supported.
+    /// </summary>
+    PintAE = 8192
 }
 
 
@@ -134,6 +140,7 @@ public static class ProfileExtensions
     internal const string PintJPSpecificationIdentifier = "urn:peppol:pint:billing-1@jp-1";
     internal const string PintSGSpecificationIdentifier = "urn:peppol:pint:billing-1@sg-1";
     internal const string PintMYSpecificationIdentifier = "urn:peppol:pint:billing-1@my-1";
+    internal const string PintAESpecificationIdentifier = "urn:peppol:pint:billing-1@ae-1";
 
     /// <summary>
     /// Business process identifier (BT-23) used by the Peppol PINT billing specifications
@@ -185,7 +192,8 @@ public static class ProfileExtensions
                 { PintAUNZSpecificationIdentifier, Profile.PintAUNZ },
                 { PintJPSpecificationIdentifier, Profile.PintJP },
                 { PintSGSpecificationIdentifier, Profile.PintSG },
-                { PintMYSpecificationIdentifier, Profile.PintMY }
+                { PintMYSpecificationIdentifier, Profile.PintMY },
+                { PintAESpecificationIdentifier, Profile.PintAE }
             };
 
             // the identifier may be surrounded by white space in pretty printed XML
@@ -257,6 +265,7 @@ public static class ProfileExtensions
                         case Profile.PintJP: return PintJPSpecificationIdentifier;
                         case Profile.PintSG: return PintSGSpecificationIdentifier;
                         case Profile.PintMY: return PintMYSpecificationIdentifier;
+                        case Profile.PintAE: return PintAESpecificationIdentifier;
                         default: throw new UnsupportedException($"Profile {_} is not supported by ZUGFeRD version 2.3");
                     }
                 default:
@@ -288,7 +297,7 @@ public static class ProfileExtensions
         /// </summary>
         internal bool IsPint()
         {
-            return _.In(Profile.PintAUNZ, Profile.PintJP, Profile.PintSG, Profile.PintMY);
+            return _.In(Profile.PintAUNZ, Profile.PintJP, Profile.PintSG, Profile.PintMY, Profile.PintAE);
         }
 
         /// <summary>

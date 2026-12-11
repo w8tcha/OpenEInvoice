@@ -25,6 +25,13 @@ namespace OpenEInvoice;
 public class ContractReferencedDocument : BaseReferencedDocument
 {
     /// <summary>
+    /// Description of the contract, written to UBL as cbc:DocumentDescription.
+    ///
+    /// Peppol PINT AE: contract value (BTAE-05), e.g. "AED200000".
+    /// </summary>
+    public string Description { get; set; }
+
+    /// <summary>
     /// Reference to the contract position BT-X-25
     /// </summary>
     public string LineID { get; set; }

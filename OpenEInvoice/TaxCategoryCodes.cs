@@ -291,5 +291,10 @@ public enum TaxCategoryCodes
     /// <summary>
     /// Malaysia: tourism tax
     /// </summary>
-    TTX
+    TTX,
+
+    /// <summary>
+    /// UAE: standard rate additional VAT, used for the profit margin scheme (Peppol PINT AE)
+    /// </summary>
+    N
 }

@@ -96,6 +96,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         // BT-23, falls back to the Peppol billing process if none is given
         var defaultBusinessProcess = descriptor.Profile.IsPint() ? ProfileExtensions.PintBusinessProcessIdentifier : "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
         _Writer.WriteElementString("cbc", "ProfileID", string.IsNullOrWhiteSpace(_Descriptor.BusinessProcess) ? defaultBusinessProcess : _Descriptor.BusinessProcess);
+        _Writer.WriteOptionalElementString("cbc", "ProfileExecutionID", _Descriptor.TransactionTypeCode); // BTAE-02
 
         _Writer.WriteElementString("cbc", "ID", _Descriptor.InvoiceNo); //Rechnungsnummer
         _Writer.WriteOptionalElementString("cbc", "UUID", _Descriptor.UniversallyUniqueIdentifier);
@@ -173,7 +174,9 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         _Writer.WriteOptionalElementString("cbc", "BuyerReference", _Descriptor.ReferenceOrderNo);
 
-        if (_Descriptor.BillingPeriodStart.HasValue || _Descriptor.BillingPeriodEnd.HasValue || taxPointDateCode.HasValue)
+        // BT-8 and the billing frequency (BTAE-06) share cbc:DescriptionCode
+        var periodDescriptionCode = taxPointDateCode.HasValue ? _MapTaxPointDateCode(taxPointDateCode.Value) : _Descriptor.BillingFrequencyCode;
+        if (_Descriptor.BillingPeriodStart.HasValue || _Descriptor.BillingPeriodEnd.HasValue || !string.IsNullOrWhiteSpace(periodDescriptionCode))
         {
             _Writer.WriteStartElement("cac", "InvoicePeriod");
 
@@ -185,12 +188,17 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             {
                 _Writer.WriteElementString("cbc", "EndDate", _formatDate(_Descriptor.BillingPeriodEnd.Value, false, true));
             }
-            if (taxPointDateCode.HasValue)
-            {
-                _Writer.WriteElementString("cbc", "DescriptionCode", _MapTaxPointDateCode(taxPointDateCode.Value)); // BT-8
-            }
+            _Writer.WriteOptionalElementString("cbc", "DescriptionCode", periodDescriptionCode); // BT-8, BTAE-06
 
             _Writer.WriteEndElement(); // !InvoicePeriod
+        }
+
+        // BTAE-03, the UBL invoice has no discrepancy response
+        if (!isInvoice && !string.IsNullOrWhiteSpace(_Descriptor.CreditNoteReasonCode))
+        {
+            _Writer.WriteStartElement("cac", "DiscrepancyResponse");
+            _Writer.WriteElementString("cbc", "ResponseCode", _Descriptor.CreditNoteReasonCode);
+            _Writer.WriteEndElement(); // !DiscrepancyResponse
         }
 
         // OrderReference is optional
@@ -239,13 +247,11 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !ReceiptDocumentReference
         }
 
-        // OriginatorDocumentReference: the tender or lot reference (BT-17) is an additional referenced document
-        // with type code 50 in the model (as in CII), UBL has a dedicated element for it
-        foreach (var document in _Descriptor.AdditionalReferencedDocuments.Where(_IsTenderOrLotReference))
+        // the UBL invoice has the statement and originator references before the contract reference,
+        // the UBL credit note after the additional document references
+        if (isInvoice)
         {
-            _Writer.WriteStartElement("cac", "OriginatorDocumentReference");
-            _Writer.WriteElementString("cbc", "ID", document.ID); // BT-17
-            _Writer.WriteEndElement(); // !OriginatorDocumentReference
+            _WriteStatementAndOriginatorReferences();
         }
 
         // ContractDocumentReference
@@ -253,6 +259,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         {
             _Writer.WriteStartElement("cac", "ContractDocumentReference");
             _Writer.WriteOptionalElementString("cbc", "ID", _Descriptor.ContractReferencedDocument.ID);
+            _Writer.WriteOptionalElementString("cbc", "DocumentDescription", _Descriptor.ContractReferencedDocument.Description); // BTAE-05
             _Writer.WriteEndElement(); // !ContractDocumentReference
         }
 
@@ -313,6 +320,11 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !AdditionalDocumentReference
         }
 
+        if (!isInvoice)
+        {
+            _WriteStatementAndOriginatorReferences();
+        }
+
         // ProjectReference (only defined in the UBL Invoice schema)
         if (isInvoice && _Descriptor.SpecifiedProcuringProject != null)
         {
@@ -337,14 +349,20 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         _writePayeeParty(_Writer, _Descriptor.Payee);
 
+        _WritePartyWithIdentifier("BuyerCustomerParty", _Descriptor.BeneficiaryID); // BTAE-01
+        _WritePartyWithIdentifier("SellerSupplierParty", _Descriptor.PrincipalID); // BTAE-14
+
         if (_Descriptor.SellerTaxRepresentative != null)
         {
             // BG-11 with the tax representative's VAT identifier (BT-63, BR-56)
             _writeOptionalParty(_Writer, PartyTypes.SellerTaxRepresentativeTradeParty, _Descriptor.SellerTaxRepresentative, taxRegistrations: _Descriptor.SellerTaxRepresentativeTaxRegistration);
         }
 
+        // Incoterms (BTAE-22), only written for PINT: EN 16931 has no business term for them
+        var incoterms = _Descriptor.Profile.IsPint() ? _Descriptor.ApplicableTradeDeliveryTermsCode : null;
+
         // Delivery = ShipToTradeParty
-        if ((_Descriptor.ShipTo != null) || (_Descriptor.ActualDeliveryDate.HasValue))
+        if ((_Descriptor.ShipTo != null) || (_Descriptor.ActualDeliveryDate.HasValue) || incoterms.HasValue)
         {
             _Writer.WriteStartElement("cac", "Delivery");
 
@@ -402,6 +420,16 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                     _Writer.WriteEndElement(); // !PartyName
                     _Writer.WriteEndElement(); // !DeliveryParty
                 }
+            }
+
+            if (incoterms.HasValue)
+            {
+                _Writer.WriteStartElement("cac", "DeliveryTerms");
+                _Writer.WriteStartElement("cbc", "ID");
+                _Writer.WriteAttributeString("schemeID", "Incoterms");
+                _Writer.WriteValue(incoterms.Value.EnumToString());
+                _Writer.WriteEndElement(); // !ID
+                _Writer.WriteEndElement(); // !DeliveryTerms
             }
 
             _Writer.WriteEndElement(); // !Delivery
@@ -516,6 +544,11 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !PaymentTerms
         }
 
+        if (!isInvoice)
+        {
+            _WriteTaxExchangeRate();
+        }
+
         #region AllowanceCharge
         // keep the order in which the allowances and charges were added / read
         foreach (var allowanceCharge in descriptor.TradeAllowanceCharges.Where(t => t is TradeAllowance { ChargeIndicator: false } or TradeCharge { ChargeIndicator: true }))
@@ -523,6 +556,11 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _WriteDocumentLevelAllowanceCharges(allowanceCharge);
         } // !foreach(allowanceCharge)
         #endregion
+
+        if (isInvoice)
+        {
+            _WriteTaxExchangeRate();
+        }
 
         // Tax Total
         if (_Descriptor.AnyApplicableTradeTaxes() && (_Descriptor.TaxTotalAmount != null))
@@ -605,6 +643,66 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         stream.Seek(streamPosition, SeekOrigin.Begin);
 
     }
+
+
+    /// <summary>
+    /// cac:BuyerCustomerParty or cac:SellerSupplierParty that only carries a party identifier
+    /// </summary>
+    private void _WritePartyWithIdentifier(string elementName, string id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return;
+        }
+
+        _Writer.WriteStartElement("cac", elementName);
+        _Writer.WriteStartElement("cac", "Party");
+        _Writer.WriteStartElement("cac", "PartyIdentification");
+        _Writer.WriteElementString("cbc", "ID", id);
+        _Writer.WriteEndElement(); // !PartyIdentification
+        _Writer.WriteEndElement(); // !Party
+        _Writer.WriteEndElement(); // elementName
+    } // !_WritePartyWithIdentifier()
+
+
+    /// <summary>
+    /// Exchange rate from the invoice currency to the tax accounting currency (BTAE-04)
+    /// </summary>
+    private void _WriteTaxExchangeRate()
+    {
+        if (!_Descriptor.TaxExchangeRate.HasValue || !_Descriptor.TaxCurrency.HasValue)
+        {
+            return;
+        }
+
+        _Writer.WriteStartElement("cac", "TaxExchangeRate");
+        _Writer.WriteElementString("cbc", "SourceCurrencyCode", _Descriptor.Currency.EnumToString());
+        _Writer.WriteElementString("cbc", "TargetCurrencyCode", _Descriptor.TaxCurrency.Value.EnumToString());
+        _Writer.WriteElementString("cbc", "CalculationRate",
+            _Descriptor.TaxExchangeRate.Value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture));
+        _Writer.WriteEndElement(); // !TaxExchangeRate
+    } // !_WriteTaxExchangeRate()
+
+
+    private void _WriteStatementAndOriginatorReferences()
+    {
+        // StatementDocumentReference: customs reference number (BTAE-21)
+        if (!string.IsNullOrWhiteSpace(_Descriptor.CustomsReferenceNumber))
+        {
+            _Writer.WriteStartElement("cac", "StatementDocumentReference");
+            _Writer.WriteElementString("cbc", "ID", _Descriptor.CustomsReferenceNumber);
+            _Writer.WriteEndElement(); // !StatementDocumentReference
+        }
+
+        // OriginatorDocumentReference: the tender or lot reference (BT-17) is an additional referenced document
+        // with type code 50 in the model (as in CII), UBL has a dedicated element for it
+        foreach (var document in _Descriptor.AdditionalReferencedDocuments.Where(_IsTenderOrLotReference))
+        {
+            _Writer.WriteStartElement("cac", "OriginatorDocumentReference");
+            _Writer.WriteElementString("cbc", "ID", document.ID); // BT-17
+            _Writer.WriteEndElement(); // !OriginatorDocumentReference
+        }
+    } // !_WriteStatementAndOriginatorReferences()
 
 
     private static bool _IsTenderOrLotReference(AdditionalReferencedDocument document)
@@ -695,7 +793,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         _Writer.WriteStartElement("cac", "TaxCategory");
         _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.CategoryCode.EnumToString());
-        if (tradeAllowanceCharge.Tax?.Percent != null && !_HasNoTaxRate(tradeAllowanceCharge.Tax.CategoryCode)) // BR-O-06, BR-O-07, aligned-ibrp-048 (MY)
+        if (tradeAllowanceCharge.Tax?.Percent != null && tradeAllowanceCharge.Tax.CategoryCode is not (TaxCategoryCodes.O or TaxCategoryCodes.TTX)) // BR-O-06, BR-O-07, aligned-ibrp-048 (MY); exempt allowances keep the rate 0 (aligned-ibrp-e-06)
         {
             _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tradeAllowanceCharge.Tax.Percent));
         }
@@ -868,6 +966,16 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); //!StandardItemIdentification
         }
 
+        if (!string.IsNullOrWhiteSpace(tradeLineItem.ServiceAccountingCode)) // BTAE-17
+        {
+            _Writer.WriteStartElement("cac", "AdditionalItemIdentification");
+            _Writer.WriteStartElement("cbc", "ID");
+            _Writer.WriteAttributeString("schemeID", "SAC");
+            _Writer.WriteValue(tradeLineItem.ServiceAccountingCode);
+            _Writer.WriteEndElement(); // !ID
+            _Writer.WriteEndElement(); // !AdditionalItemIdentification
+        }
+
         if (tradeLineItem.OriginTradeCountry.HasValue) // BT-159
         {
             _Writer.WriteStartElement("cac", "OriginCountry");
@@ -875,7 +983,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !OriginCountry
         }
 
-        _WriteCommodityClassification(_Writer, tradeLineItem.GetDesignatedProductClassifications());
+        _WriteCommodityClassification(_Writer, tradeLineItem.GetDesignatedProductClassifications(), tradeLineItem.NatureCode, tradeLineItem.ItemTypeCode);
 
         //[UBL-SR-48] - Invoice lines shall have one and only one classified tax category.
         _Writer.WriteStartElement("cac", "ClassifiedTaxCategory");
@@ -885,6 +993,16 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tradeLineItem.TaxPercent));
         }
 
+        // PINT AE requires the exemption reason on exempt lines (ibr-167-ae); EN 16931 has it on the VAT breakdown only
+        if ((_Descriptor.Profile == Profile.PintAE) && _AllowsTaxExemptionReason(tradeLineItem.TaxCategoryCode))
+        {
+            if (tradeLineItem.TaxExemptionReasonCode.HasValue)
+            {
+                _Writer.WriteElementString("cbc", "TaxExemptionReasonCode", tradeLineItem.TaxExemptionReasonCode.Value.EnumToString());
+            }
+            _Writer.WriteOptionalElementString("cbc", "TaxExemptionReason", tradeLineItem.TaxExemptionReason);
+        }
+
         _Writer.WriteStartElement("cac", "TaxScheme");
         _Writer.WriteElementString("cbc", "ID", (tradeLineItem.TaxType ?? TaxTypes.VAT).EnumToString()); // the tax scheme is mandatory, EN 16931 only knows VAT
         _Writer.WriteEndElement();// !TaxScheme
@@ -892,6 +1010,15 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         _Writer.WriteEndElement();// !ClassifiedTaxCategory
 
         _writeApplicableProductCharacteristics(_Writer, tradeLineItem.ApplicableProductCharacteristics);
+
+        if (!string.IsNullOrWhiteSpace(tradeLineItem.LotNumber)) // BTAE-24
+        {
+            _Writer.WriteStartElement("cac", "ItemInstance");
+            _Writer.WriteStartElement("cac", "LotIdentification");
+            _Writer.WriteElementString("cbc", "LotNumberID", tradeLineItem.LotNumber);
+            _Writer.WriteEndElement(); // !LotIdentification
+            _Writer.WriteEndElement(); // !ItemInstance
+        }
 
         _Writer.WriteEndElement(); //!Item
 
@@ -943,6 +1070,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         {
             _WriteTradeLineItem(subTradeLineItem, isInvoice, options);
         }
+
+        _WriteItemPriceExtension(tradeLineItem, Math.Round(lineTotalAmount, 2, MidpointRounding.AwayFromZero));
 
         _Writer.WriteEndElement(); //!InvoiceLine
     }
@@ -1032,10 +1161,55 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
     /// Tax categories without a tax rate: outside the scope of VAT (O), and the Malaysian tourism tax (TTX),
     /// which is a flat amount per night
     /// </summary>
-    private static bool _HasNoTaxRate(TaxCategoryCodes? categoryCode)
+    private bool _HasNoTaxRate(TaxCategoryCodes? categoryCode)
     {
-        return categoryCode is TaxCategoryCodes.O or TaxCategoryCodes.TTX;
+        // PINT AE: exempt lines and breakdowns carry no rate (aligned-ibrp-e-05, ibr-119-ae), unlike EN 16931 (BR-E-05)
+        return categoryCode is TaxCategoryCodes.O or TaxCategoryCodes.TTX
+               || ((categoryCode == TaxCategoryCodes.E) && (_Descriptor.Profile == Profile.PintAE));
     } // !_HasNoTaxRate()
+
+
+    /// <summary>
+    /// Line amount including tax (BTAE-10) and line tax amount (BTAE-08) in cac:ItemPriceExtension.
+    /// For PINT AE they are required and calculated if not given.
+    /// </summary>
+    private void _WriteItemPriceExtension(TradeLineItem tradeLineItem, decimal lineNetAmount)
+    {
+        var lineTaxAmount = tradeLineItem.LineTaxAmount;
+        var lineTotalAmount = tradeLineItem.LineTotalAmountIncludingTax;
+
+        if (_Descriptor.Profile == Profile.PintAE)
+        {
+            // exempt lines have no line tax amount (ibr-163-ae), zero rated and reverse charge lines a zero one (ibr-165-ae, ibr-162-ae)
+            if (tradeLineItem.TaxCategoryCode == TaxCategoryCodes.E)
+            {
+                lineTaxAmount = null;
+            }
+            else if (!lineTaxAmount.HasValue)
+            {
+                lineTaxAmount = tradeLineItem.TaxCategoryCode is TaxCategoryCodes.Z or TaxCategoryCodes.AE or TaxCategoryCodes.O
+                    ? 0m
+                    : Math.Round(lineNetAmount * tradeLineItem.TaxPercent / 100m, 2, MidpointRounding.AwayFromZero);
+            }
+
+            lineTotalAmount ??= lineNetAmount + (lineTaxAmount ?? 0m);
+        }
+
+        if (!lineTotalAmount.HasValue && !lineTaxAmount.HasValue)
+        {
+            return;
+        }
+
+        _Writer.WriteStartElement("cac", "ItemPriceExtension");
+        _writeOptionalAmount(_Writer, "cbc", "Amount", lineTotalAmount, forceCurrency: true); // BTAE-10
+        if (lineTaxAmount.HasValue)
+        {
+            _Writer.WriteStartElement("cac", "TaxTotal");
+            _writeOptionalAmount(_Writer, "cbc", "TaxAmount", lineTaxAmount, forceCurrency: true); // BTAE-08
+            _Writer.WriteEndElement(); // !TaxTotal
+        }
+        _Writer.WriteEndElement(); // !ItemPriceExtension
+    } // !_WriteItemPriceExtension()
 
 
     /// <summary>
@@ -1065,22 +1239,33 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
     } // !_GetTaxSchemeID()
 
 
-    private void _WriteCommodityClassification(ProfileAwareXmlTextWriter writer, List<DesignatedProductClassification> designatedProductClassifications)
+    private void _WriteCommodityClassification(ProfileAwareXmlTextWriter writer, List<DesignatedProductClassification> designatedProductClassifications,
+        string natureCode = null, string itemTypeCode = null)
     {
-        if ((designatedProductClassifications == null) || (designatedProductClassifications.Count == 0))
+        var classifications = (designatedProductClassifications ?? []).Where(c => c.ListID != null).ToList();
+
+        // PINT AE puts the nature code (BTAE-09) and item type (BTAE-13) into the first classification
+        var hasUaeCodes = !string.IsNullOrWhiteSpace(natureCode) || !string.IsNullOrWhiteSpace(itemTypeCode);
+        if (hasUaeCodes && (classifications.Count == 0))
         {
+            writer.WriteStartElement("cac", "CommodityClassification");
+            writer.WriteOptionalElementString("cbc", "NatureCode", natureCode);
+            writer.WriteOptionalElementString("cbc", "CommodityCode", itemTypeCode);
+            writer.WriteEndElement(); // !CommodityClassification
             return;
         }
 
         // one CommodityClassification per code: it holds exactly one ItemClassificationCode (PEPPOL-EN16931-R246)
-        foreach (var classification in designatedProductClassifications)
+        for (var i = 0; i < classifications.Count; i++)
         {
-            if (classification.ListID == null)
-            {
-                continue;
-            }
+            var classification = classifications[i];
 
             writer.WriteStartElement("cac", "CommodityClassification");
+            if (i == 0)
+            {
+                writer.WriteOptionalElementString("cbc", "NatureCode", natureCode);
+                writer.WriteOptionalElementString("cbc", "CommodityCode", itemTypeCode);
+            }
             writer.WriteStartElement("cbc", "ItemClassificationCode"); // BT-158
             _Writer.WriteAttributeString("listID", classification.ListID.EnumToString()); // BT-158-1
 
@@ -1276,6 +1461,15 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                         {
                             _Writer.WriteAttributeString("schemeID", party.SpecifiedLegalOrganization.ID.SchemeID.Value.EnumToString());
                         }
+                        // PINT AE: registration type (BTAE-15, BTAE-16) and issuing authority or passport country (BTAE-11/12/18/19)
+                        if (!string.IsNullOrWhiteSpace(party.SpecifiedLegalOrganization.RegistrationTypeCode))
+                        {
+                            _Writer.WriteAttributeString("schemeAgencyID", party.SpecifiedLegalOrganization.RegistrationTypeCode);
+                        }
+                        if (!string.IsNullOrWhiteSpace(party.SpecifiedLegalOrganization.RegistrationAuthority))
+                        {
+                            _Writer.WriteAttributeString("schemeAgencyName", party.SpecifiedLegalOrganization.RegistrationAuthority);
+                        }
                         _Writer.WriteValue(party.SpecifiedLegalOrganization.ID.ID);
                         _Writer.WriteEndElement(); // !CompanyID
                     }
@@ -1411,7 +1605,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         return type switch
         {
             // 71
-            InvoiceType.RequestForPayment or InvoiceType.DebitNoteRelatedToGoodsOrServices or InvoiceType.MeteredServicesInvoice or InvoiceType.DebitnoteRelatedToFinancialAdjustments or InvoiceType.TaxNotification or InvoiceType.FinalPaymentRequestBasedOnCompletionOfWork or InvoiceType.PaymentRequestForCompletedUnits or InvoiceType.PartialInvoice or InvoiceType.CommercialInvoiceWithPackingList or InvoiceType.Invoice or InvoiceType.CommissionNote or InvoiceType.DebitNote or InvoiceType.Correction or InvoiceType.PrepaymentInvoice or InvoiceType.TaxInvoice or InvoiceType.SelfBilledInvoice or InvoiceType.FactoredInvoice or InvoiceType.ConsignmentInvoice or InvoiceType.ForwardersInvoiceDiscrepancyReport or InvoiceType.InsurersInvoice or InvoiceType.ForwardersInvoice or InvoiceType.FreightInvoice or InvoiceType.ClaimNotification or InvoiceType.ConsularInvoice or InvoiceType.PartialConstructionInvoice or InvoiceType.PartialFinalConstructionInvoice or InvoiceType.FinalConstructionInvoice => true,
+            InvoiceType.RequestForPayment or InvoiceType.DebitNoteRelatedToGoodsOrServices or InvoiceType.MeteredServicesInvoice or InvoiceType.DebitnoteRelatedToFinancialAdjustments or InvoiceType.TaxNotification or InvoiceType.FinalPaymentRequestBasedOnCompletionOfWork or InvoiceType.PaymentRequestForCompletedUnits or InvoiceType.PartialInvoice or InvoiceType.CommercialInvoiceWithPackingList or InvoiceType.Invoice or InvoiceType.CommissionNote or InvoiceType.DebitNote or InvoiceType.Correction or InvoiceType.PrepaymentInvoice or InvoiceType.TaxInvoice or InvoiceType.SelfBilledInvoice or InvoiceType.FactoredInvoice or InvoiceType.ConsignmentInvoice or InvoiceType.ForwardersInvoiceDiscrepancyReport or InvoiceType.InsurersInvoice or InvoiceType.ForwardersInvoice or InvoiceType.FreightInvoice or InvoiceType.ClaimNotification or InvoiceType.ConsularInvoice or InvoiceType.PartialConstructionInvoice or InvoiceType.PartialFinalConstructionInvoice or InvoiceType.FinalConstructionInvoice or InvoiceType.OutOfScopeOfVatInvoice => true,
             // 81
             InvoiceType.CreditNoteRelatedToGoodsOrServices or InvoiceType.CreditNoteRelatedToFinancialAdjustments or InvoiceType.CreditNote or InvoiceType.FactoredCreditNote or InvoiceType.ForwardersCreditNote => false,
             _ => throw new NotImplementedException($"Invoice type {type} not implemented in UBL writer.")

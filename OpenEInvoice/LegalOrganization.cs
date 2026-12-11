@@ -52,4 +52,22 @@ public class LegalOrganization
     /// A name by which the party is known, other than party name (also known as Business name).
     /// </summary>
     public string TradingBusinessName { get; set; }
+
+    /// <summary>
+    /// Type of the legal registration identifier, written to UBL as the scheme agency ID of the identifier
+    /// (cbc:CompanyID/@schemeAgencyID).
+    ///
+    /// Peppol PINT AE: BTAE-15 (seller) and BTAE-16 (buyer), "TL" (commercial/trade license), "EID" (Emirates ID),
+    /// "PAS" (passport) or "CD" (cabinet decision).
+    /// </summary>
+    public string RegistrationTypeCode { get; set; }
+
+    /// <summary>
+    /// Issuer of the legal registration identifier, written to UBL as the scheme agency name of the identifier
+    /// (cbc:CompanyID/@schemeAgencyName).
+    ///
+    /// Peppol PINT AE: the authority name for a trade license (BTAE-12 seller, BTAE-11 buyer), or the ISO 3166-1
+    /// code of the issuing country for a passport (BTAE-18 seller, BTAE-19 buyer).
+    /// </summary>
+    public string RegistrationAuthority { get; set; }
 }

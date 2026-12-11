@@ -1,5 +1,10 @@
 # OpenEInvoice
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/openeinvoice-banner-dark.png">
+  <img alt="OpenEInvoice" src="docs/images/openeinvoice-banner-light.png" width="640">
+</picture>
+
 [![NuGet Version](https://img.shields.io/nuget/v/ZUGFeRD-CSharp.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/ZUGFeRD-CSharp)
 ![Model](https://img.shields.io/badge/model-open%20core-blue)
 ![Status](https://img.shields.io/badge/status-active-success)

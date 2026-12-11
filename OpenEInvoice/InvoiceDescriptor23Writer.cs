@@ -210,6 +210,18 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
             }
         }
 
+        else if (descriptor.Profile == Profile.PintAE)
+        {
+            if (!((descriptor.TransactionTypeCode?.Length == 8) && descriptor.TransactionTypeCode.All(c => c is '0' or '1')))
+            {
+                error = "PINT AE requires a transaction type code (TransactionTypeCode, BTAE-02) of eight flags 0 or 1, e.g. \"00000000\" (ibr-154-ae).";
+            }
+            else if (string.IsNullOrWhiteSpace(descriptor.UniversallyUniqueIdentifier))
+            {
+                error = "PINT AE requires a unique identifier (UniversallyUniqueIdentifier, BTAE-07) (ibr-193-ae).";
+            }
+        }
+
         if (error == null)
         {
             return true;

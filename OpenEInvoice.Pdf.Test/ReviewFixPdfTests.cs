@@ -62,6 +62,7 @@ public sealed class ReviewFixPdfTests : TestBase
     [DataRow(Profile.PintJP)]
     [DataRow(Profile.PintSG)]
     [DataRow(Profile.PintMY)]
+    [DataRow(Profile.PintAE)]
     public async Task PeppolCannotBeEmbedded(Profile profile)
     {
         var sourcePath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\dummy.pdf");

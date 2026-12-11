@@ -1,0 +1,19 @@
+/* OpenEInvoice: show the banner that matches the current theme of the modern template */
+.oei-banner {
+  max-width: 640px;
+  width: 100%;
+  height: auto;
+  margin-bottom: 1rem;
+}
+
+.oei-banner-dark {
+  display: none;
+}
+
+[data-bs-theme="dark"] .oei-banner-light {
+  display: none;
+}
+
+[data-bs-theme="dark"] .oei-banner-dark {
+  display: inline;
+}

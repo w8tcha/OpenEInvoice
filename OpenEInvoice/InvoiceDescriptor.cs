@@ -43,6 +43,62 @@ public class InvoiceDescriptor
     public string UniversallyUniqueIdentifier { get; set; }
 
     /// <summary>
+    /// Transaction type code, written to UBL as cbc:ProfileExecutionID. Only written to UBL.
+    ///
+    /// Peppol PINT AE: invoice transaction type code (BTAE-02), eight flags of 0 or 1, one per position:
+    /// free trade zone, deemed supply, profit margin scheme, summary invoice, continuous supply, agent billing,
+    /// e-commerce, exports. "00000000" is a plain supply. Required for PINT AE.
+    /// </summary>
+    public string TransactionTypeCode { get; set; }
+
+    /// <summary>
+    /// Reason code of a credit note, written to UBL as cac:DiscrepancyResponse/cbc:ResponseCode.
+    /// Only written to UBL credit notes, as the UBL invoice has no discrepancy response.
+    ///
+    /// Peppol PINT AE: credit note reason code (BTAE-03), e.g. "DL8.61.1.A" to "DL8.61.1.E" or "VD".
+    /// </summary>
+    public string CreditNoteReasonCode { get; set; }
+
+    /// <summary>
+    /// Exchange rate from the invoice currency (BT-5) to the tax accounting currency (BT-6), written to UBL as
+    /// cac:TaxExchangeRate. Only written to UBL, and only together with the tax accounting currency.
+    ///
+    /// Peppol PINT AE: currency exchange rate (BTAE-04), required when the invoice currency is not AED.
+    /// </summary>
+    public decimal? TaxExchangeRate { get; set; }
+
+    /// <summary>
+    /// Billing frequency code, written to UBL as cac:InvoicePeriod/cbc:DescriptionCode. Only written to UBL, and
+    /// only if no VAT point date code (BT-8) is given, which uses the same element.
+    ///
+    /// Peppol PINT AE: frequency of billing (BTAE-06): DLY, WKY, Q15, MTH, Q45, Q60, QTR, YRL, HYR or OTH (others,
+    /// explained in an invoice note).
+    /// </summary>
+    public string BillingFrequencyCode { get; set; }
+
+    /// <summary>
+    /// Identifier of the beneficiary, written to UBL as cac:BuyerCustomerParty/cac:Party/cac:PartyIdentification/cbc:ID.
+    ///
+    /// Peppol PINT AE: beneficiary ID (BTAE-01), required for supplies in a free trade zone.
+    /// </summary>
+    public string BeneficiaryID { get; set; }
+
+    /// <summary>
+    /// Identifier of the principal the seller acts for, written to UBL as
+    /// cac:SellerSupplierParty/cac:Party/cac:PartyIdentification/cbc:ID.
+    ///
+    /// Peppol PINT AE: principal ID (BTAE-14), required for disclosed agent billing.
+    /// </summary>
+    public string PrincipalID { get; set; }
+
+    /// <summary>
+    /// Customs reference number, written to UBL as cac:StatementDocumentReference/cbc:ID.
+    ///
+    /// Peppol PINT AE: customs reference number (BTAE-21), e.g. for exports.
+    /// </summary>
+    public string CustomsReferenceNumber { get; set; }
+
+    /// <summary>
     /// Invoice date
     ///
     /// BT-2

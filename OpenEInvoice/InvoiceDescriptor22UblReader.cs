@@ -74,6 +74,12 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             Profile = _ReadProfile(XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:CustomizationID", nsmgr)),
             InvoiceNo = XmlUtils.NodeAsString(doc.DocumentElement, "//cbc:ID", nsmgr),
             UniversallyUniqueIdentifier = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:UUID", nsmgr),
+            TransactionTypeCode = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:ProfileExecutionID", nsmgr), // BTAE-02
+            CreditNoteReasonCode = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:DiscrepancyResponse/cbc:ResponseCode", nsmgr), // BTAE-03
+            TaxExchangeRate = XmlUtils.NodeAsDecimal(doc.DocumentElement, "/*/cac:TaxExchangeRate/cbc:CalculationRate", nsmgr), // BTAE-04
+            BeneficiaryID = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:BuyerCustomerParty/cac:Party/cac:PartyIdentification/cbc:ID", nsmgr), // BTAE-01
+            PrincipalID = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:SellerSupplierParty/cac:Party/cac:PartyIdentification/cbc:ID", nsmgr), // BTAE-14
+            CustomsReferenceNumber = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:StatementDocumentReference/cbc:ID", nsmgr), // BTAE-21
             InvoiceDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//cbc:IssueDate", nsmgr),
             Type = XmlUtils.NodeAsString(doc.DocumentElement, typeSelector, nsmgr).StringToEnum<InvoiceType>()
         };
@@ -264,13 +270,26 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             : "(/*/cac:TaxTotal[cac:TaxSubtotal])[1]/cac:TaxSubtotal";
         // BT-7 and BT-8 are document level in UBL, the model keeps them on each VAT breakdown like CII
         var taxPointDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "/*/cbc:TaxPointDate", nsmgr);
-        var taxPointDateCode = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:InvoicePeriod/cbc:DescriptionCode", nsmgr).Trim() switch
+        // cbc:DescriptionCode holds either BT-8 (UNTDID 2005) or the billing frequency of PINT AE (BTAE-06)
+        var periodDescriptionCode = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:InvoicePeriod/cbc:DescriptionCode", nsmgr).Trim();
+        var taxPointDateCode = periodDescriptionCode switch
         {
             "3" => DateTypeCodes.InvoiceDate,
             "35" => DateTypeCodes.DeliveryDate,
             "432" => DateTypeCodes.PaymentDate,
             _ => (DateTypeCodes?)null
         };
+        if (!taxPointDateCode.HasValue && (periodDescriptionCode.Length > 0))
+        {
+            retval.BillingFrequencyCode = periodDescriptionCode;
+        }
+
+        // Incoterms (BTAE-22)
+        var incoterms = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:Delivery/cac:DeliveryTerms/cbc:ID", nsmgr).StringToNullableEnum<TradeDeliveryTermCodes>();
+        if (incoterms.HasValue)
+        {
+            retval.ApplicableTradeDeliveryTermsCode = incoterms;
+        }
         foreach (XmlNode node in doc.SelectNodes(taxSubtotalXPath, nsmgr))
         {
             var tax = retval._AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, "cbc:TaxableAmount", nsmgr, 0).Value,
@@ -402,7 +421,8 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         {
             retval.ContractReferencedDocument = new ContractReferencedDocument
             {
-                ID = contractReferenceID
+                ID = contractReferenceID,
+                Description = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:ContractDocumentReference/cbc:DocumentDescription", nsmgr) // BTAE-05
             };
         }
 
@@ -583,7 +603,15 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             UnitCode = unitCode,
             BillingPeriodStart = XmlUtils.NodeAsDateTime(tradeLineItem, "cac:InvoicePeriod/cbc:StartDate", nsmgr),
             BillingPeriodEnd = XmlUtils.NodeAsDateTime(tradeLineItem, "cac:InvoicePeriod/cbc:EndDate", nsmgr),
-            OriginTradeCountry = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:OriginCountry/cbc:IdentificationCode", nsmgr).StringToNullableEnum<CountryCodes>() // BT-159
+            OriginTradeCountry = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:OriginCountry/cbc:IdentificationCode", nsmgr).StringToNullableEnum<CountryCodes>(), // BT-159
+            LineTotalAmountIncludingTax = XmlUtils.NodeAsDecimal(tradeLineItem, "cac:ItemPriceExtension/cbc:Amount", nsmgr), // BTAE-10
+            LineTaxAmount = XmlUtils.NodeAsDecimal(tradeLineItem, "cac:ItemPriceExtension/cac:TaxTotal/cbc:TaxAmount", nsmgr), // BTAE-08
+            NatureCode = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:CommodityClassification/cbc:NatureCode", nsmgr), // BTAE-09
+            ItemTypeCode = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:CommodityClassification/cbc:CommodityCode", nsmgr), // BTAE-13
+            ServiceAccountingCode = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:AdditionalItemIdentification/cbc:ID[@schemeID='SAC']", nsmgr), // BTAE-17
+            LotNumber = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:ItemInstance/cac:LotIdentification/cbc:LotNumberID", nsmgr), // BTAE-24
+            TaxExemptionReasonCode = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:ClassifiedTaxCategory/cbc:TaxExemptionReasonCode", nsmgr).StringToNullableEnum<TaxExemptionReasonCodes>(),
+            TaxExemptionReason = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:ClassifiedTaxCategory/cbc:TaxExemptionReason", nsmgr)
         };
 
         if (!string.IsNullOrWhiteSpace(parentLineId))
@@ -782,7 +810,9 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         {
             ID = new GlobalID(XmlUtils.NodeAsString(node, "cbc:CompanyID/@schemeID", nsmgr).StringToNullableEnum<GlobalIDSchemeIdentifiers>(),
                 XmlUtils.NodeAsString(node, "cbc:CompanyID", nsmgr)),
-            TradingBusinessName = tradingBusinessName
+            TradingBusinessName = tradingBusinessName,
+            RegistrationTypeCode = XmlUtils.NodeAsString(node, "cbc:CompanyID/@schemeAgencyID", nsmgr), // BTAE-15, BTAE-16
+            RegistrationAuthority = XmlUtils.NodeAsString(node, "cbc:CompanyID/@schemeAgencyName", nsmgr) // BTAE-11/12/18/19
         };
         return retval;
     } // !_nodeAsLegalOrganization()

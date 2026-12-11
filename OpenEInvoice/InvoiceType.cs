@@ -463,6 +463,14 @@ public enum InvoiceType
     CustomsInvoice,
 
     /// <summary>
+    /// Commercial invoice for a supply that is out of scope of VAT (UNTDID 1001 code 480, "Out of scope of VAT" in
+    /// Peppol PINT AE).
+    /// EN16931 interpretation: Invoice
+    /// </summary>
+    [EnumStringValue("480")]
+    OutOfScopeOfVatInvoice,
+
+    /// <summary>
     /// Unknown or missing document type code.
     ///
     /// Set by the readers when the invoice carries a type code (BT-3) that is not part of this list.

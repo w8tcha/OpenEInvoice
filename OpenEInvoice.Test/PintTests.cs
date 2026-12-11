@@ -33,6 +33,7 @@ public class PintTests : TestBase
     [DataRow(Profile.PintJP, "urn:peppol:pint:billing-1@jp-1")]
     [DataRow(Profile.PintSG, "urn:peppol:pint:billing-1@sg-1")]
     [DataRow(Profile.PintMY, "urn:peppol:pint:billing-1@my-1")]
+    [DataRow(Profile.PintAE, "urn:peppol:pint:billing-1@ae-1")]
     public void TestWritesIdentifiersAndValidSchema(Profile profile, string customizationID)
     {
         var desc = _CreateInvoice(profile);
@@ -62,6 +63,7 @@ public class PintTests : TestBase
     [DataRow(Profile.PintJP)]
     [DataRow(Profile.PintSG)]
     [DataRow(Profile.PintMY)]
+    [DataRow(Profile.PintAE)]
     public void TestCiiIsNotSupported(Profile profile)
     {
         var desc = _CreateInvoice(profile);
@@ -263,12 +265,180 @@ public class PintTests : TestBase
     } // !TestTaxBreakdownInAccountingCurrencyIsNotReadAsCategory()
 
 
+    [TestMethod]
+    [DataRow(null, "ibr-154-ae")]
+    [DataRow("0000000", "ibr-154-ae")]
+    [DataRow("0000000X", "ibr-154-ae")]
+    public void TestUaeTransactionTypeIsRequired(string? transactionTypeCode, string rule)
+    {
+        var desc = _CreateInvoice(Profile.PintAE);
+        desc.TransactionTypeCode = transactionTypeCode;
+
+        var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
+        StringAssert.Contains(ex.Message, rule);
+    } // !TestUaeTransactionTypeIsRequired()
+
+
+    [TestMethod]
+    public void TestUaeUuidIsRequired()
+    {
+        var desc = _CreateInvoice(Profile.PintAE);
+        desc.UniversallyUniqueIdentifier = null;
+
+        var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
+        StringAssert.Contains(ex.Message, "ibr-193-ae");
+    } // !TestUaeUuidIsRequired()
+
+
+    [TestMethod]
+    public void TestUaeTermsAreKept()
+    {
+        var desc = _CreateUaeInvoice();
+
+        var doc = _SaveAsUbl(desc);
+        var loaded = _Reload(desc);
+        var line = loaded.GetTradeLineItems()[0];
+
+        Assert.AreEqual(string.Empty, string.Join(Environment.NewLine, _ValidateAgainstUblSchema(doc)));
+        Assert.AreEqual("10000010", _Value(doc, "/*/cbc:ProfileExecutionID"));
+        Assert.AreEqual("MTH", _Value(doc, "/*/cac:InvoicePeriod/cbc:DescriptionCode"));
+        Assert.AreEqual("CIF", _Value(doc, "/*/cac:Delivery/cac:DeliveryTerms/cbc:ID[@schemeID='Incoterms']"));
+        Assert.AreEqual("3.6725", _Value(doc, "/*/cac:TaxExchangeRate/cbc:CalculationRate"));
+        Assert.AreEqual("TL", _Value(doc, "//cac:AccountingSupplierParty//cac:PartyLegalEntity/cbc:CompanyID/@schemeAgencyID"));
+
+        Assert.AreEqual("10000010", loaded.TransactionTypeCode);
+        Assert.AreEqual("MTH", loaded.BillingFrequencyCode);
+        Assert.AreEqual("189098765401003", loaded.BeneficiaryID);
+        Assert.AreEqual("100123456700003", loaded.PrincipalID);
+        Assert.AreEqual("EXP010101234", loaded.CustomsReferenceNumber);
+        Assert.AreEqual("AED200000", loaded.ContractReferencedDocument.Description);
+        Assert.AreEqual(3.6725m, loaded.TaxExchangeRate);
+        Assert.AreEqual(TradeDeliveryTermCodes.CIF, loaded.ApplicableTradeDeliveryTermsCode);
+        Assert.AreEqual("TL", loaded.Seller.SpecifiedLegalOrganization.RegistrationTypeCode);
+        Assert.AreEqual("Department of Economic Development", loaded.Seller.SpecifiedLegalOrganization.RegistrationAuthority);
+        Assert.AreEqual("G", line.ItemTypeCode);
+        Assert.AreEqual("DL8.48.8.2", line.NatureCode);
+        Assert.AreEqual("998311", line.ServiceAccountingCode);
+        Assert.AreEqual("Lot 1", line.LotNumber);
+        Assert.IsNotNull(line.LineTotalAmountIncludingTax);
+        Assert.IsNotNull(line.LineTaxAmount);
+    } // !TestUaeTermsAreKept()
+
+
+    [TestMethod]
+    public void TestUaeCreditNoteReasonAndReferenceOrder()
+    {
+        var desc = _CreateUaeInvoice();
+        desc.Type = InvoiceType.CreditNote;
+        desc.CreditNoteReasonCode = "DL8.61.1.A";
+        desc.AddAdditionalReferencedDocument("LOT-4711", AdditionalReferencedDocumentTypeCode.PriceSalesCatalogueResponse); // tender or lot reference (BT-17)
+
+        var doc = _SaveAsUbl(desc);
+
+        Assert.AreEqual(string.Empty, string.Join(Environment.NewLine, _ValidateAgainstUblSchema(doc)));
+        Assert.AreEqual("DL8.61.1.A", _Value(doc, "/*/cac:DiscrepancyResponse/cbc:ResponseCode"));
+        Assert.AreEqual("DL8.61.1.A", _Reload(desc).CreditNoteReasonCode);
+    } // !TestUaeCreditNoteReasonAndReferenceOrder()
+
+
+    [TestMethod]
+    public void TestUaeLineAmountsAreCalculated()
+    {
+        var desc = _CreateInvoice(Profile.PintAE);
+        var line = desc.GetTradeLineItems()[0];
+        line.TaxCategoryCode = TaxCategoryCodes.S;
+        line.TaxPercent = 5m;
+        line.LineTotalAmount = 200m;
+
+        var doc = _SaveAsUbl(desc);
+
+        Assert.AreEqual("10.00", _Value(doc, "(//cac:InvoiceLine)[1]/cac:ItemPriceExtension/cac:TaxTotal/cbc:TaxAmount"));
+        Assert.AreEqual("210.00", _Value(doc, "(//cac:InvoiceLine)[1]/cac:ItemPriceExtension/cbc:Amount"));
+    } // !TestUaeLineAmountsAreCalculated()
+
+
+    [TestMethod]
+    public void TestUaeExemptLine()
+    {
+        var desc = _CreateInvoice(Profile.PintAE);
+        foreach (var tax in desc.Taxes)
+        {
+            tax.CategoryCode = TaxCategoryCodes.E;
+            tax.Percent = 0m;
+            tax.ExemptionReasonCode = TaxExemptionReasonCodes.DL8_46_2_AE;
+        }
+        foreach (var item in desc.GetTradeLineItems())
+        {
+            item.TaxCategoryCode = TaxCategoryCodes.E;
+            item.TaxPercent = 0m;
+            item.TaxExemptionReasonCode = TaxExemptionReasonCodes.DL8_46_2_AE;
+        }
+
+        var doc = _SaveAsUbl(desc);
+        var line = "(//cac:InvoiceLine)[1]";
+
+        // exempt lines and breakdowns carry no rate and no line tax amount in PINT AE, but the exemption reason code
+        Assert.IsNull(_Value(doc, line + "/cac:Item/cac:ClassifiedTaxCategory/cbc:Percent"));
+        Assert.IsNull(_Value(doc, "/*/cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:Percent"));
+        Assert.AreEqual("DL8.46.2", _Value(doc, line + "/cac:Item/cac:ClassifiedTaxCategory/cbc:TaxExemptionReasonCode"));
+        Assert.IsNull(_Value(doc, line + "/cac:ItemPriceExtension/cac:TaxTotal"));
+        Assert.IsNotNull(_Value(doc, line + "/cac:ItemPriceExtension/cbc:Amount"));
+        Assert.AreEqual(TaxExemptionReasonCodes.DL8_46_2_AE, _Reload(desc).GetTradeLineItems()[0].TaxExemptionReasonCode);
+    } // !TestUaeExemptLine()
+
+
+    [TestMethod]
+    public void TestOutOfScopeInvoiceType()
+    {
+        var desc = _CreateInvoice(Profile.PintAE);
+        desc.Type = InvoiceType.OutOfScopeOfVatInvoice;
+
+        var doc = _SaveAsUbl(desc);
+
+        Assert.AreEqual("Invoice", doc.DocumentElement!.LocalName);
+        Assert.AreEqual("480", _Value(doc, "/*/cbc:InvoiceTypeCode"));
+        Assert.AreEqual(InvoiceType.OutOfScopeOfVatInvoice, _Reload(desc).Type);
+    } // !TestOutOfScopeInvoiceType()
+
+
     private static InvoiceDescriptor _CreateInvoice(Profile profile)
     {
         var desc = InvoiceProvider.CreateInvoice();
         desc.Profile = profile;
+        if (profile == Profile.PintAE)
+        {
+            desc.TransactionTypeCode = "00000000";
+            desc.UniversallyUniqueIdentifier = "4b6000ca-0128-4bdc-99a6-406f2909247f";
+        }
         return desc;
     } // !_CreateInvoice()
+
+
+    private static InvoiceDescriptor _CreateUaeInvoice()
+    {
+        var desc = _CreateInvoice(Profile.PintAE);
+        desc.TransactionTypeCode = "10000010";
+        desc.BillingFrequencyCode = "MTH";
+        desc.BeneficiaryID = "189098765401003";
+        desc.PrincipalID = "100123456700003";
+        desc.CustomsReferenceNumber = "EXP010101234";
+        desc.ContractReferencedDocument = new ContractReferencedDocument { ID = "CT-1", Description = "AED200000" };
+        desc.TaxCurrency = CurrencyCodes.AED;
+        desc.TaxExchangeRate = 3.6725m;
+        desc.ApplicableTradeDeliveryTermsCode = TradeDeliveryTermCodes.CIF;
+        desc.Seller.SpecifiedLegalOrganization = new LegalOrganization(null, "112345678900003")
+        {
+            RegistrationTypeCode = "TL",
+            RegistrationAuthority = "Department of Economic Development"
+        };
+
+        var line = desc.GetTradeLineItems()[0];
+        line.ItemTypeCode = "G";
+        line.NatureCode = "DL8.48.8.2";
+        line.ServiceAccountingCode = "998311";
+        line.LotNumber = "Lot 1";
+        return desc;
+    } // !_CreateUaeInvoice()
 
 
     private static InvoiceDescriptor _CreateGstInvoice(Profile profile, TaxCategoryCodes category = TaxCategoryCodes.S)

@@ -10,7 +10,7 @@
 | XRechnung 1.2 to 3.0.x | `Version23` | `CII` | yes | XRechnung 3.0 (rules of 3.0.2) and XRechnung 1.2 |
 | XRechnung 3.0.x | `Version23` | `UBL` | yes | yes, invoice and credit note |
 | Peppol BIS Billing 3.0, including national Peppol specifications such as EHF | `Version23` | `UBL` | yes | yes, invoice and credit note |
-| Peppol PINT A-NZ, JP, SG and MY | `Version23` | `UBL` | yes | yes, invoice and credit note |
+| Peppol PINT A-NZ, JP, SG, MY and AE | `Version23` | `UBL` | yes | yes, invoice and credit note |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 
@@ -37,6 +37,7 @@ Which profile can be written with which version and syntax:
 | `PintJP` | Peppol PINT JP (Japan) | – | – | – | yes |
 | `PintSG` | Peppol PINT SG (Singapore) | – | – | – | yes |
 | `PintMY` | Peppol PINT MY (Malaysia) | – | – | – | yes |
+| `PintAE` | Peppol PINT AE (United Arab Emirates) | – | – | – | yes |
 
 Combinations marked with "–" throw an `UnsupportedException` when saving.
 

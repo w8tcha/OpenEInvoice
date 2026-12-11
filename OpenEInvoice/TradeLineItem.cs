@@ -384,6 +384,51 @@ public class TradeLineItem(string lineId)
     public CountryCodes? OriginTradeCountry { get; set; }
 
     /// <summary>
+    /// Line amount including tax, written to UBL as cac:ItemPriceExtension/cbc:Amount in the invoice currency.
+    ///
+    /// Peppol PINT AE: invoice line amount (BTAE-10). If it is empty, the UBL writer calculates it for PINT AE as
+    /// line net amount plus <see cref="LineTaxAmount"/>.
+    /// </summary>
+    public decimal? LineTotalAmountIncludingTax { get; set; }
+
+    /// <summary>
+    /// Tax amount of the line, written to UBL as cac:ItemPriceExtension/cac:TaxTotal/cbc:TaxAmount in the invoice currency.
+    ///
+    /// Peppol PINT AE: VAT line amount (BTAE-08). If it is empty, the UBL writer calculates it for PINT AE from the
+    /// line net amount and the tax rate (zero for zero rated and reverse charge lines, none for exempt lines).
+    /// </summary>
+    public decimal? LineTaxAmount { get; set; }
+
+    /// <summary>
+    /// Item type code, written to UBL as cac:CommodityClassification/cbc:CommodityCode.
+    ///
+    /// Peppol PINT AE: item type (BTAE-13), "G" (goods), "S" (services) or "B" (both).
+    /// </summary>
+    public string ItemTypeCode { get; set; }
+
+    /// <summary>
+    /// Nature code of the item, written to UBL as cac:CommodityClassification/cbc:NatureCode.
+    ///
+    /// Peppol PINT AE: type of goods or services under the reverse charge mechanism (BTAE-09), e.g. "DL8.48.8.2"
+    /// (electronic devices).
+    /// </summary>
+    public string NatureCode { get; set; }
+
+    /// <summary>
+    /// Service accounting code, written to UBL as cac:AdditionalItemIdentification/cbc:ID with scheme "SAC".
+    ///
+    /// Peppol PINT AE: service accounting code (BTAE-17), required for services.
+    /// </summary>
+    public string ServiceAccountingCode { get; set; }
+
+    /// <summary>
+    /// Batch or lot number, written to UBL as cac:ItemInstance/cac:LotIdentification/cbc:LotNumberID.
+    ///
+    /// Peppol PINT AE: batch number (BTAE-24).
+    /// </summary>
+    public string LotNumber { get; set; }
+
+    /// <summary>
     /// Manufacturer of the item, e.g. in case of multiple sellers
     ///
     /// BG-X-93 (Factur-X 1.09+ / ZUGFeRD 2.5+, Extended profile only)
