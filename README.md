@@ -1,4 +1,4 @@
-# ZUGFeRD-CSharp – Next Chapter
+# OpenEInvoice
 
 [![NuGet Version](https://img.shields.io/nuget/v/ZUGFeRD-CSharp.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/ZUGFeRD-CSharp)
 ![Model](https://img.shields.io/badge/model-open%20core-blue)
