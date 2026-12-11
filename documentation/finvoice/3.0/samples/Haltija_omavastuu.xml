@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="ISO-8859-15"?>
+<?xml-stylesheet type="text/xsl" href="Finvoice.xsl"?>
+<Finvoice Version="2.01" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="Finvoice2.01.xsd">
+ <MessageTransmissionDetails>
+  <MessageSenderDetails>
+   <FromIdentifier>003799999999</FromIdentifier>
+   <FromIntermediator>XXXXFIHH</FromIntermediator>
+  </MessageSenderDetails>
+  <MessageReceiverDetails>
+   <ToIdentifier>003712345678</ToIdentifier>
+   <ToIntermediator>003787654321</ToIntermediator>
+  </MessageReceiverDetails>
+  <MessageDetails>
+   <MessageIdentifier>00000150306000017139</MessageIdentifier>
+   <MessageTimeStamp>2016-09-01T15:40:50+02</MessageTimeStamp>
+   <ImplementationCode>LVK1</ImplementationCode>
+  </MessageDetails>
+ </MessageTransmissionDetails>
+ <SellerPartyDetails>
+  <SellerPartyIdentifier>0696651-9</SellerPartyIdentifier>
+  <SellerPartyIdentifierUrlText>www.korjaamo.fi</SellerPartyIdentifierUrlText>
+  <SellerOrganisationName>Mallikorjaamo</SellerOrganisationName>
+  <SellerOrganisationTaxCode>FI06966519</SellerOrganisationTaxCode>
+  <SellerOrganisationTaxCodeUrlText>www.korjaamo.fi</SellerOrganisationTaxCodeUrlText>
+  <SellerPostalAddressDetails>
+   <SellerStreetName>Korjaamokatu 1</SellerStreetName>
+   <SellerTownName>Oulu</SellerTownName>
+   <SellerPostCodeIdentifier>90100</SellerPostCodeIdentifier>
+  </SellerPostalAddressDetails>
+ </SellerPartyDetails>
+ <SellerOrganisationUnitNumber>003727012589</SellerOrganisationUnitNumber>
+ <SellerSiteCode>1122334-4-KORJ</SellerSiteCode>
+ <SellerCommunicationDetails>
+  <SellerPhoneNumberIdentifier>0201234567</SellerPhoneNumberIdentifier>
+  <SellerEmailaddressIdentifier>korjaamo@korjaamo.fi</SellerEmailaddressIdentifier>
+ </SellerCommunicationDetails>
+ <SellerInformationDetails>
+  <SellerCommonEmailaddressIdentifier>korjaamo@korjaamo.fi</SellerCommonEmailaddressIdentifier>
+  <SellerWebaddressIdentifier>www.korjaamo.fi</SellerWebaddressIdentifier>
+  <SellerAccountDetails>
+   <SellerAccountID IdentificationSchemeName="IBAN">FI1234567890123456</SellerAccountID>
+   <SellerBic IdentificationSchemeName="BIC">XXXXFIHH</SellerBic>
+  </SellerAccountDetails>
+ </SellerInformationDetails>
+ <InvoiceSenderPartyDetails>
+  <InvoiceSenderPartyIdentifier>0696651-9</InvoiceSenderPartyIdentifier>
+  <InvoiceSenderOrganisationName>Mallikorjaamo</InvoiceSenderOrganisationName>
+  <InvoiceSenderOrganisationTaxCode>FI06966519</InvoiceSenderOrganisationTaxCode>
+ </InvoiceSenderPartyDetails>
+ <BuyerPartyDetails>
+  <BuyerPartyIdentifier>1234567-8</BuyerPartyIdentifier>
+  <BuyerOrganisationName>Haltija</BuyerOrganisationName>
+  <BuyerOrganisationTaxCode>FI12345678</BuyerOrganisationTaxCode>
+  <BuyerPostalAddressDetails>
+   <BuyerStreetName>Haltijan osoite</BuyerStreetName>
+   <BuyerTownName>Oulu</BuyerTownName>
+   <BuyerPostCodeIdentifier>90100</BuyerPostCodeIdentifier>
+  </BuyerPostalAddressDetails>
+ </BuyerPartyDetails>
+ <BuyerOrganisationUnitNumber>003712345678</BuyerOrganisationUnitNumber>
+ <BuyerCommunicationDetails>
+  <BuyerPhoneNumberIdentifier>040222222</BuyerPhoneNumberIdentifier>
+  <BuyerEmailaddressIdentifier>Haltija@Haltija.fi</BuyerEmailaddressIdentifier>
+ </BuyerCommunicationDetails>
+ <InvoiceDetails>
+  <InvoiceTypeCode CodeListAgencyIdentifier="SPY">INV01</InvoiceTypeCode>
+  <InvoiceTypeText>LASKU</InvoiceTypeText>
+  <OriginCode>Original</OriginCode>
+  <InvoiceNumber>160006</InvoiceNumber>
+  <InvoiceDate Format="CCYYMMDD">20160125</InvoiceDate>
+  <SellerReferenceIdentifier>2430</SellerReferenceIdentifier>
+  <NotificationIdentifier>VTA-12345-PRI</NotificationIdentifier>
+  <NotificationDate Format="CCYYMMDD">20160117</NotificationDate>
+  <RegistrationNumberIdentifier>KOE-123</RegistrationNumberIdentifier>
+  <ControllerIdentifier>040222222</ControllerIdentifier>
+  <ControllerName>Teppo Tarkastaja</ControllerName>
+  <ControlDate Format="CCYYMMDD">20160118</ControlDate>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130141">Merkki</DefinitionHeaderText>
+   <DefinitionValue>Mercedes</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130142">Malli</DefinitionHeaderText>
+   <DefinitionValue>C SEDAN 4D</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130143">Vuosimalli</DefinitionHeaderText>
+   <DefinitionValue>2012</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130144">Ensirekisteröintipäivä</DefinitionHeaderText>
+   <DefinitionValue>20120101</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130146">Valmistenumero</DefinitionHeaderText>
+   <DefinitionValue>WDB123456789F123565</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130147">Mittarilukema</DefinitionHeaderText>
+   <DefinitionValue>50000</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130150">Ajoneuvolaji</DefinitionHeaderText>
+   <DefinitionValue QuantityUnitCode="1180001">Henkilöauto</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130151">Käyttö</DefinitionHeaderText>
+   <DefinitionValue>Yksityinen</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130152">Maalausmenetelmä</DefinitionHeaderText>
+   <DefinitionValue>2-kerros</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130202">Seisontapäivät alkaa</DefinitionHeaderText>
+   <DefinitionValue>20160118</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130203">Seisontapäivät loppuu</DefinitionHeaderText>
+   <DefinitionValue>20160121</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130231">Seisontapäivät</DefinitionHeaderText>
+   <DefinitionValue QuantityUnitCode="pv">4</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130232">Seisontapäiväkorvaus</DefinitionHeaderText>
+   <DefinitionValue QuantityUnitCode="EUR/pv">14,92</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130239">Seisontakorvaus yhteensä</DefinitionHeaderText>
+   <DefinitionValue QuantityUnitCode="EUR">59,68</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1131101">Korjaamolle saapumispäivä</DefinitionHeaderText>
+   <DefinitionValue>20160118</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1131102">Korjauksen aloituspäivä</DefinitionHeaderText>
+   <DefinitionValue>20160119</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1131103">Korjauksen valmispäivä</DefinitionHeaderText>
+   <DefinitionValue>20160121</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1138242">Vahinkolaji</DefinitionHeaderText>
+   <DefinitionValue>Liikenne</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1138243">Liikennekelpoisuus</DefinitionHeaderText>
+   <DefinitionValue>Liikennekelpoinen</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1138244">Vastapuolen rekisterinumero</DefinitionHeaderText>
+   <DefinitionValue>REK-100</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1138231">Omavastuu</DefinitionHeaderText>
+   <DefinitionValue QuantityUnitCode="EUR">200</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1138302">Alisoveltamisohje</DefinitionHeaderText>
+   <DefinitionValue>Kolarikorjaus</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1138303">Järjestelmätoimittaja</DefinitionHeaderText>
+   <DefinitionValue>Prestia</DefinitionValue>
+  </DefinitionDetails>
+  <InvoiceTotalVatExcludedAmount AmountCurrencyIdentifier="EUR">161,29</InvoiceTotalVatExcludedAmount>
+  <InvoiceTotalVatAmount AmountCurrencyIdentifier="EUR">38,71</InvoiceTotalVatAmount>
+  <InvoiceTotalVatIncludedAmount AmountCurrencyIdentifier="EUR">200,00</InvoiceTotalVatIncludedAmount>
+  <VatSpecificationDetails>
+   <VatBaseAmount AmountCurrencyIdentifier="EUR">161,29</VatBaseAmount>
+   <VatRatePercent>24</VatRatePercent>
+   <VatRateAmount AmountCurrencyIdentifier="EUR">38,71</VatRateAmount>
+  </VatSpecificationDetails>
+  <PaymentTermsDetails>
+   <PaymentTermsFreeText>7 päivää</PaymentTermsFreeText>
+   <InvoiceDueDate Format="CCYYMMDD">20160201</InvoiceDueDate>
+   <PaymentOverDueFineDetails>
+    <PaymentOverDueFinePercent>8,5</PaymentOverDueFinePercent>
+   </PaymentOverDueFineDetails>
+  </PaymentTermsDetails>
+ </InvoiceDetails>
+ <InvoiceRow>
+  <ArticleName>Vakuutuksenottajan omavastuuosuus vahingosta VTA-12345-PRI</ArticleName>
+  <DeliveredQuantity QuantityUnitCode="Kpl">1</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="Kpl">1</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">161,29</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">38,71</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">161,29</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">200,00</RowAmount>
+ </InvoiceRow>
+ <EpiDetails>
+  <EpiIdentificationDetails>
+   <EpiDate Format="CCYYMMDD">20160125</EpiDate>
+   <EpiReference>00000150306000017139</EpiReference>
+   <EpiEmail>korjaamo@korjaamo.fi</EpiEmail>
+  </EpiIdentificationDetails>
+  <EpiPartyDetails>
+  <EpiBfiPartyDetails>
+   <EpiBfiIdentifier IdentificationSchemeName="BIC">XXXXFIHH</EpiBfiIdentifier>
+  </EpiBfiPartyDetails>
+  <EpiBeneficiaryPartyDetails>
+   <EpiNameAddressDetails>Mallikorjaamo</EpiNameAddressDetails>
+   <EpiBei>0696651-9</EpiBei>
+   <EpiAccountID IdentificationSchemeName="IBAN">FI1234567890123456</EpiAccountID>
+  </EpiBeneficiaryPartyDetails>
+  </EpiPartyDetails>
+  <EpiPaymentInstructionDetails>
+   <EpiRemittanceInfoIdentifier IdentificationSchemeName="SPY">00000150306000017139</EpiRemittanceInfoIdentifier>
+   <EpiInstructedAmount AmountCurrencyIdentifier="EUR">200,00</EpiInstructedAmount>
+   <EpiCharge ChargeOption="SHA">SHA</EpiCharge>
+   <EpiDateOptionDate Format="CCYYMMDD">20160201</EpiDateOptionDate>
+  </EpiPaymentInstructionDetails>
+ </EpiDetails>
+</Finvoice>

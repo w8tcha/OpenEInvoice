@@ -1,0 +1,555 @@
+<?xml version="1.0" encoding="ISO-8859-15"?>
+<?xml-stylesheet type="text/xsl" href="Finvoice.xsl"?>
+<Finvoice Version="2.01" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="Finvoice2.01.xsd">
+ <MessageTransmissionDetails>
+  <MessageSenderDetails>
+   <FromIdentifier>003799999999</FromIdentifier>
+   <FromIntermediator>XXXXFIHH</FromIntermediator>
+  </MessageSenderDetails>
+  <MessageReceiverDetails>
+   <ToIdentifier>003712346578</ToIdentifier>
+   <ToIntermediator>003787654321</ToIntermediator>
+  </MessageReceiverDetails>
+  <MessageDetails>
+   <MessageIdentifier>15030 50000 17114</MessageIdentifier>
+   <MessageTimeStamp>2016-04-21T10:21:31+02</MessageTimeStamp>
+   <ImplementationCode>LVK1</ImplementationCode>
+  </MessageDetails>
+ </MessageTransmissionDetails>
+ <SellerPartyDetails>
+  <SellerPartyIdentifier>9999999-9</SellerPartyIdentifier>
+  <SellerPartyIdentifierUrlText>www.korjaamo.fi</SellerPartyIdentifierUrlText>
+  <SellerOrganisationName>Mallikorjaamo</SellerOrganisationName>
+  <SellerOrganisationTaxCode>FI99999999</SellerOrganisationTaxCode>
+  <SellerOrganisationTaxCodeUrlText>www.korjaamo.fi</SellerOrganisationTaxCodeUrlText>
+  <SellerPostalAddressDetails>
+   <SellerStreetName>Korjaamokatu 1</SellerStreetName>
+   <SellerTownName>Oulu</SellerTownName>
+   <SellerPostCodeIdentifier>90100</SellerPostCodeIdentifier>
+  </SellerPostalAddressDetails>
+ </SellerPartyDetails>
+ <SellerOrganisationUnitNumber>003727012589</SellerOrganisationUnitNumber>
+ <SellerSiteCode>1122334-4-KORJ</SellerSiteCode>
+ <SellerCommunicationDetails>
+  <SellerPhoneNumberIdentifier>0201234567</SellerPhoneNumberIdentifier>
+  <SellerEmailaddressIdentifier>korjaamo@korjaamo.fi</SellerEmailaddressIdentifier>
+ </SellerCommunicationDetails>
+ <SellerInformationDetails>
+  <SellerCommonEmailaddressIdentifier>korjaamo@korjaamo.fi</SellerCommonEmailaddressIdentifier>
+  <SellerWebaddressIdentifier>www.korjaamo.fi</SellerWebaddressIdentifier>
+  <SellerAccountDetails>
+   <SellerAccountID IdentificationSchemeName="IBAN">FI1234567890123456</SellerAccountID>
+   <SellerBic IdentificationSchemeName="BIC">XXXXFIHH</SellerBic>
+  </SellerAccountDetails>
+ </SellerInformationDetails>
+ <InvoiceSenderPartyDetails>
+  <InvoiceSenderPartyIdentifier>9999999-9</InvoiceSenderPartyIdentifier>
+  <InvoiceSenderOrganisationName>Mallikorjaamo</InvoiceSenderOrganisationName>
+  <InvoiceSenderOrganisationTaxCode>FI99999999</InvoiceSenderOrganisationTaxCode>
+ </InvoiceSenderPartyDetails>
+ <BuyerPartyDetails>
+  <BuyerPartyIdentifier>123456-7</BuyerPartyIdentifier>
+  <BuyerOrganisationName>Olli Omistaja</BuyerOrganisationName>
+  <BuyerOrganisationTaxCode>FI1234567</BuyerOrganisationTaxCode>
+  <BuyerPostalAddressDetails>
+   <BuyerStreetName>Omistajan osoite</BuyerStreetName>
+   <BuyerTownName>Oulu</BuyerTownName>
+   <BuyerPostCodeIdentifier>90100</BuyerPostCodeIdentifier>
+  </BuyerPostalAddressDetails>
+ </BuyerPartyDetails>
+ <BuyerOrganisationUnitNumber>003712346578</BuyerOrganisationUnitNumber>
+ <BuyerCommunicationDetails>
+  <BuyerPhoneNumberIdentifier>040111111</BuyerPhoneNumberIdentifier>
+  <BuyerEmailaddressIdentifier>omistaja@omistaja.fi</BuyerEmailaddressIdentifier>
+ </BuyerCommunicationDetails>
+ <AnyPartyDetails>
+  <AnyPartyText AnyPartyCode="1110010">Omistaja</AnyPartyText>
+  <AnyPartyIdentifier>123456-7</AnyPartyIdentifier>
+  <AnyPartyOrganisationName>Olli Omistaja</AnyPartyOrganisationName>
+  <AnyPartyOrganisationTaxCode>FI1234567</AnyPartyOrganisationTaxCode>
+  <AnyPartyPostalAddressDetails>
+   <AnyPartyStreetName>Omistajan osoite</AnyPartyStreetName>
+   <AnyPartyTownName>Oulu</AnyPartyTownName>
+   <AnyPartyPostCodeIdentifier>90100</AnyPartyPostCodeIdentifier>
+  </AnyPartyPostalAddressDetails>
+  <AnyPartyOrganisationUnitNumber>003712346578</AnyPartyOrganisationUnitNumber>
+ </AnyPartyDetails>
+ <InvoiceDetails>
+  <InvoiceTypeCode CodeListAgencyIdentifier="SPY">INV01</InvoiceTypeCode>
+  <InvoiceTypeText>LASKU</InvoiceTypeText>
+  <OriginCode>Original</OriginCode>
+  <InvoiceNumber>160005</InvoiceNumber>
+  <InvoiceDate Format="CCYYMMDD">20160125</InvoiceDate>
+  <SellerReferenceIdentifier>2430</SellerReferenceIdentifier>
+  <AgreementIdentifier>123-456-789</AgreementIdentifier>
+  <NotificationIdentifier>VTA-12345-PRI</NotificationIdentifier>
+  <NotificationDate Format="CCYYMMDD">20160117</NotificationDate>
+  <RegistrationNumberIdentifier>KOE-123</RegistrationNumberIdentifier>
+  <ControllerIdentifier>Tep-1234</ControllerIdentifier>
+  <ControllerName>Teppo Tarkastaja</ControllerName>
+  <ControlDate Format="CCYYMMDD">20160118</ControlDate>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130141">Merkki</DefinitionHeaderText>
+   <DefinitionValue>Mercedes</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130142">Malli</DefinitionHeaderText>
+   <DefinitionValue>C SEDAN 4D</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130143">Vuosimalli</DefinitionHeaderText>
+   <DefinitionValue>2012</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130144">Ensirekisteröintipäivä</DefinitionHeaderText>
+   <DefinitionValue>20120101</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130146">Valmistenumero</DefinitionHeaderText>
+   <DefinitionValue>WDB123456789F123565</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130147">Mittarilukema</DefinitionHeaderText>
+   <DefinitionValue>50000</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130150">Ajoneuvolaji</DefinitionHeaderText>
+   <DefinitionValue QuantityUnitCode="1180001">Henkilöauto</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130151">Käyttö</DefinitionHeaderText>
+   <DefinitionValue>Yksityinen</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130152">Maalausmenetelmä</DefinitionHeaderText>
+   <DefinitionValue>2-kerros</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130202">Seisontapäivät alkaa</DefinitionHeaderText>
+   <DefinitionValue>20160118</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130203">Seisontapäivät loppuu</DefinitionHeaderText>
+   <DefinitionValue>20160121</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130231">Seisontapäivät</DefinitionHeaderText>
+   <DefinitionValue QuantityUnitCode="pv">4</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130232">Seisontapäiväkorvaus</DefinitionHeaderText>
+   <DefinitionValue QuantityUnitCode="EUR/pv">14,92</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1130239">Seisontakorvaus yhteensä</DefinitionHeaderText>
+   <DefinitionValue QuantityUnitCode="EUR">59,68</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1131101">Korjaamolle saapumispäivä</DefinitionHeaderText>
+   <DefinitionValue>20160118</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1131102">Korjauksen aloituspäivä</DefinitionHeaderText>
+   <DefinitionValue>20160119</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1131103">Korjauksen valmispäivä</DefinitionHeaderText>
+   <DefinitionValue>20160121</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1138242">Vahinkolaji</DefinitionHeaderText>
+   <DefinitionValue>Liikenne</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1138243">Liikennekelpoisuus</DefinitionHeaderText>
+   <DefinitionValue>Liikennekelpoinen</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1138244">Vastapuolen rekisterinumero</DefinitionHeaderText>
+   <DefinitionValue>REK-100</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1138231">Omavastuu</DefinitionHeaderText>
+   <DefinitionValue QuantityUnitCode="EUR">200</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1138302">Alisoveltamisohje</DefinitionHeaderText>
+   <DefinitionValue>Kolarikorjaus</DefinitionValue>
+  </DefinitionDetails>
+  <DefinitionDetails>
+   <DefinitionHeaderText DefinitionCode="1138303">Järjestelmätoimittaja</DefinitionHeaderText>
+   <DefinitionValue>Prestia</DefinitionValue>
+  </DefinitionDetails>
+  <InvoiceTotalVatExcludedAmount AmountCurrencyIdentifier="EUR">0,00</InvoiceTotalVatExcludedAmount>
+  <InvoiceTotalVatAmount AmountCurrencyIdentifier="EUR">474,08</InvoiceTotalVatAmount>
+  <InvoiceTotalVatIncludedAmount AmountCurrencyIdentifier="EUR">474,08</InvoiceTotalVatIncludedAmount>
+  <VatSpecificationDetails>
+   <VatBaseAmount AmountCurrencyIdentifier="EUR">1975,33</VatBaseAmount>
+   <VatRatePercent>24</VatRatePercent>
+   <VatRateAmount AmountCurrencyIdentifier="EUR">474,08</VatRateAmount>
+  </VatSpecificationDetails>
+  <VatSpecificationDetails>
+   <VatBaseAmount AmountCurrencyIdentifier="EUR">250,00</VatBaseAmount>
+   <VatRatePercent>0</VatRatePercent>
+   <VatRateAmount AmountCurrencyIdentifier="EUR">0,00</VatRateAmount>
+   <VatFreeText>Marginaalivero</VatFreeText>
+  </VatSpecificationDetails>
+  <PaymentTermsDetails>
+   <PaymentTermsFreeText>7 päivää</PaymentTermsFreeText>
+   <InvoiceDueDate Format="CCYYMMDD">20160201</InvoiceDueDate>
+   <PaymentOverDueFineDetails>
+    <PaymentOverDueFinePercent>8,5</PaymentOverDueFinePercent>
+   </PaymentOverDueFineDetails>
+  </PaymentTermsDetails>
+ </InvoiceDetails>
+ <InvoiceRow>
+  <SubInvoiceRow>
+   <SubArticleName>Varaosat yhteensä</SubArticleName>
+   <SubRowActionCode>1120090</SubRowActionCode>
+   <SubRowFreeText>Ei sisällä marginaaliverotettavia tuotteita.</SubRowFreeText>
+   <SubRowVatRatePercent>24</SubRowVatRatePercent>
+   <SubRowVatAmount AmountCurrencyIdentifier="EUR">74,13</SubRowVatAmount>
+   <SubRowVatExcludedAmount AmountCurrencyIdentifier="EUR">308,87</SubRowVatExcludedAmount>
+   <SubRowAmount AmountCurrencyIdentifier="EUR">383,00</SubRowAmount>
+  </SubInvoiceRow>
+  <SubInvoiceRow>
+   <SubArticleName>Työt yhteensä</SubArticleName>
+   <SubRowActionCode>1120091</SubRowActionCode>
+   <SubRowVatRatePercent>24</SubRowVatRatePercent>
+   <SubRowVatAmount AmountCurrencyIdentifier="EUR">152,72</SubRowVatAmount>
+   <SubRowVatExcludedAmount AmountCurrencyIdentifier="EUR">636,31</SubRowVatExcludedAmount>
+   <SubRowAmount AmountCurrencyIdentifier="EUR">789,03</SubRowAmount>
+  </SubInvoiceRow>
+  <SubInvoiceRow>
+   <SubArticleName>Maalaus yhteensä</SubArticleName>
+   <SubRowActionCode>1120092</SubRowActionCode>
+   <SubRowVatRatePercent>24</SubRowVatRatePercent>
+   <SubRowVatAmount AmountCurrencyIdentifier="EUR">220,56</SubRowVatAmount>
+   <SubRowVatExcludedAmount AmountCurrencyIdentifier="EUR">919,00</SubRowVatExcludedAmount>
+   <SubRowAmount AmountCurrencyIdentifier="EUR">1139,56</SubRowAmount>
+  </SubInvoiceRow>
+  <SubInvoiceRow>
+   <SubArticleName>Muovikorjaus yhteensä</SubArticleName>
+   <SubRowActionCode>1120093</SubRowActionCode>
+   <SubRowVatRatePercent>24</SubRowVatRatePercent>
+   <SubRowVatAmount AmountCurrencyIdentifier="EUR">24,92</SubRowVatAmount>
+   <SubRowVatExcludedAmount AmountCurrencyIdentifier="EUR">103,83</SubRowVatExcludedAmount>
+   <SubRowAmount AmountCurrencyIdentifier="EUR">128,75</SubRowAmount>
+  </SubInvoiceRow>
+  <SubInvoiceRow>
+   <SubArticleName>Ruoste-esto yhteensä</SubArticleName>
+   <SubRowActionCode>1120094</SubRowActionCode>
+   <SubRowVatRatePercent>24</SubRowVatRatePercent>
+   <SubRowVatAmount AmountCurrencyIdentifier="EUR">5,22</SubRowVatAmount>
+   <SubRowVatExcludedAmount AmountCurrencyIdentifier="EUR">21,73</SubRowVatExcludedAmount>
+   <SubRowAmount AmountCurrencyIdentifier="EUR">26,95</SubRowAmount>
+  </SubInvoiceRow>
+  <SubInvoiceRow>
+   <SubArticleName>Muut kulut yhteensä</SubArticleName>
+   <SubRowActionCode>1120096</SubRowActionCode>
+   <SubRowVatRatePercent>24</SubRowVatRatePercent>
+   <SubRowVatAmount AmountCurrencyIdentifier="EUR">35,25</SubRowVatAmount>
+   <SubRowVatExcludedAmount AmountCurrencyIdentifier="EUR">146,87</SubRowVatExcludedAmount>
+   <SubRowAmount AmountCurrencyIdentifier="EUR">182,12</SubRowAmount>
+  </SubInvoiceRow>
+  <SubInvoiceRow>
+   <SubArticleName>Marginaaliverotettavat varaosat yhteensä</SubArticleName>
+   <SubRowActionCode>1120097</SubRowActionCode>
+   <SubRowVatRatePercent>0</SubRowVatRatePercent>
+   <SubRowVatAmount AmountCurrencyIdentifier="EUR">0,00</SubRowVatAmount>
+   <SubRowVatExcludedAmount AmountCurrencyIdentifier="EUR">250,00</SubRowVatExcludedAmount>
+   <SubRowAmount AmountCurrencyIdentifier="EUR">250,00</SubRowAmount>
+  </SubInvoiceRow>
+  <SubInvoiceRow>
+   <SubArticleName>Vähennykset yhteensä</SubArticleName>
+   <SubRowActionCode>1120099</SubRowActionCode>
+   <SubRowAmount AmountCurrencyIdentifier="EUR">-2425,33</SubRowAmount>
+  </SubInvoiceRow>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>9020</ArticleIdentifier>
+  <ArticleName>Korityö - peltikorjaus</ArticleName>
+  <RowActionCode>1120111</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="h">0,9</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="h">0,9</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">62,10</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">13,41</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">55,89</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">69,30</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>9025</ArticleIdentifier>
+  <ArticleName>Korityö - Vetotyö</ArticleName>
+  <RowActionCode>1120112</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="h">0,73</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="h">0,73</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">62,10</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">10,88</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">45,33</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">56,21</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>9010</ArticleIdentifier>
+  <ArticleName>Korityö - Vaihto, I/A</ArticleName>
+  <RowActionCode>1120110</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="h">7,54</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="h">7,54</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">70,97</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">128,42</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">535,10</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">663,52</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>9050</ArticleIdentifier>
+  <ArticleName>Muovikorjaus</ArticleName>
+  <RowActionCode>1120117</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="h">1,25</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="h">1,25</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">83,06</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">24,92</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">103,83</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">128,75</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>9314</ArticleIdentifier>
+  <ArticleName>Maalaustyö</ArticleName>
+  <RowActionCode>1120115</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="h">8,41</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="h">8,41</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">76,61</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">154,64</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">644,31</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">798,95</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>*</ArticleIdentifier>
+  <ArticleName>Uuden pinnan maalaus 100,6dm²</ArticleName>
+  <RowActionCode>1120115</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="x">0</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="x">0</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">0,00</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">0,00</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">0,00</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">0,00</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>*</ArticleIdentifier>
+  <ArticleName>Vanhan pinnan maalaus 111,9dm²</ArticleName>
+  <RowActionCode>1120115</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="x">0</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="x">0</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">0,00</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">0,00</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">0,00</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">0,00</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>*</ArticleIdentifier>
+  <ArticleName>Häivytysmaalaus 62,8dm²</ArticleName>
+  <RowActionCode>1120115</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="x">0</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="x">0</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">0,00</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">0,00</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">0,00</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">0,00</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>9314</ArticleIdentifier>
+  <ArticleName>Maalaamon I/A -työt</ArticleName>
+  <RowActionCode>1120115</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="h">0,31</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="h">0,31</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">76,61</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">5,70</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">23,75</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">29,45</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>9321</ArticleIdentifier>
+  <ArticleName>Ruostesuoja</ArticleName>
+  <RowActionCode>1120119</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="h">0,35</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="h">0,35</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">62,10</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">5,22</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">21,73</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">26,95</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>9510</ArticleIdentifier>
+  <ArticleName>Kuljetus maalaamo</ArticleName>
+  <RowActionCode>1120323</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="kpl">1</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="kpl">1</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">80,65</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">19,35</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">80,65</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">100,00</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>9315</ArticleIdentifier>
+  <ArticleName>Maalausmateriaali</ArticleName>
+  <RowActionCode>1120216</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="kpl">1</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="kpl">1</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">250,94</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">60,22</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">250,94</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">311,16</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>9590</ArticleIdentifier>
+  <ArticleName>Pientarvike 3,5% Työ Max 77,00</ArticleName>
+  <RowActionCode>1120324</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="kpl">1</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="kpl">1</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">25,90</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">6,22</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">25,90</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">32,12</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>9630</ArticleIdentifier>
+  <ArticleName>Kuljetus muovik.</ArticleName>
+  <RowActionCode>1120323</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="kpl">1</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="kpl">1</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">40,32</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">9,68</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">40,32</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">50,00</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>MARG</ArticleIdentifier>
+  <ArticleName>V ETULOKASUOJA</ArticleName>
+  <RowActionCode>1120204</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="kpl">1</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="kpl">1</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">250,00</UnitPriceAmount>
+  <RowFreeText>Marginaaliverotus, myyntihinta ei sisällä vähennyskelpoista arvonlisäveroa</RowFreeText>
+  <RowVatRatePercent>0</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">0,00</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">250,00</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">250,00</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>A 204 690</ArticleIdentifier>
+  <ArticleName>V LISÄSISÄSUOJA ETUPYÖRÄ TAKAOSA</ArticleName>
+  <RowActionCode>1120201</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="kpl">1</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="kpl">1</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">50,81</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">12,19</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">50,81</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">63,00</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>A 204 690</ArticleIdentifier>
+  <ArticleName>V LISÄSISÄSUOJA ETUPYÖRÄ ETUOSA COD</ArticleName>
+  <RowActionCode>1120202</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="kpl">1</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="kpl">1</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">16,13</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">3,87</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">16,13</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">20,00</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleIdentifier>X</ArticleIdentifier>
+  <ArticleName>TUULILASI ESIM.</ArticleName>
+  <RowActionCode>1120203</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="kpl">1</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="kpl">1</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">241,94</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">58,06</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">241,94</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">300,00</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleName>Omavastuu</ArticleName>
+  <RowActionCode>1120550</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="kpl">1</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="kpl">1</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">-161,29</UnitPriceAmount>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">-38,71</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">-161,29</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">-200,00</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleName>Pyöristys</ArticleName>
+  <RowActionCode>1120327</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="kpl">1</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="kpl">1</InvoicedQuantity>
+  <RowVatRatePercent>24</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">0,01</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">-0,01</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">0,00</RowAmount>
+ </InvoiceRow>
+ <InvoiceRow>
+  <ArticleName>Vähennettävä veroton osuus</ArticleName>
+  <RowActionCode>1120552</RowActionCode>
+  <DeliveredQuantity QuantityUnitCode="kpl">1</DeliveredQuantity>
+  <InvoicedQuantity QuantityUnitCode="kpl">1</InvoicedQuantity>
+  <UnitPriceAmount AmountCurrencyIdentifier="EUR">-2225,33</UnitPriceAmount>
+  <RowVatRatePercent>0</RowVatRatePercent>
+  <RowVatAmount AmountCurrencyIdentifier="EUR">-0,00</RowVatAmount>
+  <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">-2225,33</RowVatExcludedAmount>
+  <RowAmount AmountCurrencyIdentifier="EUR">-2225,33</RowAmount>
+ </InvoiceRow>
+ <SpecificationDetails>
+  <SpecificationFreeText>Yrityksen maksettava tästä laskusta omavastuun vähentämisen</SpecificationFreeText>
+  <SpecificationFreeText>jälkeen jäävä laskun ALV.</SpecificationFreeText>
+  <SpecificationFreeText>Samansisältöinen lasku on lähetetty vakuutusyhtiölle.</SpecificationFreeText>
+  <SpecificationFreeText>Vakuutusyhtiön osuus laskutettu laskulla nro: 160004</SpecificationFreeText>
+  <SpecificationFreeText>Laskun omavastuu laskutettu laskulla nro: 160006</SpecificationFreeText>
+  <SpecificationFreeText>Vauriokorjauksen summa:         2899,41EUR</SpecificationFreeText>
+  <SpecificationFreeText>Marginaaliveron alainen myynti: 250,00EUR</SpecificationFreeText>
+  <SpecificationFreeText>Vauriokorjauksen omavastuu:     200,00EUR</SpecificationFreeText>
+  <SpecificationFreeText>Vauriokorjauksen alv.24%:       474,08EUR</SpecificationFreeText>
+  <SpecificationFreeText>Vauriokorjauksen veroton summa: 1975,33EUR</SpecificationFreeText>
+  <SpecificationFreeText>Maksettava summa:               474,08EUR</SpecificationFreeText>
+  <SpecificationFreeText>Lisätietoja:</SpecificationFreeText>
+ </SpecificationDetails>
+ <EpiDetails>
+  <EpiIdentificationDetails>
+   <EpiDate Format="CCYYMMDD">20160125</EpiDate>
+   <EpiReference>00000150305000017114</EpiReference>
+   <EpiEmail>korjaamo@korjaamo.fi</EpiEmail>
+  </EpiIdentificationDetails>
+  <EpiPartyDetails>
+  <EpiBfiPartyDetails>
+   <EpiBfiIdentifier IdentificationSchemeName="BIC">XXXXFIHH</EpiBfiIdentifier>
+  </EpiBfiPartyDetails>
+  <EpiBeneficiaryPartyDetails>
+   <EpiNameAddressDetails>Mallikorjaamo</EpiNameAddressDetails>
+   <EpiBei>9999999-9</EpiBei>
+   <EpiAccountID IdentificationSchemeName="IBAN">FI1234567890123456</EpiAccountID>
+  </EpiBeneficiaryPartyDetails>
+  </EpiPartyDetails>
+  <EpiPaymentInstructionDetails>
+   <EpiRemittanceInfoIdentifier IdentificationSchemeName="SPY">00000150305000017114</EpiRemittanceInfoIdentifier>
+   <EpiInstructedAmount AmountCurrencyIdentifier="EUR">474,08</EpiInstructedAmount>
+   <EpiCharge ChargeOption="SHA">SHA</EpiCharge>
+   <EpiDateOptionDate Format="CCYYMMDD">20160201</EpiDateOptionDate>
+  </EpiPaymentInstructionDetails>
+ </EpiDetails>
+</Finvoice>

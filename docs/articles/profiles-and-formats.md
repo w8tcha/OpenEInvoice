@@ -17,6 +17,7 @@
 | Facturae 3.2.2 (Spain), unsigned | any (ignored) | `Facturae` | yes, Facturae 3.2.x, the first invoice of a file | yes, invoice and corrective invoice (credit note, correction) |
 | ISDOC 6.0.2 (Czechia), the XML document without ISDOCX package | any (ignored) | `Isdoc` | yes, ISDOC 6.0.x | yes, invoice, credit note and debit note |
 | ebInterface 6.1 (Austria) | any (ignored) | `EbInterface` | yes, ebInterface 6.0 and 6.1 | yes, invoice, partial and advance payment invoice, self-billing, credit memo and subsequent debit |
+| Finvoice 3.0 (Finland) | any (ignored) | `Finvoice` | yes, Finvoice 1.3 to 3.0 | yes, all invoice types (credit notes as INV02 with negative amounts) |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

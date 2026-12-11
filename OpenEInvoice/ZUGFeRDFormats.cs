@@ -60,5 +60,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Austrian e-invoice ebInterface 6.1. Written independently of version and profile.
     /// </summary>
-    EbInterface
+    EbInterface,
+
+    /// <summary>
+    /// Finnish e-invoice Finvoice 3.0, encoded in ISO-8859-15. Written independently of version and profile.
+    /// </summary>
+    Finvoice
 }

@@ -22,7 +22,7 @@ Most European formats are national specifications of the European standard EN 16
 | Croatia | [EN 16931 with Croatian rules (HR-CIUS)](https://porezna-uprava.gov.hr) | UBL, CII | Required for B2B and B2G under Fiscalization 2.0 since 1 January 2026 | UBL: Yes (`HRCIUS`); CII: Read |
 | Czechia | [ISDOC](https://isdoc.cz) | own XML | Common national format, voluntary | Yes (`ZUGFeRDFormats.Isdoc`) |
 | Denmark | [OIOUBL](https://www.nemhandel.dk), Peppol BIS Billing 3.0 | UBL | Required for B2G | Peppol: Yes (`Peppol`); OIOUBL: No |
-| Finland | [Finvoice](https://www.finanssiala.fi/en/topics/finvoice/), Peppol BIS Billing 3.0 | own XML, UBL | B2G; B2B on the buyer's request | Peppol: Yes (`Peppol`); Finvoice: No |
+| Finland | [Finvoice](https://www.finanssiala.fi/en/topics/finvoice/), Peppol BIS Billing 3.0 | own XML, UBL | B2G; B2B on the buyer's request | Peppol: Yes (`Peppol`); Finvoice: Yes (`ZUGFeRDFormats.Finvoice`) |
 | France | [Factur-X](https://fnfe-mpe.org/factur-x/), UBL or CII with French rules, [e-reporting](https://www.impots.gouv.fr/professionnel/je-passe-la-facturation-electronique) | PDF/A-3 + CII, UBL, CII | Receiving required for all businesses since September 2026; issuing for large and mid-sized companies since September 2026, for small companies from September 2027 | Factur-X: Yes (`Minimum` to `Extended`); e-reporting: Yes (`EReporting`); French UBL/CII: Read |
 | Germany | [XRechnung](https://xeinkauf.de/xrechnung/), [ZUGFeRD](https://www.ferd-net.de) | CII, UBL, PDF/A-3 + CII | Required for B2G; B2B: receiving since 2025, issuing from 2027 (turnover above EUR 800,000) and 2028 (all) | Yes (`XRechnung`, `Comfort`, `Extended`) |
 | Greece | Peppol BIS Billing 3.0, [myDATA](https://www.aade.gr/mydata) | UBL, own XML (reporting) | Peppol for B2G; myDATA reporting for all invoices | Peppol: Yes (`Peppol`); myDATA: No |
@@ -227,3 +227,21 @@ The mapping:
 - **Other data:** lines with item codes, units, line allowances and charges, billing period and order line reference; document level reductions and surcharges, delivery date or period, prepaid and rounding amounts, notes, payment by transfer (all bank accounts), SEPA direct debit (creditor id, mandate, debtor account) or card, due date and cash discounts (`PaymentTermsType.Skonto`).
 
 The output is checked against the official ebInterface 6.1 schema, and the official sample invoices are read and written back with the same totals. Not supported: the ordering party, line classifications, other taxes besides VAT (`OtherTax`, `OtherVATableTax`), below-the-line items, extensions and several item lists (they are read into one list). Sending the invoice to e-Rechnung.gv.at is not part of OpenEInvoice.
+
+## Writing a Finvoice invoice (Finland)
+
+Finvoice is the e-invoice of the Finnish banks and is used for business and consumer invoices; Finnish public bodies accept Finvoice and Peppol BIS. OpenEInvoice writes Finvoice 3.0 and reads Finvoice 1.3 to 3.0; `InvoiceDescriptor.Load()` recognises it automatically. Version and profile are ignored for this format:
+
+```csharp
+desc.Save("LASKU-2026-42.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Finvoice);
+```
+
+The mapping follows the EN 16931 references of the official Finvoice data list:
+
+- **Encoding and numbers:** the file is encoded in ISO-8859-15 as Finvoice requires; characters outside it are written as character references. Amounts use a decimal comma, dates the format `CCYYMMDD`. OpenEInvoice reads these files on all target frameworks; other software on .NET Core needs `System.Text.Encoding.CodePages` to load them with `XmlDocument.Load()`.
+- **Parties:** the business ID (Y-tunnus) is the legal organization id; without one it is derived from a Finnish VAT ID (`FI12345678` becomes `1234567-8`). The VAT ID, contact, address and ship-to party are written as well.
+- **Document types:** `CreditNote` is written as `INV02` with negative amounts and quantities, as Finvoice requires; every other type as `INV01`, with the UNTDID 1001 code in `InvoiceTypeCodeUN`. Referenced invoices, order, contract, buyer reference and project are written.
+- **VAT:** VAT categories (`VatCode`) with rate, exemption reason and exemption reason code (`VatExemptionReasonCode`). Finnish rates such as 25.5 % are written as `25,5`.
+- **Payment:** the seller's bank account is required (`EpiAccountID`). A numeric Finnish reference (for example `1232`) or an RF creditor reference in `PaymentReference` becomes the payment reference (`EpiRemittanceInfoIdentifier`). Also written: due date, cash discounts, SEPA direct debit and card payment.
+
+The output is checked against the official Finvoice 3.0 schema. Finance Finland publishes no Finvoice 3.0 sample invoices. The official sample invoices (Finvoice 2.01) are read and written back as valid Finvoice 3.0 with the same totals. Not supported: the message transmission details for operators (`MessageTransmissionDetails`, so the electronic addresses are not written), sub rows (`SubInvoiceRow`, which are skipped when reading), attachments, factoring and consumer e-invoice details.

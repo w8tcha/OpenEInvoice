@@ -730,6 +730,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorFinvoiceReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         throw new UnsupportedException($"No ZUGFeRD invoice reader was able to parse this file '{filename}'!");
 
     } // !GetVersion()
@@ -797,6 +803,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorEbInterfaceReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorFinvoiceReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -904,6 +916,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorFinvoiceReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this stream!");
 
     } // !Load()
@@ -967,6 +985,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorEbInterfaceReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorFinvoiceReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -1948,6 +1972,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.EbInterface)
         {
             return new InvoiceDescriptorEbInterfaceWriter();
+        }
+
+        if (format == ZUGFeRDFormats.Finvoice)
+        {
+            return new InvoiceDescriptorFinvoiceWriter();
         }
 
         return version switch
