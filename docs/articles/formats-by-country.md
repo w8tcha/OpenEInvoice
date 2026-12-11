@@ -69,7 +69,7 @@ Most European formats are national specifications of the European standard EN 16
 |---|---|---|---|---|
 | Brazil | [NF-e, NFS-e](https://www.nfe.fazenda.gov.br) | own XML, signed | Required | NF-e: Yes, unsigned (`ZUGFeRDFormats.Nfe`); NFS-e: No |
 | Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | No |
-| Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | No |
+| Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | Yes, unsigned (`ZUGFeRDFormats.Dian`) |
 | Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned (`ZUGFeRDFormats.Cfdi`) |
 | Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | No |
 | United States | Peppol BIS Billing 3.0, [DBNAlliance](https://www.dbnalliance.org) | UBL | No mandate | Peppol: Yes (`Peppol`) |
@@ -308,3 +308,31 @@ Signing, sending to SEFAZ, the DANFE and the services of the NFS-e (municipal se
 - **Payment:** the payment means as `tPag` (cash, cheque, card, bank transfer, otherwise other); payment terms with due dates as instalments (`cobr/dup`).
 
 The output is checked against the official NF-e 4.00 schemas (package PL_010 v1.30) with a placeholder signature, as the schema requires a signature. The SEFAZ business rules beyond the schema (for example the check digits of CNPJ and IE or the tax calculation per state) are not checked. Not supported: ICMS tax substitution (ST), the interstate ICMS difference (DIFAL), the fields of the tax reform (IBS, CBS, IS), transport details, NFC-e (model 65), import declarations and the other ICMS situations.
+
+## Writing a DIAN invoice (Colombia)
+
+The Colombian electronic invoice (factura electrónica de venta) is a UBL 2.1 document with the DIAN extensions of the technical annex 1.9. The issuer signs it (XAdES-EPES), sends it to DIAN for validation before handing it to the buyer, and identifies it by the CUFE, a SHA-384 hash over the main data. OpenEInvoice writes the unsigned invoice and credit note and reads both; `InvoiceDescriptor.Load()` recognises them by the DIAN extensions. Version and profile are ignored for this format:
+
+```csharp
+desc.NumberingAuthorization = new NumberingAuthorization
+{
+    ID = "18760000001",                     // DIAN numbering resolution
+    StartDate = new DateTime(2026, 1, 1), EndDate = new DateTime(2027, 12, 31),
+    Prefix = "SETP", From = 990000000, To = 995000000,
+    TechnicalKey = "fc8eac422eba16e22ffd8c6f94b3f40a6e38162c"  // clave técnica, only used for the CUFE
+};
+desc.IssuingSoftware = new IssuingSoftware { ID = "56f2ae4e-...", ProviderID = "900373115", Pin = "12345" };
+desc.Seller.CityCode = "11001";             // DANE municipality code
+desc.SellerTaxRegime = "O-13";              // fiscal responsibilities (TaxLevelCode)
+desc.Save("SETP990000042.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Dian);
+```
+
+Signing, sending to DIAN, the graphic representation and the QR code image are not part of OpenEInvoice. The mapping:
+
+- **Number and keys:** the invoice number is the prefix of the numbering resolution followed by a number of the authorized range. OpenEInvoice computes the CUFE (invoices, with the technical key) or CUDE (credit notes, with the software PIN), the software security code and the QR code text; technical key and PIN are not written. `TestEnvironment` writes the test environment (`ProfileExecutionID` 2).
+- **Parties:** the NIT is a tax registration `FC` (with or without check digit), written with its check digit; a tax registration `VA` marks the party as responsible for IVA. Natural persons without NIT are identified by their cédula (legal organization id), buyers without any identification as final consumer (222222222222), foreign buyers by their tax number (type 50). Colombian addresses need the DANE municipality code (`Party.CityCode`). `SellerTaxRegime` and `BuyerTaxRegime` hold the fiscal responsibilities (`R-99-PN` when empty).
+- **Taxes:** IVA is the VAT category: `S` with its rate, `Z` and exports as 0 %, `E` and `O` as excluded without IVA. Further taxes are line taxes (`TradeLineItem.AdditionalTaxes`) with `SchemeName` `INC`, `IC` or `ICA`; withholdings (`ReteIVA`, `ReteRenta`, `ReteICA`, or withheld VAT and income tax) are written as `WithholdingTaxTotal` and do not reduce the payable amount. Document level allowances and charges are spread over the lines with the same IVA rate.
+- **Document types:** `Invoice` (type 01, export 02) and `CreditNote` (type 91) referencing the corrected invoice; foreign currency needs the exchange rate to COP (`TaxCurrency` COP and `TaxExchangeRate`).
+- **Payment:** payment on credit when a payment term has a due date after the invoice date, otherwise cash; the payment means code is written as is.
+
+The CUFE calculation is checked against the example of the technical annex, and the output against the UBL 2.1 schemas. DIAN publishes the validation rules of the technical annex but no schema of its own that was available for this implementation; the DIAN specific parts (extensions, code lists, rules) follow the technical annex 1.9 and are not checked against official DIAN validation tools. Not supported: debit notes, the support document (documento soporte), POS documents, payroll, the AIU and health sector fields and the other DIAN document types.

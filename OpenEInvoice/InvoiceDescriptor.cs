@@ -302,6 +302,16 @@ public class InvoiceDescriptor
     public bool TestEnvironment { get; set; }
 
     /// <summary>
+    /// Authorization of the invoice number range by the tax administration (DIAN numbering resolution). Written only to the formats that require it.
+    /// </summary>
+    public NumberingAuthorization NumberingAuthorization { get; set; }
+
+    /// <summary>
+    /// The invoicing software registered with the tax administration (DIAN software provider). Written only to the formats that require it.
+    /// </summary>
+    public IssuingSoftware IssuingSoftware { get; set; }
+
+    /// <summary>
     /// DIR3 code of the accounting office (oficina contable) of a Spanish public administration buyer.
     /// Written only to Facturae, as administrative centre with role 01; FACe requires it together with the managing body and the processing unit.
     /// </summary>
@@ -717,6 +727,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorDianReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
@@ -808,6 +824,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorOioUblReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorDianReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -940,6 +962,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorDianReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
@@ -1027,6 +1055,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorOioUblReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorDianReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -2094,6 +2128,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.Nfe)
         {
             return new InvoiceDescriptorNfeWriter();
+        }
+
+        if (format == ZUGFeRDFormats.Dian)
+        {
+            return new InvoiceDescriptorDianWriter();
         }
 
         return version switch

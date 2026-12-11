@@ -21,6 +21,7 @@
 | OIOUBL 2.1 (Denmark) | any (ignored) | `OioUbl` | yes, OIOUBL 2.0 and 2.1 | yes, invoice, proforma, factored and del credere invoice and credit note |
 | CFDI 4.0 (Mexico), written unsigned | any (ignored) | `Cfdi` | yes, CFDI 3.3 and 4.0 | yes, invoice (I) and credit note (E) |
 | NF-e 4.00 (Brazil), written unsigned | any (ignored) | `Nfe` | yes, NF-e 4.00 and nfeProc | yes, invoice, return (credit note) and complementary NF-e (debit note) |
+| DIAN invoice (Colombia, UBL 2.1 with the DIAN extensions), written unsigned | any (ignored) | `Dian` | yes, invoice and credit note | yes, invoice, export invoice and credit note |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

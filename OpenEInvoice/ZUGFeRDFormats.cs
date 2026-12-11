@@ -80,5 +80,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Brazilian electronic invoice NF-e 4.00 (model 55), written unsigned. Written independently of version and profile.
     /// </summary>
-    Nfe
+    Nfe,
+
+    /// <summary>
+    /// Colombian electronic invoice of DIAN (UBL 2.1 with the DIAN extensions of the technical annex 1.9), written unsigned. Written independently of version and profile.
+    /// </summary>
+    Dian
 }
