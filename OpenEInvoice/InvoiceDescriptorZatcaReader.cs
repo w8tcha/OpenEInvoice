@@ -37,7 +37,8 @@ internal class InvoiceDescriptorZatcaReader : IInvoiceDescriptorReader
         using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
         var data = reader.ReadToEnd();
         stream.Position = oldStreamPosition;
-        return data.Contains(":Invoice-2") && data.Contains(">" + InvoiceDescriptorZatcaWriter.ProfileID + "<");
+        return data.Contains(":Invoice-2") && data.Contains(">" + InvoiceDescriptorZatcaWriter.ProfileID + "<")
+            && !System.Text.RegularExpressions.Regex.IsMatch(data, @"InvoiceTypeCode\s+name=""0[12][123]""", System.Text.RegularExpressions.RegexOptions.None, System.TimeSpan.FromSeconds(1)); // JoFotara (Jordan) uses the same profile with three digit names
     } // !IsReadableByThisReaderVersion()
 
 

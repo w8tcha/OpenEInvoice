@@ -115,5 +115,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Peruvian e-invoice of SUNAT (UBL 2.1, customization 2.0: factura, boleta de venta, credit and debit note, unsigned)
     /// </summary>
-    Sunat
+    Sunat,
+
+    /// <summary>
+    /// Jordanian JoFotara e-invoice of the Income and Sales Tax Department (UBL 2.1, profile reporting:1.0: income, general sales tax and special tax invoices and returns, unsigned)
+    /// </summary>
+    JoFotara
 }

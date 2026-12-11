@@ -60,6 +60,7 @@ Most European formats are national specifications of the European standard EN 16
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
 | Egypt | [ETA e-invoice](https://www.eta.gov.eg) | JSON or XML, signed | Required for B2B | Yes, JSON, unsigned (`ZUGFeRDFormats.Eta`) |
+| Jordan | [JoFotara](https://www.istd.gov.jo) | UBL 2.1, reported to the ISTD | Required, phased in | Yes, XML (`ZUGFeRDFormats.JoFotara`) |
 | Saudi Arabia | [ZATCA FATOORA](https://zatca.gov.sa/en/E-Invoicing) | UBL 2.1, signed, with QR code | Required, phased in by revenue | Yes, unsigned (`ZUGFeRDFormats.Zatca`) |
 | United Arab Emirates | [Peppol PINT AE](https://mof.gov.ae) | UBL | Being introduced from 2026/2027 | Yes (`PintAE`) |
 
@@ -76,7 +77,7 @@ Most European formats are national specifications of the European standard EN 16
 
 ## Formats that need clearance
 
-In Italy, Poland, Saudi Arabia, India, Egypt, Turkey and most of Latin America, an invoice is only valid after a government platform has accepted it, and many formats have to be signed or carry a QR code. OpenEInvoice creates and reads the invoice XML; signing and sending it to the platform is left to your application or service provider.
+In Italy, Poland, Saudi Arabia, India, Egypt, Jordan, Turkey and most of Latin America, an invoice is only valid after a government platform has accepted it, and many formats have to be signed or carry a QR code. OpenEInvoice creates and reads the invoice XML; signing and sending it to the platform is left to your application or service provider.
 
 ## Writing a Peppol invoice
 
@@ -473,3 +474,29 @@ The document has an empty `ext:UBLExtensions` element and a `cac:Signature` refe
 - **Allowances and charges:** those of the lines affect the base of the IGV (codes 00 and 47), with their rate as factor; document level ones (02 and 49) only on invoices whose lines all bear IGV.
 
 The output is checked against the UBL 2.1 schema and the validation rules of SUNAT (https://cpe.sunat.gob.pe). Not supported: free transfers, ISC, IVAP, the bag tax (ICBPER), detraction, perception, retention, advance payments; a despatch guide (guía de remisión) is only referenced.
+
+## Writing a JoFotara invoice (Jordan)
+
+The Jordanian national e-invoicing system JoFotara of the Income and Sales Tax Department (ISTD) takes UBL 2.1 invoices with the profile `reporting:1.0`, sent to its API, which returns the QR code. OpenEInvoice writes and reads the income, general sales tax and special tax invoices and their returns; `InvoiceDescriptor.Load()` recognises them by the profile and the three digit name of the type code. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("1001", DateTime.Today, CurrencyCodes.JOD);
+desc.UniversallyUniqueIdentifier = Guid.NewGuid().ToString();
+desc.InvoiceCounter = 17;                                     // ICV, the counter of your invoices
+desc.SetSeller("شركة المثال للتجارة", null, "Amman", null, CountryCodes.JO);
+desc.Seller.BranchID = "7654321";                             // income source sequence of the JoFotara portal
+desc.AddSellerTaxRegistration("11223344", TaxRegistrationSchemeID.VA);   // registered for sales tax
+desc.SetBuyer("Example Customer LLC", "11118", "Amman", null, CountryCodes.JO);
+desc.AddBuyerTaxRegistration("99887766", TaxRegistrationSchemeID.VA);
+desc.AddTradeLineItem("Office chair", netUnitPrice: 50m, unitCode: QuantityCodes.C62, billedQuantity: 2m, categoryCode: TaxCategoryCodes.S, taxPercent: 16m);
+desc.Save("1001.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.JoFotara);
+```
+
+Sending to the JoFotara API (the XML as base64 with the client id and secret key) is not part of OpenEInvoice. The mapping:
+
+- **Document:** invoice (388) or return (381, `InvoiceType.CreditNote`). The name of the type code is derived: cash (1) without payment terms, receivable (2) with payment terms; income (1) for a seller without sales tax registration (`VA`), general sales tax (2) for a registered seller, special tax (3) when a line has a special tax. Every document needs a new UUID and the invoice counter. A return needs the original invoice (`AddInvoiceReferencedDocument`) with its UUID (`UniversallyUniqueIdentifier`) and total (`TotalAmount`), and its reason as first note.
+- **Parties:** the tax numbers are digits. The buyer is given by its tax number (TN), by `SpecifiedLegalOrganization` with `RegistrationTypeCode` NIN (national number, the default) or PN (personal number), or written as walk-in customer (TN 0). Receivable invoices and invoices above JOD 10,000 need the buyer name. The governorate (`JO-AM` and so on) is taken from `CountrySubdivisionName`.
+- **Taxes:** per line, the general sales tax at 1, 2, 3, 4, 5, 7, 8, 10 or 16 % (`S`), exempt (`E`, written as JoFotara `Z`) or zero rated (`Z`, written as JoFotara `O`). A special tax is a `TradeLineItem.AdditionalTaxes` entry with its amount, rate or amount per unit; the sales tax is calculated on the line amount plus the special tax.
+- **Amounts:** in JOD, written with three decimals and the currency `JO` as in the guide; quantities are written in pieces (`PCE`). Discounts are given on the lines and summed on the document; JoFotara has no charges and no document level allowances.
+
+The output is checked against the UBL 2.1 schema and the structure of the ISTD technical guide for the JoFotara API (v1.4) as documented by the MIT-licensed jofotara-kit (https://github.com/balwahidi/jofotara-kit), whose 19 sample documents are rewritten with the same totals. The QR code returned by the system is not part of the invoice model.

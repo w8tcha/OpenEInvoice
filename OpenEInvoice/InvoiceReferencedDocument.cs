@@ -43,4 +43,10 @@ public class InvoiceReferencedDocument : BaseReferencedDocument
     /// Written only to the national formats that use it.
     /// </summary>
     public string UniversallyUniqueIdentifier { get; set; }
+
+    /// <summary>
+    /// Total amount of the preceding invoice, e.g. the payable amount of the invoice a Jordanian JoFotara return refers to.
+    /// Written only to the national formats that use it.
+    /// </summary>
+    public decimal? TotalAmount { get; set; }
 }
