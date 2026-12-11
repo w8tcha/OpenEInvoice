@@ -38,6 +38,7 @@
 | FEL DTE (Guatemala, SAT schema 0.2.1) | any (ignored) | `FelGuatemala` | yes, FACT, FPEQ, NCRE, NDEB and other DTEs, also certified | yes, FACT, FPEQ, NCRE and NDEB, unsigned and uncertified |
 | e-CF (Dominican Republic, DGII 1.0) | any (ignored) | `EcfDominicanRepublic` | yes, types 31 to 34 | yes, the same, unsigned |
 | SIFEN DE (Paraguay, version 150) | any (ignored) | `SifenParaguay` | yes, factura, nota de crédito and nota de débito, also signed | yes, the same, unsigned and without QR code |
+| Factura electrónica (Panama, DGI version 1.00) | any (ignored) | `FePanama` | yes, factura de operación interna, credit and debit note, also signed | yes, the same, unsigned and without QR code |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

@@ -165,5 +165,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Electronic document (DE, SIFEN 150) of the SET (DNIT) of Paraguay: factura electrónica, nota de crédito and nota de débito, unsigned and without QR code
     /// </summary>
-    SifenParaguay
+    SifenParaguay,
+
+    /// <summary>
+    /// Electronic invoice (factura electrónica, version 1.00) of the Dirección General de Ingresos (DGI) of Panama
+    /// </summary>
+    FePanama
 }

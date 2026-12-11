@@ -83,6 +83,13 @@ public class Party
     public string AddressLine3 { get; set; }
 
     /// <summary>
+    /// Geographic coordinates of the address: latitude and longitude in decimal degrees, separated by a comma (e.g. +8.9824,-79.5199).
+    /// This field is purely optional.
+    /// e.g. used for the location of the issuer of a Panamanian electronic invoice (dCoordEm)
+    /// </summary>
+    public string Coordinates { get; set; }
+
+    /// <summary>
     /// Country subdivision (e.g. Niedersachsen, Bayern)
     /// This field is purely optional.
     /// e.g. used for BT-39, BT-54, BT-68, BT-79

@@ -76,6 +76,7 @@ Most European formats are national specifications of the European standard EN 16
 | Ecuador | [Comprobantes electrónicos](https://www.sri.gob.ec) | own XML, signed (XAdES-BES) | Required | Yes, XML, unsigned (`ZUGFeRDFormats.SriEcuador`) |
 | Guatemala | [FEL](https://portal.sat.gob.gt/portal/factura-electronica-fel/) | own XML, signed and certified | Required | Yes, XML, unsigned and uncertified (`ZUGFeRDFormats.FelGuatemala`) |
 | Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned (`ZUGFeRDFormats.Cfdi`) |
+| Panama | [Factura electrónica](https://dgi.mef.gob.pa) | own XML, signed, authorized by a PAC | Required (phased in by taxpayer groups) | Yes, XML, unsigned (`ZUGFeRDFormats.FePanama`) |
 | Paraguay | [SIFEN (e-Kuatia)](https://www.dnit.gov.py/web/e-kuatia) | own XML, signed | Required (phased in by taxpayer groups) | Yes, XML, unsigned (`ZUGFeRDFormats.SifenParaguay`) |
 | Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.Sunat`) |
 | United States | Peppol BIS Billing 3.0, [DBNAlliance](https://www.dbnalliance.org) | UBL | No mandate | Peppol: Yes (`Peppol`) |
@@ -756,3 +757,36 @@ The signature, the QR code (`gCamFuFD`), the transmission to the SIFEN and the p
 - **Notes:** credit and debit notes refer to the CDC of the modified DE (`AddInvoiceReferencedDocument`); `CreditNoteReasonCode` 1 to 8 is the reason (1 return and price adjustment, the default of credit notes, 2 return, 3 discount, 4 bonus, 5 bad debt, 6 cost recovery, 7 expense recovery, 8 price adjustment, the default of debit notes).
 
 Self-invoices, remission notes, partially taxed lines, ISC and the sector-specific groups are not written. The output is checked against the SET schemas of version 150 (siRecepDE_v150.xsd with DE_v150.xsd), as mirrored in the MIT-licensed https://github.com/kmee/sifen, and signed DEs from https://github.com/Juan804041/sifen are read and rewritten to valid DEs with the same totals.
+
+## Writing a factura electrónica (Panama)
+
+Panamanian businesses issue their invoices as electronic invoices (factura electrónica, FE) of the Dirección General de Ingresos (DGI), authorized by a qualified authorization provider (PAC) or the free invoicing facility of the DGI. OpenEInvoice writes and reads the factura de operación interna and the credit and debit notes that refer to an electronic invoice, format version 1.00. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("001-1", DateTime.Now, CurrencyCodes.USD);            // point of invoicing, number
+desc.SetSeller("Empresa Demo S.A.", null, "Panama", "Calle 50, Edificio Demo", CountryCodes.PA);  // district in City
+desc.Seller.CountrySubdivisionName = "Panama";                                                   // province
+desc.Seller.AddressLine3 = "8-8-8";                                                              // location code of the DGI
+desc.Seller.Street2 = "Pueblo Nuevo";                                                            // corregimiento
+desc.Seller.Coordinates = "+8.9824,-79.5199";                                                    // latitude, longitude of the branch
+desc.AddSellerTaxRegistration("155596713-2-2015 DV 59", TaxRegistrationSchemeID.FC);             // RUC with check digit
+desc.SellerContact = new Contact { PhoneNo = "263-4567", EmailAddress = "facturas@empresa.com.pa" };
+desc.SetBuyer("Cliente Demo S.A.", null, "Panama", "Via España 100", CountryCodes.PA);
+desc.Buyer.CountrySubdivisionName = "Panama";
+desc.Buyer.AddressLine3 = "8-8-1";
+desc.AddBuyerTaxRegistration("8-123-456 DV 12", TaxRegistrationSchemeID.FC);
+desc.AddTradeLineItem("Producto", netUnitPrice: 45.50m, unitCode: QuantityCodes.C62, billedQuantity: 2m, categoryCode: TaxCategoryCodes.S, taxPercent: 7m);
+desc.Save("fe.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.FePanama);
+```
+
+The signature, the QR code (`gNoFirm`), the authorization by a PAC and the printed representation (CAFE) are not part of OpenEInvoice. The mapping:
+
+- **Number and CUFE:** the invoice number is the point of invoicing and the number of up to 10 digits (001-0000000001; point 001 when only the number is given). The FE carries its unique code (CUFE, 66 characters, with the Luhn check digit of the DGI) as `dId`. Its security code is that of the CUFE in `UniversallyUniqueIdentifier`, so an FE that was already issued keeps its CUFE; otherwise it is drawn at random. A read FE sets `UniversallyUniqueIdentifier` to its CUFE. `TestEnvironment` writes the FE for the test environment of the DGI.
+- **Issuer:** RUC with its two-digit check digit after "DV" (a cédula-style RUC such as 8-123-456 is a natural person, else a legal person), name, branch code (`BranchID`, 0000 for the head office), coordinates of the branch (`Coordinates`), address with the location code of the DGI (`AddressLine3`, province-district-corregimiento), province (`CountrySubdivisionName`), district (`City`) and corregimiento (`Street2`, else the district), phone of 7 or 8 digits and e-mail (`SellerContact`).
+- **Receiver:** a taxpayer by RUC with check digit (its address and location are then required), a foreign receiver (a country other than Panama) by its identification, else a final consumer, also without buyer.
+- **ITBMS:** lines are at 7 %, 10 % or 15 % (category S) or exempt (`E` or `Z` at 0 %). Prices are net; every line carries its ITBMS.
+- **Discounts:** line discounts are written per unit. Document allowances and charges and line charges are not supported.
+- **Payment:** a due date after the invoice date makes it a sale on credit with that instalment date; otherwise an immediate payment with its form (cash, also without payment means, credit card, debit card, transfer, cheque or other).
+- **Notes:** credit and debit notes refer to the CUFE and date of the modified electronic invoice (`AddInvoiceReferencedDocument`). The order number (`OrderNo`, up to 12 characters) and the notes are written as well.
+
+Imports, exports, free zone and reimbursement invoices, ISC and other taxes, notes to paper invoices and the sector-specific groups (vehicles, medicines) are not written. The output is checked against the DGI schema FE_v1.00.xsd, as mirrored in https://github.com/JSL-Technology/virtex, and a signed FE of the DGI test environment is read and rewritten to the same totals and CUFE.
