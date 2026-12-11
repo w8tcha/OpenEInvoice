@@ -16,6 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
+using System.Xml;
 using static OpenEInvoice.Test.PeppolTests;
 
 namespace OpenEInvoice.Test;
@@ -168,6 +169,60 @@ public class UblRoundTripTests : TestBase
 
         Assert.AreEqual("4.4343", _Value(doc, "(//cac:InvoiceLine)[1]/cac:AllowanceCharge/cbc:MultiplierFactorNumeric"));
     } // !TestAllowancePercentageKeepsFourDecimals()
+
+
+    [TestMethod]
+    public void TestNoProjectReferenceIsReadAsNone()
+    {
+        var desc = _CreateInvoice(Profile.XRechnung);
+        desc.SpecifiedProcuringProject = null;
+
+        Assert.IsNull(_Reload(desc).SpecifiedProcuringProject);
+    } // !TestNoProjectReferenceIsReadAsNone()
+
+
+    [TestMethod]
+    public void TestCiiWritesTaxPointDateOnce()
+    {
+        var desc = _CreateInvoice(Profile.Comfort);
+        foreach (var tax in desc.Taxes)
+        {
+            tax.TaxPointDate = new DateTime(2018, 03, 05, 0, 0, 0, DateTimeKind.Unspecified);
+        }
+        Assert.IsTrue(desc.Taxes.Count > 1);
+
+        var doc = _SaveAsCii(desc);
+
+        // BT-7 applies to the whole invoice, CII allows it once (CII-SR-461)
+        Assert.AreEqual(1, doc.SelectNodes("//*[local-name()='ApplicableHeaderTradeSettlement']/*[local-name()='ApplicableTradeTax']/*[local-name()='TaxPointDate']")!.Count);
+    } // !TestCiiWritesTaxPointDateOnce()
+
+
+    [TestMethod]
+    public void TestCiiSupportingDocumentWithoutTypeCode()
+    {
+        var desc = _CreateInvoice(Profile.Comfort);
+        desc.AdditionalReferencedDocuments.Clear();
+        desc.AddAdditionalReferencedDocument("ts12345", null, name: "Technical specification", uriID: "www.techspec.example");
+
+        var doc = _SaveAsCii(desc);
+
+        // a URI is only allowed on a supporting document with type code 916 (CII-DT-015)
+        var document = doc.SelectSingleNode("//*[local-name()='ApplicableHeaderTradeAgreement']/*[local-name()='AdditionalReferencedDocument']")!;
+        Assert.AreEqual("916", document.SelectSingleNode("*[local-name()='TypeCode']")?.InnerText);
+        Assert.AreEqual("www.techspec.example", document.SelectSingleNode("*[local-name()='URIID']")?.InnerText);
+    } // !TestCiiSupportingDocumentWithoutTypeCode()
+
+
+    private static XmlDocument _SaveAsCii(InvoiceDescriptor desc)
+    {
+        var ms = new MemoryStream();
+        desc.Save(ms, ZUGFeRDVersion.Version23, desc.Profile, ZUGFeRDFormats.CII);
+        ms.Position = 0;
+        var doc = new XmlDocument();
+        doc.Load(ms);
+        return doc;
+    } // !_SaveAsCii()
 
 
     private static InvoiceDescriptor _CreateInvoice(Profile profile)

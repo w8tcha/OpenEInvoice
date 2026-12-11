@@ -75,7 +75,10 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         long streamPosition = stream.Position;
 
         _Descriptor = descriptor;
-        _EffectiveProfile = descriptor.Profile == Profile.EReporting ? Profile.Minimum : descriptor.Profile;
+        // a national CIUS is written like the EN 16931 profile, only the specification identifier differs
+        _EffectiveProfile = descriptor.Profile == Profile.EReporting ? Profile.Minimum
+            : descriptor.Profile.IsNationalCius() ? Profile.Comfort
+            : descriptor.Profile;
         _validateAdvancePayments();
         _Writer = new ProfileAwareXmlTextWriter(stream, _EffectiveProfile, options?.AutomaticallyCleanInvalidCharacters ?? false);
         _Writer.SetNamespaces(_Namespaces);
@@ -325,7 +328,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             #region SpecifiedLineTradeAgreement (Basic, Comfort, Extended, XRechnung)
             //Eine Gruppe von betriebswirtschaftlichen Begriffen, die Informationen über den Preis für die in der betreffenden Rechnungsposition in Rechnung gestellten Waren und Dienstleistungen enthält
 
-            if (descriptor.Profile.In(Profile.Basic, Profile.Comfort, Profile.Extended, Profile.XRechnung, Profile.XRechnung1))
+            if (_EffectiveProfile.In(Profile.Basic, Profile.Comfort, Profile.Extended, Profile.XRechnung, Profile.XRechnung1))
             {
                 _Writer.WriteStartElement("ram", "SpecifiedLineTradeAgreement", Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
 
@@ -592,10 +595,8 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             #region ApplicableTradeTax
             _Writer.WriteStartElement("ram", "ApplicableTradeTax", Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung); // BG-30
 
-            if (tradeLineItem.TaxType.HasValue)
-            {
-                _Writer.WriteElementString("ram", "TypeCode", tradeLineItem.TaxType.EnumToString()); // BT-151-0
-            }
+            // the tax type is mandatory in CII (BR-CO-04); EN 16931 only knows VAT
+            _Writer.WriteElementString("ram", "TypeCode", (tradeLineItem.TaxType ?? TaxTypes.VAT).EnumToString()); // BT-151-0
 
             _Writer.WriteOptionalElementString("ram", "ExemptionReason", tradeLineItem.TaxExemptionReason, Profile.Extended); // BT-X-96
 
@@ -640,7 +641,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
             #region SpecifiedTradeAllowanceCharge (Basic, Comfort, Extended, XRechnung)
             //Abschläge auf Ebene der Rechnungsposition (Basic, Comfort, Extended, XRechnung)
-            if (descriptor.Profile.In(Profile.Basic, Profile.Comfort, Profile.Extended, Profile.XRechnung1, Profile.XRechnung))
+            if (_EffectiveProfile.In(Profile.Basic, Profile.Comfort, Profile.Extended, Profile.XRechnung1, Profile.XRechnung))
             {
                 foreach (TradeAllowance specifiedTradeAllowance in tradeLineItem.GetSpecifiedTradeAllowances()) // BG-28
                 {
@@ -874,7 +875,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         #endregion
 
         #region SpecifiedProcuringProject
-        if (_Descriptor.SpecifiedProcuringProject != null)
+        if (!string.IsNullOrWhiteSpace(_Descriptor.SpecifiedProcuringProject?.ID))
         {
 
             _Writer.WriteStartElement("ram", "SpecifiedProcuringProject", PROFILE_COMFORT_EXTENDED_XRECHNUNG);
@@ -1918,6 +1919,11 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         {
             _Writer.WriteElementString("ram", "TypeCode", document.TypeCode.Value.EnumToString<AdditionalReferencedDocumentTypeCode>());
         }
+        else if (parentElement == "BG-24")
+        {
+            // a supporting document without type code (e.g. read from UBL) is a reference document in CII (BT-122, CII-DT-015)
+            _Writer.WriteElementString("ram", "TypeCode", AdditionalReferencedDocumentTypeCode.ReferenceDocument.EnumToString<AdditionalReferencedDocumentTypeCode>());
+        }
 
         if (parentElement == "BG-24" || parentElement == "BG-X-3")
         {
@@ -2034,6 +2040,8 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
     private void _writeOptionalTaxes(ProfileAwareXmlTextWriter writer, InvoiceFormatOptions options)
     {
+        // the tax point date (BT-7) applies to the whole invoice, CII allows it only once (CII-SR-461)
+        bool taxPointDateWritten = false;
         _Descriptor.GetApplicableTradeTaxes()?.ForEach(tax =>
         {
             _WriteComment(writer, options, InvoiceCommentConstants.ApplicableTradeTaxComment);
@@ -2077,8 +2085,9 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 writer.WriteElementString("ram", "ExemptionReasonCode", tax.ExemptionReasonCode?.EnumToString());
             }
 
-            if (tax.TaxPointDate.HasValue)
+            if (tax.TaxPointDate.HasValue && !taxPointDateWritten)
             {
+                taxPointDateWritten = true;
                 _Writer.WriteStartElement("ram", "TaxPointDate");
                 _Writer.WriteStartElement("udt", "DateString");
                 _Writer.WriteAttributeString("format", "102");
@@ -2086,7 +2095,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 _Writer.WriteEndElement(); // !udt:DateString
                 _Writer.WriteEndElement(); // !TaxPointDate
             }
-            else if (tax.DueDateTypeCode.HasValue) // TaxPointDate and DueDateTypeCode are mutually exclusive
+            else if (!tax.TaxPointDate.HasValue && tax.DueDateTypeCode.HasValue) // TaxPointDate and DueDateTypeCode are mutually exclusive
             {
                 _Writer.WriteElementString("ram", "DueDateTypeCode", tax.DueDateTypeCode?.EnumToString());
             }
@@ -2170,7 +2179,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         // filter according to https://github.com/stephanstapel/ZUGFeRD-csharp/pull/221
         if ((_Descriptor.Profile == Profile.Extended) ||
             ((partyType == PartyTypes.SellerTradeParty) && (_EffectiveProfile != Profile.Minimum)) ||
-            ((partyType == PartyTypes.BuyerTradeParty) && _Descriptor.Profile.In(Profile.Comfort, Profile.XRechnung1, Profile.XRechnung, Profile.Extended)))
+            ((partyType == PartyTypes.BuyerTradeParty) && _EffectiveProfile.In(Profile.Comfort, Profile.XRechnung1, Profile.XRechnung, Profile.Extended)))
         {
             writer.WriteOptionalElementString("ram", "TradingBusinessName", legalOrganization.TradingBusinessName, _EffectiveProfile);
         }

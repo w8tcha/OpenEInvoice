@@ -480,11 +480,14 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             retval.AdditionalReferencedDocuments.Add(document);
         }
 
-        retval.SpecifiedProcuringProject = new SpecifiedProcuringProject
+        if (!string.IsNullOrWhiteSpace(projectReferenceID))
         {
-            ID = projectReferenceID,
-            Name = string.Empty
-        };
+            retval.SpecifiedProcuringProject = new SpecifiedProcuringProject
+            {
+                ID = projectReferenceID,
+                Name = string.Empty
+            };
+        }
 
         foreach (XmlNode node in doc.SelectNodes(tradeLineItemSelector, nsmgr))
         {
@@ -514,13 +517,13 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
     /// <summary>
     /// Maps the specification identifier (BT-24) to a profile: Peppol BIS Billing (including national
-    /// Peppol specifications), a Peppol PINT specification, or XRechnung for everything else, which keeps
+    /// Peppol specifications), a Peppol PINT specification, a national CIUS, or XRechnung for everything else, which keeps
     /// the invoice writable as UBL.
     /// </summary>
     private static Profile _ReadProfile(string customizationID)
     {
         var profile = Profile.FromString(customizationID);
-        return profile.IsPeppol() ? profile : Profile.XRechnung;
+        return (profile.IsPeppol() || profile.IsNationalCius()) ? profile : Profile.XRechnung;
     } // !_ReadProfile()
 
 

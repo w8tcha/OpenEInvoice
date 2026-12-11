@@ -119,7 +119,13 @@ public enum Profile
     /// Peppol PINT AE, the billing specification of the United Arab Emirates (https://docs.peppol.eu/poac/ae/pint-ae/).
     /// Only the UBL syntax is supported.
     /// </summary>
-    PintAE = 8192
+    PintAE = 8192,
+
+    /// <summary>
+    /// NLCIUS, the Dutch core invoice usage specification of EN 16931 (SI-UBL 2.0 in UBL; https://github.com/peppolautoriteit-nl/validation).
+    /// Written like the EN 16931 profile with its own specification identifier, in UBL and CII.
+    /// </summary>
+    NLCIUS = 16384
 }
 
 
@@ -141,6 +147,11 @@ public static class ProfileExtensions
     internal const string PintSGSpecificationIdentifier = "urn:peppol:pint:billing-1@sg-1";
     internal const string PintMYSpecificationIdentifier = "urn:peppol:pint:billing-1@my-1";
     internal const string PintAESpecificationIdentifier = "urn:peppol:pint:billing-1@ae-1";
+
+    /// <summary>
+    /// Specification identifiers (BT-24) of national core invoice usage specifications (CIUS) of EN 16931
+    /// </summary>
+    internal const string NLCIUSSpecificationIdentifier = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0";
 
     /// <summary>
     /// Business process identifier (BT-23) used by the Peppol PINT billing specifications
@@ -193,7 +204,8 @@ public static class ProfileExtensions
                 { PintJPSpecificationIdentifier, Profile.PintJP },
                 { PintSGSpecificationIdentifier, Profile.PintSG },
                 { PintMYSpecificationIdentifier, Profile.PintMY },
-                { PintAESpecificationIdentifier, Profile.PintAE }
+                { PintAESpecificationIdentifier, Profile.PintAE },
+                { NLCIUSSpecificationIdentifier, Profile.NLCIUS }
             };
 
             // the identifier may be surrounded by white space in pretty printed XML
@@ -266,6 +278,7 @@ public static class ProfileExtensions
                         case Profile.PintSG: return PintSGSpecificationIdentifier;
                         case Profile.PintMY: return PintMYSpecificationIdentifier;
                         case Profile.PintAE: return PintAESpecificationIdentifier;
+                        case Profile.NLCIUS: return NLCIUSSpecificationIdentifier;
                         default: throw new UnsupportedException($"Profile {_} is not supported by ZUGFeRD version 2.3");
                     }
                 default:
@@ -306,6 +319,15 @@ public static class ProfileExtensions
         internal bool IsPeppol()
         {
             return (_ == Profile.Peppol) || _.IsPint();
+        }
+
+        /// <summary>
+        /// National core invoice usage specifications (CIUS) of EN 16931. They are written like the EN 16931 profile
+        /// (Comfort in CII, the full EN 16931 data model in UBL) with their own specification identifier.
+        /// </summary>
+        internal bool IsNationalCius()
+        {
+            return _ == Profile.NLCIUS;
         }
     }
 

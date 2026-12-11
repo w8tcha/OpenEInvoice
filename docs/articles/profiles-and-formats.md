@@ -11,6 +11,7 @@
 | XRechnung 3.0.x | `Version23` | `UBL` | yes | yes, invoice and credit note |
 | Peppol BIS Billing 3.0, including national Peppol specifications such as EHF | `Version23` | `UBL` | yes | yes, invoice and credit note |
 | Peppol PINT A-NZ, JP, SG, MY and AE | `Version23` | `UBL` | yes | yes, invoice and credit note |
+| National CIUS of EN 16931: NLCIUS (Netherlands) | `Version23` | `UBL`, `CII` | yes | yes, invoice and credit note |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 
@@ -38,6 +39,7 @@ Which profile can be written with which version and syntax:
 | `PintSG` | Peppol PINT SG (Singapore) | – | – | – | yes |
 | `PintMY` | Peppol PINT MY (Malaysia) | – | – | – | yes |
 | `PintAE` | Peppol PINT AE (United Arab Emirates) | – | – | – | yes |
+| `NLCIUS` | NLCIUS (Netherlands) | – | – | yes | yes |
 
 Combinations marked with "–" throw an `UnsupportedException` when saving.
 
@@ -45,7 +47,7 @@ MINIMUM and BASIC WL contain no invoice lines and are not complete invoices unde
 
 ## PDF/A-3 (OpenEInvoice.Pdf)
 
-`InvoicePdfProcessor` embeds the XML of any of the combinations above in a PDF/A-3 file and extracts it again. The exceptions are `Peppol` and the PINT profiles: Peppol invoices are exchanged as plain XML, so saving one to a PDF throws an `UnsupportedException`. The embedded file is named `ZUGFeRD-invoice.xml` (ZUGFeRD 1.0), `zugferd-invoice.xml` (ZUGFeRD 2.0), `xrechnung.xml` (XRechnung profiles) or `factur-x.xml` (all other ZUGFeRD 2.x / Factur-X profiles).
+`InvoicePdfProcessor` embeds the XML of any of the combinations above in a PDF/A-3 file and extracts it again. The exceptions are `Peppol`, the PINT profiles and the national CIUS profiles such as `NLCIUS`: these invoices are exchanged as plain XML, so saving one to a PDF throws an `UnsupportedException`. The embedded file is named `ZUGFeRD-invoice.xml` (ZUGFeRD 1.0), `zugferd-invoice.xml` (ZUGFeRD 2.0), `xrechnung.xml` (XRechnung profiles) or `factur-x.xml` (all other ZUGFeRD 2.x / Factur-X profiles).
 
 
 

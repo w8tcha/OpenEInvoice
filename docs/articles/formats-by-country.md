@@ -30,7 +30,7 @@ Most European formats are national specifications of the European standard EN 16
 | Ireland | Peppol BIS Billing 3.0 | UBL | B2G | Yes (`Peppol`) |
 | Italy | [FatturaPA](https://www.fatturapa.gov.it) | own XML | Required for B2B, B2G and B2C through the SDI since 2019 | No |
 | Luxembourg | Peppol BIS Billing 3.0 | UBL | Required for B2G | Yes (`Peppol`) |
-| Netherlands | [Peppol BIS Billing 3.0, NLCIUS](https://www.peppol.nl) | UBL | Required for B2G | Peppol: Yes (`Peppol`); NLCIUS: Read |
+| Netherlands | [Peppol BIS Billing 3.0, NLCIUS](https://www.peppol.nl) | UBL, CII | Required for B2G | Yes (`Peppol`, `NLCIUS`) |
 | Norway | [EHF / Peppol BIS Billing 3.0](https://anskaffelser.no) | UBL | Required for B2G | Yes (`Peppol`) |
 | Poland | [KSeF, structure FA(3)](https://ksef.podatki.gov.pl) | own XML | Required for B2B since 2026: large companies from February, most others from April | No |
 | Portugal | [CIUS-PT](https://www.espap.gov.pt) | UBL | B2G | Read |
@@ -91,6 +91,16 @@ desc.Save("invoice.xml", ZUGFeRDVersion.Version23, Profile.Peppol, ZUGFeRDFormat
 ```
 
 The output is checked against the official Peppol BIS Billing validation rules (releases 3.0.22 and 3.1.0) and the UBL 2.1 schema. Before saving, OpenEInvoice checks the Peppol rules that depend on your data: a buyer or order reference (PEPPOL-EN16931-R003), electronic addresses of seller and buyer (R010, R020), at most one note unless seller and buyer are German (R002), and a mandate reference for direct debit (R061). Invoices with the Peppol specification identifier, including national Peppol specifications such as EHF, are read with `Profile.Peppol`.
+
+## Writing a national CIUS invoice
+
+A national CIUS (core invoice usage specification) restricts EN 16931 for one country. OpenEInvoice writes it with the full EN 16931 data, as for the EN 16931 profile, and with the specification identifier of the country, in UBL and CII:
+
+```csharp
+desc.Save("invoice.xml", ZUGFeRDVersion.Version23, Profile.NLCIUS, ZUGFeRDFormats.UBL); // or ZUGFeRDFormats.CII
+```
+
+- **Netherlands (`NLCIUS`):** identifier `urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0` (SI-UBL 2.0 in UBL). Before saving, OpenEInvoice checks the rules that depend on the data: an order line reference needs the purchase order reference (BR-NL-13), and for a Dutch seller a KVK (`GlobalIDSchemeIdentifiers.DutchChambersScheme`, 0106) or OIN (`Oin`, 0190) number as legal registration identifier (BR-NL-1), a buyer or order reference (BR-NL-2), a complete seller address (BR-NL-3), a KVK or OIN number for a Dutch buyer (BR-NL-10) and the payment means codes 30, 48, 49, 57, 58 or 59 (BR-NL-12). The output is checked against the [official validation artefacts](https://github.com/peppolautoriteit-nl/validation). Invoices for the Dutch government are usually sent through Peppol as `Peppol`, which contains the same Dutch rules.
 
 ## Writing a Peppol PINT invoice
 

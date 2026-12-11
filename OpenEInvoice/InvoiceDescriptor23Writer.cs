@@ -47,13 +47,13 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
         {
             writer = new InvoiceDescriptor23CIIWriter();
         }
-        else if ((format == ZUGFeRDFormats.UBL) && ((descriptor.Profile == Profile.XRechnung) || descriptor.Profile.IsPeppol()))
+        else if ((format == ZUGFeRDFormats.UBL) && ((descriptor.Profile == Profile.XRechnung) || descriptor.Profile.IsPeppol() || descriptor.Profile.IsNationalCius()))
         {
             writer = new InvoiceDescriptor22UBLWriter();
         }
         if ((format == ZUGFeRDFormats.UBL) && writer == null)
         {
-            throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL} is only allowed with Profile {Profile.XRechnung}, {Profile.Peppol} or a PINT profile");
+            throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL} is only allowed with Profile {Profile.XRechnung}, {Profile.Peppol}, a PINT profile or a national CIUS profile such as {Profile.NLCIUS}");
         }
         if (writer == null)
         {                
@@ -87,6 +87,11 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
         }
 
         if (descriptor.Profile.IsPint() && !_ValidatePint(descriptor, throwExceptions))
+        {
+            return false;
+        }
+
+        if ((descriptor.Profile == Profile.NLCIUS) && !_ValidateNlcius(descriptor, throwExceptions))
         {
             return false;
         }
@@ -173,6 +178,56 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
         if (throwExceptions) { throw new MissingDataException(error); }
         return false;
     } // !_ValidatePeppol()
+
+
+    /// <summary>
+    /// The NLCIUS rules that depend on data (https://github.com/peppolautoriteit-nl/validation), most of them for Dutch suppliers
+    /// </summary>
+    private static bool _ValidateNlcius(InvoiceDescriptor descriptor, bool throwExceptions)
+    {
+        string error = null;
+        static bool isDutchLegalID(LegalOrganization organization) => !string.IsNullOrWhiteSpace(organization?.ID?.ID)
+            && (organization.ID.SchemeID is GlobalIDSchemeIdentifiers.DutchChambersScheme or GlobalIDSchemeIdentifiers.Oin);
+
+        if (string.IsNullOrWhiteSpace(descriptor.OrderNo)
+            && descriptor.GetTradeLineItems().Any(l => !string.IsNullOrWhiteSpace(l.BuyerOrderReferencedDocument?.LineID)))
+        {
+            error = "An order line reference (BT-132) requires the purchase order reference (BT-13) (BR-NL-13).";
+        }
+        else if (descriptor.Seller?.Country == CountryCodes.NL)
+        {
+            if (!isDutchLegalID(descriptor.Seller.SpecifiedLegalOrganization))
+            {
+                error = "A Dutch seller needs a KVK (scheme 0106) or OIN (scheme 0190) number as legal registration identifier (BT-30) (BR-NL-1).";
+            }
+            else if (string.IsNullOrWhiteSpace(descriptor.ReferenceOrderNo) && string.IsNullOrWhiteSpace(descriptor.OrderNo))
+            {
+                error = "A buyer reference (BT-10) or purchase order reference (BT-13) is required for a Dutch seller (BR-NL-2).";
+            }
+            else if (string.IsNullOrWhiteSpace(descriptor.Seller.Street) || string.IsNullOrWhiteSpace(descriptor.Seller.City) || string.IsNullOrWhiteSpace(descriptor.Seller.Postcode))
+            {
+                error = "The address of a Dutch seller needs street, city and post code (BR-NL-3).";
+            }
+            else if ((descriptor.Buyer?.Country == CountryCodes.NL) && !isDutchLegalID(descriptor.Buyer.SpecifiedLegalOrganization))
+            {
+                error = "A Dutch buyer of a Dutch seller needs a KVK (scheme 0106) or OIN (scheme 0190) number as legal registration identifier (BT-47) (BR-NL-10).";
+            }
+            else if ((descriptor.PaymentMeans?.TypeCode != null)
+                && !(descriptor.PaymentMeans.TypeCode is PaymentMeansTypeCodes.CreditTransferNonSEPA or PaymentMeansTypeCodes.SEPACreditTransfer or PaymentMeansTypeCodes.SEPADirectDebit
+                     or PaymentMeansTypeCodes.BankCard or PaymentMeansTypeCodes.DirectDebit or PaymentMeansTypeCodes.StandingAgreement))
+            {
+                error = "A Dutch seller may only use the payment means codes 30, 48, 49, 57, 58 and 59 (BR-NL-12).";
+            }
+        }
+
+        if (error == null)
+        {
+            return true;
+        }
+
+        if (throwExceptions) { throw new MissingDataException(error); }
+        return false;
+    } // !_ValidateNlcius()
 
 
     /// <summary>

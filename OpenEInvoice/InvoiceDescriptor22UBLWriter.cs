@@ -43,8 +43,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         var streamPosition = stream.Position;
 
         _Descriptor = descriptor;
-        // Peppol BIS Billing and XRechnung both cover the whole EN 16931 data model, so they filter the same elements
-        var effectiveProfile = descriptor.Profile.IsPeppol() ? Profile.XRechnung : descriptor.Profile;
+        // Peppol BIS Billing, the national CIUS and XRechnung all cover the whole EN 16931 data model, so they filter the same elements
+        var effectiveProfile = (descriptor.Profile.IsPeppol() || descriptor.Profile.IsNationalCius()) ? Profile.XRechnung : descriptor.Profile;
         _Writer = new ProfileAwareXmlTextWriter(stream, effectiveProfile, options?.AutomaticallyCleanInvalidCharacters ?? false);
         var isInvoice = _IsInvoiceAccordingToUBLSpecification(_Descriptor.Type);
 
@@ -90,7 +90,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
 
         // BT-24
-        _Writer.WriteElementString("cbc", "CustomizationID", descriptor.Profile.IsPeppol()
+        _Writer.WriteElementString("cbc", "CustomizationID", (descriptor.Profile.IsPeppol() || descriptor.Profile.IsNationalCius())
             ? descriptor.Profile.EnumToString(ZUGFeRDVersion.Version23)
             : "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0");
         // BT-23, falls back to the Peppol billing process if none is given
