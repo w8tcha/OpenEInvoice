@@ -17,3 +17,10 @@
 [data-bs-theme="dark"] .oei-banner-dark {
   display: inline;
 }
+
+/* the logo SVG declares 512x512; keep it at navbar size */
+.navbar-brand #logo {
+  width: 2rem;
+  height: 2rem;
+  margin-right: 0.5rem;
+}
