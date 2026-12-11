@@ -50,6 +50,7 @@ Most European formats are national specifications of the European standard EN 16
 | China | [Fully digitalised e-fapiao](https://www.chinatax.gov.cn) | XML / OFD through the tax platform | All VAT invoices | No |
 | India | [GST e-invoice](https://einvoice.gst.gov.in) | JSON, registered at an IRP | B2B above a turnover threshold | Yes, before registration (`ZUGFeRDFormats.IndiaGst`) |
 | Japan | [Peppol PINT JP](https://www.digital.go.jp) | UBL | Voluntary, used for qualified invoices | Yes (`PintJP`) |
+| Kazakhstan | [Electronic invoice (ESF)](https://esf.gov.kz) | own XML (InvoiceV2), signed and uploaded to the IS ESF | Required for VAT payers and for certain goods | Yes, InvoiceV2 (`ZUGFeRDFormats.EsfKazakhstan`) |
 | Malaysia | [MyInvois](https://www.hasil.gov.my) | UBL 2.1 (XML or JSON) | Required, phased in by revenue | Yes, XML, unsigned (`ZUGFeRDFormats.MyInvois`) |
 | Malaysia | [Peppol PINT MY](https://docs.peppol.eu/poac/my/pint-my/) | UBL | Exchange over the Peppol network | Yes (`PintMY`) |
 | New Zealand | [Peppol PINT A-NZ](https://www.procurement.govt.nz) | UBL | B2G | Yes (`PintAUNZ`) |
@@ -846,3 +847,29 @@ The envelope and signature of the Turnkey, the upload, the cancellation messages
 - **Further fields:** the notes are the main remark, the order number the related number, and the seller's article number of a line its related number.
 
 Only invoices in New Taiwan dollars are written; special tax rates (type 4), foreign currency amounts, bonded area marks and the B2B exchange messages (A0101) are not. The 4.1 schemas are not published outside the e-invoice platform: the output is checked against the MIG 4.0 schemas with the 4.1 namespace, as mirrored in the MIT-licensed https://github.com/uxb2bralph/EIVO2025, and the official MIG 4.1 sample files are read and rewritten to the same totals and line amounts.
+
+## Writing a Kazakh electronic invoice (Kazakhstan)
+
+VAT payers in Kazakhstan issue electronic invoices (электронный счёт-фактура, ESF) in the information system ESF of the State Revenue Committee. OpenEInvoice writes and reads the invoice of version 2 (InvoiceV2) in the import container of the IS ESF, which the portal imports and the SOAP API of the SDK uploads after signing; `InvoiceDescriptor.Load()` recognises it automatically. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("1001", DateTime.Now, CurrencyCodes.KZT);              // the seller's own number, up to 30 digits
+desc.SellerContact = new Contact { Name = "Иванов Иван Иванович" };                                 // the operator who issues the ESF
+desc.SetSeller("ТОО \"Пример\"", "010000", "Астана", "ул. Кошкарбаева, 66", CountryCodes.KZ);
+desc.AddSellerTaxRegistration("123456789021", TaxRegistrationSchemeID.VA);                          // BIN or IIN, twelve digits
+desc.SetBuyer("ИП Покупатель", "050000", "Алматы", "пр. Абая, 1", CountryCodes.KZ);
+desc.AddBuyerTaxRegistration("123456789011", TaxRegistrationSchemeID.VA);
+desc.AddTradeLineItem("Консультационные услуги", netUnitPrice: 15000m, unitCode: QuantityCodes.HUR, billedQuantity: 3m, categoryCode: TaxCategoryCodes.S, taxPercent: 12m);
+desc.Save("esf.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.EsfKazakhstan);
+```
+
+The GOST signature, the session and upload through the SOAP API, the registration number assigned by the IS ESF and the accompanying invoice for goods (СНТ) are not part of OpenEInvoice. The mapping:
+
+- **Document:** an invoice is an ordinary ESF; a credit or debit note is an additional ESF (`ADDITIONAL_INVOICE`) that refers to the ESF it changes (`AddInvoiceReferencedDocument` with its number and date). A credit note lowers the turnover with negative quantities and amounts. The turnover date is the actual delivery date, else the invoice date; the notes are the additional information.
+- **Parties:** the BIN or IIN (twelve digits) is a tax registration or legal organization id, a leading KZ is dropped. The seller's account (IIK, 20 characters) with BIC and bank name comes from the first creditor account. A buyer outside Kazakhstan is written as non-resident with its country and without a BIN.
+- **Lines:** a line with a TN VED code (`DesignatedProductClassificationClassCodes.HS`, up to ten digits) is goods (origin sign 5), every other line a work or service (origin sign 6). The unit of measure follows the IS ESF classifier (piece 796, kilogram 166, hour 356 and others). Line discounts are deducted from the turnover; document allowances and charges and line charges are not supported.
+- **VAT:** the rate of a line is a whole percentage (category S, for example 12 % or 16 %), zero-rated lines (`Z`, `G` or `K`) are written with rate 0 and exempt lines (`E`) without a rate. The VAT is computed and rounded per line.
+- **Currency:** an ESF in another currency than tenge needs the exchange rate (`TaxExchangeRate`).
+- **Contract:** the contract reference (`ContractReferencedDocument`) gives the contract number and date of the delivery terms.
+
+Excise goods, the participants of joint activities, agents, consignors and consignees, the corrected ESF (`FIXED_INVOICE`, read as a correction) and the ESF of version 1 are not written. The output is checked against the XSD schemas and read and rewritten against the XML templates of the official ESF SDK of the State Revenue Committee (https://kgd.gov.kz/sites/default/files/ftpdata/ESF/esf-sdk-2025.zip).

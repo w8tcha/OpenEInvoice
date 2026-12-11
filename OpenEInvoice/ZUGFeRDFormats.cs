@@ -180,5 +180,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Taiwanese e-invoice of the Ministry of Finance (MIG 4.1): invoice F0401 and allowance G0401 for credit notes
     /// </summary>
-    MigTaiwan
+    MigTaiwan,
+
+    /// <summary>
+    /// Electronic invoice (ESF, InvoiceV2) of the Kazakh tax authority, import container without signature
+    /// </summary>
+    EsfKazakhstan
 }
