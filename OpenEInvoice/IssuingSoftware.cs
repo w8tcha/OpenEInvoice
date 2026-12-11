@@ -31,7 +31,7 @@ public class IssuingSoftware
     public string ID { get; set; }
 
     /// <summary>
-    /// Tax number of the software provider (for own software the seller's)
+    /// Tax number of the software provider (for own software the seller's). Hacienda Costa Rica: ProveedorSistemas.
     /// </summary>
     public string ProviderID { get; set; }
 

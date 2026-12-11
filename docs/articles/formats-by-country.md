@@ -71,6 +71,7 @@ Most European formats are national specifications of the European standard EN 16
 | Brazil | [NF-e, NFS-e](https://www.nfe.fazenda.gov.br) | own XML, signed | Required | NF-e: Yes, unsigned (`ZUGFeRDFormats.Nfe`); NFS-e: No |
 | Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | Yes, XML without stamp and signature (`ZUGFeRDFormats.SiiDte`) |
 | Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | Yes, unsigned (`ZUGFeRDFormats.Dian`) |
+| Costa Rica | [Comprobantes electrónicos](https://www.hacienda.go.cr) | own XML, signed (XAdES) | Required | Yes, XML 4.4, unsigned (`ZUGFeRDFormats.HaciendaCR`) |
 | Ecuador | [Comprobantes electrónicos](https://www.sri.gob.ec) | own XML, signed (XAdES-BES) | Required | Yes, XML, unsigned (`ZUGFeRDFormats.SriEcuador`) |
 | Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned (`ZUGFeRDFormats.Cfdi`) |
 | Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.Sunat`) |
@@ -607,3 +608,31 @@ The XAdES-BES signature, the reception and authorisation web services of the SRI
 - **Payment and additional data:** the payment means become the forma de pago (01 cash, 16 debit card, 19 credit card, 20 other through the financial system) with the term in days up to the due date. The buyer's e-mail and phone and the notes are written as additional fields (`campoAdicional`), the line description as additional line detail.
 
 Withholdings, reimbursements, export data and `obligadoContabilidad` are not written. The output is checked against the SRI schemas factura_V1.1.0, NotaCredito_V1.1.0 and NotaDebito_V1.0.0, as copied in the MIT-licensed https://github.com/cuymo/facturacion-electronica-ec (the SRI site was not reachable from here), and the sample vouchers of the MIT-licensed https://github.com/nelsonmarro/go_ec_sri_invoice_signer and the Apache-licensed https://github.com/xprl-gjf/sri-efactura-core are read and rewritten with the same totals.
+
+## Writing a comprobante electrónico (Costa Rica)
+
+Costa Rican businesses issue their invoices as electronic vouchers (comprobantes electrónicos) validated by the Ministerio de Hacienda. OpenEInvoice writes and reads version 4.4 of the factura electrónica (01), nota de débito (02), nota de crédito (03) and tiquete electrónico (04). Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("001-00001-123", DateTime.Now, CurrencyCodes.CRC);  // branch, terminal, number
+desc.SetSeller("Empresa Demo S.A.", "10101", "San José", "100 m norte del parque central", CountryCodes.CR);   // province, canton, district
+desc.AddSellerTaxRegistration("3101234567", TaxRegistrationSchemeID.FC);                    // cédula jurídica
+desc.SellerContact = new Contact { EmailAddress = "facturas@demo.cr" };
+desc.SellerActivityCode = "620100";
+desc.SetBuyer("Cliente Ejemplo S.R.L.", "40101", "Heredia", "Avenida 2, calle 5", CountryCodes.CR);
+desc.AddBuyerTaxRegistration("3109876543", TaxRegistrationSchemeID.FC);
+var line = desc.AddTradeLineItem("Consultoría en TI", netUnitPrice: 50000m, unitCode: QuantityCodes.HUR, billedQuantity: 2m, categoryCode: TaxCategoryCodes.S, taxPercent: 13m);
+line.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.ZZZ, null, "8314100000100", "CABYS");
+desc.Save("factura.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.HaciendaCR);
+```
+
+The XAdES signature, the reception API of Hacienda and the printed representation are not part of OpenEInvoice. The mapping:
+
+- **Documents:** an invoice is a factura, or a tiquete (`BusinessProcess` 04, chosen automatically when the receiver has no identification); credit and debit notes refer to the modified voucher (`AddInvoiceReferencedDocument` with its 50 digit key or consecutive number and its date). The reference code is `CreditNoteReasonCode` (01 cancels, 06 return of goods, ...; 04 by default) and the first note is the reason.
+- **Number and key:** the invoice number is branch, terminal and number (001-00001-123) or the 20 digit consecutive number. The 50 digit key (clave) is computed from the date, the issuer's identification, the consecutive number, the situation (1, normal) and an eight digit security code; give the code or the whole key as `UniversallyUniqueIdentifier` (by default the code is the last eight digits of the number). The voucher date is written in Costa Rican time (UTC−6).
+- **Parties:** the identification type follows from the tax registration: cédula física (9 digits), cédula jurídica (10 digits starting with 3), DIMEX (11 or 12), NITE (other 10 digits); a foreign receiver is written as extranjero no domiciliado with its address. The location is the five digit postcode (province, canton, district: 10101) and the street. The issuer also needs its e-mail (`SellerContact`) and economic activity code (`SellerActivityCode`). The system provider (`ProveedorSistemas`) is `IssuingSoftware.ProviderID`, else the issuer itself.
+- **Lines:** each line needs its 13 digit CABYS code as product classification. VAT is 13, 8, 4, 2, 1 or 0.5 % (`S`), 0 % (`Z`) or exempt (`E`). Hours, minutes and services (`E48`, `ACT`) are services in the summary, other units goods; units without equivalent are written as Otros with the UN/ECE code. Line discounts are commercial discounts; there are no line charges.
+- **Amounts:** up to five decimals. A currency other than colones needs the exchange rate (`TaxExchangeRate`, colones per unit). Untaxed document charges are other charges (`OtrosCargos`); document allowances are not supported. Credit notes have positive amounts.
+- **Payment:** a due date after the voucher date makes it a sale on credit with the term in days; the payment means become the medio de pago (cash 01, card 02, cheque 03, transfer 04, else 99).
+
+Exonerations, specific taxes, export invoices and purchase invoices are not written. The output is checked against the official schemas of Hacienda (https://www.hacienda.go.cr/docs/FacturaElectronica_V4.4.xsd and the nota de crédito, nota de débito and tiquete schemas), and the sample vouchers of the MIT-licensed https://github.com/DojoCodingLabs/hacienda-cr, whose code lists were used, are read and rewritten with the same totals.

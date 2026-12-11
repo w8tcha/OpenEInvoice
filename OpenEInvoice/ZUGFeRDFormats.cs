@@ -140,5 +140,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Ecuadorian electronic vouchers of the SRI (XML): factura (01, version 1.1.0), nota de crédito (04, 1.1.0) and nota de débito (05, 1.0.0), without the XAdES signature
     /// </summary>
-    SriEcuador
+    SriEcuador,
+
+    /// <summary>
+    /// Costa Rican electronic vouchers of the Ministerio de Hacienda (version 4.4, XML): factura (01), nota de débito (02), nota de crédito (03) and tiquete (04), without the XAdES signature
+    /// </summary>
+    HaciendaCR
 }
