@@ -1,4 +1,41 @@
+# Supported formats and profiles
 
+## Standards and syntaxes
+
+| Standard | `ZUGFeRDVersion` | Syntax (`ZUGFeRDFormats`) | Read | Write |
+|---|---|---|---|---|
+| ZUGFeRD 1.0 | `Version1` | `CII` (ZUGFeRD 1.0 schema) | yes | yes |
+| ZUGFeRD 2.0 | `Version20` | `CII` | yes | yes |
+| ZUGFeRD 2.1 to 2.6 / Factur-X 1.0 to 1.10 | `Version23` | `CII` | yes | yes, validated against ZUGFeRD 2.6 / Factur-X 1.10 |
+| XRechnung 1.2 to 3.0.x | `Version23` | `CII` | yes | XRechnung 3.0 (rules of 3.0.2) and XRechnung 1.2 |
+| XRechnung 3.0.x | `Version23` | `UBL` | yes | yes, invoice and credit note |
+| UBL 2.1 invoices and credit notes, e.g. Peppol BIS Billing 3.0 | – | `UBL` | yes | written as XRechnung UBL only |
+| Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
+
+`ZUGFeRDVersion.Version23` covers all ZUGFeRD 2.x / Factur-X 1.x releases, because they share the same XML namespaces. `InvoiceDescriptor.Load()` detects the version, syntax and profile of a file by itself.
+
+## Profiles
+
+Which profile can be written with which version and syntax:
+
+| `Profile` | Name in the standard | ZUGFeRD 1.0 | ZUGFeRD 2.0 | ZUGFeRD 2.x / Factur-X (CII) | UBL |
+|---|---|:-:|:-:|:-:|:-:|
+| `Minimum` | MINIMUM | – | yes | yes | – |
+| `BasicWL` | BASIC WL | – | yes | yes | – |
+| `Basic` | BASIC | yes | yes | yes | – |
+| `Comfort` | EN 16931 (COMFORT in ZUGFeRD 1.0) | yes | yes | yes | – |
+| `Extended` | EXTENDED | yes | yes | yes | – |
+| `XRechnung` | XRECHNUNG (XRechnung 3.0) | – | – | yes | yes |
+| `XRechnung1` | XRECHNUNG (XRechnung 1.2) | – | – | yes | – |
+| `EReporting` | Factur-X e-reporting | – | – | yes | – |
+
+Combinations marked with "–" throw an `UnsupportedException` when saving.
+
+MINIMUM and BASIC WL contain no invoice lines and are not complete invoices under EN 16931; they only serve as booking aids. In Germany, B2B invoices have to use EN 16931 or a profile above it.
+
+## PDF/A-3 (OpenEInvoice.Pdf)
+
+`InvoicePdfProcessor` embeds the XML of any of the combinations above in a PDF/A-3 file and extracts it again. The embedded file is named `ZUGFeRD-invoice.xml` (ZUGFeRD 1.0), `zugferd-invoice.xml` (ZUGFeRD 2.0), `xrechnung.xml` (XRechnung profiles) or `factur-x.xml` (all other ZUGFeRD 2.x / Factur-X profiles).
 
 
 
@@ -228,29 +265,7 @@ This information needs to be sent to the tax authorities. Different due dates ap
 
 
 
-# Support for profiles
-
-The library contains support for all profiles that are supported by the ZUGFeRD formats:
-
-
-
-| Profile         	 | Version1 	 | Version20	 | Version23 	 |
-
-|-------------------|------------|------------|-------------|
-
-| MINIMUM         	 | 	          | X        	 | X         	 |
-
-| BASIC WL        	 | 	          | X        	 | X         	 |
-
-| BASIC           	 | X        	 | X        	 | X         	 |
-
-| COMFORT/EN16391 	 | X        	 | X        	 | X         	 |
-
-| XRECHNUNG       	 | 	          | 	          | X         	 |
-
-| EXTENDED        	 | X        	 | X        	 | X         	 |
-
-
+# Saving with a version and profile
 
 `ZUGFeRDVersion.Version23` stands for all ZUGFeRD 2.x / Factur-X 1.x releases, which share the same XML namespaces. The output is validated against the schemas of the current release, ZUGFeRD 2.6 / Factur-X 1.10 (valid from 4 January 2027). Elements that were added in ZUGFeRD 2.5 and 2.6 are only written in the EXTENDED profile, e.g. prices and allowances including VAT, old/new prices (`TradeLineItem.AdditionalGrossPrices`, `AdditionalNetPrices`), the effective net price, the manufacturer of an item, a different seller per line (`TradeLineItem.ItemSeller`), references to preceding invoices per line (`TradeLineItem.AddInvoiceReferencedDocument()`), non-VAT taxes as charges (`TradeCharge.NonVATTaxCode`), coded item attributes (`ApplicableProductCharacteristic.TypeCode` and `TypeCodeListID`), charges collected on behalf of a third party (`InvoiceDescriptor.AddFinancialAdjustment()`) and the debtor's BIC and account name.
 
