@@ -1,0 +1,8 @@
+- name: Getting started
+  href: getting-started.md
+- name: Profiles and formats
+  href: profiles-and-formats.md
+- name: ZUGFeRD details
+  href: zugferd-details.md
+- name: References
+  href: references.md

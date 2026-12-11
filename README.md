@@ -80,4 +80,4 @@ Your feedback, bug reports, and contributions made this project what it is today
 # Documentation
 The full documentation for the open-source version can be found here:
 
-https://github.com/w8tcha/OpenEInvoice/tree/master/docs
+https://w8tcha.github.io/OpenEInvoice/

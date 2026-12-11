@@ -1,0 +1,53 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "..",
+          "files": [
+            "OpenEInvoice/OpenEInvoice.csproj",
+            "OpenEInvoice.Pdf/OpenEInvoice.Pdf.csproj",
+            "OpenEInvoice.Excel/OpenEInvoice.Excel.csproj",
+            "OpenEInvoice.Render/OpenEInvoice.Render.csproj"
+          ]
+        }
+      ],
+      "dest": "api",
+      "properties": {
+        "TargetFramework": "netstandard2.0"
+      },
+      "includePrivateMembers": false,
+      "disableGitFeatures": false,
+      "enumSortOrder": "declaringOrder",
+      "namespaceLayout": "flattened",
+      "memberLayout": "samePage"
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [ "**/*.{md,yml}" ],
+        "exclude": [ "_site/**", "obj/**" ]
+      }
+    ],
+    "resource": [
+      {
+        "files": [ "images/**" ]
+      }
+    ],
+    "output": "_site",
+    "template": [ "default", "modern" ],
+    "globalMetadata": {
+      "_appName": "OpenEInvoice",
+      "_appTitle": "OpenEInvoice",
+      "_appFooter": "OpenEInvoice is licensed under the Apache License 2.0.",
+      "_enableSearch": true,
+      "_disableContribution": false,
+      "pdf": false
+    },
+    "sitemap": {
+      "baseUrl": "https://w8tcha.github.io/OpenEInvoice/"
+    }
+  }
+}

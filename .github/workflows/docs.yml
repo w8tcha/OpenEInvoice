@@ -1,0 +1,56 @@
+name: Documentation
+
+on:
+  push:
+    branches: [ "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# only one deployment at a time; a newer run replaces a queued one
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # docfx uses the git history for "view source" links
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Restore tools and projects
+        run: |
+          dotnet tool restore
+          dotnet restore OpenEInvoice/OpenEInvoice.csproj
+          dotnet restore OpenEInvoice.Pdf/OpenEInvoice.Pdf.csproj
+          dotnet restore OpenEInvoice.Excel/OpenEInvoice.Excel.csproj
+          dotnet restore OpenEInvoice.Render/OpenEInvoice.Render.csproj
+
+      - name: Build documentation
+        run: dotnet docfx docs/docfx.json --warningsAsErrors
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/_site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
