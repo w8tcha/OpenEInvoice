@@ -18,4 +18,4 @@ jobs:
       with:
         dotnet-version: 11.0.x
     - name: Actual test
-      run: dotnet test OpenEInvoice.Test/OpenEInvoice.Test.csproj
+      run: dotnet test OpenEInvoice.slnx
