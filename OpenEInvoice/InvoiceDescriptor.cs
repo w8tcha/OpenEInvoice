@@ -36,9 +36,10 @@ public class InvoiceDescriptor
     public string InvoiceNo { get; set; }
 
     /// <summary>
-    /// Universally unique identifier of the invoice (UBL cbc:UUID). Only written to UBL.
+    /// Universally unique identifier of the invoice (UBL cbc:UUID). Written to UBL and, as access key, to SRI Ecuador.
     ///
     /// Peppol PINT SG requires it for invoices with GST (BR-108-GST-SG), e.g. <c>Guid.NewGuid().ToString()</c>.
+    /// SRI Ecuador: the 49 digit access key (clave de acceso), or the eight digit numeric code that goes into it.
     /// </summary>
     public string UniversallyUniqueIdentifier { get; set; }
 
@@ -297,7 +298,7 @@ public class InvoiceDescriptor
 
     /// <summary>
     /// The document is meant for the test environment of a government clearance platform
-    /// (NF-e tpAmb 2 homologação, DIAN ProfileExecutionID 2). Written only to the formats that state it.
+    /// (NF-e tpAmb 2 homologação, DIAN ProfileExecutionID 2, SRI ambiente 1). Written only to the formats that state it.
     /// </summary>
     public bool TestEnvironment { get; set; }
 
@@ -799,6 +800,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorSriReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
@@ -956,6 +963,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorDteReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorSriReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -1154,6 +1167,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorSriReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
@@ -1307,6 +1326,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorDteReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorSriReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -2441,6 +2466,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.SiiDte)
         {
             return new InvoiceDescriptorDteWriter();
+        }
+
+        if (format == ZUGFeRDFormats.SriEcuador)
+        {
+            return new InvoiceDescriptorSriWriter();
         }
 
         return version switch

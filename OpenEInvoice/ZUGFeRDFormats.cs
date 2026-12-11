@@ -135,5 +135,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Chilean electronic tax document of the SII (DTE_v10, XML): factura electrónica (33), factura exenta (34), nota de débito (56) and nota de crédito (61), without electronic stamp (TED) and signature
     /// </summary>
-    SiiDte
+    SiiDte,
+
+    /// <summary>
+    /// Ecuadorian electronic vouchers of the SRI (XML): factura (01, version 1.1.0), nota de crédito (04, 1.1.0) and nota de débito (05, 1.0.0), without the XAdES signature
+    /// </summary>
+    SriEcuador
 }

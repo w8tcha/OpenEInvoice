@@ -32,6 +32,7 @@
 | myDATA invoice (Greece, AADE InvoicesDoc v2.0.2) | any (ignored) | `MyData` | yes, also a RequestedDoc; the first invoice | yes, sales and service invoices, credit invoices and retail documents |
 | NAV Online Számla invoice data (Hungary, InvoiceData 3.0) | any (ignored) | `NavOnlineInvoice` | yes, also simplified invoices and modifications; of a batch the first invoice | yes, invoices and, as modification documents, credit notes, debit notes and corrections |
 | DTE (Chile, SII DTE_v10, without stamp and signature) | any (ignored) | `SiiDte` | yes, also the first document of an EnvioDTE; ISO-8859-1 and Windows-1252 | yes, factura (33), factura exenta (34), nota de débito (56) and nota de crédito (61) |
+| SRI comprobantes electrónicos (Ecuador: factura 1.1.0, nota de crédito 1.1.0, nota de débito 1.0.0) | any (ignored) | `SriEcuador` | yes, also inside an SRI autorizacion | yes, invoices, credit notes and debit notes, unsigned |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

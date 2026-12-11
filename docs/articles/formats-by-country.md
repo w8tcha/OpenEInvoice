@@ -71,6 +71,7 @@ Most European formats are national specifications of the European standard EN 16
 | Brazil | [NF-e, NFS-e](https://www.nfe.fazenda.gov.br) | own XML, signed | Required | NF-e: Yes, unsigned (`ZUGFeRDFormats.Nfe`); NFS-e: No |
 | Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | Yes, XML without stamp and signature (`ZUGFeRDFormats.SiiDte`) |
 | Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | Yes, unsigned (`ZUGFeRDFormats.Dian`) |
+| Ecuador | [Comprobantes electrónicos](https://www.sri.gob.ec) | own XML, signed (XAdES-BES) | Required | Yes, XML, unsigned (`ZUGFeRDFormats.SriEcuador`) |
 | Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned (`ZUGFeRDFormats.Cfdi`) |
 | Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.Sunat`) |
 | United States | Peppol BIS Billing 3.0, [DBNAlliance](https://www.dbnalliance.org) | UBL | No mandate | Peppol: Yes (`Peppol`) |
@@ -580,3 +581,29 @@ The electronic stamp (TED, signed with the folio authorisation CAF), the XML sig
 - **Payment:** a due date after the invoice date makes the payment form credit (2), cash payment or a due date on the invoice date cash (1); the payment means become the medio de pago (cash EF, cheque CH, card TC, transfer PE, else OT).
 
 On reading, `MntTotal` is the grand total and `VlrPagar`, if present, the amount due. The output is checked against the SII schema DTE_v10 (https://www.sii.cl/factura_electronica/factura_mercado/schema_dte.zip) except for the stamp and the signature, and real DTEs from the tests of the MIT-licensed cordada/lib-cl-sii-python (https://github.com/cordada/lib-cl-sii-python) are read and rewritten with the same totals.
+
+## Writing a comprobante electrónico (Ecuador)
+
+Ecuadorian businesses issue their invoices as electronic vouchers (comprobantes electrónicos) authorised by the Servicio de Rentas Internas (SRI). OpenEInvoice writes and reads the factura (01, version 1.1.0), the nota de crédito (04, version 1.1.0) and the nota de débito (05, version 1.0.0); `InvoiceDescriptor.Load()` also reads the voucher inside an `autorizacion` returned by the SRI. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("001-001-123", DateTime.Today, CurrencyCodes.USD);   // establecimiento, punto de emisión, secuencial
+desc.SetSeller("Comercial Andina S.A.", null, "Quito", "Av. Amazonas N34-120", CountryCodes.EC);
+desc.AddSellerTaxRegistration("1790012345001", TaxRegistrationSchemeID.FC);                    // RUC
+desc.SetBuyer("Distribuidora del Pacífico Cía. Ltda.", null, "Guayaquil", "Av. 9 de Octubre 100", CountryCodes.EC);
+desc.AddBuyerTaxRegistration("0990012345001", TaxRegistrationSchemeID.FC);
+desc.TestEnvironment = true;                                                                    // ambiente 1 (pruebas)
+desc.AddTradeLineItem("Laptop", netUnitPrice: 850m, unitCode: QuantityCodes.C62, billedQuantity: 2m, categoryCode: TaxCategoryCodes.S, taxPercent: 15m);
+desc.Save("001-001-000000123.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.SriEcuador);
+```
+
+The XAdES-BES signature, the reception and authorisation web services of the SRI and the printed RIDE are not part of OpenEInvoice: sign the document before sending it. The mapping:
+
+- **Documents:** an invoice is a factura, a credit note a nota de crédito and a debit note a nota de débito; both notes refer to the modified factura (`AddInvoiceReferencedDocument` with its number and date). The first note is the reason (`motivo`) of a credit note; the lines of a debit note become its reasons (`motivos`).
+- **Number and access key:** the invoice number is establecimiento, punto de emisión and secuencial (001-001-123, the secuencial is padded to nine digits). The 49 digit access key (clave de acceso) is computed from the date, type, RUC, environment (`TestEnvironment`: 1 pruebas, else 2 producción), number and an eight digit numeric code with its modulo 11 check digit. Give your own numeric code, or the whole key, as `UniversallyUniqueIdentifier`; by default the code is the last eight digits of the secuencial. On reading, the key is put into `UniversallyUniqueIdentifier`.
+- **Parties:** the issuer needs its RUC (13 digits ending in 001), name and address. The buyer is identified by RUC (04), cédula (05, 10 digits), passport (06, `Buyer.ID`) or, abroad, its identification (08); without any it is a final consumer (07, CONSUMIDOR FINAL, 9999999999999), which is allowed on facturas only.
+- **VAT:** IVA at 15 % (code 4), 12 % (2), 14 % (3), 13 % (10) or 5 % (5) is category `S`; 0 % (`Z`, code 0), not subject (`O`, 6) and exempt (`E`, 7). ICE and other taxes are not written.
+- **Amounts:** in US dollars with two decimals, quantities and prices with up to six. Line discounts are written as `descuento`; comprobantes have no line charges and no document allowances or charges. Credit notes have positive amounts.
+- **Payment and additional data:** the payment means become the forma de pago (01 cash, 16 debit card, 19 credit card, 20 other through the financial system) with the term in days up to the due date. The buyer's e-mail and phone and the notes are written as additional fields (`campoAdicional`), the line description as additional line detail.
+
+Withholdings, reimbursements, export data and `obligadoContabilidad` are not written. The output is checked against the SRI schemas factura_V1.1.0, NotaCredito_V1.1.0 and NotaDebito_V1.0.0, as copied in the MIT-licensed https://github.com/cuymo/facturacion-electronica-ec (the SRI site was not reachable from here), and the sample vouchers of the MIT-licensed https://github.com/nelsonmarro/go_ec_sri_invoice_signer and the Apache-licensed https://github.com/xprl-gjf/sri-efactura-core are read and rewritten with the same totals.
