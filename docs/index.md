@@ -7,14 +7,15 @@ _layout: landing
 OpenEInvoice is a .NET library for reading and writing electronic invoices in the
 formats ZUGFeRD, Factur-X and XRechnung, as CII or UBL XML or embedded in PDF/A-3 files.
 
-- **Formats:** ZUGFeRD 1.0, 2.0 and 2.x / Factur-X 1.x (current: ZUGFeRD 2.6 / Factur-X 1.10), XRechnung 1.2 to 3.0.x (current: 3.0.2) in CII and XRechnung 3.0.x in UBL, Factur-X e-reporting; UBL 2.1 invoices such as Peppol BIS Billing can be read
-- **Profiles:** MINIMUM, BASIC WL, BASIC, EN 16931 (COMFORT), EXTENDED, XRECHNUNG, see [supported formats and profiles](articles/profiles-and-formats.md) for which combinations can be read and written
+- **Formats:** ZUGFeRD 1.0, 2.0 and 2.x / Factur-X 1.x (current: ZUGFeRD 2.6 / Factur-X 1.10), XRechnung 1.2 to 3.0.x (current: 3.0.2) in CII and XRechnung 3.0.x in UBL, Peppol BIS Billing 3.0 (UBL), Factur-X e-reporting
+- **Profiles:** MINIMUM, BASIC WL, BASIC, EN 16931 (COMFORT), EXTENDED, XRECHNUNG, PEPPOL, see [supported formats and profiles](articles/profiles-and-formats.md) for which combinations can be read and written
 - **Packages:** `OpenEInvoice` (XML), `OpenEInvoice.Pdf` (PDF/A-3 embedding and extraction), `OpenEInvoice.Excel` (export to Excel), `OpenEInvoice.Render` (HTML view of an invoice)
 
 ## Where to start
 
 - [Getting started](articles/getting-started.md): create, save and load an invoice
 - [Profiles and formats](articles/profiles-and-formats.md): choose the version, profile and syntax
+- [Formats by country](articles/formats-by-country.md): which format each country requires, and whether OpenEInvoice supports it
 - [API reference](api/OpenEInvoice.yml): all public types and members
 
 ## Quick example

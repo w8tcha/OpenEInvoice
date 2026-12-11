@@ -43,7 +43,9 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         var streamPosition = stream.Position;
 
         _Descriptor = descriptor;
-        _Writer = new ProfileAwareXmlTextWriter(stream, descriptor.Profile, options?.AutomaticallyCleanInvalidCharacters ?? false);
+        // Peppol BIS Billing and XRechnung both cover the whole EN 16931 data model, so they filter the same elements
+        var effectiveProfile = descriptor.Profile == Profile.Peppol ? Profile.XRechnung : descriptor.Profile;
+        _Writer = new ProfileAwareXmlTextWriter(stream, effectiveProfile, options?.AutomaticallyCleanInvalidCharacters ?? false);
         var isInvoice = _IsInvoiceAccordingToUBLSpecification(_Descriptor.Type);
 
         var namespaces = new Dictionary<string, string>()
@@ -87,7 +89,10 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         #endregion
 
 
-        _Writer.WriteElementString("cbc", "CustomizationID", "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0");
+        // BT-24
+        _Writer.WriteElementString("cbc", "CustomizationID", descriptor.Profile == Profile.Peppol
+            ? ProfileExtensions.PeppolBillingSpecificationIdentifier
+            : "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0");
         // BT-23, falls back to the Peppol billing process if none is given
         _Writer.WriteElementString("cbc", "ProfileID", string.IsNullOrWhiteSpace(_Descriptor.BusinessProcess) ? "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0" : _Descriptor.BusinessProcess);
 
@@ -892,20 +897,12 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement();
         }
 
-        var charges = tradeLineItem.GetTradeAllowanceCharges();
-        // only one charge possible in UBL
-        if (charges.Count > 0 && charges[0] is AbstractTradeAllowanceCharge tradeAllowanceCharge)
+        // EN 16931 allows one price discount (BT-147, UBL-SR-37) and no charge on the price (PEPPOL-EN16931-R044)
+        var tradeAllowanceCharge = tradeLineItem.GetTradeAllowances().FirstOrDefault();
+        if (tradeAllowanceCharge != null)
         {
             _Writer.WriteStartElement("cac", "AllowanceCharge");
-
-            if (tradeAllowanceCharge is TradeAllowance)
-            {
-                _Writer.WriteElementString("cbc", "ChargeIndicator", "false");
-            }
-            else
-            {
-                _Writer.WriteElementString("cbc", "ChargeIndicator", "true");
-            }
+            _Writer.WriteElementString("cbc", "ChargeIndicator", "false");
 
             _Writer.WriteStartElement("cbc", "Amount"); // BT-147
             _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
@@ -981,8 +978,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             return;
         }
 
-        writer.WriteStartElement("cac", "CommodityClassification");
-
+        // one CommodityClassification per code: it holds exactly one ItemClassificationCode (PEPPOL-EN16931-R246)
         foreach (var classification in designatedProductClassifications)
         {
             if (classification.ListID == null)
@@ -990,6 +986,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                 continue;
             }
 
+            writer.WriteStartElement("cac", "CommodityClassification");
             writer.WriteStartElement("cbc", "ItemClassificationCode"); // BT-158
             _Writer.WriteAttributeString("listID", classification.ListID.EnumToString()); // BT-158-1
 
@@ -1001,10 +998,9 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             // no name attribute in Peppol Billing!
             writer.WriteValue(classification.ClassCode);
 
-            writer.WriteEndElement();
+            writer.WriteEndElement(); // !ItemClassificationCode
+            writer.WriteEndElement(); // !CommodityClassification
         }
-
-        writer.WriteEndElement();
     } // !_WriteCommodityClassification()
 
 
@@ -1034,19 +1030,19 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             switch (partyType)
             {
                 case PartyTypes.SellerTradeParty:
-                    writer.WriteStartElement("cac", "AccountingSupplierParty", _Descriptor.Profile);
+                    writer.WriteStartElement("cac", "AccountingSupplierParty");
                     break;
                 case PartyTypes.BuyerTradeParty:
-                    writer.WriteStartElement("cac", "AccountingCustomerParty", _Descriptor.Profile);
+                    writer.WriteStartElement("cac", "AccountingCustomerParty");
                     break;
                 case PartyTypes.SellerTaxRepresentativeTradeParty:
-                    writer.WriteStartElement("cac", "TaxRepresentativeParty", _Descriptor.Profile);
+                    writer.WriteStartElement("cac", "TaxRepresentativeParty");
                     break;
             }
 
             // TaxRepresentativeParty is already of type PartyType in UBL, no nested cac:Party needed
             if (partyType != PartyTypes.SellerTaxRepresentativeTradeParty)
-                writer.WriteStartElement("cac", "Party", _Descriptor.Profile);
+                writer.WriteStartElement("cac", "Party");
 
             if (!string.IsNullOrWhiteSpace(ElectronicAddress?.Address))
             {
@@ -1160,8 +1156,12 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                     _Writer.WriteStartElement("cac", "PartyTaxScheme");
                     _Writer.WriteElementString("cbc", "CompanyID", tax.No);
                     _Writer.WriteStartElement("cac", "TaxScheme");
-                    // cbc:ID is optional in cac:TaxScheme, it is left out for an unknown scheme
-                    _Writer.WriteOptionalElementString("cbc", "ID", UBLTaxRegistrationSchemeIDMapper.Map(tax.SchemeID));
+                    // cbc:ID is optional in cac:TaxScheme, it is left out for an unknown scheme.
+                    // Peppol uses "TAX" for the local tax registration (BT-32), e.g. in the Norwegian rule NO-R-002.
+                    var taxSchemeID = (_Descriptor.Profile == Profile.Peppol) && (tax.SchemeID == TaxRegistrationSchemeID.FC)
+                        ? "TAX"
+                        : UBLTaxRegistrationSchemeIDMapper.Map(tax.SchemeID);
+                    _Writer.WriteOptionalElementString("cbc", "ID", taxSchemeID);
                     _Writer.WriteEndElement(); //!TaxScheme
                     _Writer.WriteEndElement(); //!PartyTaxScheme
                 }

@@ -57,6 +57,17 @@ public sealed class ReviewFixPdfTests : TestBase
 
 
     [TestMethod]
+    public async Task PeppolCannotBeEmbedded()
+    {
+        var sourcePath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\dummy.pdf");
+        using var source = File.OpenRead(sourcePath);
+
+        await Assert.ThrowsExactlyAsync<UnsupportedException>(() => InvoicePdfProcessor.SaveToPdfAsync(new MemoryStream(), ZUGFeRDVersion.Version23,
+            Profile.Peppol, ZUGFeRDFormats.UBL, source, InvoiceProvider.CreateInvoice()));
+    } // !PeppolCannotBeEmbedded()
+
+
+    [TestMethod]
     public void PdfDateTimeUsesLocalTimeWithMatchingOffset()
     {
         var east = new DateTimeOffset(2026, 12, 10, 8, 34, 46, TimeSpan.FromHours(1));

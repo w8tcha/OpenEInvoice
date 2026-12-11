@@ -71,7 +71,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         {
             IsTest = XmlUtils.NodeAsBool(doc.DocumentElement, "//cbc:TestIndicator", nsmgr, false),
             BusinessProcess = XmlUtils.NodeAsString(doc.DocumentElement, "//cbc:ProfileID", nsmgr),
-            Profile = Profile.XRechnung, //Profile.FromString(XmlUtils.NodeAsString(doc.DocumentElement, "//ram:GuidelineSpecifiedDocumentContextParameter/ram:ID", nsmgr)),
+            Profile = _ReadProfile(XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:CustomizationID", nsmgr)),
             InvoiceNo = XmlUtils.NodeAsString(doc.DocumentElement, "//cbc:ID", nsmgr),
             InvoiceDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//cbc:IssueDate", nsmgr),
             Type = XmlUtils.NodeAsString(doc.DocumentElement, typeSelector, nsmgr).StringToEnum<InvoiceType>()
@@ -274,7 +274,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
             if (chargeIndicator) // charge
             {
-                retval._AddTradeCharge(XmlUtils.NodeAsDecimal(node, ".//cbc:BaseAmount", nsmgr, 0).Value,
+                retval._AddTradeCharge(XmlUtils.NodeAsDecimal(node, ".//cbc:BaseAmount", nsmgr), // BT-93 / BT-100 are optional
                     retval.Currency,
                     XmlUtils.NodeAsDecimal(node, ".//cbc:Amount", nsmgr, 0).Value,
                     XmlUtils.NodeAsDecimal(node, ".//cbc:MultiplierFactorNumeric", nsmgr), // BT-101
@@ -286,7 +286,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             }
             else // allowance
             {
-                retval._AddTradeAllowance(XmlUtils.NodeAsDecimal(node, ".//cbc:BaseAmount", nsmgr, 0).Value,
+                retval._AddTradeAllowance(XmlUtils.NodeAsDecimal(node, ".//cbc:BaseAmount", nsmgr), // BT-93 / BT-100 are optional
                     retval.Currency,
                     XmlUtils.NodeAsDecimal(node, ".//cbc:Amount", nsmgr, 0).Value,
                     XmlUtils.NodeAsDecimal(node, ".//cbc:MultiplierFactorNumeric", nsmgr), // BT-94
@@ -470,6 +470,16 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
     } // !_readPaymentTermsNote()
 
 
+    /// <summary>
+    /// Maps the specification identifier (BT-24) to a profile: Peppol BIS Billing (including national
+    /// Peppol specifications) or XRechnung for everything else, which keeps the invoice writable as UBL.
+    /// </summary>
+    private static Profile _ReadProfile(string customizationID)
+    {
+        return Profile.FromString(customizationID) == Profile.Peppol ? Profile.Peppol : Profile.XRechnung;
+    } // !_ReadProfile()
+
+
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
         var validURIs = new List<string>()
@@ -640,7 +650,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         foreach (XmlNode specifiedTradeAllowanceChargeNode in specifiedTradeAllowanceChargeNodes)
         {
             var chargeIndicator = XmlUtils.NodeAsBool(specifiedTradeAllowanceChargeNode, "./cbc:ChargeIndicator", nsmgr);
-            var basisAmount = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./cbc:BaseAmount", nsmgr, 0).Value; // BT-137 / BT-142
+            var basisAmount = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./cbc:BaseAmount", nsmgr); // BT-137 / BT-142, optional
             var currency = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./cbc:BaseAmount/@currencyID", nsmgr);
             if (string.IsNullOrEmpty(currency))
             {
@@ -736,8 +746,10 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             return null;
         }
 
+        // the trading name (BT-28) lives in cac:PartyName and may be given without cac:PartyLegalEntity
         var node = partyNode.SelectSingleNode(xpath, nsmgr);
-        if (node == null)
+        var tradingBusinessName = XmlUtils.NodeAsString(partyNode, "cac:PartyName/cbc:Name", nsmgr);
+        if ((node == null) && string.IsNullOrWhiteSpace(tradingBusinessName))
         {
             return null;
         }
@@ -746,7 +758,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         {
             ID = new GlobalID(XmlUtils.NodeAsString(node, "cbc:CompanyID/@schemeID", nsmgr).StringToNullableEnum<GlobalIDSchemeIdentifiers>(),
                 XmlUtils.NodeAsString(node, "cbc:CompanyID", nsmgr)),
-            TradingBusinessName = XmlUtils.NodeAsString(partyNode, "cac:PartyName/cbc:Name", nsmgr)
+            TradingBusinessName = tradingBusinessName
         };
         return retval;
     } // !_nodeAsLegalOrganization()

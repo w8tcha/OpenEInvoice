@@ -9,10 +9,13 @@
 | ZUGFeRD 2.1 to 2.6 / Factur-X 1.0 to 1.10 | `Version23` | `CII` | yes | yes, validated against ZUGFeRD 2.6 / Factur-X 1.10 |
 | XRechnung 1.2 to 3.0.x | `Version23` | `CII` | yes | XRechnung 3.0 (rules of 3.0.2) and XRechnung 1.2 |
 | XRechnung 3.0.x | `Version23` | `UBL` | yes | yes, invoice and credit note |
-| UBL 2.1 invoices and credit notes, e.g. Peppol BIS Billing 3.0 | – | `UBL` | yes | written as XRechnung UBL only |
+| Peppol BIS Billing 3.0, including national Peppol specifications such as EHF | `Version23` | `UBL` | yes | yes, invoice and credit note |
+| Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 
 `ZUGFeRDVersion.Version23` covers all ZUGFeRD 2.x / Factur-X 1.x releases, because they share the same XML namespaces. `InvoiceDescriptor.Load()` detects the version, syntax and profile of a file by itself.
+
+Which format a country requires is listed under [formats by country](formats-by-country.md).
 
 ## Profiles
 
@@ -28,6 +31,7 @@ Which profile can be written with which version and syntax:
 | `XRechnung` | XRECHNUNG (XRechnung 3.0) | – | – | yes | yes |
 | `XRechnung1` | XRECHNUNG (XRechnung 1.2) | – | – | yes | – |
 | `EReporting` | Factur-X e-reporting | – | – | yes | – |
+| `Peppol` | Peppol BIS Billing 3.0 | – | – | – | yes |
 
 Combinations marked with "–" throw an `UnsupportedException` when saving.
 
@@ -35,7 +39,7 @@ MINIMUM and BASIC WL contain no invoice lines and are not complete invoices unde
 
 ## PDF/A-3 (OpenEInvoice.Pdf)
 
-`InvoicePdfProcessor` embeds the XML of any of the combinations above in a PDF/A-3 file and extracts it again. The embedded file is named `ZUGFeRD-invoice.xml` (ZUGFeRD 1.0), `zugferd-invoice.xml` (ZUGFeRD 2.0), `xrechnung.xml` (XRechnung profiles) or `factur-x.xml` (all other ZUGFeRD 2.x / Factur-X profiles).
+`InvoicePdfProcessor` embeds the XML of any of the combinations above in a PDF/A-3 file and extracts it again. The exception is `Peppol`: Peppol invoices are exchanged as plain XML, so saving one to a PDF throws an `UnsupportedException`. The embedded file is named `ZUGFeRD-invoice.xml` (ZUGFeRD 1.0), `zugferd-invoice.xml` (ZUGFeRD 2.0), `xrechnung.xml` (XRechnung profiles) or `factur-x.xml` (all other ZUGFeRD 2.x / Factur-X profiles).
 
 
 

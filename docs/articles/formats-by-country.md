@@ -1,0 +1,92 @@
+# E-invoice formats by country
+
+Many countries prescribe the format of electronic invoices. This page lists the format each country uses or requires and whether OpenEInvoice can create it.
+
+> [!NOTE]
+> Status as of December 2026. Mandates and deadlines change often; check the linked official source before relying on a date.
+
+**Support** means:
+
+- **Yes**: OpenEInvoice reads and writes the format. The `Profile` to use is given in brackets.
+- **Read**: the format is an EN 16931 UBL or CII invoice with national rules. OpenEInvoice reads its EN 16931 content (national extensions are ignored) and writes it only as Peppol BIS or XRechnung, without the national specification identifier.
+- **No**: not supported yet.
+
+Most European formats are national specifications of the European standard EN 16931, so one invoice model covers them. Peppol BIS Billing 3.0 also contains the national rules of Germany, Denmark, Greece, Italy, the Netherlands, Norway, Slovakia and Sweden. OpenEInvoice writes the structure; the data has to meet those national rules.
+
+## Europe
+
+| Country | Format | Syntax | Where it is used | Support |
+|---|---|---|---|---|
+| Austria | [ebInterface](https://www.erechnung.gv.at), Peppol BIS Billing 3.0 | own XML, UBL | Required for invoices to the federal government | Peppol: Yes (`Peppol`); ebInterface: No |
+| Belgium | [Peppol BIS Billing 3.0](https://einvoice.belgium.be) | UBL | Required for B2B invoices since 1 January 2026, and for B2G | Yes (`Peppol`) |
+| Croatia | [EN 16931 with Croatian rules (HR-CIUS)](https://porezna-uprava.gov.hr) | UBL, CII | Required for B2B and B2G under Fiscalization 2.0 since 1 January 2026 | Read |
+| Czechia | [ISDOC](https://isdoc.cz) | own XML | Common national format, voluntary | No |
+| Denmark | [OIOUBL](https://www.nemhandel.dk), Peppol BIS Billing 3.0 | UBL | Required for B2G | Peppol: Yes (`Peppol`); OIOUBL: No |
+| Finland | [Finvoice](https://www.finanssiala.fi/en/topics/finvoice/), Peppol BIS Billing 3.0 | own XML, UBL | B2G; B2B on the buyer's request | Peppol: Yes (`Peppol`); Finvoice: No |
+| France | [Factur-X](https://fnfe-mpe.org/factur-x/), UBL or CII with French rules, [e-reporting](https://www.impots.gouv.fr/professionnel/je-passe-la-facturation-electronique) | PDF/A-3 + CII, UBL, CII | Receiving required for all businesses since September 2026; issuing for large and mid-sized companies since September 2026, for small companies from September 2027 | Factur-X: Yes (`Minimum` to `Extended`); e-reporting: Yes (`EReporting`); French UBL/CII: Read |
+| Germany | [XRechnung](https://xeinkauf.de/xrechnung/), [ZUGFeRD](https://www.ferd-net.de) | CII, UBL, PDF/A-3 + CII | Required for B2G; B2B: receiving since 2025, issuing from 2027 (turnover above EUR 800,000) and 2028 (all) | Yes (`XRechnung`, `Comfort`, `Extended`) |
+| Greece | Peppol BIS Billing 3.0, [myDATA](https://www.aade.gr/mydata) | UBL, own XML (reporting) | Peppol for B2G; myDATA reporting for all invoices | Peppol: Yes (`Peppol`); myDATA: No |
+| Hungary | [Online Számla](https://onlineszamla.nav.gov.hu) | own XML (reporting) | Real-time reporting of all invoices | No |
+| Ireland | Peppol BIS Billing 3.0 | UBL | B2G | Yes (`Peppol`) |
+| Italy | [FatturaPA](https://www.fatturapa.gov.it) | own XML | Required for B2B, B2G and B2C through the SDI since 2019 | No |
+| Luxembourg | Peppol BIS Billing 3.0 | UBL | Required for B2G | Yes (`Peppol`) |
+| Netherlands | [Peppol BIS Billing 3.0, NLCIUS](https://www.peppol.nl) | UBL | Required for B2G | Peppol: Yes (`Peppol`); NLCIUS: Read |
+| Norway | [EHF / Peppol BIS Billing 3.0](https://anskaffelser.no) | UBL | Required for B2G | Yes (`Peppol`) |
+| Poland | [KSeF, structure FA(3)](https://ksef.podatki.gov.pl) | own XML | Required for B2B since 2026: large companies from February, most others from April | No |
+| Portugal | [CIUS-PT](https://www.espap.gov.pt) | UBL | B2G | Read |
+| Romania | [RO e-Factura, CIUS-RO](https://www.anaf.ro) | UBL | Required for B2B and B2G | Read |
+| Serbia | [SEF, EN 16931 with Serbian rules](https://www.efaktura.gov.rs) | UBL | Required for B2B and B2G | Read |
+| Slovakia | [Peppol BIS Billing 3.0](https://www.financnasprava.sk) | UBL | B2B e-invoicing being introduced over Peppol; Slovak rules were added in Peppol BIS 3.1.0 (November 2026) | Yes (`Peppol`) |
+| Spain | [Facturae](https://www.facturae.gob.es) | own XML | Required for B2G through FACe; B2B e-invoicing announced | No |
+| Sweden | [Peppol BIS Billing 3.0](https://www.digg.se) | UBL | Required for B2G | Yes (`Peppol`) |
+| Turkey | [UBL-TR (e-Fatura, e-Arşiv)](https://ebelge.gib.gov.tr) | UBL with national extensions | Required above revenue thresholds | No |
+| United Kingdom | Peppol BIS Billing 3.0 | UBL | No mandate; used e.g. by the NHS | Yes (`Peppol`) |
+
+## Asia-Pacific
+
+| Country | Format | Syntax | Where it is used | Support |
+|---|---|---|---|---|
+| Australia | [Peppol PINT A-NZ](https://www.ato.gov.au/businesses-and-organisations/einvoicing) | UBL | B2G | No |
+| China | [Fully digitalised e-fapiao](https://www.chinatax.gov.cn) | XML / OFD through the tax platform | All VAT invoices | No |
+| India | [GST e-invoice](https://einvoice.gst.gov.in) | JSON, registered at an IRP | B2B above a turnover threshold | No |
+| Japan | [Peppol PINT JP](https://www.digital.go.jp) | UBL | Voluntary, used for qualified invoices | No |
+| Malaysia | [MyInvois](https://www.hasil.gov.my) | UBL 2.1 (XML or JSON) | Required, phased in by revenue | No |
+| New Zealand | [Peppol PINT A-NZ](https://www.procurement.govt.nz) | UBL | B2G | No |
+| Singapore | [InvoiceNow, Peppol PINT SG](https://www.imda.gov.sg/invoicenow) | UBL | B2G; GST-registered businesses being phased in | No |
+
+## Middle East and Africa
+
+| Country | Format | Syntax | Where it is used | Support |
+|---|---|---|---|---|
+| Egypt | [ETA e-invoice](https://www.eta.gov.eg) | JSON or XML, signed | Required for B2B | No |
+| Saudi Arabia | [ZATCA FATOORA](https://zatca.gov.sa/en/E-Invoicing) | UBL 2.1, signed, with QR code | Required, phased in by revenue | No |
+| United Arab Emirates | [Peppol PINT AE](https://mof.gov.ae) | UBL | Being introduced from 2026/2027 | No |
+
+## Americas
+
+| Country | Format | Syntax | Where it is used | Support |
+|---|---|---|---|---|
+| Brazil | [NF-e, NFS-e](https://www.nfe.fazenda.gov.br) | own XML, signed | Required | No |
+| Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | No |
+| Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | No |
+| Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | No |
+| Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | No |
+| United States | Peppol BIS Billing 3.0, [DBNAlliance](https://www.dbnalliance.org) | UBL | No mandate | Peppol: Yes (`Peppol`) |
+
+## Formats that need clearance
+
+In Italy, Poland, Saudi Arabia, India, Egypt, Turkey and most of Latin America, an invoice is only valid after a government platform has accepted it, and many formats have to be signed or carry a QR code. OpenEInvoice creates and reads the invoice XML; signing and sending it to the platform is left to your application or service provider.
+
+## Writing a Peppol invoice
+
+```csharp
+InvoiceDescriptor desc = InvoiceDescriptor.CreateInvoice("471102", new DateTime(2026, 12, 11), CurrencyCodes.EUR);
+// ... seller, buyer, lines ...
+desc.ReferenceOrderNo = "PO-4711";                     // BT-10 buyer reference, or OrderNo (BT-13)
+desc.SetSellerElectronicAddress("0123456789", ElectronicAddressSchemeIdentifiers.Unternehmensnummer);
+desc.SetBuyerElectronicAddress("9876543210", ElectronicAddressSchemeIdentifiers.Unternehmensnummer);
+
+desc.Save("invoice.xml", ZUGFeRDVersion.Version23, Profile.Peppol, ZUGFeRDFormats.UBL);
+```
+
+The output is checked against the official Peppol BIS Billing validation rules (releases 3.0.22 and 3.1.0) and the UBL 2.1 schema. Before saving, OpenEInvoice checks the Peppol rules that depend on your data: a buyer or order reference (PEPPOL-EN16931-R003), electronic addresses of seller and buyer (R010, R020), at most one note unless seller and buyer are German (R002), and a mandate reference for direct debit (R061). Invoices with the Peppol specification identifier, including national Peppol specifications such as EHF, are read with `Profile.Peppol`.

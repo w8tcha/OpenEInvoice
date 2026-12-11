@@ -54,6 +54,12 @@ internal static class InvoiceDescriptorPdfSaver
             throw new ArgumentNullException(nameof(descriptor));
         }
 
+        // Factur-X / ZUGFeRD define no conformance level for Peppol; Peppol invoices are exchanged as plain XML
+        if (profile == Profile.Peppol)
+        {
+            throw new UnsupportedException($"Profile {Profile.Peppol} cannot be embedded in a PDF, save it as XML instead.");
+        }
+
         var invoiceFilename = _DetermineFilenameBasedOnVersionAndProfile(version, profile);
 
         var xmlSourceStream = new MemoryStream();

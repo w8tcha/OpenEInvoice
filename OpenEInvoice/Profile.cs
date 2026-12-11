@@ -82,7 +82,14 @@ public enum Profile
     /// (business to consumer or BtoC), with companies not established on French territory (i.e. taxable persons who do not have
     /// an establishment, domicile or habitual residence in France).
     /// </summary>
-    EReporting = 128
+    EReporting = 128,
+
+    /// <summary>
+    /// Peppol BIS Billing 3.0, the EN 16931 specification of the Peppol network (https://docs.peppol.eu/poacc/billing/3.0/).
+    /// It is used for invoices to public and private buyers in many countries, e.g. Belgium, the Netherlands,
+    /// Norway, Sweden, Denmark, Ireland and Luxembourg. Only the UBL syntax is supported.
+    /// </summary>
+    Peppol = 256
 }
 
 
@@ -91,6 +98,11 @@ public enum Profile
 /// </summary>
 public static class ProfileExtensions
 {
+    /// <summary>
+    /// Specification identifier (BT-24) of Peppol BIS Billing 3.0. National Peppol specifications append to it.
+    /// </summary>
+    internal const string PeppolBillingSpecificationIdentifier = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
+
     extension(Profile)
     {
         internal static Profile FromString(string s)
@@ -131,13 +143,19 @@ public static class ProfileExtensions
                 { "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0", Profile.XRechnung },
                 // accepted by the CII reader; there is no separate profile for the XRechnung extension
                 { "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0", Profile.XRechnung },
-                { "urn.cpro.gouv.fr:1p0:ereporting", Profile.EReporting }
+                { "urn.cpro.gouv.fr:1p0:ereporting", Profile.EReporting },
+                { PeppolBillingSpecificationIdentifier, Profile.Peppol }
             };
 
             // the identifier may be surrounded by white space in pretty printed XML
             if (s != null && profileMap.TryGetValue(s.Trim(), out var profile))
             {
                 return profile;
+            }
+            // national Peppol specifications (e.g. EHF) extend the Peppol identifier, see PEPPOL-EN16931-R004
+            else if (s != null && s.Trim().StartsWith(PeppolBillingSpecificationIdentifier, StringComparison.OrdinalIgnoreCase))
+            {
+                return Profile.Peppol;
             }
             else
             {
@@ -193,6 +211,7 @@ public static class ProfileExtensions
                             }
                         }
                         case Profile.EReporting: return "urn.cpro.gouv.fr:1p0:ereporting";
+                        case Profile.Peppol: return PeppolBillingSpecificationIdentifier;
                         default: throw new UnsupportedException($"Profile {_} is not supported by ZUGFeRD version 2.3");
                     }
                 default:

@@ -39,17 +39,21 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
     {
         IInvoiceDescriptorWriter writer = null;
 
-        if (format == ZUGFeRDFormats.CII)
+        if ((format == ZUGFeRDFormats.CII) && (descriptor.Profile == Profile.Peppol))
+        {
+            throw new UnsupportedException($"Profile {Profile.Peppol} is only supported with format {ZUGFeRDFormats.UBL}");
+        }
+        else if (format == ZUGFeRDFormats.CII)
         {
             writer = new InvoiceDescriptor23CIIWriter();
         }
-        else if ((format == ZUGFeRDFormats.UBL) && (descriptor.Profile == Profile.XRechnung))
+        else if ((format == ZUGFeRDFormats.UBL) && descriptor.Profile.In(Profile.XRechnung, Profile.Peppol))
         {
             writer = new InvoiceDescriptor22UBLWriter();
         }
-        if ((format == ZUGFeRDFormats.UBL) && (descriptor.Profile != Profile.XRechnung) && writer == null)
+        if ((format == ZUGFeRDFormats.UBL) && writer == null)
         {
-            throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL} is only allowed with Profile {Profile.XRechnung}");
+            throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL} is only allowed with Profile {Profile.XRechnung} or {Profile.Peppol}");
         }
         if (writer == null)
         {                
@@ -72,6 +76,11 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
         if (descriptor.Profile != Profile.Extended && !descriptor.GetTradeLineItems().All(l => !l.TaxType.HasValue || l.TaxType.Equals(TaxTypes.VAT)))
         {
             if (throwExceptions) { throw new UnsupportedException("Tax types other than VAT only possible with extended profile."); }
+            return false;
+        }
+
+        if ((descriptor.Profile == Profile.Peppol) && !_ValidatePeppol(descriptor, throwExceptions))
+        {
             return false;
         }
 
@@ -116,4 +125,45 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
 
         return true;
     } // !Validate()
+
+
+    /// <summary>
+    /// Checks the Peppol BIS Billing 3.0 rules that concern data the caller has to provide.
+    /// Rules on the XML structure are met by the writer.
+    /// </summary>
+    private static bool _ValidatePeppol(InvoiceDescriptor descriptor, bool throwExceptions)
+    {
+        string error = null;
+
+        if (string.IsNullOrWhiteSpace(descriptor.ReferenceOrderNo) && string.IsNullOrWhiteSpace(descriptor.OrderNo))
+        {
+            error = "A buyer reference (BT-10) or purchase order reference (BT-13) is required (PEPPOL-EN16931-R003).";
+        }
+        else if (string.IsNullOrWhiteSpace(descriptor.BuyerElectronicAddress?.Address))
+        {
+            error = "The buyer electronic address (BT-49) is required (PEPPOL-EN16931-R010).";
+        }
+        else if (string.IsNullOrWhiteSpace(descriptor.SellerElectronicAddress?.Address))
+        {
+            error = "The seller electronic address (BT-34) is required (PEPPOL-EN16931-R020).";
+        }
+        else if ((descriptor.Notes.Count > 1)
+            && !((descriptor.Seller?.Country == CountryCodes.DE) && (descriptor.Buyer?.Country == CountryCodes.DE)))
+        {
+            error = "Only one invoice note (BT-22) is allowed unless buyer and seller are German (PEPPOL-EN16931-R002).";
+        }
+        else if ((descriptor.PaymentMeans?.TypeCode is PaymentMeansTypeCodes.DirectDebit or PaymentMeansTypeCodes.SEPADirectDebit)
+            && string.IsNullOrWhiteSpace(descriptor.PaymentMeans.SEPAMandateReference))
+        {
+            error = "The mandate reference (BT-89) is required for direct debit (PEPPOL-EN16931-R061).";
+        }
+
+        if (error == null)
+        {
+            return true;
+        }
+
+        if (throwExceptions) { throw new MissingDataException(error); }
+        return false;
+    } // !_ValidatePeppol()
 }
