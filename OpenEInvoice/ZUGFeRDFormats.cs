@@ -160,5 +160,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Electronic tax voucher (e-CF 1.0) of the DGII of the Dominican Republic: factura de crédito fiscal (31), factura de consumo (32), nota de débito (33) and nota de crédito (34), unsigned
     /// </summary>
-    EcfDominicanRepublic
+    EcfDominicanRepublic,
+
+    /// <summary>
+    /// Electronic document (DE, SIFEN 150) of the SET (DNIT) of Paraguay: factura electrónica, nota de crédito and nota de débito, unsigned and without QR code
+    /// </summary>
+    SifenParaguay
 }

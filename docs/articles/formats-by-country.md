@@ -76,6 +76,7 @@ Most European formats are national specifications of the European standard EN 16
 | Ecuador | [Comprobantes electrónicos](https://www.sri.gob.ec) | own XML, signed (XAdES-BES) | Required | Yes, XML, unsigned (`ZUGFeRDFormats.SriEcuador`) |
 | Guatemala | [FEL](https://portal.sat.gob.gt/portal/factura-electronica-fel/) | own XML, signed and certified | Required | Yes, XML, unsigned and uncertified (`ZUGFeRDFormats.FelGuatemala`) |
 | Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned (`ZUGFeRDFormats.Cfdi`) |
+| Paraguay | [SIFEN (e-Kuatia)](https://www.dnit.gov.py/web/e-kuatia) | own XML, signed | Required (phased in by taxpayer groups) | Yes, XML, unsigned (`ZUGFeRDFormats.SifenParaguay`) |
 | Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.Sunat`) |
 | United States | Peppol BIS Billing 3.0, [DBNAlliance](https://www.dbnalliance.org) | UBL | No mandate | Peppol: Yes (`Peppol`) |
 | Uruguay | [CFE](https://www.gub.uy/direccion-general-impositiva) | own XML, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.CfeUruguay`) |
@@ -721,3 +722,37 @@ The signature, the transmission to the DGII (and the summary RFCE of consumer in
 - **Notes:** credit and debit notes refer to the modified voucher (`AddInvoiceReferencedDocument` with its NCF or e-NCF and date); `CreditNoteReasonCode` is the modification code (1 cancels, 2 corrects text, 3 corrects amounts, the default, 4 replaces a contingency voucher, 5 refers to a consumer invoice), the first note is the reason. A credit note more than 30 days after the invoice is marked as such.
 
 The other e-CF types (purchases, minor expenses, special regimes, government, exports, payments abroad), withholdings and additional taxes are not written. The output is checked against the DGII schemas e-CF 31 to 34 version 1.0 (as mirrored in the MIT-licensed https://github.com/deuriib/dgii-ecf; the type 31 schema as published declares a type name with a leading space, corrected for the check only), and sample vouchers of https://github.com/RouxelDev/dgii-ecf-rd are read and rewritten to valid vouchers with the same totals.
+
+## Writing a SIFEN DE (Paraguay)
+
+Paraguayan businesses issue their invoices as electronic documents (documentos electrónicos, DE) of the Sistema Integrado de Facturación Electrónica Nacional (SIFEN, e-Kuatia) of the Dirección Nacional de Ingresos Tributarios (DNIT, formerly SET). OpenEInvoice writes and reads the factura electrónica, the nota de crédito and the nota de débito, version 150. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("001-001-0000001", DateTime.Now, CurrencyCodes.PYG);   // establishment, point of issue, number
+desc.SetSeller("Empresa Demo S.A.", null, "ASUNCION (DISTRITO)", "Av. España 1234", CountryCodes.PY);
+desc.Seller.CountrySubdivisionName = "1";                                                        // department (code or name)
+desc.Seller.AddressLine3 = "1";                                                                  // city code of the SET
+desc.Seller.Description = "Venta al por menor";                                                  // economic activity
+desc.SellerActivityCode = "47111";
+desc.AddSellerTaxRegistration("80069563-1", TaxRegistrationSchemeID.FC);                         // RUC with check digit
+desc.SellerContact = new Contact { PhoneNo = "021123456", EmailAddress = "facturas@empresa.com.py" };
+desc.SetBuyer("Cliente Demo S.A.", null, null, "Calle 14 de Mayo 567", CountryCodes.PY);
+desc.AddBuyerTaxRegistration("80026165-8", TaxRegistrationSchemeID.FC);
+desc.NumberingAuthorization = new NumberingAuthorization { ID = "12345678", StartDate = new DateTime(2026, 1, 1) };   // timbrado
+desc.AddTradeLineItem("Producto", netUnitPrice: 454545.45m, unitCode: QuantityCodes.C62, billedQuantity: 2m, categoryCode: TaxCategoryCodes.S, taxPercent: 10m);
+desc.Save("de.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.SifenParaguay);
+```
+
+The signature, the QR code (`gCamFuFD`), the transmission to the SIFEN and the printed representation (KuDE) are not part of OpenEInvoice. The mapping:
+
+- **Number and CDC:** the invoice number is establishment, point of issue and number (001-001-0000001). The DE carries its control code (CDC, 44 digits, with modulus 11 check digit) as `Id`. Its security code is that of the CDC in `UniversallyUniqueIdentifier`, so a DE that was already issued keeps its CDC; otherwise it is drawn at random. A DE that is read sets `UniversallyUniqueIdentifier` to its CDC.
+- **Timbrado:** `NumberingAuthorization` with the 8-digit timbrado number (`ID`) and the start of its validity (`StartDate`).
+- **Issuer:** RUC with check digit (calculated when only the number is given), name, address (a number at the end of the street is the house number), department (`CountrySubdivisionName`, code 1 to 20 or name), city (`City`) with the city code of the SET (`AddressLine3`), phone and e-mail (`SellerContact`) and economic activity (`SellerActivityCode`, several separated by commas, with `Seller.Description`). A RUC from 80000000 is a legal person. `BranchID` is the branch name.
+- **Receiver:** a Paraguayan taxpayer by RUC, a person by cédula (`Buyer.ID` without scheme), a foreign receiver by its identification and country, or no receiver (innominado). Department and city codes of the receiver are written when given in the same way.
+- **IVA:** prices in a DE include the IVA: OpenEInvoice multiplies the net prices by 1.10 or 1.05 and writes the taxable amount and IVA of every line. Lines are at 10 % or 5 % (category S), exonerated (`Z`) or exempt (`E`). Amounts in guaraníes have no decimals.
+- **Discounts and rounding:** line discounts are written per unit. Document allowances and charges and line charges are not supported. A negative `RoundingAmount` is the rounding of the total (`dRedon`).
+- **Currency:** a DE in another currency than guaraníes needs the exchange rate (`TaxExchangeRate`); the total is also written in guaraníes.
+- **Payment:** a due date after the invoice date makes it a sale on credit with its term in days; otherwise a cash sale with its payment type (cash, also without payment means, card, transfer or other electronic payment).
+- **Notes:** credit and debit notes refer to the CDC of the modified DE (`AddInvoiceReferencedDocument`); `CreditNoteReasonCode` 1 to 8 is the reason (1 return and price adjustment, the default of credit notes, 2 return, 3 discount, 4 bonus, 5 bad debt, 6 cost recovery, 7 expense recovery, 8 price adjustment, the default of debit notes).
+
+Self-invoices, remission notes, partially taxed lines, ISC and the sector-specific groups are not written. The output is checked against the SET schemas of version 150 (siRecepDE_v150.xsd with DE_v150.xsd), as mirrored in the MIT-licensed https://github.com/kmee/sifen, and signed DEs from https://github.com/Juan804041/sifen are read and rewritten to valid DEs with the same totals.
