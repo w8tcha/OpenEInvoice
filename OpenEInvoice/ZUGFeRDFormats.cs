@@ -50,5 +50,10 @@ public enum ZUGFeRDFormats
     /// Spanish e-invoice Facturae 3.2.2, for invoices to public administrations through FACe and between businesses.
     /// Written unsigned and independently of version and profile.
     /// </summary>
-    Facturae
+    Facturae,
+
+    /// <summary>
+    /// Czech e-invoice ISDOC 6.0.2 (the XML document, not the ISDOCX package). Written independently of version and profile.
+    /// </summary>
+    Isdoc
 }

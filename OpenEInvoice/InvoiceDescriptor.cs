@@ -718,6 +718,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorIsdocReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         throw new UnsupportedException($"No ZUGFeRD invoice reader was able to parse this file '{filename}'!");
 
     } // !GetVersion()
@@ -773,6 +779,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorFacturaeReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorIsdocReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -868,6 +880,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorIsdocReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this stream!");
 
     } // !Load()
@@ -919,6 +937,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorFacturaeReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorIsdocReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -1890,6 +1914,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.Facturae)
         {
             return new InvoiceDescriptorFacturaeWriter();
+        }
+
+        if (format == ZUGFeRDFormats.Isdoc)
+        {
+            return new InvoiceDescriptorIsdocWriter();
         }
 
         return version switch

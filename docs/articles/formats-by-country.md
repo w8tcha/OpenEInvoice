@@ -20,7 +20,7 @@ Most European formats are national specifications of the European standard EN 16
 | Austria | [ebInterface](https://www.erechnung.gv.at), Peppol BIS Billing 3.0 | own XML, UBL | Required for invoices to the federal government | Peppol: Yes (`Peppol`); ebInterface: No |
 | Belgium | [Peppol BIS Billing 3.0](https://einvoice.belgium.be) | UBL | Required for B2B invoices since 1 January 2026, and for B2G | Yes (`Peppol`) |
 | Croatia | [EN 16931 with Croatian rules (HR-CIUS)](https://porezna-uprava.gov.hr) | UBL, CII | Required for B2B and B2G under Fiscalization 2.0 since 1 January 2026 | UBL: Yes (`HRCIUS`); CII: Read |
-| Czechia | [ISDOC](https://isdoc.cz) | own XML | Common national format, voluntary | No |
+| Czechia | [ISDOC](https://isdoc.cz) | own XML | Common national format, voluntary | Yes (`ZUGFeRDFormats.Isdoc`) |
 | Denmark | [OIOUBL](https://www.nemhandel.dk), Peppol BIS Billing 3.0 | UBL | Required for B2G | Peppol: Yes (`Peppol`); OIOUBL: No |
 | Finland | [Finvoice](https://www.finanssiala.fi/en/topics/finvoice/), Peppol BIS Billing 3.0 | own XML, UBL | B2G; B2B on the buyer's request | Peppol: Yes (`Peppol`); Finvoice: No |
 | France | [Factur-X](https://fnfe-mpe.org/factur-x/), UBL or CII with French rules, [e-reporting](https://www.impots.gouv.fr/professionnel/je-passe-la-facturation-electronique) | PDF/A-3 + CII, UBL, CII | Receiving required for all businesses since September 2026; issuing for large and mid-sized companies since September 2026, for small companies from September 2027 | Factur-X: Yes (`Minimum` to `Extended`); e-reporting: Yes (`EReporting`); French UBL/CII: Read |
@@ -192,3 +192,21 @@ The mapping:
 - **Other data:** lines with seller item code, unit, line allowances and charges and billing period; document level allowances and charges, prepaid amount, order and contract reference, notes, and due dates with payment means and bank account.
 
 The output is checked against the official Facturae 3.2.2 schema; there are no official sample invoices to read. Not supported: the XAdES signature that FACe requires (sign the file with a signing tool before sending it), withheld taxes (IRPF), equivalence surcharge, other taxes such as IGIC and IPSI, individuals as parties, batches with several invoices (only the first is read), factoring and attachments. Sending the invoice to FACe is not part of OpenEInvoice.
+
+## Writing an ISDOC invoice (Czechia)
+
+ISDOC is the common Czech e-invoice format, read by most Czech accounting systems. OpenEInvoice writes ISDOC 6.0.2 and reads ISDOC 6.0.x; `InvoiceDescriptor.Load()` recognises it automatically. Version and profile are ignored for this format:
+
+```csharp
+desc.Save("FV2026042.isdoc", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Isdoc);
+```
+
+The mapping:
+
+- **Parties:** seller and buyer need a name, street, post code, city and country. The house number is split from the street (`Na Příkopě 12/3`). The company identification number (IČO) is the party's legal organization id (`SpecifiedLegalOrganization`), else the number of a Czech VAT identifier with eight digits; tax registrations are written with the scheme VAT or TIN.
+- **Currency:** an invoice in the local currency gives all amounts in it. For an invoice in a foreign currency, set `TaxCurrency` (e.g. CZK) and `TaxExchangeRate`: the amounts are written in both currencies, as ISDOC requires.
+- **VAT:** each VAT breakdown is a tax subtotal; reverse charge (`AE`) sets the reverse charge flag. Lines without VAT get the exemption reason as VAT note, or a default text of the Czech VAT act. Supplies outside the scope of VAT (`O`) are written as not subject to VAT.
+- **Document types:** `Invoice` (1), `CreditNote` (2) and `DebitNote` (3). Credit and debit notes need the corrected invoice (`AddInvoiceReferencedDocument()`); like all ISDOC documents, they have positive amounts.
+- **Other data:** document level allowances and charges are written as lines, as ISDOC has none, and read back as allowances and charges. Order, delivery note and contract references (a contract needs a date), notes, payment means, due dates and the bank account are written too. For a Czech IBAN, the account number and bank code are derived from it. The variable symbol is the payment reference, or else the digits of the invoice number. The document UUID is derived from seller, number and date, so the same invoice always gets the same UUID.
+
+The output is checked against the official ISDOC 6.0.2 schema and passes the official Schematron rules (after correcting two typos in them, see `documentation/isdoc`). Not supported: the ISDOCX package with attachments, signatures, tax deposits (advance invoices, document types 4 to 6), simplified tax documents, local reverse charge codes for goods under § 92a, store batches, and references from lines to orders and delivery notes.
