@@ -68,7 +68,7 @@ Most European formats are national specifications of the European standard EN 16
 
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
-| Brazil | [NF-e, NFS-e](https://www.nfe.fazenda.gov.br) | own XML, signed | Required | NF-e: Yes, unsigned (`ZUGFeRDFormats.Nfe`); NFS-e: No |
+| Brazil | [NF-e](https://www.nfe.fazenda.gov.br), [NFS-e Nacional](https://www.gov.br/nfse) | own XML, signed | Required | NF-e: Yes, unsigned (`ZUGFeRDFormats.Nfe`); NFS-e: Yes, DPS 1.02, unsigned (`ZUGFeRDFormats.Nfse`) |
 | Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | Yes, XML without stamp and signature (`ZUGFeRDFormats.SiiDte`) |
 | Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | Yes, unsigned (`ZUGFeRDFormats.Dian`) |
 | Costa Rica | [Comprobantes electrónicos](https://www.hacienda.go.cr) | own XML, signed (XAdES) | Required | Yes, XML 4.4, unsigned (`ZUGFeRDFormats.HaciendaCR`) |
@@ -306,7 +306,7 @@ desc.Seller.AddressLine3 = "Bela Vista";   // district (bairro)
 desc.Save("NFe-1042.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Nfe);
 ```
 
-Signing, sending to SEFAZ, the DANFE and the services of the NFS-e (municipal service invoices) are not part of OpenEInvoice. The mapping:
+Signing, sending to SEFAZ and the DANFE are not part of OpenEInvoice; service invoices are written as NFS-e (see below). The mapping:
 
 - **Number and key:** the invoice number is the NF-e number (up to nine digits), optionally with the series (`1-1042`). OpenEInvoice builds the 44 digit access key (`Id`) with a numeric code derived from the invoice and its check digit. `TestEnvironment` writes `tpAmb` 2 (homologação).
 - **Parties:** CNPJ or CPF is the legal organization id or a tax registration `FC`, the state registration (IE) a tax registration `VA` (`ISENTO` for exempt buyers). Addresses need district (`AddressLine3`), IBGE municipality code (`Party.CityCode`), state and CEP; the house number is taken from the end of the street (`S/N` without one). A buyer outside Brazil is written with its foreign tax ID (`idEstrangeiro`) and the address `EXTERIOR`. `SellerTaxRegime` holds the tax regime (`CRT`): 1, 2 or 4 for Simples Nacional, otherwise the normal regime 3.
@@ -790,3 +790,33 @@ The signature, the QR code (`gNoFirm`), the authorization by a PAC and the print
 - **Notes:** credit and debit notes refer to the CUFE and date of the modified electronic invoice (`AddInvoiceReferencedDocument`). The order number (`OrderNo`, up to 12 characters) and the notes are written as well.
 
 Imports, exports, free zone and reimbursement invoices, ISC and other taxes, notes to paper invoices and the sector-specific groups (vehicles, medicines) are not written. The output is checked against the DGI schema FE_v1.00.xsd, as mirrored in https://github.com/JSL-Technology/virtex, and a signed FE of the DGI test environment is read and rewritten to the same totals and CUFE.
+
+## Writing an NFS-e DPS (Brazil)
+
+Brazilian service providers issue their service invoices (Nota Fiscal de Serviço eletrônica, NFS-e) in the national standard (NFS-e Nacional): the provider sends a signed declaration of the service (Declaração de Prestação de Serviço, DPS) to the Sefin Nacional, which generates, signs and keeps the NFS-e. OpenEInvoice writes the unsigned DPS of version 1.02 (NT 009) and reads DPS of versions 1.00 to 1.02 and authorized NFS-e, also signed; `InvoiceDescriptor.Load()` recognises them automatically. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("900-31", DateTime.Now, CurrencyCodes.BRL);           // series, number of the DPS
+desc.SetSeller("Empresa Demo Ltda", null, "São Paulo", "Av. Paulista, 1000", CountryCodes.BR);
+desc.Seller.CityCode = "3550308";                                                                // IBGE code of the issuing municipality
+desc.AddSellerTaxRegistration("11.222.333/0001-81", TaxRegistrationSchemeID.FC);                 // CNPJ or CPF
+desc.AddSellerTaxRegistration("12345678", TaxRegistrationSchemeID.VA);                           // inscrição municipal
+desc.SetBuyer("Cliente Demo S.A.", "20040-002", "Rio de Janeiro", "Av. Rio Branco, 123", CountryCodes.BR);
+desc.Buyer.CityCode = "3304557";
+desc.Buyer.AddressLine3 = "Centro";                                                              // bairro
+desc.AddBuyerTaxRegistration("39847728000199", TaxRegistrationSchemeID.FC);
+var line = desc.AddTradeLineItem("Desenvolvimento de sistemas", netUnitPrice: 10000m, unitCode: QuantityCodes.C62, billedQuantity: 1m, categoryCode: TaxCategoryCodes.S, taxPercent: 5m);
+line.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.ZZZ, null, "010101");     // código de tributação nacional
+line.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.ZZZ, null, "115021000");  // NBS
+desc.Save("dps.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Nfse);
+```
+
+The signature, the transmission to the Sefin Nacional, the events (cancellation, substitution) and the DANFSe are not part of OpenEInvoice. The mapping:
+
+- **Number and Id:** the invoice number is the series (1 when not given) and the number of the DPS (900-31). The `Id` of the DPS is built from the issuing municipality, the CNPJ or CPF, the series and the number. An authorized NFS-e that is read sets `UniversallyUniqueIdentifier` to its access key (50 digits).
+- **Provider:** CNPJ or CPF (legal organization id or tax registration `FC`), the municipal registration (inscrição municipal) as tax registration `VA`, the IBGE code of its municipality (`Seller.CityCode`), phone and e-mail. Name and address are not written, as the Sefin Nacional takes them from the national register when the provider issues the DPS. `SellerTaxRegime` holds the regime as for the NF-e: 4 MEI, 1 ME/EPP with the ISSQN in the Simples Nacional, 2 ME/EPP with the ISSQN outside it, otherwise not opting. A DPS whose ME/EPP pays federal taxes and ISSQN outside the Simples Nacional (`regApTribSN` 3) is read as 2.
+- **Taker:** a Brazilian buyer with CNPJ or CPF, with its address when municipality code, CEP, street and district (`AddressLine3`) are given; without one the DPS has no taker. Exports of services are not supported.
+- **Service:** a DPS declares one service: the national tax code (6 digits) and the NBS code (9 digits) are product classifications of the lines, which all need the same national tax code. The description is the line, or one row per line with its quantity. The place of the service is the municipality of `ShipTo.CityCode`, else that of the provider; the date of the service (`ActualDeliveryDate`, else the invoice date) is the competence. Order number and notes are written as complementary information.
+- **Values and ISSQN:** the value of the service is the sum of the lines before their discounts; line discounts and document allowances are written as unconditional discount. Charges are not supported. The ISSQN is the VAT category: `S` taxable, `O` not subject to ISSQN (não incidência); it is included in the prices, not withheld, and its rate comes from the parameters of the municipality, so `pAliq` is not written. For ME/EPP the rate of the lines is the approximate rate of the Simples Nacional (`pTotTribSN`); otherwise no approximate taxes are given (`indTotTrib` 0). When reading an NFS-e, `TaxTotalAmount` is the ISSQN and the line rate the applied rate.
+
+PIS, COFINS and the withheld federal taxes, IBS and CBS of the tax reform, construction works, events, intermediaries and municipalities whose rate must be given in the DPS are not written. The output is checked against the national schemas of version 1.02 (NT 009), as mirrored in the MIT-licensed https://github.com/Fm-s/open-nfse, and DPS and an NFS-e from the MIT-licensed https://github.com/nfse-nacional/nfse-php are read and rewritten to valid DPS with the same values.

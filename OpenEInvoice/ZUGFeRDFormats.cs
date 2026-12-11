@@ -170,5 +170,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Electronic invoice (factura electrónica, version 1.00) of the Dirección General de Ingresos (DGI) of Panama
     /// </summary>
-    FePanama
+    FePanama,
+
+    /// <summary>
+    /// Declaration of a service (DPS, version 1.02) of the national standard of the Brazilian electronic service invoice (NFS-e Nacional), unsigned
+    /// </summary>
+    Nfse
 }

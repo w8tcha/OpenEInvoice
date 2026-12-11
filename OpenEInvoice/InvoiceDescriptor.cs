@@ -270,8 +270,9 @@ public class InvoiceDescriptor
 
     /// <summary>
     /// Tax regime of the seller (FatturaPA: RegimeFiscale, e.g. RF01 ordinary regime or RF19 flat-rate regime;
-    /// CFDI: RegimenFiscal of the SAT catalogue c_RegimenFiscal, e.g. 601 general regime of legal entities).
-    /// Written only to FatturaPA, which uses RF01 if it is empty, and to CFDI, which requires it.
+    /// CFDI: RegimenFiscal of the SAT catalogue c_RegimenFiscal, e.g. 601 general regime of legal entities;
+    /// NF-e and NFS-e: the CRT, 1 or 2 Simples Nacional, 3 normal regime, 4 MEI).
+    /// Written only to FatturaPA, which uses RF01 if it is empty, to CFDI, which requires it, and to the Brazilian NF-e and NFS-e.
     /// </summary>
     public string SellerTaxRegime { get; set; }
 
@@ -844,6 +845,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorNfseReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
@@ -1043,6 +1050,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorFePanamaReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorNfseReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -1283,6 +1296,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorNfseReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
@@ -1478,6 +1497,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorFePanamaReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorNfseReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -2647,6 +2672,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.FePanama)
         {
             return new InvoiceDescriptorFePanamaWriter();
+        }
+
+        if (format == ZUGFeRDFormats.Nfse)
+        {
+            return new InvoiceDescriptorNfseWriter();
         }
 
         return version switch
