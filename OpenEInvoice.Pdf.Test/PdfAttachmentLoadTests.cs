@@ -270,7 +270,7 @@ public sealed class PdfAttachmentLoadTests : TestBase
     [TestMethod]
     public void SynchronousLoadFromPathAndStreamReturnTheSameInvoice()
     {
-        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd23en\Examples\3. EN16931\EN16931_Einfach\EN16931_Einfach.pdf");
+        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\zugferd23\EN16931_Einfach.pdf");
 
         var fromPath = InvoicePdfProcessor.LoadFromPdf(path);
         using var stream = File.OpenRead(path);
@@ -295,11 +295,11 @@ public sealed class PdfAttachmentLoadTests : TestBase
     [TestMethod]
     [DataRow(@"..\..\..\..\documentation\zugferd10\Beispiele\ZUGFeRD_1p0_COMFORT_Einfach.pdf", "471102", Profile.Comfort)]
     [DataRow(@"..\..\..\..\documentation\zugferd20\Beispiele\EN16931\zugferd_2p0_EN16931_Einfach.pdf", "471102", Profile.Comfort)]
-    [DataRow(@"..\..\..\..\documentation\zugferd23en\Examples\0. MINIMUM\MINIMUM_Rechnung\MINIMUM_Rechnung.pdf", "471102", Profile.Minimum)]
-    [DataRow(@"..\..\..\..\documentation\zugferd23en\Examples\1. BASIC WL\BASIC-WL_Einfach\BASIC-WL_Einfach.pdf", "TX-471102", Profile.BasicWL)]
-    [DataRow(@"..\..\..\..\documentation\zugferd23en\Examples\5. XRECHNUNG\XRECHNUNG_Einfach\XRECHNUNG_Einfach.pdf", "471102", Profile.XRechnung)]
+    [DataRow(@"..\..\..\..\demodata\zugferd23\MINIMUM_Rechnung.pdf", "471102", Profile.Minimum)]
+    [DataRow(@"..\..\..\..\demodata\zugferd23\BASIC-WL_Einfach.pdf", "TX-471102", Profile.BasicWL)]
+    [DataRow(@"..\..\..\..\demodata\zugferd23\XRECHNUNG_Einfach.pdf", "471102", Profile.XRechnung)]
     // XRechnung with a PNG and a PDF attached in front of the invoice XML
-    [DataRow(@"..\..\..\..\documentation\zugferd23en\Examples\5. XRECHNUNG\XRECHNUNG_Elektron\XRECHNUNG_Elektron.pdf", "181301674", Profile.XRechnung)]
+    [DataRow(@"..\..\..\..\demodata\zugferd23\XRECHNUNG_Elektron.pdf", "181301674", Profile.XRechnung)]
     public async Task LoadOfficialSamples(string path, string expectedInvoiceNo, Profile expectedProfile)
     {
         var desc = await InvoicePdfProcessor.LoadFromPdfAsync(_makeSurePathIsCrossPlatformCompatible(path));

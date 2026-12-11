@@ -25,7 +25,7 @@ public sealed class LoadTests : TestBase
     [TestMethod]
     public async Task BasicLoadExampleFile()
     {
-        var path = @"..\..\..\..\documentation\zugferd23en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\EXTENDED_Warenrechnung.pdf";
+        var path = @"..\..\..\..\demodata\zugferd23\EXTENDED_Warenrechnung.pdf";
         path = _makeSurePathIsCrossPlatformCompatible(path);
         InvoiceDescriptor desc = await InvoicePdfProcessor.LoadFromPdfAsync(path);
 

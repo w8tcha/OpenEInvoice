@@ -80,4 +80,4 @@ Your feedback, bug reports, and contributions made this project what it is today
 # Documentation
 The full documentation for the open-source version can be found here:
 
-https://github.com/stephanstapel/ZUGFeRD-csharp/tree/master/docs
+https://github.com/w8tcha/OpenEInvoice/tree/master/docs
