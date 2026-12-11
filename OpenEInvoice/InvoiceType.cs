@@ -471,6 +471,66 @@ public enum InvoiceType
     OutOfScopeOfVatInvoice,
 
     /// <summary>
+    /// Portugal (CIUS-PT, SAF-T PT document type FT): invoice (fatura)
+    /// </summary>
+    [EnumStringValue("FT")]
+    InvoicePT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT, SAF-T PT document type FS): simplified invoice (fatura simplificada)
+    /// </summary>
+    [EnumStringValue("FS")]
+    SimplifiedInvoicePT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT, SAF-T PT document type FR): invoice-receipt (fatura-recibo)
+    /// </summary>
+    [EnumStringValue("FR")]
+    InvoiceReceiptPT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT, SAF-T PT document type ND): debit note (nota de débito)
+    /// </summary>
+    [EnumStringValue("ND")]
+    DebitNotePT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT, SAF-T PT document type NC): credit note (nota de crédito), written as UBL CreditNote
+    /// </summary>
+    [EnumStringValue("NC")]
+    CreditNotePT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT, SAF-T PT document type RP, insurance): premium or premium receipt
+    /// </summary>
+    [EnumStringValue("RP")]
+    PremiumReceiptPT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT, SAF-T PT document type RE, insurance): reversal or reversal receipt
+    /// </summary>
+    [EnumStringValue("RE")]
+    ReversalReceiptPT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT, SAF-T PT document type CS, insurance): allocation to co-insurers
+    /// </summary>
+    [EnumStringValue("CS")]
+    CoinsurerAllocationPT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT, SAF-T PT document type LD, insurance): allocation to the lead co-insurer
+    /// </summary>
+    [EnumStringValue("LD")]
+    LeadCoinsurerAllocationPT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT, SAF-T PT document type RA, insurance): accepted reinsurance
+    /// </summary>
+    [EnumStringValue("RA")]
+    AcceptedReinsurancePT,
+
+    /// <summary>
     /// Unknown or missing document type code.
     ///
     /// Set by the readers when the invoice carries a type code (BT-3) that is not part of this list.

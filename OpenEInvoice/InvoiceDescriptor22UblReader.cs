@@ -669,10 +669,25 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         {
             foreach (XmlNode applicableProductCharacteristic in tradeLineItem.SelectNodes("cac:Item/cac:AdditionalItemProperty", nsmgr))
             {
+                string name = XmlUtils.NodeAsString(applicableProductCharacteristic, ".//cbc:Name", nsmgr);
+                string value = XmlUtils.NodeAsString(applicableProductCharacteristic, ".//cbc:Value", nsmgr);
+
+                // CIUS-PT carries the exemption reason of an exempt line as item property (BR-CIUS-PT-17)
+                if (name == InvoiceDescriptor22UBLWriter.CiusPtExemptionReasonCodeProperty)
+                {
+                    item.TaxExemptionReasonCode ??= value.StringToNullableEnum<TaxExemptionReasonCodes>();
+                    continue;
+                }
+                if (name == InvoiceDescriptor22UBLWriter.CiusPtExemptionReasonProperty)
+                {
+                    item.TaxExemptionReason = string.IsNullOrWhiteSpace(item.TaxExemptionReason) ? value : item.TaxExemptionReason;
+                    continue;
+                }
+
                 item.ApplicableProductCharacteristics.Add(new ApplicableProductCharacteristic()
                 {
-                    Description = XmlUtils.NodeAsString(applicableProductCharacteristic, ".//cbc:Name", nsmgr),
-                    Value = XmlUtils.NodeAsString(applicableProductCharacteristic, ".//cbc:Value", nsmgr)
+                    Description = name,
+                    Value = value
                 });
             }
         }

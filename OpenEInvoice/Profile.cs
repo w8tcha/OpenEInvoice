@@ -131,7 +131,13 @@ public enum Profile
     /// CIUS-RO, the Romanian core invoice usage specification of EN 16931 for e-Factura (RO_CIUS 1.0.1).
     /// Written like the EN 16931 profile with its own specification identifier, in UBL and CII.
     /// </summary>
-    CIUSRO = 32768
+    CIUSRO = 32768,
+
+    /// <summary>
+    /// CIUS-PT, the Portuguese core invoice usage specification of EN 16931 (CIUS-PT 2.1.1, eSPap).
+    /// Written like the EN 16931 profile with its own specification identifier, in UBL and CII.
+    /// </summary>
+    CIUSPT = 131072
 }
 
 
@@ -159,6 +165,7 @@ public static class ProfileExtensions
     /// </summary>
     internal const string NLCIUSSpecificationIdentifier = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0";
     internal const string CIUSROSpecificationIdentifier = "urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1";
+    internal const string CIUSPTSpecificationIdentifier = "urn:cen.eu:en16931:2017#compliant#urn:feap.gov.pt:CIUS-PT:2.1.1";
 
     /// <summary>
     /// Business process identifier (BT-23) used by the Peppol PINT billing specifications
@@ -213,7 +220,8 @@ public static class ProfileExtensions
                 { PintMYSpecificationIdentifier, Profile.PintMY },
                 { PintAESpecificationIdentifier, Profile.PintAE },
                 { NLCIUSSpecificationIdentifier, Profile.NLCIUS },
-                { CIUSROSpecificationIdentifier, Profile.CIUSRO }
+                { CIUSROSpecificationIdentifier, Profile.CIUSRO },
+                { CIUSPTSpecificationIdentifier, Profile.CIUSPT }
             };
 
             // the identifier may be surrounded by white space in pretty printed XML
@@ -288,6 +296,7 @@ public static class ProfileExtensions
                         case Profile.PintAE: return PintAESpecificationIdentifier;
                         case Profile.NLCIUS: return NLCIUSSpecificationIdentifier;
                         case Profile.CIUSRO: return CIUSROSpecificationIdentifier;
+                        case Profile.CIUSPT: return CIUSPTSpecificationIdentifier;
                         default: throw new UnsupportedException($"Profile {_} is not supported by ZUGFeRD version 2.3");
                     }
                 default:
@@ -336,7 +345,7 @@ public static class ProfileExtensions
         /// </summary>
         internal bool IsNationalCius()
         {
-            return _.In(Profile.NLCIUS, Profile.CIUSRO);
+            return _.In(Profile.NLCIUS, Profile.CIUSRO, Profile.CIUSPT);
         }
     }
 

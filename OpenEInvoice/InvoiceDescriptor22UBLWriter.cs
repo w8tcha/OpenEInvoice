@@ -531,14 +531,22 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             {
                 _Writer.WriteStartElement("cbc", "Note");
 
-                foreach (var paymentTerms in _Descriptor.GetTradePaymentTerms().Where(x => !string.IsNullOrEmpty(x.Description)))
+                if (_Descriptor.Profile == Profile.CIUSPT)
                 {
-                    _Writer.WriteRawString(Environment.NewLine);
-                    _Writer.WriteRawIndention();
-                    _Writer.WriteValue(paymentTerms.Description);
+                    // CIUS-PT allows the payment terms (BT-20) on one line only (DT-CIUS-PT-019)
+                    _Writer.WriteValue(string.Join(" ", _Descriptor.GetTradePaymentTerms().Where(x => !string.IsNullOrWhiteSpace(x.Description)).Select(x => x.Description.Trim())));
                 }
+                else
+                {
+                    foreach (var paymentTerms in _Descriptor.GetTradePaymentTerms().Where(x => !string.IsNullOrEmpty(x.Description)))
+                    {
+                        _Writer.WriteRawString(Environment.NewLine);
+                        _Writer.WriteRawIndention();
+                        _Writer.WriteValue(paymentTerms.Description);
+                    }
 
-                _Writer.WriteRawString(Environment.NewLine);
+                    _Writer.WriteRawString(Environment.NewLine);
+                }
                 _Writer.WriteEndElement(); // !Note()
             }
 
@@ -850,7 +858,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteStartElement("cbc", "CreditedQuantity");
         }
         _Writer.WriteAttributeString("unitCode", tradeLineItem.UnitCode.EnumToString());
-        _Writer.WriteValue(_formatDecimal(tradeLineItem.BilledQuantity, 4));
+        // CIUS-PT allows three decimals for the quantity (DT-CIUS-PT-117)
+        _Writer.WriteValue(_formatDecimal(tradeLineItem.BilledQuantity, _Descriptor.Profile == Profile.CIUSPT ? 3 : 4));
         _Writer.WriteEndElement(); // !InvoicedQuantity || CreditedQuantity
 
         _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementLineMonetarySummationComment);
@@ -1022,6 +1031,21 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
 
         _writeApplicableProductCharacteristics(_Writer, tradeLineItem.ApplicableProductCharacteristics);
+
+        // CIUS-PT carries the exemption reason of an exempt line as item property (BR-CIUS-PT-17)
+        if ((_Descriptor.Profile == Profile.CIUSPT) && (tradeLineItem.TaxCategoryCode is TaxCategoryCodes.E or TaxCategoryCodes.ISE))
+        {
+            var exemptionProperties = new List<ApplicableProductCharacteristic>();
+            if (tradeLineItem.TaxExemptionReasonCode.HasValue)
+            {
+                exemptionProperties.Add(new ApplicableProductCharacteristic { Description = CiusPtExemptionReasonCodeProperty, Value = tradeLineItem.TaxExemptionReasonCode.Value.EnumToString() });
+            }
+            if (!string.IsNullOrWhiteSpace(tradeLineItem.TaxExemptionReason))
+            {
+                exemptionProperties.Add(new ApplicableProductCharacteristic { Description = CiusPtExemptionReasonProperty, Value = tradeLineItem.TaxExemptionReason });
+            }
+            _writeApplicableProductCharacteristics(_Writer, exemptionProperties);
+        }
 
         if (!string.IsNullOrWhiteSpace(tradeLineItem.LotNumber)) // BTAE-24
         {
@@ -1691,14 +1715,23 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
     }
 
 
+    /// <summary>
+    /// Item property names that CIUS-PT uses for the exemption reason code and text of an exempt line
+    /// </summary>
+    internal const string CiusPtExemptionReasonCodeProperty = "#TAXEXEMPTIONREASONCODE@CLASSIFIEDTAXCATEGORY#";
+    internal const string CiusPtExemptionReasonProperty = "#TAXEXEMPTIONREASON@CLASSIFIEDTAXCATEGORY#";
+
+
     private static bool _IsInvoiceAccordingToUBLSpecification(InvoiceType type)
     {
         return type switch
         {
             // 71
-            InvoiceType.RequestForPayment or InvoiceType.DebitNoteRelatedToGoodsOrServices or InvoiceType.MeteredServicesInvoice or InvoiceType.DebitnoteRelatedToFinancialAdjustments or InvoiceType.TaxNotification or InvoiceType.FinalPaymentRequestBasedOnCompletionOfWork or InvoiceType.PaymentRequestForCompletedUnits or InvoiceType.PartialInvoice or InvoiceType.CommercialInvoiceWithPackingList or InvoiceType.Invoice or InvoiceType.CommissionNote or InvoiceType.DebitNote or InvoiceType.Correction or InvoiceType.PrepaymentInvoice or InvoiceType.TaxInvoice or InvoiceType.SelfBilledInvoice or InvoiceType.FactoredInvoice or InvoiceType.ConsignmentInvoice or InvoiceType.ForwardersInvoiceDiscrepancyReport or InvoiceType.InsurersInvoice or InvoiceType.ForwardersInvoice or InvoiceType.FreightInvoice or InvoiceType.ClaimNotification or InvoiceType.ConsularInvoice or InvoiceType.PartialConstructionInvoice or InvoiceType.PartialFinalConstructionInvoice or InvoiceType.FinalConstructionInvoice or InvoiceType.OutOfScopeOfVatInvoice => true,
+            InvoiceType.RequestForPayment or InvoiceType.DebitNoteRelatedToGoodsOrServices or InvoiceType.MeteredServicesInvoice or InvoiceType.DebitnoteRelatedToFinancialAdjustments or InvoiceType.TaxNotification or InvoiceType.FinalPaymentRequestBasedOnCompletionOfWork or InvoiceType.PaymentRequestForCompletedUnits or InvoiceType.PartialInvoice or InvoiceType.CommercialInvoiceWithPackingList or InvoiceType.Invoice or InvoiceType.CommissionNote or InvoiceType.DebitNote or InvoiceType.Correction or InvoiceType.PrepaymentInvoice or InvoiceType.TaxInvoice or InvoiceType.SelfBilledInvoice or InvoiceType.FactoredInvoice or InvoiceType.ConsignmentInvoice or InvoiceType.ForwardersInvoiceDiscrepancyReport or InvoiceType.InsurersInvoice or InvoiceType.ForwardersInvoice or InvoiceType.FreightInvoice or InvoiceType.ClaimNotification or InvoiceType.ConsularInvoice or InvoiceType.PartialConstructionInvoice or InvoiceType.PartialFinalConstructionInvoice or InvoiceType.FinalConstructionInvoice or InvoiceType.OutOfScopeOfVatInvoice
+                or InvoiceType.InvoicePT or InvoiceType.SimplifiedInvoicePT or InvoiceType.InvoiceReceiptPT or InvoiceType.DebitNotePT or InvoiceType.PremiumReceiptPT
+                or InvoiceType.ReversalReceiptPT or InvoiceType.CoinsurerAllocationPT or InvoiceType.LeadCoinsurerAllocationPT or InvoiceType.AcceptedReinsurancePT => true,
             // 81
-            InvoiceType.CreditNoteRelatedToGoodsOrServices or InvoiceType.CreditNoteRelatedToFinancialAdjustments or InvoiceType.CreditNote or InvoiceType.FactoredCreditNote or InvoiceType.ForwardersCreditNote => false,
+            InvoiceType.CreditNoteRelatedToGoodsOrServices or InvoiceType.CreditNoteRelatedToFinancialAdjustments or InvoiceType.CreditNote or InvoiceType.FactoredCreditNote or InvoiceType.ForwardersCreditNote or InvoiceType.CreditNotePT => false,
             _ => throw new NotImplementedException($"Invoice type {type} not implemented in UBL writer.")
         };
     } // !_IsInvoiceAccordingToUBLSpecification()

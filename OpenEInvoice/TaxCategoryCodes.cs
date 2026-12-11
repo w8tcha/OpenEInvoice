@@ -296,5 +296,35 @@ public enum TaxCategoryCodes
     /// <summary>
     /// UAE: standard rate additional VAT, used for the profit margin scheme (Peppol PINT AE)
     /// </summary>
-    N
+    N,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): normal (standard) rate
+    /// </summary>
+    NOR,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): reduced rate
+    /// </summary>
+    RED,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): intermediate rate
+    /// </summary>
+    INT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exempt (isento), needs an exemption reason
+    /// </summary>
+    ISE,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): other
+    /// </summary>
+    OUT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): category code IC of the CIUS-PT code list
+    /// </summary>
+    IC
 }

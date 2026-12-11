@@ -870,5 +870,197 @@ public enum TaxExemptionReasonCodes
     /// UAE: local passenger transport (Peppol PINT AE)
     /// </summary>
     [EnumStringValue("DL8.46.4")]
-    DL8_46_4_AE
+    DL8_46_4_AE,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M01 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M01")]
+    M01_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M02 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M02")]
+    M02_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M04 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M04")]
+    M04_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M05 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M05")]
+    M05_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M06 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M06")]
+    M06_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M07 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M07")]
+    M07_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M09 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M09")]
+    M09_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M10 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M10")]
+    M10_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M11 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M11")]
+    M11_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M12 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M12")]
+    M12_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M13 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M13")]
+    M13_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M14 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M14")]
+    M14_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M15 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M15")]
+    M15_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M16 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M16")]
+    M16_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M19 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M19")]
+    M19_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M20 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M20")]
+    M20_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M21 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M21")]
+    M21_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M25 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M25")]
+    M25_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M26 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M26")]
+    M26_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M30 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M30")]
+    M30_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M31 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M31")]
+    M31_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M32 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M32")]
+    M32_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M33 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M33")]
+    M33_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M34 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M34")]
+    M34_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M40 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M40")]
+    M40_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M41 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M41")]
+    M41_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M42 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M42")]
+    M42_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M43 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M43")]
+    M43_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M44 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M44")]
+    M44_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M45 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M45")]
+    M45_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M46 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M46")]
+    M46_PT,
+
+    /// <summary>
+    /// Portugal (CIUS-PT): exemption reason code M99 of the Portuguese tax authority (AT), see the AT code list for its legal basis
+    /// </summary>
+    [EnumStringValue("M99")]
+    M99_PT
 }

@@ -103,6 +103,8 @@ internal abstract class IInvoiceDescriptorWriter
         {
             // BR-S-10
             TaxCategoryCodes.S or TaxCategoryCodes.Z or TaxCategoryCodes.L or TaxCategoryCodes.M => false,
+            // CIUS-PT taxed rates (BR-CIUS-PT-13, BR-CIUS-PT-15)
+            TaxCategoryCodes.NOR or TaxCategoryCodes.RED or TaxCategoryCodes.INT => false,
             _ => true
         };
     } // !_AllowsTaxExemptionReason()

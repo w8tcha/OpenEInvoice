@@ -101,6 +101,11 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
             return false;
         }
 
+        if ((descriptor.Profile == Profile.CIUSPT) && !_ValidateCiusPt(descriptor, throwExceptions))
+        {
+            return false;
+        }
+
         if ((descriptor.Profile == Profile.XRechnung) || (descriptor.Profile == Profile.XRechnung1))
         {
             if (descriptor.Seller != null)
@@ -319,6 +324,57 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
         if (throwExceptions) { throw new MissingDataException(error); }
         return false;
     } // !_ValidateCiusRo()
+
+
+    /// <summary>
+    /// The CIUS-PT rules that depend on data (CIUS-PT 2.1.1, eSPap)
+    /// </summary>
+    private static bool _ValidateCiusPt(InvoiceDescriptor descriptor, bool throwExceptions)
+    {
+        string error = null;
+        bool isCreditNote = descriptor.Type is InvoiceType.CreditNote or InvoiceType.CreditNotePT;
+
+        if (!(descriptor.Type is InvoiceType.Invoice or InvoiceType.DebitNote or InvoiceType.PrepaymentInvoice or InvoiceType.SelfBilledInvoice
+              or InvoiceType.CreditNote or InvoiceType.InvoicePT or InvoiceType.SimplifiedInvoicePT or InvoiceType.InvoiceReceiptPT or InvoiceType.DebitNotePT
+              or InvoiceType.CreditNotePT or InvoiceType.PremiumReceiptPT or InvoiceType.ReversalReceiptPT or InvoiceType.CoinsurerAllocationPT
+              or InvoiceType.LeadCoinsurerAllocationPT or InvoiceType.AcceptedReinsurancePT))
+        {
+            error = "The invoice type code (BT-3) must be 380, 381, 383, 386, 389 or one of the SAF-T PT document types FT, FS, FR, ND, NC, RP, RE, CS, LD, RA (DT-CIUS-PT-003).";
+        }
+        else if (!descriptor.SellerTaxRegistration.Any(t => (t.SchemeID == TaxRegistrationSchemeID.VA) && !string.IsNullOrWhiteSpace(t.No)))
+        {
+            error = "The seller VAT identifier (BT-31) is required (BR-CIUS-PT-01).";
+        }
+        else if (!descriptor.BuyerTaxRegistration.Any(t => (t.SchemeID == TaxRegistrationSchemeID.VA) && !string.IsNullOrWhiteSpace(t.No)))
+        {
+            error = "The buyer VAT identifier (BT-48) is required (BR-CIUS-PT-03).";
+        }
+        else if (string.IsNullOrWhiteSpace(descriptor.Seller?.Street) || string.IsNullOrWhiteSpace(descriptor.Seller?.City) || string.IsNullOrWhiteSpace(descriptor.Seller?.Postcode))
+        {
+            error = "The seller address needs street (BT-35), city (BT-37) and post code (BT-38) (BR-CIUS-PT-05 to BR-CIUS-PT-07).";
+        }
+        else if (string.IsNullOrWhiteSpace(descriptor.ShipTo?.Street) || string.IsNullOrWhiteSpace(descriptor.ShipTo?.City) || string.IsNullOrWhiteSpace(descriptor.ShipTo?.Postcode))
+        {
+            error = "A delivery address (ShipTo, BG-15) with street (BT-75), city (BT-77) and post code (BT-78) is required (BR-CIUS-PT-66, BR-CIUS-PT-21 to BR-CIUS-PT-23).";
+        }
+        else if ((isCreditNote || (descriptor.Type is InvoiceType.DebitNote or InvoiceType.DebitNotePT)) && (descriptor.GetInvoiceReferencedDocuments().Count == 0))
+        {
+            error = "A credit or debit note needs the preceding invoice reference (BG-3) (BR-CIUS-PT-25, BR-CIUS-PT-65).";
+        }
+        else if (descriptor.GetTradeLineItems().Any(l => (l.TaxCategoryCode is TaxCategoryCodes.E or TaxCategoryCodes.ISE)
+                                                         && !l.TaxExemptionReasonCode.HasValue && string.IsNullOrWhiteSpace(l.TaxExemptionReason)))
+        {
+            error = "An exempt line (category E or ISE) needs a tax exemption reason code or text on the line (TaxExemptionReasonCode, TaxExemptionReason) (BR-CIUS-PT-17).";
+        }
+
+        if (error == null)
+        {
+            return true;
+        }
+
+        if (throwExceptions) { throw new MissingDataException(error); }
+        return false;
+    } // !_ValidateCiusPt()
 
 
     /// <summary>
