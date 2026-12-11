@@ -150,5 +150,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Uruguayan electronic tax receipt of the DGI (CFE, XML): e-Factura (111) and e-Ticket (101) with their credit and debit notes, without the signature
     /// </summary>
-    CfeUruguay
+    CfeUruguay,
+
+    /// <summary>
+    /// Guatemalan electronic tax document (DTE, FEL 0.2.0) of the SAT: factura, nota de crédito and nota de débito, unsigned and before certification
+    /// </summary>
+    FelGuatemala
 }

@@ -26,6 +26,7 @@ Most European formats are national specifications of the European standard EN 16
 | France | [Factur-X](https://fnfe-mpe.org/factur-x/), UBL or CII with French rules, [e-reporting](https://www.impots.gouv.fr/professionnel/je-passe-la-facturation-electronique) | PDF/A-3 + CII, UBL, CII | Receiving required for all businesses since September 2026; issuing for large and mid-sized companies since September 2026, for small companies from September 2027 | Factur-X: Yes (`Minimum` to `Extended`); e-reporting: Yes (`EReporting`); French UBL/CII: Read |
 | Germany | [XRechnung](https://xeinkauf.de/xrechnung/), [ZUGFeRD](https://www.ferd-net.de) | CII, UBL, PDF/A-3 + CII | Required for B2G; B2B: receiving since 2025, issuing from 2027 (turnover above EUR 800,000) and 2028 (all) | Yes (`XRechnung`, `Comfort`, `Extended`) |
 | Greece | Peppol BIS Billing 3.0, [myDATA](https://www.aade.gr/mydata) | UBL, own XML (reporting) | Peppol for B2G; myDATA reporting for all invoices | Peppol: Yes (`Peppol`); myDATA: Yes, XML (`ZUGFeRDFormats.MyData`) |
+| Guatemala | [FEL](https://portal.sat.gob.gt/portal/factura-electronica-fel/) | own XML, signed and certified | Required | Yes, XML, unsigned and uncertified (`ZUGFeRDFormats.FelGuatemala`) |
 | Hungary | [Online Számla](https://onlineszamla.nav.gov.hu) | own XML (reporting) | Real-time reporting of all invoices | Yes, XML (`ZUGFeRDFormats.NavOnlineInvoice`) |
 | Ireland | Peppol BIS Billing 3.0 | UBL | B2G | Yes (`Peppol`) |
 | Italy | [FatturaPA](https://www.fatturapa.gov.it) | own XML | Required for B2B, B2G and B2C through the SDI since 2019 | Yes (`ZUGFeRDFormats.FatturaPA`) |
@@ -665,3 +666,30 @@ The signature, the envelope (`EnvioCFE`), the transmission to the DGI and the pr
 - **Payment:** a due date after the invoice date makes it a sale on credit; the payment means is written as payment description (Efectivo, Cheque, Tarjeta, Transferencia bancaria).
 
 Withholdings and perceptions, VAT in suspense and the fiscal complement (third-party sales) are not written. The output is checked against the DGI schemas of version 1.44.2 (CFEDGI.xsd with CFEType.xsd and DGITypes.xsd), as copied unmodified in the MIT-licensed https://github.com/nicoribeiro/java_efactura_uy, whose sample CFEs are read and rewritten with a valid schema and the same totals, except where a test CFE's own totals do not match its lines.
+
+## Writing a FEL DTE (Guatemala)
+
+Guatemalan businesses issue their invoices as electronic tax documents (documento tributario electrónico, DTE) of the Superintendencia de Administración Tributaria (SAT) under the FEL regime: the issuer sends the signed DTE to a certifier, who adds the authorization number (a UUID), series and number. OpenEInvoice writes the DTE before signature and certification, as a factura (FACT), small-taxpayer invoice (FPEQ), nota de crédito (NCRE) or nota de débito (NDEB). It reads these and other DTEs, also certified ones. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("F-1", DateTime.Now, CurrencyCodes.GTQ);          // internal number, not written
+desc.SetSeller("Comercial Maya S.A.", "01010", "Guatemala", "6a Avenida 10-20 Zona 1", CountryCodes.GT);   // city = municipio
+desc.Seller.BranchID = "1";                                                                   // establishment code
+desc.Seller.CountrySubdivisionName = "Guatemala";                                             // departamento
+desc.AddSellerTaxRegistration("1234567-K", TaxRegistrationSchemeID.FC);                       // NIT
+desc.SetBuyer("Cliente S.A.", null, "Mixco", "Calzada Roosevelt 1", CountryCodes.GT);
+desc.AddBuyerTaxRegistration("76543210", TaxRegistrationSchemeID.FC);
+desc.AddTradeLineItem("Silla", netUnitPrice: 250m, unitCode: QuantityCodes.C62, billedQuantity: 4m, categoryCode: TaxCategoryCodes.S, taxPercent: 12m);
+desc.Save("dte.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.FelGuatemala);
+```
+
+The signature, the certification and the printed representation are not part of OpenEInvoice. The mapping:
+
+- **Number:** a DTE carries no number of its own; the certifier assigns it. When a certified DTE is read, the invoice number is its series and number (`DBB51AE2-979518519`) and `UniversallyUniqueIdentifier` its authorization number.
+- **Parties:** the issuer needs its NIT (digits with check digit), name, establishment code (`BranchID`, 1 to 9999), address and municipio (`City`); the departamento is `CountrySubdivisionName`, else the city. The receiver is identified by NIT, by CUI (13-digit personal identification, `Buyer.ID` without scheme), by a foreign identification (a receiver outside Guatemala, TipoEspecial EXT) or as final consumer (CF) when no identification is given.
+- **VAT:** prices in a DTE include the VAT of 12 %: OpenEInvoice multiplies the net amounts of the lines by 1.12 and writes the taxable amount and the VAT of every line. Exempt lines (`E`, `Z`) have taxable unit 2. When all lines are outside the scope (`O`), the issuer is a small taxpayer (pequeño contribuyente): the invoice becomes an FPEQ without VAT.
+- **Phrases:** `BusinessProcess` gives the phrases as pairs of type and scenario (`"1-1 4-1"`). By default an invoice carries ISR on quarterly payments (1-1), or the small taxpayer regime (3-1), plus the exemption (4-1) when a line is exempt.
+- **Notes:** credit and debit notes refer to the modified DTE: `AddInvoiceReferencedDocument` with its series and number (`SERIE-123`) and date, its authorization number as `UniversallyUniqueIdentifier`, and the first note as the reason.
+- **Lines:** quantity, unit (UNI, KG, LT, M, HR, else the UN/ECE code), description, goods or service (by unit), unit price and line discounts. Line charges and document allowances and charges are not supported.
+
+Exchange-bill invoices (FCAM), special invoices, exports and the other complements are not written. The output is checked against the SAT schemas GT_Documento-0.2.1.xsd and GT_Complemento_Referencia_Nota-0.1.0.xsd, as published in https://github.com/notificacioneselectfel/Catalogo-FEL. Certifier sample DTEs from https://github.com/totaldoc/totaldoc-samples are read and rewritten to a schema-valid document with the same totals.

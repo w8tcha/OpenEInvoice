@@ -35,6 +35,7 @@
 | SRI comprobantes electrónicos (Ecuador: factura 1.1.0, nota de crédito 1.1.0, nota de débito 1.0.0) | any (ignored) | `SriEcuador` | yes, also inside an SRI autorizacion | yes, invoices, credit notes and debit notes, unsigned |
 | Hacienda comprobantes electrónicos (Costa Rica, version 4.4) | any (ignored) | `HaciendaCR` | yes, factura, tiquete, nota de crédito and nota de débito | yes, the same, unsigned |
 | CFE (Uruguay, DGI schemas 1.44) | any (ignored) | `CfeUruguay` | yes, e-Factura and e-Ticket with their notes, also the first of an EnvioCFE | yes, the same, unsigned |
+| FEL DTE (Guatemala, SAT schema 0.2.1) | any (ignored) | `FelGuatemala` | yes, FACT, FPEQ, NCRE, NDEB and other DTEs, also certified | yes, FACT, FPEQ, NCRE and NDEB, unsigned and uncertified |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 
