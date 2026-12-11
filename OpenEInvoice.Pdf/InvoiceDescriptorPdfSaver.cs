@@ -55,7 +55,7 @@ internal static class InvoiceDescriptorPdfSaver
         }
 
         // Factur-X / ZUGFeRD define no conformance level for Peppol BIS, PINT or a national CIUS; these invoices are exchanged as plain XML
-        if (profile is Profile.Peppol or Profile.PintAUNZ or Profile.PintJP or Profile.PintSG or Profile.PintMY or Profile.PintAE or Profile.NLCIUS)
+        if (profile is Profile.Peppol or Profile.PintAUNZ or Profile.PintJP or Profile.PintSG or Profile.PintMY or Profile.PintAE or Profile.NLCIUS or Profile.CIUSRO)
         {
             throw new UnsupportedException($"Profile {profile} cannot be embedded in a PDF, save it as XML instead.");
         }

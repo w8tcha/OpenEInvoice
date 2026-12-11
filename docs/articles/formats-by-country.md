@@ -34,7 +34,7 @@ Most European formats are national specifications of the European standard EN 16
 | Norway | [EHF / Peppol BIS Billing 3.0](https://anskaffelser.no) | UBL | Required for B2G | Yes (`Peppol`) |
 | Poland | [KSeF, structure FA(3)](https://ksef.podatki.gov.pl) | own XML | Required for B2B since 2026: large companies from February, most others from April | No |
 | Portugal | [CIUS-PT](https://www.espap.gov.pt) | UBL | B2G | Read |
-| Romania | [RO e-Factura, CIUS-RO](https://www.anaf.ro) | UBL | Required for B2B and B2G | Read |
+| Romania | [RO e-Factura, CIUS-RO](https://www.anaf.ro) | UBL, CII | Required for B2B and B2G | Yes (`CIUSRO`) |
 | Serbia | [SEF, EN 16931 with Serbian rules](https://www.efaktura.gov.rs) | UBL | Required for B2B and B2G | Read |
 | Slovakia | [Peppol BIS Billing 3.0](https://www.financnasprava.sk) | UBL | B2B e-invoicing being introduced over Peppol; Slovak rules were added in Peppol BIS 3.1.0 (November 2026) | Yes (`Peppol`) |
 | Spain | [Facturae](https://www.facturae.gob.es) | own XML | Required for B2G through FACe; B2B e-invoicing announced | No |
@@ -101,6 +101,7 @@ desc.Save("invoice.xml", ZUGFeRDVersion.Version23, Profile.NLCIUS, ZUGFeRDFormat
 ```
 
 - **Netherlands (`NLCIUS`):** identifier `urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0` (SI-UBL 2.0 in UBL). Before saving, OpenEInvoice checks the rules that depend on the data: an order line reference needs the purchase order reference (BR-NL-13), and for a Dutch seller a KVK (`GlobalIDSchemeIdentifiers.DutchChambersScheme`, 0106) or OIN (`Oin`, 0190) number as legal registration identifier (BR-NL-1), a buyer or order reference (BR-NL-2), a complete seller address (BR-NL-3), a KVK or OIN number for a Dutch buyer (BR-NL-10) and the payment means codes 30, 48, 49, 57, 58 or 59 (BR-NL-12). The output is checked against the [official validation artefacts](https://github.com/peppolautoriteit-nl/validation). Invoices for the Dutch government are usually sent through Peppol as `Peppol`, which contains the same Dutch rules.
+- **Romania (`CIUSRO`):** identifier `urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1`, for the e-Factura system. Before saving, OpenEInvoice checks: an invoice number with at least one digit (BR-RO-010), the invoice types 380, 381, 384, 389 and 751 (BR-RO-020), RON as VAT accounting currency (`TaxCurrency`) for invoices in another currency (BR-RO-030), seller street and city (BR-RO-081, BR-RO-091), a seller VAT or tax registration identifier and a buyer legal or VAT identifier (BR-RO-065, BR-RO-120), and a complete delivery address (BR-RO-180, BR-RO-211). Romanian addresses need the county as ISO 3166-2:RO code in `CountrySubdivisionName` (e.g. `"RO-CJ"`), and addresses in Bucharest (`"RO-B"`) the sector `"SECTOR1"` to `"SECTOR6"` as city (BR-RO-100, BR-RO-110). Length limits are checked by the official validator only. The UBL output is checked against the official rules of the Romanian Ministry of Finance (ro16931-ubl 1.0.9); CII is written with the same identifier. Submitting the invoice to ANAF (SPV) is not part of OpenEInvoice.
 
 ## Writing a Peppol PINT invoice
 

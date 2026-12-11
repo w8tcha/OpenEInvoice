@@ -96,6 +96,11 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
             return false;
         }
 
+        if ((descriptor.Profile == Profile.CIUSRO) && !_ValidateCiusRo(descriptor, throwExceptions))
+        {
+            return false;
+        }
+
         if ((descriptor.Profile == Profile.XRechnung) || (descriptor.Profile == Profile.XRechnung1))
         {
             if (descriptor.Seller != null)
@@ -228,6 +233,92 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
         if (throwExceptions) { throw new MissingDataException(error); }
         return false;
     } // !_ValidateNlcius()
+
+
+    /// <summary>
+    /// ISO 3166-2:RO codes of the Romanian counties, required as country subdivision of Romanian addresses (BR-RO-110)
+    /// </summary>
+    private static readonly System.Collections.Generic.HashSet<string> _RomanianCountyCodes = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal)
+    {
+        "RO-AB", "RO-AG", "RO-AR", "RO-B", "RO-BC", "RO-BH", "RO-BN", "RO-BR", "RO-BT", "RO-BV", "RO-BZ", "RO-CJ", "RO-CL", "RO-CS",
+        "RO-CT", "RO-CV", "RO-DB", "RO-DJ", "RO-GJ", "RO-GL", "RO-GR", "RO-HD", "RO-HR", "RO-IF", "RO-IL", "RO-IS", "RO-MH", "RO-MM",
+        "RO-MS", "RO-NT", "RO-OT", "RO-PH", "RO-SB", "RO-SJ", "RO-SM", "RO-SV", "RO-TL", "RO-TM", "RO-TR", "RO-VL", "RO-VN", "RO-VS"
+    };
+
+
+    /// <summary>
+    /// The CIUS-RO rules that depend on data (rules of the Romanian Ministry of Finance, ro16931-ubl 1.0.9).
+    /// Length and occurrence limits are left to the official validator.
+    /// </summary>
+    private static bool _ValidateCiusRo(InvoiceDescriptor descriptor, bool throwExceptions)
+    {
+        string error = null;
+        bool hasVat = descriptor.GetTradeLineItems().Any(l => l.TaxCategoryCode is TaxCategoryCodes.S or TaxCategoryCodes.Z or TaxCategoryCodes.E
+            or TaxCategoryCodes.AE or TaxCategoryCodes.K or TaxCategoryCodes.G or TaxCategoryCodes.L or TaxCategoryCodes.M);
+
+        static string checkAddress(Party party, string role, string countyRule, string sectorRule)
+        {
+            if ((party == null) || (party.Country != CountryCodes.RO))
+            {
+                return null;
+            }
+            if ((party.CountrySubdivisionName == null) || !_RomanianCountyCodes.Contains(party.CountrySubdivisionName))
+            {
+                return $"The country subdivision of a Romanian {role} address must be an ISO 3166-2:RO county code such as \"RO-CJ\" or \"RO-B\" ({countyRule}).";
+            }
+            if ((party.CountrySubdivisionName == "RO-B") && !(party.City is "SECTOR1" or "SECTOR2" or "SECTOR3" or "SECTOR4" or "SECTOR5" or "SECTOR6"))
+            {
+                return $"The city of a {role} address in Bucharest (RO-B) must be a sector code SECTOR1 to SECTOR6 ({sectorRule}).";
+            }
+            return null;
+        }
+
+        if (!(descriptor.InvoiceNo ?? string.Empty).Any(char.IsDigit))
+        {
+            error = "The invoice number (BT-1) must contain at least one digit (BR-RO-010).";
+        }
+        else if (!(descriptor.Type is InvoiceType.Invoice or InvoiceType.CreditNote or InvoiceType.Correction or InvoiceType.SelfBilledInvoice or InvoiceType.InvoiceInformation))
+        {
+            error = "The invoice type code (BT-3) must be 380, 381, 384, 389 or 751 (BR-RO-020).";
+        }
+        else if ((descriptor.Currency != CurrencyCodes.RON) && (descriptor.TaxCurrency != CurrencyCodes.RON))
+        {
+            error = "An invoice in a currency other than RON needs RON as VAT accounting currency (TaxCurrency, BT-6) (BR-RO-030).";
+        }
+        else if (string.IsNullOrWhiteSpace(descriptor.Seller?.Street) || string.IsNullOrWhiteSpace(descriptor.Seller?.City))
+        {
+            error = "The seller address needs street (BT-35) and city (BT-37) (BR-RO-081, BR-RO-091).";
+        }
+        else if (hasVat && !descriptor.SellerTaxRegistration.Any(t => !string.IsNullOrWhiteSpace(t.No))
+                 && !descriptor.SellerTaxRepresentativeTaxRegistration.Any(t => !string.IsNullOrWhiteSpace(t.No)))
+        {
+            error = "The seller VAT identifier (BT-31), tax registration identifier (BT-32) or the VAT identifier of the tax representative (BT-63) is required (BR-RO-065).";
+        }
+        else if (hasVat && string.IsNullOrWhiteSpace(descriptor.Buyer?.SpecifiedLegalOrganization?.ID?.ID)
+                 && !descriptor.BuyerTaxRegistration.Any(t => !string.IsNullOrWhiteSpace(t.No)))
+        {
+            error = "The buyer legal registration identifier (BT-47) or VAT identifier (BT-48) is required (BR-RO-120).";
+        }
+        else if ((descriptor.ShipTo != null) && (string.IsNullOrWhiteSpace(descriptor.ShipTo.Street) || string.IsNullOrWhiteSpace(descriptor.ShipTo.CountrySubdivisionName)))
+        {
+            error = "A delivery address needs street (BT-75) and country subdivision (BT-79) (BR-RO-180, BR-RO-211).";
+        }
+        else
+        {
+            error = checkAddress(descriptor.Seller, "seller", "BR-RO-110", "BR-RO-100")
+                    ?? checkAddress(descriptor.Buyer, "buyer", "BR-RO-111", "BR-RO-101")
+                    ?? checkAddress(descriptor.SellerTaxRepresentative, "tax representative", "BR-RO-170", "BR-RO-160")
+                    ?? checkAddress(descriptor.ShipTo, "delivery", "BR-RO-210", "BR-RO-202");
+        }
+
+        if (error == null)
+        {
+            return true;
+        }
+
+        if (throwExceptions) { throw new MissingDataException(error); }
+        return false;
+    } // !_ValidateCiusRo()
 
 
     /// <summary>
