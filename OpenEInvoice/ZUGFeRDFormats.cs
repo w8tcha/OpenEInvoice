@@ -120,5 +120,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Jordanian JoFotara e-invoice of the Income and Sales Tax Department (UBL 2.1, profile reporting:1.0: income, general sales tax and special tax invoices and returns, unsigned)
     /// </summary>
-    JoFotara
+    JoFotara,
+
+    /// <summary>
+    /// Greek myDATA invoice of the Independent Authority for Public Revenue (AADE, InvoicesDoc v2.0.2, XML): invoices, credit invoices and retail receipts, unsigned
+    /// </summary>
+    MyData
 }

@@ -25,7 +25,7 @@ Most European formats are national specifications of the European standard EN 16
 | Finland | [Finvoice](https://www.finanssiala.fi/en/topics/finvoice/), Peppol BIS Billing 3.0 | own XML, UBL | B2G; B2B on the buyer's request | Peppol: Yes (`Peppol`); Finvoice: Yes (`ZUGFeRDFormats.Finvoice`) |
 | France | [Factur-X](https://fnfe-mpe.org/factur-x/), UBL or CII with French rules, [e-reporting](https://www.impots.gouv.fr/professionnel/je-passe-la-facturation-electronique) | PDF/A-3 + CII, UBL, CII | Receiving required for all businesses since September 2026; issuing for large and mid-sized companies since September 2026, for small companies from September 2027 | Factur-X: Yes (`Minimum` to `Extended`); e-reporting: Yes (`EReporting`); French UBL/CII: Read |
 | Germany | [XRechnung](https://xeinkauf.de/xrechnung/), [ZUGFeRD](https://www.ferd-net.de) | CII, UBL, PDF/A-3 + CII | Required for B2G; B2B: receiving since 2025, issuing from 2027 (turnover above EUR 800,000) and 2028 (all) | Yes (`XRechnung`, `Comfort`, `Extended`) |
-| Greece | Peppol BIS Billing 3.0, [myDATA](https://www.aade.gr/mydata) | UBL, own XML (reporting) | Peppol for B2G; myDATA reporting for all invoices | Peppol: Yes (`Peppol`); myDATA: No |
+| Greece | Peppol BIS Billing 3.0, [myDATA](https://www.aade.gr/mydata) | UBL, own XML (reporting) | Peppol for B2G; myDATA reporting for all invoices | Peppol: Yes (`Peppol`); myDATA: Yes, XML (`ZUGFeRDFormats.MyData`) |
 | Hungary | [Online Számla](https://onlineszamla.nav.gov.hu) | own XML (reporting) | Real-time reporting of all invoices | No |
 | Ireland | Peppol BIS Billing 3.0 | UBL | B2G | Yes (`Peppol`) |
 | Italy | [FatturaPA](https://www.fatturapa.gov.it) | own XML | Required for B2B, B2G and B2C through the SDI since 2019 | Yes (`ZUGFeRDFormats.FatturaPA`) |
@@ -500,3 +500,30 @@ Sending to the JoFotara API (the XML as base64 with the client id and secret key
 - **Amounts:** in JOD, written with three decimals and the currency `JO` as in the guide; quantities are written in pieces (`PCE`). Discounts are given on the lines and summed on the document; JoFotara has no charges and no document level allowances.
 
 The output is checked against the UBL 2.1 schema and the structure of the ISTD technical guide for the JoFotara API (v1.4) as documented by the MIT-licensed jofotara-kit (https://github.com/balwahidi/jofotara-kit), whose 19 sample documents are rewritten with the same totals. The QR code returned by the system is not part of the invoice model.
+
+## Writing a myDATA invoice (Greece)
+
+Greek businesses report every invoice to myDATA, the platform of the Independent Authority for Public Revenue (AADE), which assigns it a registration number (MARK). OpenEInvoice writes and reads the `InvoicesDoc` XML of the myDATA REST API (v2.0.2) for sales and service invoices, credit invoices and retail documents; `InvoiceDescriptor.Load()` also reads the `RequestedDoc` that myDATA returns. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("A-17", DateTime.Today, CurrencyCodes.EUR);   // series A, number 17
+desc.SetSeller("Demo A.E.", "10431", "Athens", "Ermou 1", CountryCodes.GR);
+desc.AddSellerTaxRegistration("EL094014201", TaxRegistrationSchemeID.VA);              // AFM, with or without EL
+desc.SetBuyer("Pelatis E.P.E.", "54624", "Thessaloniki", "Tsimiski 10", CountryCodes.GR);
+desc.AddBuyerTaxRegistration("EL997000000", TaxRegistrationSchemeID.VA);
+desc.AddTradeLineItem("Laptop", netUnitPrice: 450m, unitCode: QuantityCodes.H87, billedQuantity: 2m, categoryCode: TaxCategoryCodes.S, taxPercent: 24m);
+desc.SetPaymentMeans(PaymentMeansTypeCodes.SEPACreditTransfer);
+desc.Save("A-17.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.MyData);
+```
+
+Sending the document to myDATA (`SendInvoices` with the user id and subscription key), the MARK, the QR code and the transmission through a certified provider are not part of OpenEInvoice. The mapping:
+
+- **Document type:** set it with `BusinessProcess` (1.1 to 1.3, 2.1 to 2.3, 5.1, 5.2, 11.1 to 11.4) or let it be derived: a buyer without a tax number gets a retail receipt (11.1, 11.2 for services, 11.4 for a credit); otherwise a sales invoice (1.x), or a service invoice (2.x) when every line is classified `category1_3`, with x = 1 for Greece, 2 for another EU member state and 3 for a third country. A credit note is a correlated credit invoice (5.1) when `AddInvoiceReferencedDocument` gives the MARK of the original invoice, else 5.2.
+- **Number:** the part of the invoice number before the last hyphen is the series, the rest the number (`A-17`); without a hyphen the series is `0`.
+- **Parties:** the issuer is Greek and written with its AFM and branch (`Seller.BranchID`, else 0) only, as myDATA does not accept the name and address of Greek parties. A foreign counterpart needs its name, postcode and city.
+- **VAT:** 24, 13, 6, 17, 9, 4 and 3 % become VAT categories 1 to 6 and 9. At 0 % the exemption category is taken from `TaxExemptionReason` when it is a number from 1 to 31, else from the category: `K` intra-community (14), `G` export (8), `AE` reverse charge (16), `O` outside the scope (1), `E` and `Z` other exemptions (27).
+- **Income classification:** every line and the summary carry an income classification. Give it as a designated product classification with list `ZZZ`, either the category (`category1_3`) or the E3 code and the category (`E3_561_001 category1_1`). By default lines are goods (`category1_1`, services on 2.x and 11.2) with the E3 code of the document: wholesale (E3_561_001), retail (E3_561_003), intra-community (E3_561_005) or third country (E3_561_006).
+- **Amounts:** two decimals, credit invoices with positive amounts. Line discounts and charges are included in the net value; myDATA has no document level allowances or charges. A currency other than EUR needs the exchange rate to the euro (`TaxExchangeRate`).
+- **Payment:** the payment means become myDATA payment methods: cash (3), cheque (4), credit transfer to a Greek (1) or foreign (2) account, card / POS (7), online (6), on credit (5); the IBAN is the payment information.
+
+Withholding taxes, fees, stamp duty and other taxes, delivery notes, self-billing and expense classifications are not written; on reading, `totalGrossValue` (after withholding) is the amount due. The output is checked against the AADE schema InvoicesDoc v2.0.2 as copied in the MIT-licensed firebed/aade-mydata (https://github.com/firebed/aade-mydata), whose sample invoice is read and rewritten with a valid schema.

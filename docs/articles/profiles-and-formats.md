@@ -29,6 +29,7 @@
 | MyInvois e-invoice (Malaysia, UBL 2.1 XML, document version 1.1), written unsigned | any (ignored) | `MyInvois` | yes, versions 1.0 and 1.1; refund notes are read as credit notes | yes, invoice, credit note and debit note, also self-billed |
 | SUNAT e-invoice (Peru, UBL 2.1, customization 2.0), written unsigned | any (ignored) | `Sunat` | yes, factura, boleta de venta, credit and debit note | yes, factura, boleta de venta, credit and debit note |
 | JoFotara e-invoice (Jordan, UBL 2.1, profile reporting:1.0) | any (ignored) | `JoFotara` | yes, income, general sales tax and special tax invoices and returns | yes, income, general sales tax and special tax invoices and returns |
+| myDATA invoice (Greece, AADE InvoicesDoc v2.0.2) | any (ignored) | `MyData` | yes, also a RequestedDoc; the first invoice | yes, sales and service invoices, credit invoices and retail documents |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 
