@@ -17,5 +17,10 @@ jobs:
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 11.0.x
+    - name: Install fonts used by the PDF tests
+      run: |
+        echo ttf-mscorefonts-installer msttcorefonts/accept-mscorefonts-eula select true | sudo debconf-set-selections
+        sudo apt-get update
+        sudo apt-get install -y ttf-mscorefonts-installer
     - name: Actual test
       run: dotnet test OpenEInvoice.slnx

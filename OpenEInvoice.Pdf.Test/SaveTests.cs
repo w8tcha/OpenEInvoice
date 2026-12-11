@@ -42,9 +42,22 @@ public sealed class SaveTests : TestBase
     } // !BasicSaveExampleFile()
 
 
+    /// <summary>
+    /// not-embedded.pdf uses Arial; without an installed Arial (e.g. on Linux without the Microsoft core fonts) there is nothing to embed
+    /// </summary>
+    private static void _RequireInstalledArial()
+    {
+        if (!FontInfoProvider.GetInstalledFonts().Any(f => f.FamilyName.Equals("Arial", StringComparison.OrdinalIgnoreCase)))
+        {
+            Assert.Inconclusive("Arial is not installed, the fonts of not-embedded.pdf cannot be embedded");
+        }
+    } // !_RequireInstalledArial()
+
+
     [TestMethod]
     public async Task BasicSaveFileAndEmbedFonts()
     {
+        _RequireInstalledArial();
         var sourcePath = @"..\..\..\not-embedded.pdf";
         sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
 
@@ -120,6 +133,7 @@ public sealed class SaveTests : TestBase
     [TestMethod]
     public async Task VeraPdfLikeFontEmbeddingTest()
     {
+        _RequireInstalledArial();
         // --- Arrange ---
         var sourcePath = @"..\..\..\not-embedded.pdf";
         sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
