@@ -60,6 +60,12 @@ internal static class InvoiceDescriptorPdfSaver
             throw new UnsupportedException($"Profile {profile} cannot be embedded in a PDF, save it as XML instead.");
         }
 
+        // national formats such as KSeF FA(3) are not part of Factur-X / ZUGFeRD
+        if (format is not (ZUGFeRDFormats.CII or ZUGFeRDFormats.UBL))
+        {
+            throw new UnsupportedException($"Format {format} cannot be embedded in a PDF, save it as XML instead.");
+        }
+
         var invoiceFilename = _DetermineFilenameBasedOnVersionAndProfile(version, profile);
 
         var xmlSourceStream = new MemoryStream();

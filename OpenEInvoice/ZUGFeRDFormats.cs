@@ -32,5 +32,11 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Universal Business Language
     /// </summary>
-    UBL
+    UBL,
+
+    /// <summary>
+    /// Polish structured invoice FA(3) of the national e-invoicing system KSeF (Krajowy System e-Faktur).
+    /// Written independently of version and profile.
+    /// </summary>
+    KsefFa3
 }

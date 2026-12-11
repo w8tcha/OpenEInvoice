@@ -12,6 +12,7 @@
 | Peppol BIS Billing 3.0, including national Peppol specifications such as EHF | `Version23` | `UBL` | yes | yes, invoice and credit note |
 | Peppol PINT A-NZ, JP, SG, MY and AE | `Version23` | `UBL` | yes | yes, invoice and credit note |
 | National CIUS of EN 16931: NLCIUS (Netherlands), CIUS-RO (Romania), CIUS-PT (Portugal); SRBDT (Serbia), HR-CIUS (Croatia), UBL only | `Version23` | `UBL`, `CII` | yes | yes, invoice and credit note |
+| KSeF FA(3) (Poland) | any (ignored) | `KsefFa3` | yes | yes, invoice, self-billed invoice and correction (KOR) |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

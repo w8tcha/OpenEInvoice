@@ -677,6 +677,13 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version20;
         }
 
+        // national formats are read into the current data model
+        reader = new InvoiceDescriptorKsefFa3Reader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         throw new UnsupportedException($"No ZUGFeRD invoice reader was able to parse this file '{filename}'!");
 
     } // !GetVersion()
@@ -716,6 +723,13 @@ public class InvoiceDescriptor
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version20;
+        }
+
+        // national formats are read into the current data model
+        reader = new InvoiceDescriptorKsefFa3Reader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
         }
 
         throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this stream!");
@@ -790,6 +804,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorKsefFa3Reader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this stream!");
 
     } // !Load()
@@ -823,6 +843,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptor20Reader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorKsefFa3Reader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -1777,9 +1803,15 @@ public class InvoiceDescriptor
     /// Selects appropriate invoice writer based on ZUGFeRD version
     /// </summary>
     /// <param name="version">ZUGFeRD version</param>
+    /// <param name="format">Output format; national formats such as KSeF FA(3) have their own writer, whatever the version</param>
     /// <returns>Invoice writer instance</returns>
-    private static IInvoiceDescriptorWriter _SelectInvoiceDescriptorWriter(ZUGFeRDVersion version)
+    private static IInvoiceDescriptorWriter _SelectInvoiceDescriptorWriter(ZUGFeRDVersion version, ZUGFeRDFormats format = ZUGFeRDFormats.CII)
     {
+        if (format == ZUGFeRDFormats.KsefFa3)
+        {
+            return new InvoiceDescriptorKsefFa3Writer();
+        }
+
         return version switch
         {
             ZUGFeRDVersion.Version1 => new InvoiceDescriptor1Writer(),
@@ -1806,7 +1838,7 @@ public class InvoiceDescriptor
     public void Save(Stream stream, ZUGFeRDVersion version = ZUGFeRDVersion.Version23, Profile profile = Profile.Basic, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
     {
         Profile = profile;
-        var writer = _SelectInvoiceDescriptorWriter(version);
+        var writer = _SelectInvoiceDescriptorWriter(version, format);
         // same checks as when saving to a file, so both overloads accept and reject the same invoices
         writer.Validate(this, true);
         writer.Save(this, stream, format, options);
@@ -1824,7 +1856,7 @@ public class InvoiceDescriptor
     public void Save(string filename, ZUGFeRDVersion version = ZUGFeRDVersion.Version23, Profile profile = Profile.Basic, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
     {
         Profile = profile;
-        var writer = _SelectInvoiceDescriptorWriter(version);
+        var writer = _SelectInvoiceDescriptorWriter(version, format);
         writer.Save(this, filename, format, options);
     } // !Save()
 

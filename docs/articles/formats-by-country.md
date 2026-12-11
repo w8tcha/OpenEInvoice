@@ -7,7 +7,7 @@ Many countries prescribe the format of electronic invoices. This page lists the 
 
 **Support** means:
 
-- **Yes**: OpenEInvoice reads and writes the format. The `Profile` to use is given in brackets.
+- **Yes**: OpenEInvoice reads and writes the format. The `Profile` to use, or for a national XML format the `ZUGFeRDFormats` value, is given in brackets.
 - **Read**: the format is an EN 16931 UBL or CII invoice with national rules. OpenEInvoice reads its EN 16931 content (national extensions are ignored) and writes it only as Peppol BIS or XRechnung, without the national specification identifier.
 - **No**: not supported yet.
 
@@ -32,7 +32,7 @@ Most European formats are national specifications of the European standard EN 16
 | Luxembourg | Peppol BIS Billing 3.0 | UBL | Required for B2G | Yes (`Peppol`) |
 | Netherlands | [Peppol BIS Billing 3.0, NLCIUS](https://www.peppol.nl) | UBL, CII | Required for B2G | Yes (`Peppol`, `NLCIUS`) |
 | Norway | [EHF / Peppol BIS Billing 3.0](https://anskaffelser.no) | UBL | Required for B2G | Yes (`Peppol`) |
-| Poland | [KSeF, structure FA(3)](https://ksef.podatki.gov.pl) | own XML | Required for B2B since 2026: large companies from February, most others from April | No |
+| Poland | [KSeF, structure FA(3)](https://ksef.podatki.gov.pl) | own XML | Required for B2B since 2026: large companies from February, most others from April | Yes (`ZUGFeRDFormats.KsefFa3`) |
 | Portugal | [CIUS-PT](https://www.espap.gov.pt) | UBL, CII | B2G | Yes (`CIUSPT`) |
 | Romania | [RO e-Factura, CIUS-RO](https://www.anaf.ro) | UBL, CII | Required for B2B and B2G | Yes (`CIUSRO`) |
 | Serbia | [SEF, EN 16931 with Serbian rules](https://www.efaktura.gov.rs) | UBL | Required for B2B and B2G | Yes (`SRBDT`) |
@@ -139,3 +139,20 @@ The business process (BT-23) defaults to `urn:peppol:bis:billing`. Before saving
 `TaxRegistration.TaxSchemeID` keeps the tax scheme of a registration as it was read (Malaysia, for instance, gives the TIN with scheme `GST`), so it is written back unchanged.
 
 The output is checked against the official PINT validation rules of each country. The invoice issue time (IBT-168) is kept in `InvoiceIssueTime` as written, e.g. `"07:54:00Z"`. Known limits: PINT business terms without an EN 16931 counterpart (such as line-level order and despatch references in Japan) are not read. In two official PINT AE examples the line exemption code `VATEX-AE-EDU` is lost on reading, because it is in neither the PINT AE nor the EN 16931 exemption code list.
+
+## Writing a KSeF FA(3) invoice (Poland)
+
+Poland's national e-invoicing system KSeF uses its own XML structure, FA(3). OpenEInvoice writes it from the same invoice model and reads it back; `InvoiceDescriptor.Load()` recognises an FA(3) file automatically. Version and profile are ignored for this format:
+
+```csharp
+desc.Save("faktura.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.KsefFa3);
+```
+
+The mapping:
+
+- **Parties:** the seller needs a Polish NIP (10 digits, with or without `PL`) as tax registration. A buyer with a Polish NIP is written as `NIP`, one with an EU VAT identifier as `KodUE`/`NrVatUE`, any other tax number as `NrID`, otherwise as `BrakID`. Street goes to `AdresL1`, post code and city to `AdresL2`.
+- **Tax rates:** category `S` with 23, 22, 8, 7, 5, 4 or 3%; `Z` is `0 KR`, `K` (intra-community supply) `0 WDT`, `G` (export) `0 EX`, `E` `zw` (the exemption reason is written as legal basis `P_19A`), `O` `np I`, and `AE` `oo` for a Polish buyer (domestic reverse charge) or `np II` for a foreign buyer. The totals per rate (`P_13_x`, `P_14_x`) come from the VAT breakdown.
+- **Document types:** `Invoice` and `SelfBilledInvoice` are written as `VAT`, `CreditNote` and `Correction` as correction invoice `KOR` with the corrected invoice from `AddInvoiceReferencedDocument()` (number and date required). A credit note is written with negative amounts, as a KSeF correction shows the change, and read back as a credit note with positive amounts.
+- **Other data:** delivery date or billing period (`P_6`, `OkresFa`), lines, notes and payment terms text (`DodatkowyOpis`), due dates, payment means and bank accounts (`Platnosc`), contract and order reference (`WarunkiTransakcji`), prepaid amount (`Rozliczenie`), and for a foreign currency the exchange rate `TaxExchangeRate` (`KursWalutyZ`, with the VAT in PLN).
+
+The output is checked against the official FA(3) schema, and the reader against the sample invoices of the Polish Ministry of Finance. Not supported: prepayment and settlement invoices (`ZAL`, `ROZ`) and their corrections, the simplified invoice (`UPR`), third parties (`Podmiot3`), the split payment and margin scheme flags, new means of transport, attachments, and the KSeF number of a corrected invoice (corrections are written as referring to an invoice issued outside KSeF). Document level allowances and charges are written as lines with a negative or positive amount. Sending the invoice to KSeF and the KSeF QR code are not part of OpenEInvoice.
