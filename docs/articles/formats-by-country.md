@@ -69,7 +69,7 @@ Most European formats are national specifications of the European standard EN 16
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
 | Brazil | [NF-e, NFS-e](https://www.nfe.fazenda.gov.br) | own XML, signed | Required | NF-e: Yes, unsigned (`ZUGFeRDFormats.Nfe`); NFS-e: No |
-| Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | No |
+| Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | Yes, XML without stamp and signature (`ZUGFeRDFormats.SiiDte`) |
 | Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | Yes, unsigned (`ZUGFeRDFormats.Dian`) |
 | Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned (`ZUGFeRDFormats.Cfdi`) |
 | Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.Sunat`) |
@@ -552,3 +552,31 @@ The technical user, the request signature, the token exchange and the transmissi
 - **Other data:** delivery date and period, payment method and date, bank account, order, contract and delivery note numbers, customs tariff numbers (`HS` classification, written as VTSZ) and the seller's article number.
 
 Simplified invoices are read as normal invoices and written as normal invoices; aggregate invoices, advance payments, product fees, margin schemes and modifications without lines are not written. The output is checked against the NAV schemas (invoiceData 3.0) from the MIT-licensed NAV repository https://github.com/nav-gov-hu/Online-Invoice, whose 30 sample invoices are read and rewritten; the rewritten documents are schema valid and have the totals of the samples, except where a sample's own totals do not add up or it uses product fees, a simplified invoice or a modification without lines.
+
+## Writing a DTE (Chile)
+
+Chilean businesses issue their invoices as electronic tax documents (Documento Tributario Electrónico, DTE) of the Servicio de Impuestos Internos (SII). OpenEInvoice writes and reads the DTE (schema DTE_v10) for the factura electrónica (33), the factura no afecta o exenta (34), the nota de débito (56) and the nota de crédito (61); `InvoiceDescriptor.Load()` also reads the first document of an `EnvioDTE`. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("1234", DateTime.Today, CurrencyCodes.CLP);      // the folio, from the folios authorised by the SII
+desc.SetSeller("Empresa Demo SpA", null, "Santiago", "Av. Providencia 1234", CountryCodes.CL);
+desc.Seller.AddressLine3 = "Providencia";                                                   // comuna
+desc.Seller.Description = "Venta de artículos de oficina";                                  // giro
+desc.SellerActivityCode = "479100";                                                         // Acteco, up to four separated by commas
+desc.AddSellerTaxRegistration("76086428-5", TaxRegistrationSchemeID.FC);                    // RUT
+desc.SetBuyer("Cliente Ejemplo Ltda.", null, "Santiago", "Moneda 970", CountryCodes.CL);
+desc.Buyer.Description = "Comercio";
+desc.AddBuyerTaxRegistration("81675600-6", TaxRegistrationSchemeID.FC);
+desc.AddTradeLineItem("Silla", netUnitPrice: 89990m, unitCode: QuantityCodes.C62, billedQuantity: 2m, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
+desc.Save("DTE-33-1234.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.SiiDte);
+```
+
+The electronic stamp (TED, signed with the folio authorisation CAF), the XML signature, the envelope (`EnvioDTE`) and the transmission to the SII are not part of OpenEInvoice: add them before sending. The document is written in ISO-8859-1, as the SII requires. The mapping:
+
+- **Documents:** the type is `BusinessProcess` (33, 34, 56 or 61), else 61 for a credit note, 56 for a debit note, 34 for an invoice with only exempt lines and 33 otherwise. The folio (`InvoiceNo`) is a number. A credit or debit note refers to the modified document (`AddInvoiceReferencedDocument` with folio and date); the reference code (`CreditNoteReasonCode`) is 1 to cancel the document, 2 to correct texts and 3 (default) to correct amounts, the first note is the reason. The order number is written as a reference of type 801.
+- **Parties:** issuer and receiver need their RUT with a valid check digit (`FC` or `VA`, dots are removed), name, line of business (giro, `Description`), address and comuna (`AddressLine3`, else the city); the issuer also its economic activity code (`SellerActivityCode`) and, if any, its SII branch code (`BranchID`).
+- **VAT:** lines are taxed at 19 % (`S`) or exempt (`E`, `Z`, `O`, `G` at 0 %, written with `IndExe`). Additional and retained taxes are not written.
+- **Amounts:** whole pesos (CLP); export documents in other currencies are not written. Line discounts and charges are written as `DescuentoMonto` / `RecargoMonto`, document allowances and charges as global discounts and surcharges (`DscRcgGlobal`) on the taxable or, with an exempt tax category, the exempt amount. Credit notes have positive amounts.
+- **Payment:** a due date after the invoice date makes the payment form credit (2), cash payment or a due date on the invoice date cash (1); the payment means become the medio de pago (cash EF, cheque CH, card TC, transfer PE, else OT).
+
+On reading, `MntTotal` is the grand total and `VlrPagar`, if present, the amount due. The output is checked against the SII schema DTE_v10 (https://www.sii.cl/factura_electronica/factura_mercado/schema_dte.zip) except for the stamp and the signature, and real DTEs from the tests of the MIT-licensed cordada/lib-cl-sii-python (https://github.com/cordada/lib-cl-sii-python) are read and rewritten with the same totals.

@@ -130,5 +130,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Hungarian invoice data report of the NAV Online Számla system (InvoiceData 3.0, XML): invoices and, as modification documents, credit notes, debit notes and corrections
     /// </summary>
-    NavOnlineInvoice
+    NavOnlineInvoice,
+
+    /// <summary>
+    /// Chilean electronic tax document of the SII (DTE_v10, XML): factura electrónica (33), factura exenta (34), nota de débito (56) and nota de crédito (61), without electronic stamp (TED) and signature
+    /// </summary>
+    SiiDte
 }
