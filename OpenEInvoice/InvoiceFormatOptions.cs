@@ -42,6 +42,10 @@ public sealed class InvoiceFormatOptions
     /// The invoicing system and the hash chain for <see cref="ZUGFeRDFormats.Verifactu"/>
     /// </summary>
     public VerifactuSettings Verifactu { get; set; }
+    /// <summary>
+    /// The invoicing software and the chain for <see cref="ZUGFeRDFormats.TicketBai"/>
+    /// </summary>
+    public TicketBaiSettings TicketBai { get; set; }
 
 
     internal InvoiceFormatOptions Clone()
@@ -51,7 +55,8 @@ public sealed class InvoiceFormatOptions
             XmlHeaderComments = [.. XmlHeaderComments],
             IncludeXmlComments = IncludeXmlComments,
             AutomaticallyCleanInvalidCharacters = AutomaticallyCleanInvalidCharacters,
-            Verifactu = Verifactu
+            Verifactu = Verifactu,
+            TicketBai = TicketBai
         };
     } // !Clone()
 }

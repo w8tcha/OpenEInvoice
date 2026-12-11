@@ -190,5 +190,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Billing record (registro de facturación de alta) of the Spanish VERI*FACTU system with the fingerprint of the hash chain, without SOAP envelope and signature; needs InvoiceFormatOptions.Verifactu
     /// </summary>
-    Verifactu
+    Verifactu,
+
+    /// <summary>
+    /// TicketBAI invoice of the Basque provinces (Araba, Bizkaia, Gipuzkoa), version 1.2, without the XAdES signature; needs InvoiceFormatOptions.TicketBai
+    /// </summary>
+    TicketBai
 }

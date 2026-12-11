@@ -39,6 +39,7 @@ Most European formats are national specifications of the European standard EN 16
 | Slovakia | [Peppol BIS Billing 3.0](https://www.financnasprava.sk) | UBL | B2B e-invoicing being introduced over Peppol; Slovak rules were added in Peppol BIS 3.1.0 (November 2026) | Yes (`Peppol`) |
 | Spain | [Facturae](https://www.facturae.gob.es) | own XML | Required for B2G through FACe; B2B e-invoicing announced | Yes (`ZUGFeRDFormats.Facturae`) |
 | Spain | [VERI\*FACTU billing records](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu.html) | own XML, sent to the AEAT | Required for invoicing software (outside the SII, the Basque Country and Navarre), phased in from 2027 | Yes, records of issue (`ZUGFeRDFormats.Verifactu`) |
+| Spain (Basque Country) | [TicketBAI](https://www.euskadi.eus/ticketbai) | own XML, signed with XAdES, sent to the provincial treasury | Required in Araba, Bizkaia and Gipuzkoa for every invoice | Yes, unsigned (`ZUGFeRDFormats.TicketBai`) |
 | Sweden | [Peppol BIS Billing 3.0](https://www.digg.se) | UBL | Required for B2G | Yes (`Peppol`) |
 | Turkey | [UBL-TR (e-Fatura, e-Arşiv)](https://ebelge.gib.gov.tr) | UBL with national extensions | Required above revenue thresholds | Yes, e-Fatura and e-Arşiv, unsigned (`ZUGFeRDFormats.UblTr`) |
 | United Kingdom | Peppol BIS Billing 3.0 | UBL | No mandate; used e.g. by the NHS | Yes (`Peppol`) |
@@ -908,3 +909,35 @@ The SOAP envelope, the sending to the AEAT, the electronic signature of records 
 - **Description:** the notes, else the names of the lines, are the description of the operation; the actual delivery date is the date of the operation when it differs from the issue date.
 
 Only VAT in euro is written: IGIC (Canary Islands), IPSI (Ceuta and Melilla), the equivalence surcharge, substitutive corrective invoices and invoices issued by third parties or recipients are not. The Basque TicketBAI and the Navarre system are separate formats. The output is checked against the schemas SuministroLR.xsd and SuministroInformacion.xsd of the AEAT (https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tikeV1.0/cont/ws/SuministroLR.xsd), and the fingerprints against the examples of its specification.
+
+## Writing a TicketBAI invoice (Spain, Basque Country)
+
+In the Basque provinces Araba, Bizkaia and Gipuzkoa every invoice is issued as a signed TicketBAI file that is chained to the previous invoice and sent to the provincial treasury (in Bizkaia within the BATUZ system). OpenEInvoice writes and reads the TicketBAI invoice of version 1.2 (`urn:ticketbai:emision`); `InvoiceDescriptor.Load()` recognises it automatically. The software and the previous invoice of the chain are passed in the options:
+
+```csharp
+var settings = new TicketBaiSettings
+{
+    License = "TBAIGIPRE00000000501", DeveloperTaxId = "P2000000F",                            // licence and developer of the software
+    SoftwareName = "FAKTURABAI", SoftwareVersion = "1.0",
+    PreviousInvoice = null                                                                         // or the number, date and signature value of the previous invoice
+};
+var options = InvoiceOptionsBuilder.Create().UseTicketBai(settings).Build();
+
+var desc = InvoiceDescriptor.CreateInvoice("TB-2026/1", DateTime.Now, CurrencyCodes.EUR);       // series/number
+desc.SetSeller("Empresa Ejemplo SL", "48001", "Bilbao", "Gran Via 1", CountryCodes.ES);
+desc.AddSellerTaxRegistration("ESB95000000", TaxRegistrationSchemeID.VA);
+desc.SetBuyer("Cliente SA", "20001", "Donostia", "Calle Mayor 2", CountryCodes.ES);
+desc.AddBuyerTaxRegistration("A20000000", TaxRegistrationSchemeID.FC);
+desc.AddTradeLineItem("Consultoría", netUnitPrice: 100m, unitCode: QuantityCodes.HUR, billedQuantity: 3m, categoryCode: TaxCategoryCodes.S, taxPercent: 21m);
+desc.Save("ticketbai.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.TicketBai, options);
+```
+
+The file is written without the XAdES signature that the schema requires: sign it with the certificate of the issuer, and keep the signature value for the chain of the next invoice. The signature, the TBAI identifier and QR code derived from it, the sending to the treasury, cancellations and the Bizkaia LROE are not part of OpenEInvoice. The mapping:
+
+- **Number:** an invoice number of the form series/number is split at its last slash into series and number (up to 20 characters each); the issue time is that of the invoice date. Referenced and previous invoices are split the same way.
+- **Parties:** the issuer is the seller with its NIF; a Spanish buyer is identified by its NIF, a foreign buyer by its country and VAT number (type 02) or another identification (type 04), with postcode and address. Without a buyer the invoice is simplified.
+- **Lines:** the details carry quantity, net unit price, discount and the total including VAT, as in the official examples. Credit notes and debit notes are corrective invoices by differences (R1, or R5 when simplified) with the corrected invoices; a credit note is written with negative amounts.
+- **Breakdown:** standard rated lines (S, subject and not exempt S1) are grouped by rate, reverse charge (AE) is S2, exempt lines are E1 (E), E2 for exports (G, regime 02) and E5 for intra-community supplies (K) unless a `TaxExemptionReason` E1 to E6 says otherwise, and lines not subject (O) have the cause OT. For a foreign buyer the breakdown is split into services and deliveries of goods: a line is goods when it has a customs tariff number (`DesignatedProductClassificationClassCodes.HS`) or is an export or intra-community supply; not subject lines then have the cause RL.
+- **Reading:** the lines take the category of the breakdown group that matches their rate, or for lines without tax the untaxed group whose base they fit.
+
+The equivalence surcharge, substitutive corrective invoices, invoices issued by third parties and several recipients are not written. The output is checked against the official schema ticketBaiV1-2-2.xsd (https://www.batuz.eus/fitxategiak/batuz/ticketbai/ticketBaiV1-2-2.xsd), which reports only the missing signature, and the official example invoices are read and rewritten to the same values.

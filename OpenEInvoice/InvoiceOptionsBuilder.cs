@@ -148,4 +148,15 @@ public sealed class InvoiceOptionsBuilder
         _options.Verifactu = settings;
         return this;
     } // !UseVerifactu()
+
+
+    /// <summary>
+    /// Sets the invoicing software and the chain for writing a TicketBAI invoice of the Basque provinces
+    /// </summary>
+    /// <param name="settings">The settings</param>
+    public InvoiceOptionsBuilder UseTicketBai(TicketBaiSettings settings)
+    {
+        _options.TicketBai = settings;
+        return this;
+    } // !UseTicketBai()
 }
