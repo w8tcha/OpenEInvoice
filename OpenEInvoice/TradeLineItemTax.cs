@@ -25,6 +25,7 @@ namespace OpenEInvoice;
 /// Only Peppol PINT allows more than one tax category on a line. It is written to UBL as a further
 /// cac:ClassifiedTaxCategory, together with a line-level cac:TaxTotal that holds the amounts of the further taxes.
 /// EN 16931 profiles allow one tax category per line (UBL-SR-48), so further taxes are not written there.
+/// CFDI (Mexico) writes further taxes as IEPS (TaxTypes.EXC), and withheld VAT (TaxTypes.VAT) or income tax (TaxTypes.IND) as withholdings.
 /// The further tax must also be part of the document tax breakdown (InvoiceDescriptor.Taxes).
 /// </summary>
 public class TradeLineItemTax
@@ -59,4 +60,10 @@ public class TradeLineItemTax
     /// If empty it is calculated as line net amount * Percent / 100, or as PerUnitAmount * billed quantity.
     /// </summary>
     public decimal? TaxAmount { get; set; }
+
+    /// <summary>
+    /// The tax is withheld by the buyer and deducted from the amount payable instead of being added to it,
+    /// e.g. the Mexican income tax or VAT withholding (CFDI: Retencion). Written only to CFDI.
+    /// </summary>
+    public bool Withheld { get; set; }
 } // !TradeLineItemTax

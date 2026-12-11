@@ -70,7 +70,7 @@ Most European formats are national specifications of the European standard EN 16
 | Brazil | [NF-e, NFS-e](https://www.nfe.fazenda.gov.br) | own XML, signed | Required | No |
 | Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | No |
 | Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | No |
-| Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | No |
+| Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned (`ZUGFeRDFormats.Cfdi`) |
 | Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | No |
 | United States | Peppol BIS Billing 3.0, [DBNAlliance](https://www.dbnalliance.org) | UBL | No mandate | Peppol: Yes (`Peppol`) |
 
@@ -264,3 +264,25 @@ The Danish Business Authority has announced that NemHandel BIS 4 will replace OI
 - **Units:** OIOUBL uses the 2001 edition of UN/ECE Recommendation 20, so `H87` (piece) and `XPP` are written as `EA`.
 
 The output gives no errors in the official OIOUBL schematron (version 1.17.2) and is checked against the UBL 2.1 schema. The official sample invoice and credit note are read and written back with the same totals. Not supported: signatures and UBL extensions, attachments, delivery addresses, the other OIOUBL profiles (orders, catalogues) and line allowances as separate elements.
+
+## Writing a CFDI invoice (Mexico)
+
+CFDI (Comprobante Fiscal Digital por Internet) is required for every invoice in Mexico. The issuer signs the CFDI with its CSD certificate, and an authorised certification provider (PAC) validates and stamps it (`TimbreFiscalDigital`) before it is valid. OpenEInvoice writes the CFDI 4.0 XML that goes into signing and stamping, and reads CFDI 4.0 and 3.3, signed and stamped or not; `InvoiceDescriptor.Load()` recognises it automatically. Version and profile are ignored for this format:
+
+```csharp
+desc.SellerTaxRegime = "601";                         // RegimenFiscal
+desc.BuyerTaxRegime = "603";                          // RegimenFiscalReceptor
+desc.SellerCertificateNumber = "30001000000500003416"; // NoCertificado of the CSD
+desc.SellerCertificate = certificateBase64;            // Certificado
+desc.Save("A-1042.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Cfdi);
+```
+
+Signing is not part of OpenEInvoice: the signature (`Sello`) is written empty, and the signing software computes it from the original string (cadena original) and fills it in. The mapping:
+
+- **Parties:** the RFC of seller and buyer is their tax registration (VA or FC, an `MX` prefix is removed). The seller's postal code is the place of issue (`LugarExpedicion`), the buyer's the postal code of the tax address. `SellerTaxRegime`, `BuyerTaxRegime` and `BuyerInvoiceUse` (`UsoCFDI`, default `G03`) hold the SAT catalogue codes. A buyer outside Mexico without RFC is written with the generic RFC `XEXX010101000`, its country (`ResidenciaFiscal`), its tax number (`NumRegIdTrib`), regime 616 and use `S01`.
+- **Document types:** `CreditNote` is written as type `E` (egreso) with positive amounts; the other supported types as `I` (ingreso). Referenced invoices whose ID is a fiscal folio (UUID) are written as related CFDIs: credit notes with relation `01`, debit notes `02`, corrections `04` (substitution).
+- **Lines:** the product key (`ClaveProdServ`) is a product classification with list `TST` (UNSPSC, on which the SAT catalogue is based), else `01010101`; the unit code is written as `ClaveUnidad`. CFDI has no document level allowances and charges: allowances are spread over the lines with the same VAT category and rate as discount (`Descuento`), charges become lines of their own.
+- **Taxes:** VAT (IVA) categories `S` and `Z` are written as rate (`Tasa`), `E` as exempt (`Exento`), `O` as not subject to tax (`ObjetoImp` 01), exports (`G`, `K`) with rate 0. Further line taxes (`TradeLineItem.AdditionalTaxes`) are IEPS (`TaxTypes.EXC`, as rate or as amount per unit) and, with `Withheld`, withheld VAT (`TaxTypes.VAT`) and income tax (ISR, `TaxTypes.IND`). Tax amounts are calculated per line, as CFDI requires, and summed up for the document. Withholdings reduce `Total`; when reading, they make `DuePayableAmount` lower than `GrandTotalAmount`.
+- **Payment:** a payment due later than the invoice date is written as `PPD` with payment form `99`; otherwise `PUE` with the payment form of the payment means (cash 01, cheque 02, transfer 03, credit card 04, debit card 28). For a currency other than MXN the exchange rate to MXN (`TaxCurrency` MXN and `TaxExchangeRate`) is required as `TipoCambio`.
+
+The output is checked against the official CFDI 4.0 schema with the SAT catalogues, and a stamped sample CFDI is read and written back with the same totals. The SAT checks done by the PAC beyond the schema (for example that the RFC and name match the tax register) are not checked. Not supported: signing and stamping, the global invoice for the general public (`InformacionGlobal`, RFC `XAXX010101000`), complements (payment receipts, foreign trade, payroll), third parties (`ACuentaTerceros`), customs data and property tax accounts.

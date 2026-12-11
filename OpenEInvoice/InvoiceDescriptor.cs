@@ -266,10 +266,34 @@ public class InvoiceDescriptor
     public string OperatorName { get; set; }
 
     /// <summary>
-    /// Tax regime of the seller (FatturaPA: RegimeFiscale, e.g. RF01 ordinary regime or RF19 flat-rate regime).
-    /// Written only to FatturaPA, which uses RF01 if it is empty.
+    /// Tax regime of the seller (FatturaPA: RegimeFiscale, e.g. RF01 ordinary regime or RF19 flat-rate regime;
+    /// CFDI: RegimenFiscal of the SAT catalogue c_RegimenFiscal, e.g. 601 general regime of legal entities).
+    /// Written only to FatturaPA, which uses RF01 if it is empty, and to CFDI, which requires it.
     /// </summary>
     public string SellerTaxRegime { get; set; }
+
+    /// <summary>
+    /// Tax regime of the buyer (CFDI: RegimenFiscalReceptor of the SAT catalogue c_RegimenFiscal, e.g. 601 or 612).
+    /// Written only to CFDI. Required there for Mexican buyers; foreign buyers get 616 (no tax obligations).
+    /// </summary>
+    public string BuyerTaxRegime { get; set; }
+
+    /// <summary>
+    /// Use the buyer makes of the invoice for tax purposes (CFDI: UsoCFDI of the SAT catalogue c_UsoCFDI, e.g. G03 general expenses).
+    /// Written only to CFDI, which uses G03 for Mexican buyers and S01 (no tax effects) for foreign buyers if it is empty.
+    /// </summary>
+    public string BuyerInvoiceUse { get; set; }
+
+    /// <summary>
+    /// Serial number of the seller's signing certificate (CFDI: NoCertificado, 20 digits of the CSD).
+    /// Written only to CFDI, together with SellerCertificate; the signature (Sello) itself is added by the signing software.
+    /// </summary>
+    public string SellerCertificateNumber { get; set; }
+
+    /// <summary>
+    /// The seller's signing certificate in Base64 (CFDI: Certificado, the public part of the CSD). Written only to CFDI.
+    /// </summary>
+    public string SellerCertificate { get; set; }
 
     /// <summary>
     /// DIR3 code of the accounting office (oficina contable) of a Spanish public administration buyer.
@@ -742,6 +766,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorCfdiReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         throw new UnsupportedException($"No ZUGFeRD invoice reader was able to parse this file '{filename}'!");
 
     } // !GetVersion()
@@ -821,6 +851,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorFinvoiceReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorCfdiReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -940,6 +976,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorCfdiReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this stream!");
 
     } // !Load()
@@ -1015,6 +1057,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorFinvoiceReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorCfdiReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -2006,6 +2054,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.OioUbl)
         {
             return new InvoiceDescriptorOioUblWriter();
+        }
+
+        if (format == ZUGFeRDFormats.Cfdi)
+        {
+            return new InvoiceDescriptorCfdiWriter();
         }
 
         return version switch

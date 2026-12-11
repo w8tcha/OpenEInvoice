@@ -70,5 +70,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Danish e-invoice OIOUBL 2.1 (UBL 2.1 syntax with the Danish NemHandel rules). Written independently of version and profile.
     /// </summary>
-    OioUbl
+    OioUbl,
+
+    /// <summary>
+    /// Mexican e-invoice CFDI 4.0, written unsigned and unstamped (the signature Sello is left empty). Written independently of version and profile.
+    /// </summary>
+    Cfdi
 }
