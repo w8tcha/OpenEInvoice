@@ -65,5 +65,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Finnish e-invoice Finvoice 3.0, encoded in ISO-8859-15. Written independently of version and profile.
     /// </summary>
-    Finvoice
+    Finvoice,
+
+    /// <summary>
+    /// Danish e-invoice OIOUBL 2.1 (UBL 2.1 syntax with the Danish NemHandel rules). Written independently of version and profile.
+    /// </summary>
+    OioUbl
 }

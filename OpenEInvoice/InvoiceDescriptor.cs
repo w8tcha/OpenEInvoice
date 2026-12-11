@@ -681,6 +681,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version1;
         }
 
+        reader = new InvoiceDescriptorOioUblReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
@@ -757,6 +763,12 @@ public class InvoiceDescriptor
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version1;
+        }
+
+        reader = new InvoiceDescriptorOioUblReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
         }
 
         reader = new InvoiceDescriptor22UBLReader();
@@ -868,6 +880,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorOioUblReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
@@ -937,6 +955,12 @@ public class InvoiceDescriptor
     public static InvoiceDescriptor Load(string filename)
     {
         IInvoiceDescriptorReader reader = new InvoiceDescriptor1Reader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorOioUblReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -1977,6 +2001,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.Finvoice)
         {
             return new InvoiceDescriptorFinvoiceWriter();
+        }
+
+        if (format == ZUGFeRDFormats.OioUbl)
+        {
+            return new InvoiceDescriptorOioUblWriter();
         }
 
         return version switch

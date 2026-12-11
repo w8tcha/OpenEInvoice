@@ -21,7 +21,7 @@ Most European formats are national specifications of the European standard EN 16
 | Belgium | [Peppol BIS Billing 3.0](https://einvoice.belgium.be) | UBL | Required for B2B invoices since 1 January 2026, and for B2G | Yes (`Peppol`) |
 | Croatia | [EN 16931 with Croatian rules (HR-CIUS)](https://porezna-uprava.gov.hr) | UBL, CII | Required for B2B and B2G under Fiscalization 2.0 since 1 January 2026 | UBL: Yes (`HRCIUS`); CII: Read |
 | Czechia | [ISDOC](https://isdoc.cz) | own XML | Common national format, voluntary | Yes (`ZUGFeRDFormats.Isdoc`) |
-| Denmark | [OIOUBL](https://www.nemhandel.dk), Peppol BIS Billing 3.0 | UBL | Required for B2G | Peppol: Yes (`Peppol`); OIOUBL: No |
+| Denmark | [OIOUBL](https://www.nemhandel.dk), Peppol BIS Billing 3.0 | UBL | Required for B2G | Peppol: Yes (`Peppol`); OIOUBL: Yes (`ZUGFeRDFormats.OioUbl`) |
 | Finland | [Finvoice](https://www.finanssiala.fi/en/topics/finvoice/), Peppol BIS Billing 3.0 | own XML, UBL | B2G; B2B on the buyer's request | Peppol: Yes (`Peppol`); Finvoice: Yes (`ZUGFeRDFormats.Finvoice`) |
 | France | [Factur-X](https://fnfe-mpe.org/factur-x/), UBL or CII with French rules, [e-reporting](https://www.impots.gouv.fr/professionnel/je-passe-la-facturation-electronique) | PDF/A-3 + CII, UBL, CII | Receiving required for all businesses since September 2026; issuing for large and mid-sized companies since September 2026, for small companies from September 2027 | Factur-X: Yes (`Minimum` to `Extended`); e-reporting: Yes (`EReporting`); French UBL/CII: Read |
 | Germany | [XRechnung](https://xeinkauf.de/xrechnung/), [ZUGFeRD](https://www.ferd-net.de) | CII, UBL, PDF/A-3 + CII | Required for B2G; B2B: receiving since 2025, issuing from 2027 (turnover above EUR 800,000) and 2028 (all) | Yes (`XRechnung`, `Comfort`, `Extended`) |
@@ -245,3 +245,22 @@ The mapping follows the EN 16931 references of the official Finvoice data list:
 - **Payment:** the seller's bank account is required (`EpiAccountID`). A numeric Finnish reference (for example `1232`) or an RF creditor reference in `PaymentReference` becomes the payment reference (`EpiRemittanceInfoIdentifier`). Also written: due date, cash discounts, SEPA direct debit and card payment.
 
 The output is checked against the official Finvoice 3.0 schema. Finance Finland publishes no Finvoice 3.0 sample invoices. The official sample invoices (Finvoice 2.01) are read and written back as valid Finvoice 3.0 with the same totals. Not supported: the message transmission details for operators (`MessageTransmissionDetails`, so the electronic addresses are not written), sub rows (`SubInvoiceRow`, which are skipped when reading), attachments, factoring and consumer e-invoice details.
+
+## Writing an OIOUBL invoice (Denmark)
+
+OIOUBL is the Danish UBL format of the NemHandel network and is required for invoices to Danish public bodies, which also accept Peppol BIS. OpenEInvoice writes OIOUBL 2.1 (customization `OIOUBL-2.1`, profile `Procurement-BilSim-1.0`) and reads OIOUBL 2.0 and 2.1; `InvoiceDescriptor.Load()` tells OIOUBL apart from other UBL invoices by its customization ID. Version and profile are ignored for this format:
+
+```csharp
+desc.Save("F-2026-042.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.OioUbl);
+```
+
+The Danish Business Authority has announced that NemHandel BIS 4 will replace OIOUBL 2.1 around 2028–2029; until then OIOUBL 2.1 remains in use. The mapping follows the official OIOUBL schematron:
+
+- **Parties:** seller and buyer need an endpoint (`EndpointID`). It is taken from the electronic address when OIOUBL knows its scheme (GLN `0088`, CVR `0184`, SE `0198`, P number `0096`, the VAT number schemes and others), else from a GLN global id, else from the VAT ID. CVR and SE numbers are written as `DK12345678` and read back as eight digits. The seller also needs a legal ID (`PartyLegalEntity/CompanyID`): a CVR number, else the legal organization id or VAT ID.
+- **Buyer reference:** OIOUBL requires a buyer contact ID. OpenEInvoice writes `ReferenceOrderNo` there, or the buyer contact's name when there is no reference.
+- **Document types:** `CreditNote` is written as a `CreditNote` document with positive amounts. Invoice, proforma, factored and del credere invoices are written as `Invoice` with the type code; other types are rejected.
+- **VAT:** categories `S` become `StandardRated`, `AE` becomes `ReverseCharge`, and all other categories (`Z`, `E`, `K`, `G`, `O`) are merged into one `ZeroRated` subtotal, so they are read back as `Z`, or as `E` when there is an exemption reason. OIOUBL allows one rate per category. In the totals, `TaxExclusiveAmount` holds the VAT total, as OIOUBL requires. Line allowances and charges are included in the net price, because OIOUBL checks the line amount against price × quantity.
+- **Payment:** a Danish account (registration number in `Bankleitzahl` plus account number, or a Danish IBAN) is written as bank transfer `42`, any other IBAN with its BIC as `31`. A payment slip in `PaymentReference` (FIK, for example `+71<000000000012345+85123456<`) is written as `93`. Also written: direct debit with mandate, card, cash, NemKonto, due date and cash discount.
+- **Units:** OIOUBL uses the 2001 edition of UN/ECE Recommendation 20, so `H87` (piece) and `XPP` are written as `EA`.
+
+The output gives no errors in the official OIOUBL schematron (version 1.17.2) and is checked against the UBL 2.1 schema. The official sample invoice and credit note are read and written back with the same totals. Not supported: signatures and UBL extensions, attachments, delivery addresses, the other OIOUBL profiles (orders, catalogues) and line allowances as separate elements.
