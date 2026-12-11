@@ -155,5 +155,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Guatemalan electronic tax document (DTE, FEL 0.2.0) of the SAT: factura, nota de crédito and nota de débito, unsigned and before certification
     /// </summary>
-    FelGuatemala
+    FelGuatemala,
+
+    /// <summary>
+    /// Electronic tax voucher (e-CF 1.0) of the DGII of the Dominican Republic: factura de crédito fiscal (31), factura de consumo (32), nota de débito (33) and nota de crédito (34), unsigned
+    /// </summary>
+    EcfDominicanRepublic
 }

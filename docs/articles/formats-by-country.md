@@ -26,7 +26,6 @@ Most European formats are national specifications of the European standard EN 16
 | France | [Factur-X](https://fnfe-mpe.org/factur-x/), UBL or CII with French rules, [e-reporting](https://www.impots.gouv.fr/professionnel/je-passe-la-facturation-electronique) | PDF/A-3 + CII, UBL, CII | Receiving required for all businesses since September 2026; issuing for large and mid-sized companies since September 2026, for small companies from September 2027 | Factur-X: Yes (`Minimum` to `Extended`); e-reporting: Yes (`EReporting`); French UBL/CII: Read |
 | Germany | [XRechnung](https://xeinkauf.de/xrechnung/), [ZUGFeRD](https://www.ferd-net.de) | CII, UBL, PDF/A-3 + CII | Required for B2G; B2B: receiving since 2025, issuing from 2027 (turnover above EUR 800,000) and 2028 (all) | Yes (`XRechnung`, `Comfort`, `Extended`) |
 | Greece | Peppol BIS Billing 3.0, [myDATA](https://www.aade.gr/mydata) | UBL, own XML (reporting) | Peppol for B2G; myDATA reporting for all invoices | Peppol: Yes (`Peppol`); myDATA: Yes, XML (`ZUGFeRDFormats.MyData`) |
-| Guatemala | [FEL](https://portal.sat.gob.gt/portal/factura-electronica-fel/) | own XML, signed and certified | Required | Yes, XML, unsigned and uncertified (`ZUGFeRDFormats.FelGuatemala`) |
 | Hungary | [Online Számla](https://onlineszamla.nav.gov.hu) | own XML (reporting) | Real-time reporting of all invoices | Yes, XML (`ZUGFeRDFormats.NavOnlineInvoice`) |
 | Ireland | Peppol BIS Billing 3.0 | UBL | B2G | Yes (`Peppol`) |
 | Italy | [FatturaPA](https://www.fatturapa.gov.it) | own XML | Required for B2B, B2G and B2C through the SDI since 2019 | Yes (`ZUGFeRDFormats.FatturaPA`) |
@@ -73,11 +72,13 @@ Most European formats are national specifications of the European standard EN 16
 | Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | Yes, XML without stamp and signature (`ZUGFeRDFormats.SiiDte`) |
 | Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | Yes, unsigned (`ZUGFeRDFormats.Dian`) |
 | Costa Rica | [Comprobantes electrónicos](https://www.hacienda.go.cr) | own XML, signed (XAdES) | Required | Yes, XML 4.4, unsigned (`ZUGFeRDFormats.HaciendaCR`) |
+| Dominican Republic | [e-CF](https://dgii.gov.do/cicloContribuyente/facturacion/comprobantesFiscalesElectronicosE-CF/) | own XML, signed | Required (phased in for large, medium and small taxpayers) | Yes, XML, unsigned (`ZUGFeRDFormats.EcfDominicanRepublic`) |
 | Ecuador | [Comprobantes electrónicos](https://www.sri.gob.ec) | own XML, signed (XAdES-BES) | Required | Yes, XML, unsigned (`ZUGFeRDFormats.SriEcuador`) |
+| Guatemala | [FEL](https://portal.sat.gob.gt/portal/factura-electronica-fel/) | own XML, signed and certified | Required | Yes, XML, unsigned and uncertified (`ZUGFeRDFormats.FelGuatemala`) |
 | Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned (`ZUGFeRDFormats.Cfdi`) |
 | Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.Sunat`) |
-| Uruguay | [CFE](https://www.gub.uy/direccion-general-impositiva) | own XML, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.CfeUruguay`) |
 | United States | Peppol BIS Billing 3.0, [DBNAlliance](https://www.dbnalliance.org) | UBL | No mandate | Peppol: Yes (`Peppol`) |
+| Uruguay | [CFE](https://www.gub.uy/direccion-general-impositiva) | own XML, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.CfeUruguay`) |
 
 ## Formats that need clearance
 
@@ -693,3 +694,30 @@ The signature, the certification and the printed representation are not part of 
 - **Lines:** quantity, unit (UNI, KG, LT, M, HR, else the UN/ECE code), description, goods or service (by unit), unit price and line discounts. Line charges and document allowances and charges are not supported.
 
 Exchange-bill invoices (FCAM), special invoices, exports and the other complements are not written. The output is checked against the SAT schemas GT_Documento-0.2.1.xsd and GT_Complemento_Referencia_Nota-0.1.0.xsd, as published in https://github.com/notificacioneselectfel/Catalogo-FEL. Certifier sample DTEs from https://github.com/totaldoc/totaldoc-samples are read and rewritten to a schema-valid document with the same totals.
+
+## Writing an e-CF (Dominican Republic)
+
+Dominican businesses issue their invoices as electronic tax vouchers (comprobantes fiscales electrónicos, e-CF) of the Dirección General de Impuestos Internos (DGII). OpenEInvoice writes and reads the factura de crédito fiscal (31), the factura de consumo (32), the nota de débito (33) and the nota de crédito (34), version 1.0. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("E310000000001", DateTime.Now, CurrencyCodes.DOP);   // e-NCF, or its sequence number
+desc.SetSeller("Comercial Quisqueya SRL", null, "010101", "Av. Winston Churchill 100", CountryCodes.DO);   // city = municipio code
+desc.Seller.CountrySubdivisionName = "010000";                                                   // provincia code
+desc.AddSellerTaxRegistration("130862346", TaxRegistrationSchemeID.FC);                          // RNC
+desc.SetBuyer("Cliente SA", null, null, "Calle El Conde 5", CountryCodes.DO);
+desc.AddBuyerTaxRegistration("101672919", TaxRegistrationSchemeID.FC);
+desc.NumberingAuthorization = new NumberingAuthorization { EndDate = new DateTime(2027, 12, 31) };  // expiry of the e-NCF sequence
+desc.AddTradeLineItem("Silla", netUnitPrice: 2500m, unitCode: QuantityCodes.C62, billedQuantity: 4m, categoryCode: TaxCategoryCodes.S, taxPercent: 18m);
+desc.Save("E310000000001.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.EcfDominicanRepublic);
+```
+
+The signature, the transmission to the DGII (and the summary RFCE of consumer invoices below 250,000 pesos), the security code and the printed representation are not part of OpenEInvoice. `FechaHoraFirma` is written with the invoice date and time; the signer sets it before signing. The mapping:
+
+- **Number and type:** the invoice number is the e-NCF (E, the type and 10 digits) or its sequence number, to which E and the type are added. The type is that of the e-NCF, else 34 for credit notes, 33 for debit notes, 31 for invoices to a buyer with RNC and 32 otherwise. Types 31 and 33 need the expiry of the authorized sequence (`NumberingAuthorization.EndDate`).
+- **Parties:** the issuer needs its RNC (9 digits) or cédula (11 digits), name and address; `BranchID` is the branch. Municipio and provincia are written when `City` and `CountrySubdivisionName` hold the six-digit codes of the DGII. A crédito fiscal needs the buyer's RNC and name; a foreign buyer of a consumer invoice is written with its identification. The order number and date are those of the buyer's purchase order.
+- **ITBIS:** prices are written without ITBIS. Lines and document allowances and charges are at 18 % (indicator 1) or 16 % (2), zero-rated (`Z`, 3) or exempt (`E`, 4); `O` is not billable (0). The totals hold the taxable amount per rate, the exempt amount and the ITBIS.
+- **Currency:** the amounts are in pesos; a voucher in a currency the DGII lists (USD, EUR, ...) needs the exchange rate (`TaxExchangeRate`), and its amounts are also written in that currency (`OtraMoneda`).
+- **Payment:** a due date after the invoice date makes it a sale on credit with its payment deadline; the payment means is written as payment form (cash, transfer or cheque, card, other).
+- **Notes:** credit and debit notes refer to the modified voucher (`AddInvoiceReferencedDocument` with its NCF or e-NCF and date); `CreditNoteReasonCode` is the modification code (1 cancels, 2 corrects text, 3 corrects amounts, the default, 4 replaces a contingency voucher, 5 refers to a consumer invoice), the first note is the reason. A credit note more than 30 days after the invoice is marked as such.
+
+The other e-CF types (purchases, minor expenses, special regimes, government, exports, payments abroad), withholdings and additional taxes are not written. The output is checked against the DGII schemas e-CF 31 to 34 version 1.0 (as mirrored in the MIT-licensed https://github.com/deuriib/dgii-ecf; the type 31 schema as published declares a type name with a leading space, corrected for the check only), and sample vouchers of https://github.com/RouxelDev/dgii-ecf-rd are read and rewritten to valid vouchers with the same totals.
