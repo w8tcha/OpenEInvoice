@@ -1436,5 +1436,71 @@ public enum GlobalIDSchemeIdentifiers
     /// Register of legal persons (in French : Répertoire des personnes morales)
     /// </summary>
     [EnumStringValue("0240")]
-    RegisterOfLegalPersons
+    RegisterOfLegalPersons,
+
+    /// <summary>
+    /// Hitachi Rail
+    /// </summary>
+    [EnumStringValue("0241")]
+    HitachiRail,
+
+    /// <summary>
+    /// OpenPeppol Service Provider Identification Scheme (SPIS)
+    /// </summary>
+    [EnumStringValue("0242")]
+    OpenPeppolServiceProviderIdentificationScheme,
+
+    /// <summary>
+    /// Business Partner Number (Catena-X)
+    /// </summary>
+    [EnumStringValue("0243")]
+    CatenaXBusinessPartnerNumber,
+
+    /// <summary>
+    /// Tax Identification (Tax ID), Nigeria
+    /// </summary>
+    [EnumStringValue("0244")]
+    NigeriaTaxIdentification,
+
+    /// <summary>
+    /// Tax identification number (DIČ, Slovakia)
+    /// </summary>
+    [EnumStringValue("0245")]
+    SlovakiaTaxIdentificationNumber,
+
+    /// <summary>
+    /// German Electronic Business Address
+    /// </summary>
+    [EnumStringValue("0246")]
+    GermanElectronicBusinessAddress,
+
+    /// <summary>
+    /// ICD 0247 (no name given in the ICD code list)
+    /// </summary>
+    [EnumStringValue("0247")]
+    Icd0247,
+
+    /// <summary>
+    /// Oman Value Added Tax Identification Number (VATIN)
+    /// </summary>
+    [EnumStringValue("0248")]
+    OmanVATIdentificationNumber,
+
+    /// <summary>
+    /// The Chamber of Commerce &amp; Industry St. Eustatius &amp; Saba establishment number
+    /// </summary>
+    [EnumStringValue("0249")]
+    StEustatiusSabaChamberOfCommerce,
+
+    /// <summary>
+    /// SECD - Siemens Energy Classification Dictionary
+    /// </summary>
+    [EnumStringValue("0250")]
+    SiemensEnergyClassificationDictionary,
+
+    /// <summary>
+    /// The Bonaire Chamber of Commerce and Industry establishment number
+    /// </summary>
+    [EnumStringValue("0251")]
+    BonaireChamberOfCommerce
 }

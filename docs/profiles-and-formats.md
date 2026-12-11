@@ -130,11 +130,11 @@ descriptor.Save("xrechnung.xml", ZUGFeRDVersion.Version23, Profile.XRechnung);
 
 
 
-This will save the invoice as XRechnung 3.0.1 as valid from 2024/02/01.
+This will save the invoice as XRechnung 3.0.x (currently 3.0.2).
 
 
 
-Make sure to also add a business process which is required starting with XRechnung 3.0.1:
+Make sure to also add a business process which is required starting with XRechnung 3.0:
 
 
 
@@ -202,9 +202,9 @@ Please note that there are only few mime-types supported by the XRechnung standa
 
 For french companies, a dedicated profile exists called E-Reporting. This profile is implemented on top of XRechnung/ Factur-X. It is used when transactions are done to customers who don't make use of VAT. One example are private customers (in B2C scenarios). The other example is when selling to entities beyond France.
 
-More information can be found here: https://www.impots.gouv.fr/e-reporting-la-transmission-de-donnees-de-transaction-ladministration (French)
+More information can be found here: https://www.impots.gouv.fr/professionnel/je-passe-la-facturation-electronique (French)
 
-And here: https://www.roedl.de/themen/frankreich-e-invoice-reporting-umsatzsteuer-digital (german)
+And here: https://www.gtai.de/de/trade/frankreich/recht/digitale-rechnung-und-umsatzmeldung-2007618 (german)
 
 
 
@@ -249,6 +249,10 @@ The library contains support for all profiles that are supported by the ZUGFeRD 
 | XRECHNUNG       	 | 	          | 	          | X         	 |
 
 | EXTENDED        	 | X        	 | X        	 | X         	 |
+
+
+
+`ZUGFeRDVersion.Version23` stands for all ZUGFeRD 2.x / Factur-X 1.x releases, which share the same XML namespaces. The output is validated against the schemas of the current release, ZUGFeRD 2.6 / Factur-X 1.10 (valid from 4 January 2027). Elements that were added in ZUGFeRD 2.5 and 2.6 are only written in the EXTENDED profile, e.g. prices and allowances including VAT, old/new prices (`TradeLineItem.AdditionalGrossPrices`, `AdditionalNetPrices`), the effective net price, the manufacturer of an item, a different seller per line (`TradeLineItem.ItemSeller`), references to preceding invoices per line (`TradeLineItem.AddInvoiceReferencedDocument()`), non-VAT taxes as charges (`TradeCharge.NonVATTaxCode`), coded item attributes (`ApplicableProductCharacteristic.TypeCode` and `TypeCodeListID`), charges collected on behalf of a third party (`InvoiceDescriptor.AddFinancialAdjustment()`) and the debtor's BIC and account name.
 
 
 

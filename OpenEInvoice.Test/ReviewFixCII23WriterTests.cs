@@ -48,13 +48,13 @@ public class ReviewFixCII23WriterTests : TestBase
     {
         var folder = profile switch
         {
-            Profile.Minimum => @"0. Factur-X_1.07.3_MINIMUM\Factur-X_1.07.3_MINIMUM.xsd",
-            Profile.BasicWL => @"1. Factur-X_1.07.3_BASICWL\Factur-X_1.07.3_BASICWL.xsd",
-            Profile.Basic => @"2. Factur-X_1.07.3_BASIC\Factur-X_1.07.3_BASIC.xsd",
-            Profile.Extended => @"4. Factur-X_1.07.3_EXTENDED\Factur-X_1.07.3_EXTENDED.xsd",
-            _ => @"3. Factur-X_1.07.3_EN16931\Factur-X_1.07.3_EN16931.xsd"
+            Profile.Minimum => @"0. Factur-X_1.10.0_MINIMUM\Factur-X_1.10.0_MINIMUM.xsd",
+            Profile.BasicWL => @"1. Factur-X_1.10.0_BASICWL\Factur-X_1.10.0_BASICWL.xsd",
+            Profile.Basic => @"2. Factur-X_1.10.0_BASIC\Factur-X_1.10.0_BASIC.xsd",
+            Profile.Extended => @"4. Factur-X_1.10.0_EXTENDED\Factur-X_1.10.0_EXTENDED.xsd",
+            _ => @"3. Factur-X_1.10.0_EN16931\Factur-X_1.10.0_EN16931.xsd"
         };
-        return _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd233de\Schema\" + folder);
+        return _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd26de\Schema\" + folder);
     } // !_GetSchemaPath()
 
 

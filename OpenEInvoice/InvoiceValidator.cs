@@ -213,10 +213,12 @@ public static class InvoiceValidator
 
         var grandTotal = lineTotal - allowanceTotal + taxTotal + chargeTotal;
         var prepaid = descriptor.TotalPrepaidAmount.GetValueOrDefault();
+        // BR-FXEXT-CO-16 (Extended): charges collected on behalf of a third party (BG-34) are added to BT-115
+        var financialAdjustments = descriptor.Profile == Profile.Extended ? descriptor.GetFinancialAdjustments().Sum(a => a.Amount) : 0m;
         var rounding = descriptor.RoundingAmount.GetValueOrDefault();
 
         // BR-CO-16: BT-115 equals BT-112 minus BT-113 plus BT-114.
-        var duePayable = grandTotal - prepaid + rounding;
+        var duePayable = grandTotal - prepaid + rounding + financialAdjustments;
 
         retval.Messages.Add(_Invariant($"Recalculated tax total = {taxTotal:0.00}"));
         retval.Messages.Add(_Invariant($"Recalculated grand total = {grandTotal:0.0000} EUR(tax basis total + tax total)"));
@@ -294,7 +296,7 @@ public static class InvoiceValidator
         }
         else if (descriptor.GrandTotalAmount.HasValue)
         {
-            var expectedDuePayable = descriptor.GrandTotalAmount.Value - prepaid + rounding;
+            var expectedDuePayable = descriptor.GrandTotalAmount.Value - prepaid + rounding + financialAdjustments;
             if (Math.Abs(expectedDuePayable - descriptor.DuePayableAmount.Value) < 0.01m)
             {
                 retval.Messages.Add(

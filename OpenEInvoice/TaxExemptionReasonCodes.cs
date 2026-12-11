@@ -732,5 +732,119 @@ public enum TaxExemptionReasonCodes
     /// Exempt based on 2 of article 283 of the Code Général des Impôts (CGI ; General tax code)
     /// </summary>
     [EnumStringValue("VATEX-FR-AE")]
-    VATEX_FR_AE
+    VATEX_FR_AE,
+
+    /// <summary>
+    /// Exempt based on article 135, section 1 of Council Directive 2006/112/EC
+    /// </summary>
+    [EnumStringValue("VATEX-EU-135-1")]
+    VATEX_EU_135_1,
+
+    /// <summary>
+    /// Transaction not subject to VAT based on Articles 7 and 15 of Law 37/1992, Article 9 of Law 20/1991, Article 6 of Law 8/1991 and others. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-N1")]
+    VATEX_ES_N1,
+
+    /// <summary>
+    /// Transaction not subject to VAT based on place-of-supply rules. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-N2")]
+    VATEX_ES_N2,
+
+    /// <summary>
+    /// Exempt based on Article 20 of Law 37/1992 of 28 December. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IVA20")]
+    VATEX_ES_IVA20,
+
+    /// <summary>
+    /// Exempt based on Article 21 of Law 37/1992 of 28 December. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IVA21")]
+    VATEX_ES_IVA21,
+
+    /// <summary>
+    /// Exempt based on Article 22 of Law 37/1992 of 28 December. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IVA22")]
+    VATEX_ES_IVA22,
+
+    /// <summary>
+    /// Exempt based on Articles 23/24 of Law 37/1992 of 28 December. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IVA23/24")]
+    VATEX_ES_IVA23_24,
+
+    /// <summary>
+    /// Exempt based on Article 25 of Law 37/1992 of 28 December. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IVA25")]
+    VATEX_ES_IVA25,
+
+    /// <summary>
+    /// Exempt based on Article 140 bis of Law 37/1992 of 28 December. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IVA140BIS")]
+    VATEX_ES_IVA140BIS,
+
+    /// <summary>
+    /// Exempt based on other grounds. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-OTROS")]
+    VATEX_ES_OTROS,
+
+    /// <summary>
+    /// Exempt based on Chapter I of the Consolidated Text approved by Legislative Decree 1/2025. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IGIC1TR")]
+    VATEX_ES_IGIC1TR,
+
+    /// <summary>
+    /// Exempt based on Article 11 of Law 20/1991 of 7 June. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IGIC11")]
+    VATEX_ES_IGIC11,
+
+    /// <summary>
+    /// Exempt based on Article 12 of Law 20/1991 of 7 June. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IGIC12")]
+    VATEX_ES_IGIC12,
+
+    /// <summary>
+    /// Exempt based on Article 13 of Law 20/1991 of 7 June. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IGIC13")]
+    VATEX_ES_IGIC13,
+
+    /// <summary>
+    /// Exempt based on Article 25 of Law 19/1994 of 6 July. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IGIC25")]
+    VATEX_ES_IGIC25,
+
+    /// <summary>
+    /// Exempt based on Article 47 of Law 19/1994 of 6 July. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IGIC47")]
+    VATEX_ES_IGIC47,
+
+    /// <summary>
+    /// Exempt based on Article 90 of the Consolidated Text approved by Legislative Decree 1/2025. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IGIC90")]
+    VATEX_ES_IGIC90,
+
+    /// <summary>
+    /// Exempt based on Article 7 of Law 8/1991 of 25 March. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IPSI7")]
+    VATEX_ES_IPSI7,
+
+    /// <summary>
+    /// Exempt based on Article 8 of Law 8/1991 of 25 March. Only for domestic invoicing in Spain
+    /// </summary>
+    [EnumStringValue("VATEX-ES-IPSI8")]
+    VATEX_ES_IPSI8
 }

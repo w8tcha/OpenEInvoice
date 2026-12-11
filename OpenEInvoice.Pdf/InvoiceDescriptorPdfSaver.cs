@@ -64,7 +64,7 @@ internal static class InvoiceDescriptorPdfSaver
 
         try
         {
-            outputDocumentBytes = _CreateFacturXBytes(pdfSourceStream, xmlSourceStream, version, profile, invoiceFilename, password: password);
+            outputDocumentBytes = _CreateFacturXBytes(pdfSourceStream, xmlSourceStream, version, profile, invoiceFilename, author: descriptor?.Seller?.Name, password: password);
         }
         catch (Exception ex)
         {
@@ -105,7 +105,7 @@ internal static class InvoiceDescriptorPdfSaver
     } // !SaveAsync()
 
 
-    private static byte[] _CreateFacturXBytes(Stream pdfStream, MemoryStream xmlStream, ZUGFeRDVersion version, Profile profile, string invoiceFilename, string documentTitle = null, string documentDescription = null, string password = null)
+    private static byte[] _CreateFacturXBytes(Stream pdfStream, MemoryStream xmlStream, ZUGFeRDVersion version, Profile profile, string invoiceFilename, string documentTitle = null, string documentDescription = null, string author = null, string password = null)
     {
         if (pdfStream == null)
         {
@@ -235,6 +235,11 @@ internal static class InvoiceDescriptorPdfSaver
         outputDocument.Info.Elements.SetString("/Producer", producer);
         outputDocument.Info.CreationDate = dateTimeNow;
         outputDocument.Info.ModificationDate = dateTimeNow;
+        if (!string.IsNullOrWhiteSpace(author))
+        {
+            // PDF/A: /Author and dc:creator must be identical
+            outputDocument.Info.Author = author;
+        }
 
         // ZUGFeRD 1.0 names its profiles BASIC, COMFORT and EXTENDED; "EN 16931" only exists from ZUGFeRD 2.0 on
         var conformanceLevelName = (version == ZUGFeRDVersion.Version1 && profile == Profile.Comfort) ? "COMFORT" : profile.GetXMPName();
@@ -260,7 +265,14 @@ internal static class InvoiceDescriptorPdfSaver
         }
 
         var pdfMetadataTemplate = System.Text.Encoding.Default.GetString(_LoadEmbeddedResource(metadataResource));
+        if (string.IsNullOrWhiteSpace(author))
+        {
+            // without an author, dc:creator is left out (the info dictionary has no /Author either)
+            pdfMetadataTemplate = System.Text.RegularExpressions.Regex.Replace(pdfMetadataTemplate, @"\s*<dc:creator>.*?</dc:creator>", string.Empty, System.Text.RegularExpressions.RegexOptions.Singleline, TimeSpan.FromSeconds(1));
+        }
+
         var xmpmeta = pdfMetadataTemplate
+            .Replace("{{Author}}", System.Security.SecurityElement.Escape(author ?? string.Empty))
             .Replace("{{InvoiceFilename}}", invoiceFilename)
             .Replace("{{Producer}}", System.Security.SecurityElement.Escape(producer))
             .Replace("{{CreatorTool}}", System.Security.SecurityElement.Escape(CreatorTool))

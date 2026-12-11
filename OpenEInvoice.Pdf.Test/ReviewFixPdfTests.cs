@@ -90,11 +90,29 @@ public sealed class ReviewFixPdfTests : TestBase
         Assert.AreEqual(info.GetString("/Producer"), xmp.SelectSingleNode("//pdf:Producer", nsmgr)?.InnerText);
         Assert.AreEqual(info.GetString("/Creator"), xmp.SelectSingleNode("//xmp:CreatorTool", nsmgr)?.InnerText);
 
+        // the seller is the author, in the info dictionary and in dc:creator
+        nsmgr.AddNamespace("dc", "http://purl.org/dc/elements/1.1/");
+        nsmgr.AddNamespace("rdf", "http://www.w3.org/1999/02/22-rdf-syntax-ns#");
+        Assert.AreEqual(InvoiceProvider.CreateInvoice().Seller.Name, info.GetString("/Author"));
+        Assert.AreEqual(info.GetString("/Author"), xmp.SelectSingleNode("//dc:creator/rdf:Seq/rdf:li", nsmgr)?.InnerText);
+
         var xmpCreateDate = DateTimeOffset.Parse(xmp.SelectSingleNode("//xmp:CreateDate", nsmgr)!.InnerText, System.Globalization.CultureInfo.InvariantCulture);
         var xmpModifyDate = DateTimeOffset.Parse(xmp.SelectSingleNode("//xmp:ModifyDate", nsmgr)!.InnerText, System.Globalization.CultureInfo.InvariantCulture);
         Assert.AreEqual(info.GetString("/CreationDate"), InvoiceDescriptorPdfSaver._FormatPdfDateTime(xmpCreateDate));
         Assert.AreEqual(info.GetString("/ModDate"), InvoiceDescriptorPdfSaver._FormatPdfDateTime(xmpModifyDate));
     } // !InfoDictionaryMatchesXmpMetadata()
+
+
+    [TestMethod]
+    public async Task NoAuthorWithoutSellerName()
+    {
+        var (document, xmp) = await _SaveAndOpenAsync(ZUGFeRDVersion.Version23, Profile.Comfort, configure: d => d.Seller.Name = null);
+
+        var nsmgr = new XmlNamespaceManager(xmp.NameTable);
+        nsmgr.AddNamespace("dc", "http://purl.org/dc/elements/1.1/");
+        Assert.IsEmpty(document.Info.Elements.GetString("/Author"));
+        Assert.IsNull(xmp.SelectSingleNode("//dc:creator", nsmgr));
+    } // !NoAuthorWithoutSellerName()
 
 
     [TestMethod]
@@ -128,10 +146,11 @@ public sealed class ReviewFixPdfTests : TestBase
     } // !FindInstalledFontRespectsStyle()
 
 
-    private static async Task<(PdfDocument Document, XmlDocument Xmp)> _SaveAndOpenAsync(ZUGFeRDVersion version, Profile profile, string sourceFile = "dummy.pdf")
+    private static async Task<(PdfDocument Document, XmlDocument Xmp)> _SaveAndOpenAsync(ZUGFeRDVersion version, Profile profile, string sourceFile = "dummy.pdf", Action<InvoiceDescriptor>? configure = null)
     {
         var sourcePath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\" + sourceFile);
         var descriptor = InvoiceProvider.CreateInvoice();
+        configure?.Invoke(descriptor);
 
         using var output = new MemoryStream();
         using (var source = File.OpenRead(sourcePath))

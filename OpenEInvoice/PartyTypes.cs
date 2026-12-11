@@ -37,7 +37,9 @@ internal enum PartyTypes
     BuyerAgentTradeParty,
     InvoicerTradeParty,
     PayerTradeParty,
-    SellerTaxRepresentativeTradeParty
+    SellerTaxRepresentativeTradeParty,
+    ManufacturerTradeParty,
+    ItemSellerTradeParty
 }
 
 internal static class PartyTypeExtensions

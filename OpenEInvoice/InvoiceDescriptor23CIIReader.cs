@@ -374,7 +374,9 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                 ID = XmlUtils.NodeAsString(payerPartyDebtorFinancialAccountNode, ".//ram:ProprietaryID", nsmgr),
                 IBAN = XmlUtils.NodeAsString(payerPartyDebtorFinancialAccountNode, ".//ram:IBANID", nsmgr),
                 Bankleitzahl = XmlUtils.NodeAsString(payerPartyDebtorFinancialAccountNode, ".//ram:GermanBankleitzahlID", nsmgr),
-                BankName = XmlUtils.NodeAsString(payerPartyDebtorFinancialAccountNode, ".//ram:Name", nsmgr)
+                BankName = XmlUtils.NodeAsString(payerPartyDebtorFinancialAccountNode, ".//ram:Name", nsmgr),
+                Name = XmlUtils.NodeAsString(payerPartyDebtorFinancialAccountNode, "./ram:AccountName", nsmgr), // BT-216
+                BIC = XmlUtils.NodeAsString(specifiedTradeSettlementPaymentMeansNode, "./ram:PayerSpecifiedDebtorFinancialInstitution/ram:BICID", nsmgr) // BT-215
             };
 
             retval._AddDebitorFinancialAccount(account);
@@ -382,7 +384,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
 
         foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax", nsmgr))
         {
-            retval._AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr, 0).Value,
+            var tax = retval._AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr, 0).Value,
                     XmlUtils.NodeAsDecimal(node, ".//ram:RateApplicablePercent", nsmgr, 0).Value,
                     XmlUtils.NodeAsDecimal(node, ".//ram:CalculatedAmount", nsmgr, 0).Value,
                     XmlUtils.NodeAsString(node, ".//ram:TypeCode", nsmgr).StringToNullableEnum<TaxTypes>(),
@@ -390,17 +392,19 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                     XmlUtils.NodeAsDecimal(node, ".//ram:AllowanceChargeBasisAmount", nsmgr),
                     XmlUtils.NodeAsString(node, ".//ram:ExemptionReasonCode", nsmgr).StringToNullableEnum<TaxExemptionReasonCodes>(),
                     XmlUtils.NodeAsString(node, ".//ram:ExemptionReason", nsmgr),
-                    XmlUtils.NodeAsDecimal(node, ".//ram:LineTotalBasisAmount", nsmgr))
-                .SetTaxPointDate(XmlUtils.NodeAsDateTime(node, ".//ram:TaxPointDate/udt:DateString", nsmgr),
-                    XmlUtils.NodeAsString(node, ".//ram:DueDateTypeCode", nsmgr).StringToNullableEnum<DateTypeCodes>());
+                    XmlUtils.NodeAsDecimal(node, ".//ram:LineTotalBasisAmount", nsmgr));
+            tax.SetTaxPointDate(XmlUtils.NodeAsDateTime(node, ".//ram:TaxPointDate/udt:DateString", nsmgr),
+                XmlUtils.NodeAsString(node, ".//ram:DueDateTypeCode", nsmgr).StringToNullableEnum<DateTypeCodes>());
+            tax.BasisAmountIncludingVAT = XmlUtils.NodeAsDecimal(node, "./ram:GrandTotalAmount", nsmgr); // BT-X-629
         }
 
         foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge", nsmgr))
         {
+            AbstractTradeAllowanceCharge allowanceCharge;
             var chargeIndicator = XmlUtils.NodeAsBool(node, ".//ram:ChargeIndicator", nsmgr);
             if (chargeIndicator) // charge
             {
-                retval._AddTradeCharge(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr),
+                allowanceCharge = retval._AddTradeCharge(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr),
                     retval.Currency,
                     XmlUtils.NodeAsDecimal(node, ".//ram:ActualAmount", nsmgr, 0).Value,
                     XmlUtils.NodeAsDecimal(node, ".//ram:CalculationPercent", nsmgr),
@@ -408,11 +412,11 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                     XmlUtils.NodeAsString(node, ".//ram:CategoryTradeTax/ram:TypeCode", nsmgr).StringToNullableEnum<TaxTypes>(),
                     XmlUtils.NodeAsString(node, ".//ram:CategoryTradeTax/ram:CategoryCode", nsmgr).StringToNullableEnum<TaxCategoryCodes>(),
                     XmlUtils.NodeAsDecimal(node, ".//ram:CategoryTradeTax/ram:RateApplicablePercent", nsmgr, 0).Value,
-                    XmlUtils.NodeAsString(node, "./ram:ReasonCode", nsmgr).StringToNullableEnum<ChargeReasonCodes>());
+                    XmlUtils.NodeAsString(node, "./ram:ReasonCode[not(@listID='5153')]", nsmgr).StringToNullableEnum<ChargeReasonCodes>());
             }
             else // allowance
             {
-                retval._AddTradeAllowance(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr),
+                allowanceCharge = retval._AddTradeAllowance(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr),
                     retval.Currency,
                     XmlUtils.NodeAsDecimal(node, ".//ram:ActualAmount", nsmgr, 0).Value,
                     XmlUtils.NodeAsDecimal(node, ".//ram:CalculationPercent", nsmgr),
@@ -422,15 +426,22 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                     XmlUtils.NodeAsDecimal(node, ".//ram:CategoryTradeTax/ram:RateApplicablePercent", nsmgr, 0).Value,
                     XmlUtils.NodeAsString(node, "./ram:ReasonCode", nsmgr).StringToNullableEnum<AllowanceReasonCodes>());
             }
+
+            // BT-173..BT-176 (Factur-X 1.09+ / ZUGFeRD 2.5+), BT-X-627, BT-X-628 (Factur-X 1.10 / ZUGFeRD 2.6)
+            _readChargeTaxExtensions(allowanceCharge, node.SelectSingleNode("./ram:CategoryTradeTax", nsmgr), nsmgr);
+            _readNonVATTaxCode(allowanceCharge, node, nsmgr); // BT-177-1
         }
 
         foreach (XmlNode node in doc.SelectNodes("//ram:SpecifiedLogisticsServiceCharge", nsmgr))
         {
-            retval._AddLogisticsServiceCharge(XmlUtils.NodeAsDecimal(node, ".//ram:AppliedAmount", nsmgr, 0).Value,
+            var serviceCharge = retval._AddLogisticsServiceCharge(XmlUtils.NodeAsDecimal(node, ".//ram:AppliedAmount", nsmgr, 0).Value,
                 XmlUtils.NodeAsString(node, ".//ram:Description", nsmgr),
                 XmlUtils.NodeAsString(node, ".//ram:AppliedTradeTax/ram:TypeCode", nsmgr).StringToNullableEnum<TaxTypes>(),
                 XmlUtils.NodeAsString(node, ".//ram:AppliedTradeTax/ram:CategoryCode", nsmgr).StringToNullableEnum<TaxCategoryCodes>(),
                 XmlUtils.NodeAsDecimal(node, ".//ram:AppliedTradeTax/ram:RateApplicablePercent", nsmgr, 0).Value);
+
+            // BT-X-591, BT-X-592 (Factur-X 1.09+ / ZUGFeRD 2.5+), BT-X-630 (Factur-X 1.10 / ZUGFeRD 2.6)
+            _readChargeTaxExtensions(serviceCharge, node.SelectSingleNode("./ram:AppliedTradeTax", nsmgr), nsmgr);
         }
 
         foreach (XmlNode invoiceReferencedDocumentNodes in doc.DocumentElement.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:InvoiceReferencedDocument", nsmgr))
@@ -502,6 +513,13 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
         retval.RoundingAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:RoundingAmount", nsmgr);
         retval.TotalPrepaidAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TotalPrepaidAmount", nsmgr);
         retval.DuePayableAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:DuePayableAmount", nsmgr);
+
+        // BG-34 (Factur-X 1.09+ / ZUGFeRD 2.5+)
+        foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedFinancialAdjustment", nsmgr))
+        {
+            retval.AddFinancialAdjustment(XmlUtils.NodeAsString(node, "./ram:Reason", nsmgr),
+                XmlUtils.NodeAsDecimal(node, "./ram:ActualAmount", nsmgr, 0).Value);
+        }
 
         foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr))
         {
@@ -601,6 +619,14 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             };
         }
 
+        // BG-X-23, orders of the final customer (Extended)
+        foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeAgreement/ram:UltimateCustomerOrderReferencedDocument", nsmgr))
+        {
+            retval.AddUltimateCustomerOrderReferencedDocument(
+                XmlUtils.NodeAsString(node, "./ram:IssuerAssignedID", nsmgr),
+                DataTypeReader.ReadFormattedIssueDateTime(node, "./ram:FormattedIssueDateTime", nsmgr));
+        }
+
         foreach (XmlNode node in doc.SelectNodes("//ram:IncludedSupplyChainTradeLineItem", nsmgr))
         {
             retval._AddTradeLineItem(_parseTradeLineItem(node, retval.Currency, nsmgr));
@@ -669,10 +695,10 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             TaxPercent = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:ApplicableTradeTax/ram:RateApplicablePercent", nsmgr, 0).Value,
             TaxExemptionReasonCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:ApplicableTradeTax/ram:ExemptionReasonCode", nsmgr).StringToNullableEnum<TaxExemptionReasonCodes>(),
             TaxExemptionReason = XmlUtils.NodeAsString(tradeLineItem, ".//ram:ApplicableTradeTax/ram:ExemptionReason", nsmgr),
-            NetUnitPrice = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:NetPriceProductTradePrice/ram:ChargeAmount", nsmgr) ?? 0m,
-            NetQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:NetPriceProductTradePrice/ram:BasisQuantity", nsmgr),
-            GrossUnitPrice = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:GrossPriceProductTradePrice/ram:ChargeAmount", nsmgr),
-            GrossQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:GrossPriceProductTradePrice/ram:BasisQuantity", nsmgr),
+            NetUnitPrice = XmlUtils.NodeAsDecimal(tradeLineItem, "./ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice[not(ram:TypeCode)]/ram:ChargeAmount", nsmgr) ?? 0m,
+            NetQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, "./ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice[not(ram:TypeCode)]/ram:BasisQuantity", nsmgr),
+            GrossUnitPrice = XmlUtils.NodeAsDecimal(tradeLineItem, "./ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice[not(ram:TypeCode)]/ram:ChargeAmount", nsmgr),
+            GrossQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, "./ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice[not(ram:TypeCode)]/ram:BasisQuantity", nsmgr),
             UnitCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:BilledQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>(),
             ChargeFreeUnitCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:ChargeFreeQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>(),
             PackageUnitCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:PackageQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>(),
@@ -680,6 +706,28 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             BillingPeriodEnd = XmlUtils.NodeAsDateTime(tradeLineItem, ".//ram:BillingSpecifiedPeriod/ram:EndDateTime/udt:DateTimeString", nsmgr)
         };
 
+
+        // Factur-X 1.10 / ZUGFeRD 2.6: prices including VAT, informative prices and effective net price
+        item.GrossUnitPriceIncludingVAT = XmlUtils.NodeAsDecimal(tradeLineItem, "./ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice[not(ram:TypeCode)]/ram:IncludedTradeTax/ram:GrandTotalAmount", nsmgr); // BT-X-621
+        item.NetUnitPriceIncludingVAT = XmlUtils.NodeAsDecimal(tradeLineItem, "./ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice[not(ram:TypeCode)]/ram:IncludedTradeTax/ram:GrandTotalAmount", nsmgr); // BT-X-619
+        item.AdditionalGrossPrices.AddRange(_readAdditionalItemPrices(tradeLineItem, "./ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice[ram:TypeCode]", nsmgr)); // BT-X-617
+        item.AdditionalNetPrices.AddRange(_readAdditionalItemPrices(tradeLineItem, "./ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice[ram:TypeCode]", nsmgr)); // BT-X-618
+        item.EffectiveNetUnitPrice = XmlUtils.NodeAsDecimal(tradeLineItem, "./ram:SpecifiedLineTradeAgreement/ram:EffectiveNetProductTradePrice/ram:ChargeAmount", nsmgr); // BT-X-623
+        item.EffectiveNetQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, "./ram:SpecifiedLineTradeAgreement/ram:EffectiveNetProductTradePrice/ram:BasisQuantity", nsmgr); // BT-X-624
+
+        // BG-X-93, manufacturer (Factur-X 1.09+ / ZUGFeRD 2.5+)
+        var manufacturer = _readLineParty(tradeLineItem, "./ram:SpecifiedTradeProduct/ram:ManufacturerTradeParty", nsmgr);
+        item.Manufacturer = manufacturer.Party;
+        item.ManufacturerContact = manufacturer.Contact;
+        item.ManufacturerElectronicAddress = manufacturer.ElectronicAddress;
+        item.ManufacturerTaxRegistrations.AddRange(manufacturer.TaxRegistrations);
+
+        // BG-X-90, seller on line level
+        var itemSeller = _readLineParty(tradeLineItem, "./ram:SpecifiedLineTradeAgreement/ram:ItemSellerTradeParty", nsmgr);
+        item.ItemSeller = itemSeller.Party;
+        item.ItemSellerContact = itemSeller.Contact;
+        item.ItemSellerElectronicAddress = itemSeller.ElectronicAddress;
+        item.ItemSellerTaxRegistrations.AddRange(itemSeller.TaxRegistrations);
 
         if (!string.IsNullOrWhiteSpace(parentLineId))
         {
@@ -694,8 +742,12 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             {
                 item.ApplicableProductCharacteristics.Add(new ApplicableProductCharacteristic()
                 {
+                    TypeCode = XmlUtils.NodeAsString(applicableProductCharacteristic, "./ram:TypeCode", nsmgr, null), // BT-X-11
+                    TypeCodeListID = XmlUtils.NodeAsString(applicableProductCharacteristic, "./ram:TypeCode/@listID", nsmgr, null), // BT-X-11-1
                     Description = XmlUtils.NodeAsString(applicableProductCharacteristic, ".//ram:Description", nsmgr),
-                    Value = XmlUtils.NodeAsString(applicableProductCharacteristic, ".//ram:Value", nsmgr)
+                    Value = XmlUtils.NodeAsString(applicableProductCharacteristic, ".//ram:Value", nsmgr),
+                    ValueMeasure = XmlUtils.NodeAsDecimal(applicableProductCharacteristic, "./ram:ValueMeasure", nsmgr), // BT-X-12
+                    ValueMeasureUnitCode = XmlUtils.NodeAsString(applicableProductCharacteristic, "./ram:ValueMeasure/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>() // BT-X-12-0
                 });
             }
         }
@@ -747,6 +799,15 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             };
         }
 
+        // BG-X-5, orders of the final customer (Extended)
+        foreach (XmlNode ultimateCustomerOrderNode in tradeLineItem.SelectNodes("./ram:SpecifiedLineTradeAgreement/ram:UltimateCustomerOrderReferencedDocument", nsmgr))
+        {
+            item.AddUltimateCustomerOrderReferencedDocument(
+                XmlUtils.NodeAsString(ultimateCustomerOrderNode, "./ram:IssuerAssignedID", nsmgr),
+                DataTypeReader.ReadFormattedIssueDateTime(ultimateCustomerOrderNode, "./ram:FormattedIssueDateTime", nsmgr),
+                XmlUtils.NodeAsString(ultimateCustomerOrderNode, "./ram:LineID", nsmgr, null));
+        }
+
         // read SpecifiedLineTradeSettlement
         if (tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeSettlement", nsmgr) != null)
         {
@@ -764,7 +825,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                 var actualAmount = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./ram:ActualAmount", nsmgr, 0).Value;
                 var reason = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./ram:Reason", nsmgr);
                 var chargePercentage = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./ram:CalculationPercent", nsmgr, null);
-                var reasonCode = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./ram:ReasonCode", nsmgr);
+                var reasonCode = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./ram:ReasonCode[not(@listID='5153')]", nsmgr);
 
                 if (chargeIndicator) // charge
                 {
@@ -784,6 +845,10 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                         reason,
                         reasonCode.StringToNullableEnum<AllowanceReasonCodes>());
                 }
+
+                // BT-X-625, BT-X-626 (Factur-X 1.10 / ZUGFeRD 2.6)
+                item.SpecifiedTradeAllowanceCharges[item.SpecifiedTradeAllowanceCharges.Count - 1].AmountIncludingVAT = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./ram:CategoryTradeTax/ram:GrandTotalAmount", nsmgr);
+                _readNonVATTaxCode(item.SpecifiedTradeAllowanceCharges[item.SpecifiedTradeAllowanceCharges.Count - 1], specifiedTradeAllowanceChargeNode, nsmgr); // BT-193-1
             }
 
             var specifiedTradeSettlementLineMonetarySummationNode = tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeSettlementLineMonetarySummation", nsmgr);
@@ -793,7 +858,15 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                 item.TotalAllowanceChargeAmount = XmlUtils.NodeAsDecimal(specifiedTradeSettlementLineMonetarySummationNode, "./ram:TotalAllowanceChargeAmount", nsmgr);
             }
 
-            // Not supported: the line InvoiceReferencedDocument (BG-X-48), Extended
+            // BG-X-48, preceding invoices on line level (Extended)
+            foreach (XmlNode invoiceReferencedDocumentNode in tradeLineItem.SelectNodes("./ram:SpecifiedLineTradeSettlement/ram:InvoiceReferencedDocument", nsmgr))
+            {
+                item.AddInvoiceReferencedDocument(
+                    XmlUtils.NodeAsString(invoiceReferencedDocumentNode, "./ram:IssuerAssignedID", nsmgr),
+                    DataTypeReader.ReadFormattedIssueDateTime(invoiceReferencedDocumentNode, "./ram:FormattedIssueDateTime", nsmgr),
+                    XmlUtils.NodeAsString(invoiceReferencedDocumentNode, "./ram:TypeCode", nsmgr).StringToNullableEnum<InvoiceType>(),
+                    XmlUtils.NodeAsString(invoiceReferencedDocumentNode, "./ram:LineID", nsmgr, null));
+            }
         }
 
         // BG-X-3 (Extended)
@@ -830,7 +903,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             }
         }
 
-        var appliedTradeAllowanceChargeNodes = tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge", nsmgr);
+        var appliedTradeAllowanceChargeNodes = tradeLineItem.SelectNodes("./ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice[not(ram:TypeCode)]/ram:AppliedTradeAllowanceCharge", nsmgr);
         foreach (XmlNode appliedTradeAllowanceChargeNode in appliedTradeAllowanceChargeNodes)
         {
             var chargeIndicator = XmlUtils.NodeAsBool(appliedTradeAllowanceChargeNode, "./ram:ChargeIndicator/udt:Indicator", nsmgr);
@@ -843,6 +916,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             var actualAmount = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:ActualAmount", nsmgr, 0).Value;
             var reason = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:Reason", nsmgr);
             var chargePercentage = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:CalculationPercent", nsmgr, null);
+            var reasonCode = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:ReasonCode[not(@listID='5153')]", nsmgr); // BT-X-313, BT-X-314
 
             if (chargeIndicator) // charge
             {
@@ -850,7 +924,8 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                     basisAmount,
                     actualAmount,
                     chargePercentage,
-                    reason);
+                    reason,
+                    reasonCode.StringToNullableEnum<ChargeReasonCodes>());
             }
             else // allowance
             {
@@ -858,8 +933,13 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
                     basisAmount,
                     actualAmount,
                     chargePercentage,
-                    reason);
+                    reason,
+                    reasonCode.StringToNullableEnum<AllowanceReasonCodes>());
             }
+
+            // BT-X-620, BT-X-622 (Factur-X 1.10 / ZUGFeRD 2.6)
+            item.TradeAllowanceCharges[item.TradeAllowanceCharges.Count - 1].AmountIncludingVAT = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:CategoryTradeTax/ram:GrandTotalAmount", nsmgr);
+            _readNonVATTaxCode(item.TradeAllowanceCharges[item.TradeAllowanceCharges.Count - 1], appliedTradeAllowanceChargeNode, nsmgr); // BT-X-616-1
         }
 
         if (!item.UnitCode.HasValue)
@@ -901,6 +981,99 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
 
         return item;
     } // !_parseTradeLineItem()
+
+
+    /// <summary>
+    /// Reads the exemption reason and the amount including VAT of a document level allowance/charge
+    /// or of a logistics service charge (BT-173..BT-176, BT-X-591, BT-X-592, BT-X-627, BT-X-628, BT-X-630)
+    /// </summary>
+    private static void _readChargeTaxExtensions(Charge charge, XmlNode taxNode, XmlNamespaceManager nsmgr)
+    {
+        if (taxNode == null)
+        {
+            return;
+        }
+
+        charge.Tax.ExemptionReason = XmlUtils.NodeAsString(taxNode, "./ram:ExemptionReason", nsmgr, null);
+        charge.Tax.ExemptionReasonCode = XmlUtils.NodeAsString(taxNode, "./ram:ExemptionReasonCode", nsmgr).StringToNullableEnum<TaxExemptionReasonCodes>();
+        charge.AmountIncludingVAT = XmlUtils.NodeAsDecimal(taxNode, "./ram:GrandTotalAmount", nsmgr);
+    } // !_readChargeTaxExtensions()
+
+
+    /// <summary>
+    /// Reads a party on line level (seller on line level BG-X-90, manufacturer BG-X-93) together with its
+    /// contact, electronic address and tax registrations
+    /// </summary>
+    private static (Party Party, Contact Contact, ElectronicAddress ElectronicAddress, List<TaxRegistration> TaxRegistrations) _readLineParty(XmlNode tradeLineItem, string path, XmlNamespaceManager nsmgr)
+    {
+        var taxRegistrations = new List<TaxRegistration>();
+        var party = _nodeAsParty(tradeLineItem, path, nsmgr);
+        if (party == null)
+        {
+            return (null, null, null, taxRegistrations);
+        }
+
+        var contact = _nodeAsContact(tradeLineItem, path + "/ram:DefinedTradeContact", nsmgr);
+
+        ElectronicAddress electronicAddress = null;
+        var addressScheme = XmlUtils.NodeAsString(tradeLineItem, path + "/ram:URIUniversalCommunication/ram:URIID/@schemeID", nsmgr)
+            .StringToNullableEnum<ElectronicAddressSchemeIdentifiers>();
+        if (addressScheme.HasValue)
+        {
+            electronicAddress = new ElectronicAddress()
+            {
+                Address = XmlUtils.NodeAsString(tradeLineItem, path + "/ram:URIUniversalCommunication/ram:URIID", nsmgr),
+                ElectronicAddressSchemeID = addressScheme.Value
+            };
+        }
+
+        foreach (XmlNode taxRegistrationNode in tradeLineItem.SelectNodes(path + "/ram:SpecifiedTaxRegistration", nsmgr))
+        {
+            taxRegistrations.Add(new TaxRegistration()
+            {
+                No = XmlUtils.NodeAsString(taxRegistrationNode, "./ram:ID", nsmgr),
+                SchemeID = XmlUtils.NodeAsString(taxRegistrationNode, "./ram:ID/@schemeID", nsmgr).StringToEnum<TaxRegistrationSchemeID>()
+            });
+        }
+
+        return (party, contact, electronicAddress, taxRegistrations);
+    } // !_readLineParty()
+
+
+    /// <summary>
+    /// Reads a non-VAT tax code of a charge (ReasonCode with listID 5153; BT-177-1, BT-193-1, BT-X-616-1)
+    /// </summary>
+    private static void _readNonVATTaxCode(AbstractTradeAllowanceCharge allowanceCharge, XmlNode allowanceChargeNode, XmlNamespaceManager nsmgr)
+    {
+        if (allowanceCharge is TradeCharge charge)
+        {
+            charge.NonVATTaxCode = XmlUtils.NodeAsString(allowanceChargeNode, "./ram:ReasonCode[@listID='5153']", nsmgr).StringToNullableEnum<TaxTypes>();
+        }
+    } // !_readNonVATTaxCode()
+
+
+    /// <summary>
+    /// Reads the informative gross or net prices with price type code (BT-X-617, BT-X-618; Factur-X 1.10 / ZUGFeRD 2.6)
+    /// </summary>
+    private static IEnumerable<ItemPrice> _readAdditionalItemPrices(XmlNode tradeLineItem, string xpath, XmlNamespaceManager nsmgr)
+    {
+        foreach (XmlNode priceNode in tradeLineItem.SelectNodes(xpath, nsmgr))
+        {
+            var typeCode = XmlUtils.NodeAsString(priceNode, "./ram:TypeCode", nsmgr).StringToNullableEnum<PriceTypeCodes>();
+            if (!typeCode.HasValue)
+            {
+                continue;
+            }
+
+            yield return new ItemPrice()
+            {
+                TypeCode = typeCode.Value,
+                Amount = XmlUtils.NodeAsDecimal(priceNode, "./ram:ChargeAmount", nsmgr) ?? 0m,
+                BasisQuantity = XmlUtils.NodeAsDecimal(priceNode, "./ram:BasisQuantity", nsmgr),
+                AmountIncludingVAT = XmlUtils.NodeAsDecimal(priceNode, "./ram:IncludedTradeTax/ram:GrandTotalAmount", nsmgr)
+            };
+        }
+    } // !_readAdditionalItemPrices()
 
 
     private static LegalOrganization _nodeAsLegalOrganization(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr = null)

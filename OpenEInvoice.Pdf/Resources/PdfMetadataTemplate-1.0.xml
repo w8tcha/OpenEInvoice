@@ -13,7 +13,7 @@
 		</dc:title>
 		<dc:creator>
 			<rdf:Seq>
-				<rdf:li>S2 Industries</rdf:li>
+				<rdf:li>{{Author}}</rdf:li>
 			</rdf:Seq>
 		</dc:creator>
 		<dc:description>

@@ -37,4 +37,17 @@ public abstract class Charge
     /// </summary>
     /// <value></value>
     public decimal Amount { get; set; }
+
+
+    /// <summary>
+    /// Amount of the allowance or charge including VAT.
+    /// Informative, for invoices that are based on prices including VAT.
+    ///
+    /// Item price allowance/charge: BT-X-620/BT-X-622,
+    /// invoice line allowance/charge: BT-X-625/BT-X-626,
+    /// document level allowance/charge: BT-X-627/BT-X-628,
+    /// logistics service charge: BT-X-630
+    /// (Factur-X 1.10 / ZUGFeRD 2.6, Extended profile only)
+    /// </summary>
+    public decimal? AmountIncludingVAT { get; set; }
 }

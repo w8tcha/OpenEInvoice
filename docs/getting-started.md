@@ -24,7 +24,7 @@ Since there are a lot of terms and standards around electronic invoices, I'd lik
 
 - ZUGFeRD was developed by a German initiative as a standard for electronic invoices (https://www.ferd-net.de/).
 
-- ZUGFeRD 2.1 is identical to the German/French cooperation Factur-X (ZUGFeRD 2.1 = Factur-X 1.0) (https://www.ferd-net.de/en/standards/zugferd/factur-x).
+- ZUGFeRD 2.1 is identical to the German/French cooperation Factur-X (ZUGFeRD 2.1 = Factur-X 1.0) (https://www.ferd-net.de/en/standards/zugferd/factur-x/zugferd-version-archive).
 
 - The standard Factur-X 1.0 (respectively ZUGFeRD 2.1) is conform with the European norm EN 16931.
 
@@ -35,6 +35,8 @@ Since there are a lot of terms and standards around electronic invoices, I'd lik
 - This means that both Factur-X 1.0 (respectively ZUGFeRD 2.1) and XRechnung are conform with EN 16931. This does not automatically result that those invoices are per se identical.
 
 - To achieve compatibility, ZUGFeRD 2.1.1 introduced a XRechnung reference profile to guarantee compatibility between the two sister formats.
+
+- The current releases are ZUGFeRD 2.6 (= Factur-X 1.10, valid from 4 January 2027) and XRechnung 3.0.2. The library writes ZUGFeRD 2.x/ Factur-X 1.x with `ZUGFeRDVersion.Version23` and validates its output against these releases.
 
 
 
@@ -162,21 +164,21 @@ A description of the fields can be found in the following documents:
 
 
 
-[https://docs.peppol.eu/edelivery/policies/PEPPOL-EDN-Policy-for-use-of-identifiers-4.3.0-2024-10-03.pdf](https://docs.peppol.eu/edelivery/policies/PEPPOL-EDN-Policy-for-use-of-identifiers-4.3.0-2024-10-03.pdf)
+[https://docs.peppol.eu/edelivery/policies/Peppol-EDN-Policy-for-use-of-identifiers-4.4.0-2025-02-06.pdf](https://docs.peppol.eu/edelivery/policies/Peppol-EDN-Policy-for-use-of-identifiers-4.4.0-2025-02-06.pdf)
 
 
 
 
 
-In Luxembourg, it has been mandatory since this year to process all invoices via Peppol:
+In Luxembourg, invoices to public bodies have to be sent electronically (e.g. via Peppol):
 
 
 
-https://gouvernement.lu/de/dossiers.gouv/_digitalisation%2Bde%2Bdossiers%2B2021%2Bfacturation-electronique.html
+https://efacturation.public.lu/en.html
 
 
 
-In Germany, this has so far only been necessary for invoices in the course of a public contract from the federal government:
+In Germany, Peppol is one of the transmission channels for invoices to the federal administration:
 
 
 

@@ -91,6 +91,14 @@ public class Tax
     /// </summary>
     public DateTypeCodes? DueDateTypeCode { get; set; }
 
+    /// <summary>
+    /// VAT category taxable amount including VAT (BT-116 plus BT-117) of a VAT breakdown.
+    /// Informative, for invoices that are based on prices including VAT.
+    ///
+    /// BT-X-629 (Factur-X 1.10 / ZUGFeRD 2.6, Extended profile only)
+    /// </summary>
+    public decimal? BasisAmountIncludingVAT { get; set; }
+
 
     /// <summary>
     /// The tax point is usually the date goods were supplied or services completed (the 'basic tax point'). There are

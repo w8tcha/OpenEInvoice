@@ -107,6 +107,13 @@ public class InvoiceDescriptor
     public SpecifiedProcuringProject SpecifiedProcuringProject { get; set; }
 
     /// <summary>
+    /// Orders of the final customer
+    ///
+    /// BG-X-23 (Extended profile only)
+    /// </summary>
+    public List<UltimateCustomerOrderReferencedDocument> UltimateCustomerOrderReferencedDocuments { get; internal set; } = [];
+
+    /// <summary>
     /// Currency of the invoice
     ///
     /// BT-5
@@ -466,6 +473,14 @@ public class InvoiceDescriptor
     /// BG-X-45
     /// </summary>
     public List<AdvancePayment> AdvancePayments { get; internal set; } = [];
+
+    /// <summary>
+    /// Charges collected on behalf of a third party. They are not part of the invoice total (BT-112)
+    /// but are added to the amount due for payment (BT-115).
+    ///
+    /// BG-34 (Factur-X 1.09+ / ZUGFeRD 2.5+, Extended profile only)
+    /// </summary>
+    public List<FinancialAdjustment> FinancialAdjustments { get; internal set; } = [];
 
     /// <summary>
     /// A group of business terms providing information about a preceding invoices.
@@ -1122,9 +1137,9 @@ public class InvoiceDescriptor
     } // !SetContractReferencedDocument()
 
 
-    internal void _AddLogisticsServiceCharge(decimal amount, string description, TaxTypes? taxTypeCode, TaxCategoryCodes? taxCategoryCode, decimal taxPercent)
+    internal ServiceCharge _AddLogisticsServiceCharge(decimal amount, string description, TaxTypes? taxTypeCode, TaxCategoryCodes? taxCategoryCode, decimal taxPercent)
     {
-        ServiceCharges.Add(new ServiceCharge()
+        var retval = new ServiceCharge()
         {
             Description = description,
             Amount = amount,
@@ -1134,7 +1149,9 @@ public class InvoiceDescriptor
                 TypeCode = taxTypeCode,
                 Percent = taxPercent
             }
-        });
+        };
+        ServiceCharges.Add(retval);
+        return retval;
     } // !AddLogisticsServiceCharge()
 
 
@@ -1160,9 +1177,9 @@ public class InvoiceDescriptor
     /// <param name="taxTypeCode">Type of tax</param>
     /// <param name="taxCategoryCode">Tax category</param>
     /// <param name="taxPercent">Tax percentage</param>
-    public void AddLogisticsServiceCharge(decimal amount, string description, TaxTypes taxTypeCode, TaxCategoryCodes taxCategoryCode, decimal taxPercent)
+    public ServiceCharge AddLogisticsServiceCharge(decimal amount, string description, TaxTypes taxTypeCode, TaxCategoryCodes taxCategoryCode, decimal taxPercent)
     {
-        _AddLogisticsServiceCharge(amount, description, taxTypeCode, taxCategoryCode, taxPercent);
+        return _AddLogisticsServiceCharge(amount, description, taxTypeCode, taxCategoryCode, taxPercent);
     } // !AddLogisticsServiceCharge()        
 
 
@@ -1179,19 +1196,19 @@ public class InvoiceDescriptor
     /// <param name="taxCategoryCode">Tax category</param>
     /// <param name="taxPercent">Tax percentage</param>
     /// <param name="reasonCode">Optional reason code</param>
-    public void AddTradeAllowance(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount,
+    public TradeAllowance AddTradeAllowance(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount,
         string reason, TaxTypes taxTypeCode, TaxCategoryCodes taxCategoryCode, decimal taxPercent,
         AllowanceReasonCodes? reasonCode = null)
     {
-        _AddTradeAllowance(basisAmount, currency, actualAmount, reason, taxTypeCode, taxCategoryCode, taxPercent, reasonCode);
+        return _AddTradeAllowance(basisAmount, currency, actualAmount, reason, taxTypeCode, taxCategoryCode, taxPercent, reasonCode);
     } // !AddTradeAllowance()
 
 
-    internal void _AddTradeAllowance(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount,
+    internal TradeAllowance _AddTradeAllowance(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount,
         string reason, TaxTypes? taxTypeCode, TaxCategoryCodes? taxCategoryCode, decimal taxPercent,
         AllowanceReasonCodes? reasonCode = null)
     {
-        TradeAllowanceCharges.Add(new TradeAllowance()
+        var retval = new TradeAllowance()
         {
             Reason = reason,
             ReasonCode = reasonCode,
@@ -1206,7 +1223,9 @@ public class InvoiceDescriptor
                 TypeCode = taxTypeCode,
                 Percent = taxPercent
             }
-        });
+        };
+        TradeAllowanceCharges.Add(retval);
+        return retval;
     } // !AddTradeAllowance()
 
 
@@ -1224,21 +1243,21 @@ public class InvoiceDescriptor
     /// <param name="taxCategoryCode">Tax category</param>
     /// <param name="taxPercent">Tax percentage</param>
     /// <param name="reasonCode">Optional reason code</param>
-    public void AddTradeCharge(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount,
+    public TradeCharge AddTradeCharge(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount,
         decimal? chargePercentage,
         string reason, TaxTypes taxTypeCode, TaxCategoryCodes taxCategoryCode, decimal taxPercent,
         ChargeReasonCodes? reasonCode = null)
     {
-        _AddTradeCharge(basisAmount, currency, actualAmount, chargePercentage, reason, taxTypeCode, taxCategoryCode, taxPercent, reasonCode);
+        return _AddTradeCharge(basisAmount, currency, actualAmount, chargePercentage, reason, taxTypeCode, taxCategoryCode, taxPercent, reasonCode);
     } // !AddTradeCharge()
 
 
-    internal void _AddTradeCharge(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount,
+    internal TradeCharge _AddTradeCharge(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount,
         decimal? chargePercentage,
         string reason, TaxTypes? taxTypeCode, TaxCategoryCodes? taxCategoryCode, decimal taxPercent,
         ChargeReasonCodes? reasonCode = null)
     {
-        TradeAllowanceCharges.Add(new TradeCharge()
+        var retval = new TradeCharge()
         {
             Reason = reason,
             ReasonCode = reasonCode,
@@ -1253,7 +1272,9 @@ public class InvoiceDescriptor
                 TypeCode = taxTypeCode,
                 Percent = taxPercent
             }
-        });
+        };
+        TradeAllowanceCharges.Add(retval);
+        return retval;
     } // !AddTradeCharge()
 
 
@@ -1270,19 +1291,19 @@ public class InvoiceDescriptor
     /// <param name="taxCategoryCode">Tax category</param>
     /// <param name="taxPercent">Tax percentage</param>
     /// <param name="reasonCode">Optional reason code</param>
-    public void AddTradeCharge(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount,
+    public TradeCharge AddTradeCharge(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount,
         string reason, TaxTypes taxTypeCode, TaxCategoryCodes taxCategoryCode, decimal taxPercent,
         ChargeReasonCodes? reasonCode = null)
     {
-        _AddTradeCharge(basisAmount, currency, actualAmount, null, reason, taxTypeCode, taxCategoryCode, taxPercent, reasonCode);
+        return _AddTradeCharge(basisAmount, currency, actualAmount, null, reason, taxTypeCode, taxCategoryCode, taxPercent, reasonCode);
     } // !AddTradeCharge()
 
 
-    internal void _AddTradeCharge(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount,
+    internal TradeCharge _AddTradeCharge(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount,
         string reason, TaxTypes? taxTypeCode, TaxCategoryCodes? taxCategoryCode, decimal taxPercent,
         ChargeReasonCodes? reasonCode = null)
     {
-        TradeAllowanceCharges.Add(new TradeCharge()
+        var retval = new TradeCharge()
         {
             Reason = reason,
             ReasonCode = reasonCode,
@@ -1297,7 +1318,9 @@ public class InvoiceDescriptor
                 TypeCode = taxTypeCode,
                 Percent = taxPercent
             }
-        });
+        };
+        TradeAllowanceCharges.Add(retval);
+        return retval;
     } // !AddTradeCharge()        
 
 
@@ -1315,15 +1338,15 @@ public class InvoiceDescriptor
     /// <param name="taxCategoryCode">VAT type code for document level allowance</param>
     /// <param name="taxPercent">VAT rate for the allowance</param>
     /// <param name="reasonCode">Reason code for the allowance</param>
-    public void AddTradeAllowance(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount, decimal? chargePercentage, string reason, TaxTypes taxTypeCode, TaxCategoryCodes taxCategoryCode, decimal taxPercent, AllowanceReasonCodes? reasonCode = null)
+    public TradeAllowance AddTradeAllowance(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount, decimal? chargePercentage, string reason, TaxTypes taxTypeCode, TaxCategoryCodes taxCategoryCode, decimal taxPercent, AllowanceReasonCodes? reasonCode = null)
     {
-        _AddTradeAllowance(basisAmount, currency, actualAmount, chargePercentage, reason, taxTypeCode, taxCategoryCode, taxPercent, reasonCode);
+        return _AddTradeAllowance(basisAmount, currency, actualAmount, chargePercentage, reason, taxTypeCode, taxCategoryCode, taxPercent, reasonCode);
     } // !AddTradeAllowance()
 
 
-    internal void _AddTradeAllowance(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount, decimal? chargePercentage, string reason, TaxTypes? taxTypeCode, TaxCategoryCodes? taxCategoryCode, decimal taxPercent, AllowanceReasonCodes? reasonCode = null)
+    internal TradeAllowance _AddTradeAllowance(decimal? basisAmount, CurrencyCodes currency, decimal actualAmount, decimal? chargePercentage, string reason, TaxTypes? taxTypeCode, TaxCategoryCodes? taxCategoryCode, decimal taxPercent, AllowanceReasonCodes? reasonCode = null)
     {
-        TradeAllowanceCharges.Add(new TradeAllowance()
+        var retval = new TradeAllowance()
         {
             Reason = reason,
             ReasonCode = reasonCode,
@@ -1338,7 +1361,9 @@ public class InvoiceDescriptor
                 TypeCode = taxTypeCode,
                 Percent = taxPercent
             }
-        });
+        };
+        TradeAllowanceCharges.Add(retval);
+        return retval;
     } // !AddTradeAllowance()
 
 
@@ -1487,6 +1512,71 @@ public class InvoiceDescriptor
     {
         return AdvancePayments;
     } // !GetAdvancePayments()
+
+
+    /// <summary>
+    /// Adds a charge that is collected on behalf of a third party. The amount is not part of the
+    /// invoice total (BT-112) but is added to the amount due for payment (BT-115).
+    ///
+    /// BG-34 (Factur-X 1.09+ / ZUGFeRD 2.5+, Extended profile only)
+    /// </summary>
+    /// <param name="reason">Description of the charge (BT-180)</param>
+    /// <param name="amount">Amount collected on behalf of the third party (BT-179)</param>
+    /// <returns>The financial adjustment that was added</returns>
+    public FinancialAdjustment AddFinancialAdjustment(string reason, decimal amount)
+    {
+        var retval = new FinancialAdjustment()
+        {
+            Reason = reason,
+            Amount = amount
+        };
+        FinancialAdjustments.Add(retval);
+        return retval;
+    } // !AddFinancialAdjustment()
+
+
+    /// <summary>
+    /// Adds a reference to an order of the final customer
+    ///
+    /// BG-X-23 (Extended profile only)
+    /// </summary>
+    /// <param name="id">Order number of the final customer (BT-X-150)</param>
+    /// <param name="issueDateTime">Order date (BT-X-151)</param>
+    /// <returns>The reference that was added</returns>
+    public UltimateCustomerOrderReferencedDocument AddUltimateCustomerOrderReferencedDocument(string id, DateTime? issueDateTime = null)
+    {
+        var retval = new UltimateCustomerOrderReferencedDocument()
+        {
+            ID = id,
+            IssueDateTime = issueDateTime
+        };
+        UltimateCustomerOrderReferencedDocuments.Add(retval);
+        return retval;
+    } // !AddUltimateCustomerOrderReferencedDocument()
+
+
+    /// <summary>
+    /// Gets the references to orders of the final customer
+    ///
+    /// BG-X-23
+    /// </summary>
+    /// <returns>List of references</returns>
+    public List<UltimateCustomerOrderReferencedDocument> GetUltimateCustomerOrderReferencedDocuments()
+    {
+        return UltimateCustomerOrderReferencedDocuments;
+    } // !GetUltimateCustomerOrderReferencedDocuments()
+
+
+    /// <summary>
+    /// Gets all charges collected on behalf of a third party
+    ///
+    /// BG-34
+    /// </summary>
+    /// <returns>List of financial adjustments</returns>
+    public List<FinancialAdjustment> GetFinancialAdjustments()
+    {
+        return FinancialAdjustments;
+    } // !GetFinancialAdjustments()
 
 
     /// <summary>
@@ -2136,16 +2226,21 @@ public class InvoiceDescriptor
     /// <param name="id">Optional: old German bank account no</param>
     /// <param name="bankleitzahl">Optional: old German Bankleitzahl</param>
     /// <param name="bankName">Optional: old German bank name</param>
-    public void AddDebitorFinancialAccount(string iban, string bic, string id = null, string bankleitzahl = null, string bankName = null)
+    /// <param name="name">Optional: name of the debited account (BT-216, Factur-X 1.09+ / ZUGFeRD 2.5+, Extended profile only)</param>
+    /// <returns>The bank account that was added</returns>
+    public BankAccount AddDebitorFinancialAccount(string iban, string bic, string id = null, string bankleitzahl = null, string bankName = null, string name = null)
     {
-        DebitorBankAccounts.Add(new BankAccount()
+        var retval = new BankAccount()
         {
             ID = id,
             IBAN = iban,
             BIC = bic,
             Bankleitzahl = bankleitzahl,
-            BankName = bankName
-        });
+            BankName = bankName,
+            Name = name
+        };
+        DebitorBankAccounts.Add(retval);
+        return retval;
     } // !AddDebitorFinancialAccount()
 
 

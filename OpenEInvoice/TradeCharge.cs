@@ -51,4 +51,13 @@ public class TradeCharge : AbstractTradeAllowanceCharge
     /// The reason code for the surcharge or discount
     /// </summary>
     public ChargeReasonCodes? ReasonCode { get; internal set; }
+
+    /// <summary>
+    /// Type of a non-VAT tax that is charged, e.g. an excise duty (UNTDID 5153 without VAT).
+    /// Written instead of ReasonCode, as ReasonCode with listID="5153".
+    ///
+    /// BT-177-1 (document level), BT-193-1 (invoice line), BT-X-616-1 (item price)
+    /// (Factur-X 1.10 / ZUGFeRD 2.6, Extended profile only)
+    /// </summary>
+    public TaxTypes? NonVATTaxCode { get; set; }
 }

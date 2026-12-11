@@ -29,4 +29,12 @@ public class InvoiceReferencedDocument : BaseReferencedDocument
     /// Code list UNCL 1001 restricted as BT-3.
     /// </summary>
     public InvoiceType? TypeCode { get; set; }
+
+    /// <summary>
+    /// Line of the preceding invoice that is referenced.
+    /// Only written for references on invoice line level.
+    ///
+    /// BT-X-540 (Extended profile only)
+    /// </summary>
+    public string LineID { get; set; }
 }

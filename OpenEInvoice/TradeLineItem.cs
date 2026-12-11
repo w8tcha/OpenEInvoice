@@ -211,6 +211,50 @@ public class TradeLineItem(string lineId)
     public decimal? GrossQuantity { get; set; }
 
     /// <summary>
+    /// Item gross price including VAT. Informative, for invoices that are based on prices including VAT.
+    ///
+    /// BT-X-621 (Factur-X 1.10 / ZUGFeRD 2.6, Extended profile only)
+    /// </summary>
+    public decimal? GrossUnitPriceIncludingVAT { get; set; }
+
+    /// <summary>
+    /// Item net price including VAT. Informative, for invoices that are based on prices including VAT.
+    ///
+    /// BT-X-619 (Factur-X 1.10 / ZUGFeRD 2.6, Extended profile only)
+    /// </summary>
+    public decimal? NetUnitPriceIncludingVAT { get; set; }
+
+    /// <summary>
+    /// Additional gross prices that are given for information only, e.g. the old or the new price.
+    /// The schema allows at most two of them besides the applied gross price (GrossUnitPrice).
+    ///
+    /// BT-148-00 with BT-X-617 (Factur-X 1.10 / ZUGFeRD 2.6, Extended profile only)
+    /// </summary>
+    public List<ItemPrice> AdditionalGrossPrices { get; internal set; } = [];
+
+    /// <summary>
+    /// Additional net prices that are given for information only, e.g. the old or the new price.
+    /// The schema allows at most two of them besides the applied net price (NetUnitPrice).
+    ///
+    /// BT-146-00 with BT-X-618 (Factur-X 1.10 / ZUGFeRD 2.6, Extended profile only)
+    /// </summary>
+    public List<ItemPrice> AdditionalNetPrices { get; internal set; } = [];
+
+    /// <summary>
+    /// Item effective net price, e.g. after deduction of allowances that are not part of the net price
+    ///
+    /// BT-X-623 (Factur-X 1.10 / ZUGFeRD 2.6, Extended profile only)
+    /// </summary>
+    public decimal? EffectiveNetUnitPrice { get; set; }
+
+    /// <summary>
+    /// The number of item units to which the effective net price applies; the unit code of the line is used
+    ///
+    /// BT-X-624 (Factur-X 1.10 / ZUGFeRD 2.6, Extended profile only)
+    /// </summary>
+    public decimal? EffectiveNetQuantity { get; set; }
+
+    /// <summary>
     /// Gross unit price of the item
     ///
     /// BT-148
@@ -338,6 +382,76 @@ public class TradeLineItem(string lineId)
     /// BT-159
     /// </summary>
     public CountryCodes? OriginTradeCountry { get; set; }
+
+    /// <summary>
+    /// Manufacturer of the item, e.g. in case of multiple sellers
+    ///
+    /// BG-X-93 (Factur-X 1.09+ / ZUGFeRD 2.5+, Extended profile only)
+    /// </summary>
+    public Party Manufacturer { get; set; }
+
+    /// <summary>
+    /// Contact of the manufacturer
+    ///
+    /// BG-X-94
+    /// </summary>
+    public Contact ManufacturerContact { get; set; }
+
+    /// <summary>
+    /// Electronic address of the manufacturer
+    ///
+    /// BT-X-613
+    /// </summary>
+    public ElectronicAddress ManufacturerElectronicAddress { get; set; }
+
+    /// <summary>
+    /// Tax registrations of the manufacturer (VAT ID and/ or local tax ID)
+    ///
+    /// BT-X-614, BT-X-615
+    /// </summary>
+    public List<TaxRegistration> ManufacturerTaxRegistrations { get; internal set; } = [];
+
+    /// <summary>
+    /// Seller of this line if it differs from the seller of the invoice, e.g. on marketplaces
+    ///
+    /// BG-X-90 (Extended profile only)
+    /// </summary>
+    public Party ItemSeller { get; set; }
+
+    /// <summary>
+    /// Contact of the seller of this line
+    ///
+    /// BG-X-91
+    /// </summary>
+    public Contact ItemSellerContact { get; set; }
+
+    /// <summary>
+    /// Electronic address of the seller of this line
+    ///
+    /// BT-X-586
+    /// </summary>
+    public ElectronicAddress ItemSellerElectronicAddress { get; set; }
+
+    /// <summary>
+    /// Tax registrations of the seller of this line (VAT ID and/ or local tax ID)
+    ///
+    /// BT-X-587, BT-X-588
+    /// </summary>
+    public List<TaxRegistration> ItemSellerTaxRegistrations { get; internal set; } = [];
+
+    /// <summary>
+    /// References to preceding invoices on line level, e.g. the advance invoices that are settled with this line
+    ///
+    /// BG-X-48 (Extended profile only)
+    /// </summary>
+    public List<InvoiceReferencedDocument> InvoiceReferencedDocuments { get; internal set; } = [];
+
+    /// <summary>
+    /// Orders of the final customer that this line belongs to
+    ///
+    /// BG-X-5 (Extended profile only)
+    /// </summary>
+    public List<UltimateCustomerOrderReferencedDocument> UltimateCustomerOrderReferencedDocuments { get; internal set; } = [];
 
     /// <summary>
     /// Recipient of the delivered goods. This party is optional and is written in Extended profile only
@@ -720,6 +834,74 @@ public class TradeLineItem(string lineId)
         });
         return this;
     } // !AddAdditionalReferencedDocument()
+
+
+    /// <summary>
+    /// Adds a reference to a preceding invoice on line level, e.g. an advance invoice that is settled with this line.
+    ///
+    /// BG-X-48 (Extended profile only)
+    /// </summary>
+    /// <param name="id">Number of the preceding invoice (BT-X-331)</param>
+    /// <param name="issueDateTime">Issue date of the preceding invoice (BT-X-333)</param>
+    /// <param name="typeCode">Type of the preceding invoice (BT-X-332)</param>
+    /// <param name="lineID">Referenced line of the preceding invoice (BT-X-540)</param>
+    /// <returns>The trade line item, for fluent use</returns>
+    public TradeLineItem AddInvoiceReferencedDocument(string id, DateTime? issueDateTime = null, InvoiceType? typeCode = null, string lineID = null)
+    {
+        InvoiceReferencedDocuments.Add(new InvoiceReferencedDocument()
+        {
+            ID = id,
+            IssueDateTime = issueDateTime,
+            TypeCode = typeCode,
+            LineID = lineID
+        });
+        return this;
+    } // !AddInvoiceReferencedDocument()
+
+
+    /// <summary>
+    /// Adds a reference to an order of the final customer that this line belongs to
+    ///
+    /// BG-X-5 (Extended profile only)
+    /// </summary>
+    /// <param name="id">Order number of the final customer (BT-X-43)</param>
+    /// <param name="issueDateTime">Order date (BT-X-45)</param>
+    /// <param name="lineID">Line of the final customer's order (BT-X-44)</param>
+    /// <returns>The trade line item, for fluent use</returns>
+    public TradeLineItem AddUltimateCustomerOrderReferencedDocument(string id, DateTime? issueDateTime = null, string lineID = null)
+    {
+        UltimateCustomerOrderReferencedDocuments.Add(new UltimateCustomerOrderReferencedDocument()
+        {
+            ID = id,
+            IssueDateTime = issueDateTime,
+            LineID = lineID
+        });
+        return this;
+    } // !AddUltimateCustomerOrderReferencedDocument()
+
+
+    /// <summary>
+    /// Returns the references to orders of the final customer
+    ///
+    /// BG-X-5
+    /// </summary>
+    /// <returns>List of references</returns>
+    public List<UltimateCustomerOrderReferencedDocument> GetUltimateCustomerOrderReferencedDocuments()
+    {
+        return UltimateCustomerOrderReferencedDocuments;
+    } // !GetUltimateCustomerOrderReferencedDocuments()
+
+
+    /// <summary>
+    /// Returns the references to preceding invoices on line level
+    ///
+    /// BG-X-48
+    /// </summary>
+    /// <returns>List of invoice references</returns>
+    public List<InvoiceReferencedDocument> GetInvoiceReferencedDocuments()
+    {
+        return InvoiceReferencedDocuments;
+    } // !GetInvoiceReferencedDocuments()
 
 
     /// <summary>

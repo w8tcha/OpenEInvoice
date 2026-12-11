@@ -663,5 +663,35 @@ public enum ElectronicAddressSchemeIdentifiers
     /// use <see cref="LeitwegId"/> for new invoices.
     /// </summary>
     [EnumStringValue("9958")]
-    GermanLeitwegId
+    GermanLeitwegId,
+
+    /// <summary>
+    /// OpenPeppol Service Provider Identification Scheme (SPIS)
+    /// </summary>
+    [EnumStringValue("0242")]
+    OpenPeppolServiceProviderIdentificationScheme,
+
+    /// <summary>
+    /// Tax identification number (DIČ, Slovakia)
+    /// </summary>
+    [EnumStringValue("0245")]
+    SlovakiaTaxIdentificationNumber,
+
+    /// <summary>
+    /// German Electronic Business Address
+    /// </summary>
+    [EnumStringValue("0246")]
+    GermanElectronicBusinessAddress,
+
+    /// <summary>
+    /// Oman Value Added Tax Identification Number (VATIN)
+    /// </summary>
+    [EnumStringValue("0248")]
+    OmanVATIdentificationNumber,
+
+    /// <summary>
+    /// Taiwan Unified Business Number (UBN)
+    /// </summary>
+    [EnumStringValue("9960")]
+    TaiwanUnifiedBusinessNumber
 }

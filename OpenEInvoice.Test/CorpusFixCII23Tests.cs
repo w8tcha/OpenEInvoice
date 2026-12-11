@@ -59,13 +59,13 @@ public class CorpusFixCII23Tests : TestBase
     {
         var folder = profile switch
         {
-            Profile.Minimum => @"0. Factur-X_1.07.3_MINIMUM\Factur-X_1.07.3_MINIMUM.xsd",
-            Profile.BasicWL => @"1. Factur-X_1.07.3_BASICWL\Factur-X_1.07.3_BASICWL.xsd",
-            Profile.Basic => @"2. Factur-X_1.07.3_BASIC\Factur-X_1.07.3_BASIC.xsd",
-            Profile.Extended => @"4. Factur-X_1.07.3_EXTENDED\Factur-X_1.07.3_EXTENDED.xsd",
-            _ => @"3. Factur-X_1.07.3_EN16931\Factur-X_1.07.3_EN16931.xsd"
+            Profile.Minimum => @"0. Factur-X_1.10.0_MINIMUM\Factur-X_1.10.0_MINIMUM.xsd",
+            Profile.BasicWL => @"1. Factur-X_1.10.0_BASICWL\Factur-X_1.10.0_BASICWL.xsd",
+            Profile.Basic => @"2. Factur-X_1.10.0_BASIC\Factur-X_1.10.0_BASIC.xsd",
+            Profile.Extended => @"4. Factur-X_1.10.0_EXTENDED\Factur-X_1.10.0_EXTENDED.xsd",
+            _ => @"3. Factur-X_1.10.0_EN16931\Factur-X_1.10.0_EN16931.xsd"
         };
-        return _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd233de\Schema\" + folder);
+        return _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd26de\Schema\" + folder);
     } // !_GetSchemaPath()
 
 
@@ -117,6 +117,31 @@ public class CorpusFixCII23Tests : TestBase
 
 
     [TestMethod]
+    [DataRow(null)]
+    [DataRow(5)]
+    public void TestXRechnungGrossBasisQuantityMatchesNetBasisQuantity(int? grossQuantity)
+    {
+        // BR-TMP-3 (XRechnung schematron 2.5.0+): BT-149/BT-150 must be identical in gross and net price
+        var desc = InvoiceProvider.CreateInvoice();
+        var item = desc.TradeLineItems[0];
+        item.GrossUnitPrice = item.NetUnitPrice + 1m;
+        item.GrossQuantity = grossQuantity;
+        item.NetQuantity = 1m;
+        item.AddTradeAllowance(CurrencyCodes.EUR, item.GrossUnitPrice, 1m, "Rabatt");
+
+        var doc = _SaveAndLoadXml(desc, Profile.XRechnung, out var nsmgr);
+        var lineAgreement = "//ram:IncludedSupplyChainTradeLineItem[1]/ram:SpecifiedLineTradeAgreement";
+        var gross = doc.SelectSingleNode($"{lineAgreement}/ram:GrossPriceProductTradePrice/ram:BasisQuantity", nsmgr) as XmlElement;
+        var net = doc.SelectSingleNode($"{lineAgreement}/ram:NetPriceProductTradePrice/ram:BasisQuantity", nsmgr) as XmlElement;
+
+        Assert.IsNotNull(gross);
+        Assert.IsNotNull(net);
+        Assert.AreEqual(net.InnerText, gross.InnerText);
+        Assert.AreEqual(net.GetAttribute("unitCode"), gross.GetAttribute("unitCode"));
+    } // !TestXRechnungGrossBasisQuantityMatchesNetBasisQuantity()
+
+
+    [TestMethod]
     [DataRow(Profile.Comfort)]
     [DataRow(Profile.XRechnung1)]
     [DataRow(Profile.XRechnung)]
@@ -143,7 +168,7 @@ public class CorpusFixCII23Tests : TestBase
     public void TestEmptyAttachmentBinaryObjectKeepsFilename()
     {
         // taken from EN16931_Betriebskostenabrechnung.xml: empty attachment with filename and mime code
-        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd233de\Beispiele\3. EN16931\EN16931_Betriebskostenabrechnung\EN16931_Betriebskostenabrechnung.xml");
+        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\zugferd233\EN16931_Betriebskostenabrechnung.xml");
         var desc = InvoiceDescriptor.Load(path);
         Assert.AreEqual("Betriebskostenabrechnung.pdf", desc.AdditionalReferencedDocuments[0].Filename);
         Assert.IsNotNull(desc.AdditionalReferencedDocuments[0].AttachmentBinaryObject);
@@ -205,7 +230,7 @@ public class CorpusFixCII23Tests : TestBase
     [TestMethod]
     public void TestTaxApplicableTradeCurrencyExchangeIsReadAndWritten()
     {
-        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd233de\Beispiele\4. EXTENDED\EXTENDED_Fremdwaehrung\EXTENDED_Fremdwaehrung.xml");
+        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\zugferd233\EXTENDED_Fremdwaehrung.xml");
         var desc = InvoiceDescriptor.Load(path);
         Assert.IsNotNull(desc.TaxApplicableTradeCurrencyExchange);
         Assert.AreEqual(CurrencyCodes.GBP, desc.TaxApplicableTradeCurrencyExchange.SourceCurrency);
@@ -249,7 +274,7 @@ public class CorpusFixCII23Tests : TestBase
     [TestMethod]
     public void TestShipToElectronicAddressIsReadAndWrittenInExtended()
     {
-        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd233de\Beispiele\4. EXTENDED\EXTENDED_Fremdwaehrung\EXTENDED_Fremdwaehrung.xml");
+        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\zugferd233\EXTENDED_Fremdwaehrung.xml");
         var desc = InvoiceDescriptor.Load(path);
         Assert.AreEqual("999999999", desc.ShipToElectronicAddress?.Address);
         Assert.AreEqual(ElectronicAddressSchemeIdentifiers.DunsNumber, desc.ShipToElectronicAddress?.ElectronicAddressSchemeID);
@@ -271,7 +296,7 @@ public class CorpusFixCII23Tests : TestBase
     [TestMethod]
     public void TestLineAgreementInvoiceDataSheetKeepsLineIDAndNameInExtended()
     {
-        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd240de\Beispiele\4. EXTENDED\Abschlagsrechnung SubInvoiceLine Bsp 1\ZUGFeRD_Extended__Abschlagsrechnung_SubInvoiceLine_u_LV_Nr_.xml");
+        var path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\zugferd24\ZUGFeRD_Extended__Abschlagsrechnung_SubInvoiceLine_u_LV_Nr_.xml");
         var desc = InvoiceDescriptor.Load(path);
         var item = desc.TradeLineItems.First(t => t.AdditionalReferencedDocuments.Count > 0);
         Assert.AreEqual("LV000001.1", item.AdditionalReferencedDocuments[0].LineID);
