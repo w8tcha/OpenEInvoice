@@ -23,7 +23,7 @@ namespace OpenEInvoice;
 
 /// <summary>
 /// Authorization of an invoice number range by the tax administration, e.g. the DIAN numbering resolution in Colombia
-/// (sts:InvoiceControl). Written only to the national formats that require it.
+/// (sts:InvoiceControl) or the CAE of the DGI in Uruguay (CAEData). Written only to the national formats that require it.
 /// </summary>
 public class NumberingAuthorization
 {

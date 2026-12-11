@@ -145,5 +145,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Costa Rican electronic vouchers of the Ministerio de Hacienda (version 4.4, XML): factura (01), nota de débito (02), nota de crédito (03) and tiquete (04), without the XAdES signature
     /// </summary>
-    HaciendaCR
+    HaciendaCR,
+
+    /// <summary>
+    /// Uruguayan electronic tax receipt of the DGI (CFE, XML): e-Factura (111) and e-Ticket (101) with their credit and debit notes, without the signature
+    /// </summary>
+    CfeUruguay
 }

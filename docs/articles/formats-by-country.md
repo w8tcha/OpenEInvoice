@@ -75,6 +75,7 @@ Most European formats are national specifications of the European standard EN 16
 | Ecuador | [Comprobantes electrónicos](https://www.sri.gob.ec) | own XML, signed (XAdES-BES) | Required | Yes, XML, unsigned (`ZUGFeRDFormats.SriEcuador`) |
 | Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned (`ZUGFeRDFormats.Cfdi`) |
 | Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.Sunat`) |
+| Uruguay | [CFE](https://www.gub.uy/direccion-general-impositiva) | own XML, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.CfeUruguay`) |
 | United States | Peppol BIS Billing 3.0, [DBNAlliance](https://www.dbnalliance.org) | UBL | No mandate | Peppol: Yes (`Peppol`) |
 
 ## Formats that need clearance
@@ -636,3 +637,31 @@ The XAdES signature, the reception API of Hacienda and the printed representatio
 - **Payment:** a due date after the voucher date makes it a sale on credit with the term in days; the payment means become the medio de pago (cash 01, card 02, cheque 03, transfer 04, else 99).
 
 Exonerations, specific taxes, export invoices and purchase invoices are not written. The output is checked against the official schemas of Hacienda (https://www.hacienda.go.cr/docs/FacturaElectronica_V4.4.xsd and the nota de crédito, nota de débito and tiquete schemas), and the sample vouchers of the MIT-licensed https://github.com/DojoCodingLabs/hacienda-cr, whose code lists were used, are read and rewritten with the same totals.
+
+## Writing a CFE (Uruguay)
+
+Uruguayan businesses issue their invoices as electronic tax receipts (comprobantes fiscales electrónicos, CFE) of the Dirección General Impositiva (DGI). OpenEInvoice writes and reads the e-Factura (111) and the e-Ticket (101) with their credit notes (112, 102) and debit notes (113, 103); `InvoiceDescriptor.Load()` also reads the first e-Factura or e-Ticket of an `EnvioCFE`. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("A-123", DateTime.Now, CurrencyCodes.UYU);       // series and number
+desc.SetSeller("Comercial del Sur S.A.", null, "Montevideo", "Av. 18 de Julio 1234", CountryCodes.UY);
+desc.Seller.BranchID = "1";                                                                  // DGI branch code
+desc.Seller.CountrySubdivisionName = "Montevideo";                                           // departamento
+desc.AddSellerTaxRegistration("219999830019", TaxRegistrationSchemeID.FC);                   // RUT
+desc.SetBuyer("Cliente Ejemplo S.R.L.", "11300", "Montevideo", "Bulevar Artigas 500", CountryCodes.UY);
+desc.AddBuyerTaxRegistration("214844360018", TaxRegistrationSchemeID.FC);
+desc.NumberingAuthorization = new NumberingAuthorization { ID = "90122223768", From = 1, To = 1000, EndDate = new DateTime(2027, 12, 31) };   // CAE
+desc.AddTradeLineItem("Silla", netUnitPrice: 2500m, unitCode: QuantityCodes.C62, billedQuantity: 4m, categoryCode: TaxCategoryCodes.S, taxPercent: 22m);
+desc.Save("A-123.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CfeUruguay);
+```
+
+The signature, the envelope (`EnvioCFE`), the transmission to the DGI and the printed representation with its security code are not part of OpenEInvoice. The mapping:
+
+- **Documents:** the type is `BusinessProcess` (101, 102, 103, 111, 112, 113), else an e-Factura for a receiver with a Uruguayan RUT and an e-Ticket otherwise; credit and debit notes refer to the modified CFE (`AddInvoiceReferencedDocument` with its series and number, A-123), the first note is the reason. Exports, remittances, receipts and the other CFE types are not written.
+- **Number and authorization:** the invoice number is the series (one or two letters) and the number (up to seven digits). Every CFE carries the authorization of its number range by the DGI (CAE): `NumberingAuthorization` with the 11 digit CAE number (`ID`), the range (`From`, `To`) and its expiry (`EndDate`).
+- **Parties:** the issuer needs its RUT (12 digits), name, DGI branch code (`BranchID`), address, city and departamento (`CountrySubdivisionName`, else the city). The receiver of an e-Factura is identified by RUT; on an e-Ticket a Uruguayan cédula (7 or 8 digits) or a foreign document is written, or no receiver at all. The order number is the purchase identifier (`CompraID`).
+- **VAT:** lines and document allowances and charges are at the basic rate (22 %, indicator 3), the minimum rate (10 %, 2) or exempt (`E`, `Z`: 1); category `O` is not billable (6): it is not part of the total but of the amount to pay (`MontoNF`).
+- **Amounts:** two decimals; a currency other than pesos needs the exchange rate (`TaxExchangeRate`, pesos per unit). Line discounts and charges and document allowances and charges are supported. Credit notes have positive amounts.
+- **Payment:** a due date after the invoice date makes it a sale on credit; the payment means is written as payment description (Efectivo, Cheque, Tarjeta, Transferencia bancaria).
+
+Withholdings and perceptions, VAT in suspense and the fiscal complement (third-party sales) are not written. The output is checked against the DGI schemas of version 1.44.2 (CFEDGI.xsd with CFEType.xsd and DGITypes.xsd), as copied unmodified in the MIT-licensed https://github.com/nicoribeiro/java_efactura_uy, whose sample CFEs are read and rewritten with a valid schema and the same totals, except where a test CFE's own totals do not match its lines.
