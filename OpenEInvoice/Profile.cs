@@ -89,7 +89,31 @@ public enum Profile
     /// It is used for invoices to public and private buyers in many countries, e.g. Belgium, the Netherlands,
     /// Norway, Sweden, Denmark, Ireland and Luxembourg. Only the UBL syntax is supported.
     /// </summary>
-    Peppol = 256
+    Peppol = 256,
+
+    /// <summary>
+    /// Peppol PINT A-NZ, the billing specification of Australia and New Zealand (https://docs.peppol.eu/poac/aunz/pint-aunz/).
+    /// Only the UBL syntax is supported.
+    /// </summary>
+    PintAUNZ = 512,
+
+    /// <summary>
+    /// Peppol PINT JP, the billing specification of Japan (https://docs.peppol.eu/poac/jp/pint-jp/).
+    /// Only the UBL syntax is supported.
+    /// </summary>
+    PintJP = 1024,
+
+    /// <summary>
+    /// Peppol PINT SG, the billing specification of Singapore (InvoiceNow, https://docs.peppol.eu/poac/sg/pint-sg/).
+    /// Only the UBL syntax is supported.
+    /// </summary>
+    PintSG = 2048,
+
+    /// <summary>
+    /// Peppol PINT MY, the billing specification of Malaysia (https://docs.peppol.eu/poac/my/pint-my/).
+    /// Only the UBL syntax is supported.
+    /// </summary>
+    PintMY = 4096
 }
 
 
@@ -102,6 +126,19 @@ public static class ProfileExtensions
     /// Specification identifier (BT-24) of Peppol BIS Billing 3.0. National Peppol specifications append to it.
     /// </summary>
     internal const string PeppolBillingSpecificationIdentifier = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
+
+    /// <summary>
+    /// Specification identifiers (BT-24) of the Peppol PINT billing specifications
+    /// </summary>
+    internal const string PintAUNZSpecificationIdentifier = "urn:peppol:pint:billing-1@aunz-1";
+    internal const string PintJPSpecificationIdentifier = "urn:peppol:pint:billing-1@jp-1";
+    internal const string PintSGSpecificationIdentifier = "urn:peppol:pint:billing-1@sg-1";
+    internal const string PintMYSpecificationIdentifier = "urn:peppol:pint:billing-1@my-1";
+
+    /// <summary>
+    /// Business process identifier (BT-23) used by the Peppol PINT billing specifications
+    /// </summary>
+    internal const string PintBusinessProcessIdentifier = "urn:peppol:bis:billing";
 
     extension(Profile)
     {
@@ -144,7 +181,11 @@ public static class ProfileExtensions
                 // accepted by the CII reader; there is no separate profile for the XRechnung extension
                 { "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0", Profile.XRechnung },
                 { "urn.cpro.gouv.fr:1p0:ereporting", Profile.EReporting },
-                { PeppolBillingSpecificationIdentifier, Profile.Peppol }
+                { PeppolBillingSpecificationIdentifier, Profile.Peppol },
+                { PintAUNZSpecificationIdentifier, Profile.PintAUNZ },
+                { PintJPSpecificationIdentifier, Profile.PintJP },
+                { PintSGSpecificationIdentifier, Profile.PintSG },
+                { PintMYSpecificationIdentifier, Profile.PintMY }
             };
 
             // the identifier may be surrounded by white space in pretty printed XML
@@ -212,6 +253,10 @@ public static class ProfileExtensions
                         }
                         case Profile.EReporting: return "urn.cpro.gouv.fr:1p0:ereporting";
                         case Profile.Peppol: return PeppolBillingSpecificationIdentifier;
+                        case Profile.PintAUNZ: return PintAUNZSpecificationIdentifier;
+                        case Profile.PintJP: return PintJPSpecificationIdentifier;
+                        case Profile.PintSG: return PintSGSpecificationIdentifier;
+                        case Profile.PintMY: return PintMYSpecificationIdentifier;
                         default: throw new UnsupportedException($"Profile {_} is not supported by ZUGFeRD version 2.3");
                     }
                 default:
@@ -236,6 +281,22 @@ public static class ProfileExtensions
         internal bool In(params Profile[] allowedProfiles)
         {
             return allowedProfiles.Contains(_);
+        }
+
+        /// <summary>
+        /// Peppol PINT billing specifications
+        /// </summary>
+        internal bool IsPint()
+        {
+            return _.In(Profile.PintAUNZ, Profile.PintJP, Profile.PintSG, Profile.PintMY);
+        }
+
+        /// <summary>
+        /// Specifications of the Peppol network: Peppol BIS Billing 3.0 and the PINT specifications. They are UBL only.
+        /// </summary>
+        internal bool IsPeppol()
+        {
+            return (_ == Profile.Peppol) || _.IsPint();
         }
     }
 

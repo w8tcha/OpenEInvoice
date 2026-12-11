@@ -33,4 +33,11 @@ public class TaxRegistration
     /// Scheme identifier attribute
     /// </summary>
     public TaxRegistrationSchemeID SchemeID { get; set; }
+
+    /// <summary>
+    /// Tax scheme of the registration in UBL (cac:PartyTaxScheme/cac:TaxScheme/cbc:ID), e.g. VAT, GST or TAX.
+    /// The UBL reader keeps the value of the invoice. If it is empty, the UBL writer derives it from
+    /// <see cref="SchemeID"/>: VAT (GST for Peppol PINT A-NZ and SG) for a VAT registration, otherwise a local tax scheme.
+    /// </summary>
+    public string TaxSchemeID { get; set; }
 }

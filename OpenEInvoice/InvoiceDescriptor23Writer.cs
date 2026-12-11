@@ -39,21 +39,21 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
     {
         IInvoiceDescriptorWriter writer = null;
 
-        if ((format == ZUGFeRDFormats.CII) && (descriptor.Profile == Profile.Peppol))
+        if ((format == ZUGFeRDFormats.CII) && descriptor.Profile.IsPeppol())
         {
-            throw new UnsupportedException($"Profile {Profile.Peppol} is only supported with format {ZUGFeRDFormats.UBL}");
+            throw new UnsupportedException($"Profile {descriptor.Profile} is only supported with format {ZUGFeRDFormats.UBL}");
         }
         else if (format == ZUGFeRDFormats.CII)
         {
             writer = new InvoiceDescriptor23CIIWriter();
         }
-        else if ((format == ZUGFeRDFormats.UBL) && descriptor.Profile.In(Profile.XRechnung, Profile.Peppol))
+        else if ((format == ZUGFeRDFormats.UBL) && ((descriptor.Profile == Profile.XRechnung) || descriptor.Profile.IsPeppol()))
         {
             writer = new InvoiceDescriptor22UBLWriter();
         }
         if ((format == ZUGFeRDFormats.UBL) && writer == null)
         {
-            throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL} is only allowed with Profile {Profile.XRechnung} or {Profile.Peppol}");
+            throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL} is only allowed with Profile {Profile.XRechnung}, {Profile.Peppol} or a PINT profile");
         }
         if (writer == null)
         {                
@@ -72,14 +72,21 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
             return false;
         }
 
-        // check tax types, only extended profile allows tax types other than vat
-        if (descriptor.Profile != Profile.Extended && !descriptor.GetTradeLineItems().All(l => !l.TaxType.HasValue || l.TaxType.Equals(TaxTypes.VAT)))
+        // check tax types: EN 16931 only knows VAT, so only the extended profile allows other tax types.
+        // PINT is not limited to VAT, e.g. Australia, New Zealand and Singapore use GST.
+        if (descriptor.Profile != Profile.Extended && !descriptor.Profile.IsPint()
+            && !descriptor.GetTradeLineItems().All(l => !l.TaxType.HasValue || l.TaxType.Equals(TaxTypes.VAT)))
         {
             if (throwExceptions) { throw new UnsupportedException("Tax types other than VAT only possible with extended profile."); }
             return false;
         }
 
         if ((descriptor.Profile == Profile.Peppol) && !_ValidatePeppol(descriptor, throwExceptions))
+        {
+            return false;
+        }
+
+        if (descriptor.Profile.IsPint() && !_ValidatePint(descriptor, throwExceptions))
         {
             return false;
         }
@@ -166,4 +173,49 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
         if (throwExceptions) { throw new MissingDataException(error); }
         return false;
     } // !_ValidatePeppol()
+
+
+    /// <summary>
+    /// Checks the rules shared by all Peppol PINT specifications that concern data the caller has to provide.
+    /// </summary>
+    private static readonly TaxCategoryCodes?[] _SingaporeTaxableCategories =
+    [
+        TaxCategoryCodes.SR, TaxCategoryCodes.SRCA_S, TaxCategoryCodes.SRCA_C, TaxCategoryCodes.ZR, TaxCategoryCodes.SRRC,
+        TaxCategoryCodes.SROVR_RS, TaxCategoryCodes.SROVR_LVG, TaxCategoryCodes.SRLVG, TaxCategoryCodes.NA
+    ];
+
+
+    private static bool _ValidatePint(InvoiceDescriptor descriptor, bool throwExceptions)
+    {
+        string error = null;
+
+        if (string.IsNullOrWhiteSpace(descriptor.BuyerElectronicAddress?.Address))
+        {
+            error = "The buyer electronic address (IBT-049) is required (ibr-080).";
+        }
+        else if (string.IsNullOrWhiteSpace(descriptor.SellerElectronicAddress?.Address))
+        {
+            error = "The seller electronic address (IBT-034) is required (ibr-081).";
+        }
+        else if ((descriptor.Profile == Profile.PintSG) && descriptor.Taxes.Any(t => _SingaporeTaxableCategories.Contains(t.CategoryCode)))
+        {
+            // BR-105-GST-SG and BR-108-GST-SG apply to invoices with a GST category that charges GST
+            if (!descriptor.SellerTaxRegistration.Concat(descriptor.SellerTaxRepresentativeTaxRegistration).Any(r => (r.SchemeID == TaxRegistrationSchemeID.VA) && !string.IsNullOrWhiteSpace(r.No)))
+            {
+                error = "An invoice with GST requires the seller GST identifier (BT-31) or the tax representative GST identifier (BT-63) (BR-105-GST-SG).";
+            }
+            else if (string.IsNullOrWhiteSpace(descriptor.UniversallyUniqueIdentifier))
+            {
+                error = "An invoice with GST requires a universally unique identifier (UniversallyUniqueIdentifier) (BR-108-GST-SG).";
+            }
+        }
+
+        if (error == null)
+        {
+            return true;
+        }
+
+        if (throwExceptions) { throw new MissingDataException(error); }
+        return false;
+    } // !_ValidatePint()
 }

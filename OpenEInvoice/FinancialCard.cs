@@ -33,4 +33,10 @@ public class FinancialCard
     ///     Payment card holder name.
     /// </summary>
     public string CardholderName { get; set; }
+
+    /// <summary>
+    ///     Payment card network, e.g. VISA or MasterCard (UBL cbc:NetworkID).
+    ///     It has no EN 16931 business term but is mandatory in UBL, the UBL writer writes "NA" if it is empty.
+    /// </summary>
+    public string NetworkID { get; set; }
 }

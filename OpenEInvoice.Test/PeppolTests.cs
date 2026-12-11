@@ -277,7 +277,7 @@ public class PeppolTests : TestBase
     } // !TestTradingNameWithoutLegalEntityIsRead()
 
 
-    private static InvoiceDescriptor _Reload(InvoiceDescriptor desc)
+    internal static InvoiceDescriptor _Reload(InvoiceDescriptor desc)
     {
         var ms = new MemoryStream();
         desc.Save(ms, ZUGFeRDVersion.Version23, desc.Profile, ZUGFeRDFormats.UBL);
@@ -294,7 +294,7 @@ public class PeppolTests : TestBase
     } // !_CreatePeppolInvoice()
 
 
-    private static XmlDocument _SaveAsUbl(InvoiceDescriptor desc)
+    internal static XmlDocument _SaveAsUbl(InvoiceDescriptor desc)
     {
         var ms = new MemoryStream();
         desc.Save(ms, ZUGFeRDVersion.Version23, desc.Profile, ZUGFeRDFormats.UBL);
@@ -305,7 +305,7 @@ public class PeppolTests : TestBase
     } // !_SaveAsUbl()
 
 
-    private static XmlNamespaceManager _NamespaceManager(XmlDocument doc)
+    internal static XmlNamespaceManager _NamespaceManager(XmlDocument doc)
     {
         var nsmgr = new XmlNamespaceManager(doc.NameTable);
         nsmgr.AddNamespace("cbc", Cbc);
@@ -314,13 +314,13 @@ public class PeppolTests : TestBase
     } // !_NamespaceManager()
 
 
-    private static string? _Value(XmlDocument doc, string xpath)
+    internal static string? _Value(XmlDocument doc, string xpath)
     {
         return doc.SelectSingleNode(xpath, _NamespaceManager(doc))?.InnerText;
     } // !_Value()
 
 
-    private static List<string> _ValidateAgainstUblSchema(XmlDocument doc)
+    internal static List<string> _ValidateAgainstUblSchema(XmlDocument doc)
     {
         var mainDoc = doc.DocumentElement!.LocalName == "CreditNote" ? "UBL-CreditNote-2.1.xsd" : "UBL-Invoice-2.1.xsd";
         var schemas = new XmlSchemaSet { XmlResolver = new XmlUrlResolver() };

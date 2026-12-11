@@ -44,7 +44,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         _Descriptor = descriptor;
         // Peppol BIS Billing and XRechnung both cover the whole EN 16931 data model, so they filter the same elements
-        var effectiveProfile = descriptor.Profile == Profile.Peppol ? Profile.XRechnung : descriptor.Profile;
+        var effectiveProfile = descriptor.Profile.IsPeppol() ? Profile.XRechnung : descriptor.Profile;
         _Writer = new ProfileAwareXmlTextWriter(stream, effectiveProfile, options?.AutomaticallyCleanInvalidCharacters ?? false);
         var isInvoice = _IsInvoiceAccordingToUBLSpecification(_Descriptor.Type);
 
@@ -90,13 +90,15 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
 
         // BT-24
-        _Writer.WriteElementString("cbc", "CustomizationID", descriptor.Profile == Profile.Peppol
-            ? ProfileExtensions.PeppolBillingSpecificationIdentifier
+        _Writer.WriteElementString("cbc", "CustomizationID", descriptor.Profile.IsPeppol()
+            ? descriptor.Profile.EnumToString(ZUGFeRDVersion.Version23)
             : "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0");
         // BT-23, falls back to the Peppol billing process if none is given
-        _Writer.WriteElementString("cbc", "ProfileID", string.IsNullOrWhiteSpace(_Descriptor.BusinessProcess) ? "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0" : _Descriptor.BusinessProcess);
+        var defaultBusinessProcess = descriptor.Profile.IsPint() ? ProfileExtensions.PintBusinessProcessIdentifier : "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
+        _Writer.WriteElementString("cbc", "ProfileID", string.IsNullOrWhiteSpace(_Descriptor.BusinessProcess) ? defaultBusinessProcess : _Descriptor.BusinessProcess);
 
         _Writer.WriteElementString("cbc", "ID", _Descriptor.InvoiceNo); //Rechnungsnummer
+        _Writer.WriteOptionalElementString("cbc", "UUID", _Descriptor.UniversallyUniqueIdentifier);
 
         if (_Descriptor.InvoiceDate.HasValue)
         {
@@ -128,6 +130,15 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
 
         _writeNotes(_Writer, _Descriptor.Notes);
+
+        // BT-7 and BT-8 are document level terms in UBL, the model keeps them on the VAT breakdown like CII.
+        // They are mutually exclusive, the tax point date wins.
+        var taxPointDate = _Descriptor.Taxes.FirstOrDefault(t => t.TaxPointDate.HasValue)?.TaxPointDate;
+        var taxPointDateCode = taxPointDate.HasValue ? null : _Descriptor.Taxes.FirstOrDefault(t => t.DueDateTypeCode.HasValue)?.DueDateTypeCode;
+        if (taxPointDate.HasValue)
+        {
+            _Writer.WriteElementString("cbc", "TaxPointDate", _formatDate(taxPointDate.Value, false, true)); // BT-7
+        }
 
         _Writer.WriteElementString("cbc", "DocumentCurrencyCode", _Descriptor.Currency.EnumToString());
 
@@ -162,7 +173,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         _Writer.WriteOptionalElementString("cbc", "BuyerReference", _Descriptor.ReferenceOrderNo);
 
-        if (_Descriptor.BillingPeriodStart.HasValue || _Descriptor.BillingPeriodEnd.HasValue)
+        if (_Descriptor.BillingPeriodStart.HasValue || _Descriptor.BillingPeriodEnd.HasValue || taxPointDateCode.HasValue)
         {
             _Writer.WriteStartElement("cac", "InvoicePeriod");
 
@@ -173,6 +184,10 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             if (_Descriptor.BillingPeriodEnd.HasValue)
             {
                 _Writer.WriteElementString("cbc", "EndDate", _formatDate(_Descriptor.BillingPeriodEnd.Value, false, true));
+            }
+            if (taxPointDateCode.HasValue)
+            {
+                _Writer.WriteElementString("cbc", "DescriptionCode", _MapTaxPointDateCode(taxPointDateCode.Value)); // BT-8
             }
 
             _Writer.WriteEndElement(); // !InvoicePeriod
@@ -405,17 +420,19 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
                 if (_Descriptor.PaymentMeans.FinancialCard != null)
                 {
-                    _Writer.WriteStartElement("cac", "CardAccount", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
-                    _Writer.WriteElementString("cbc", "PrimaryAccountNumberID", _Descriptor.PaymentMeans.FinancialCard.Id);
-                    _Writer.WriteOptionalElementString("cbc", "HolderName", _Descriptor.PaymentMeans.FinancialCard.CardholderName);
-                    _Writer.WriteEndElement(); //!CardAccount
+                    _WriteCardAccount(_Descriptor.PaymentMeans.FinancialCard);
                 }
                 _Writer.WriteEndElement(); // !PaymentMeans
             }
         }
         else
         {
-            foreach (var account in _Descriptor.GetCreditorFinancialAccounts())
+            // EN 16931 has one payment instruction (BG-16) with one card (BG-18, BR-66) and one mandate (BG-19, BR-67), but
+            // several credited accounts (BG-17). UBL repeats cac:PaymentMeans per account: the card goes into the first one only,
+            // and the n-th debited account is paired with the n-th credited account, so a mandate keeps its payment means.
+            var creditorAccounts = _Descriptor.GetCreditorFinancialAccounts();
+            var debitorAccounts = _Descriptor.GetDebitorFinancialAccounts();
+            for (var i = 0; i < Math.Max(creditorAccounts.Count, debitorAccounts.Count); i++)
             {
                 _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementPaymentMeansComment);
                 _Writer.WriteStartElement("cac", "PaymentMeans", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
@@ -425,60 +442,52 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                     _writePaymentMeansCode();
                     _Writer.WriteOptionalElementString("cbc", "PaymentID", _Descriptor.PaymentReference);
 
-                    if (_Descriptor.PaymentMeans.FinancialCard != null)
+                    if ((i == 0) && (_Descriptor.PaymentMeans.FinancialCard != null))
                     {
-                        _Writer.WriteStartElement("cac", "CardAccount", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
-                        _Writer.WriteElementString("cbc", "PrimaryAccountNumberID", _Descriptor.PaymentMeans.FinancialCard.Id);
-                        _Writer.WriteOptionalElementString("cbc", "HolderName", _Descriptor.PaymentMeans.FinancialCard.CardholderName);
-                        _Writer.WriteEndElement(); //!CardAccount
+                        _WriteCardAccount(_Descriptor.PaymentMeans.FinancialCard);
                     }
                 }
 
-                // PayeeFinancialAccount
-                _Writer.WriteStartElement("cac", "PayeeFinancialAccount");
-                _Writer.WriteElementString("cbc", "ID", account.IBAN);
-                _Writer.WriteOptionalElementString("cbc", "Name", account.Name);
-
-                if (!string.IsNullOrWhiteSpace(account.BIC))
+                if (i < creditorAccounts.Count)
                 {
-                    _Writer.WriteStartElement("cac", "FinancialInstitutionBranch");
-                    _Writer.WriteElementString("cbc", "ID", account.BIC);
+                    var account = creditorAccounts[i];
 
+                    // PayeeFinancialAccount
+                    _Writer.WriteStartElement("cac", "PayeeFinancialAccount");
+                    _Writer.WriteElementString("cbc", "ID", account.IBAN);
+                    _Writer.WriteOptionalElementString("cbc", "Name", account.Name);
+
+                    if (!string.IsNullOrWhiteSpace(account.BIC))
+                    {
+                        _Writer.WriteStartElement("cac", "FinancialInstitutionBranch");
+                        _Writer.WriteElementString("cbc", "ID", account.BIC);
+
+                        //[UBL - CR - 664] - A UBL invoice should not include the FinancialInstitutionBranch FinancialInstitution
+                        _Writer.WriteEndElement(); // !FinancialInstitutionBranch
+                    }
+
+                    _Writer.WriteEndElement(); // !PayeeFinancialAccount
+                }
+
+                //[BR - 67] - An Invoice shall contain maximum one Payment Mandate(BG - 19).
+                if (i < debitorAccounts.Count)
+                {
+                    _Writer.WriteStartElement("cac", "PaymentMandate");
+
+                    //PEPPOL-EN16931-R061: Mandate reference MUST be provided for direct debit.
+                    _Writer.WriteOptionalElementString("cbc", "ID", _Descriptor.PaymentMeans?.SEPAMandateReference);
+
+                    _Writer.WriteStartElement("cac", "PayerFinancialAccount");
+
+                    _Writer.WriteElementString("cbc", "ID", debitorAccounts[i].IBAN);
+
+                    //[UBL-CR-440]-A UBL invoice should not include the PaymentMeans PaymentMandate PayerFinancialAccount Name
+                    //[UBL-CR-446]-A UBL invoice should not include the PaymentMeans PaymentMandate PayerFinancialAccount FinancialInstitutionBranch
                     //[UBL - CR - 664] - A UBL invoice should not include the FinancialInstitutionBranch FinancialInstitution
-                    _Writer.WriteEndElement(); // !FinancialInstitutionBranch
+
+                    _Writer.WriteEndElement(); // !PayerFinancialAccount
+                    _Writer.WriteEndElement(); // !PaymentMandate
                 }
-
-                _Writer.WriteEndElement(); // !PayeeFinancialAccount
-
-                _Writer.WriteEndElement(); // !PaymentMeans
-            }
-
-            //[BR - 67] - An Invoice shall contain maximum one Payment Mandate(BG - 19).
-            foreach (var account in _Descriptor.GetDebitorFinancialAccounts())
-            {
-                _Writer.WriteStartElement("cac", "PaymentMeans", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
-
-                if (_Descriptor.PaymentMeans?.TypeCode != null)
-                {
-                    _writePaymentMeansCode();
-                    _Writer.WriteOptionalElementString("cbc", "PaymentID", _Descriptor.PaymentReference);
-                }
-
-                _Writer.WriteStartElement("cac", "PaymentMandate");
-
-                //PEPPOL-EN16931-R061: Mandate reference MUST be provided for direct debit.
-                _Writer.WriteOptionalElementString("cbc", "ID", _Descriptor.PaymentMeans?.SEPAMandateReference);
-
-                _Writer.WriteStartElement("cac", "PayerFinancialAccount");
-
-                _Writer.WriteElementString("cbc", "ID", account.IBAN);
-
-                //[UBL-CR-440]-A UBL invoice should not include the PaymentMeans PaymentMandate PayerFinancialAccount Name
-                //[UBL-CR-446]-A UBL invoice should not include the PaymentMeans PaymentMandate PayerFinancialAccount FinancialInstitutionBranch
-                //[UBL - CR - 664] - A UBL invoice should not include the FinancialInstitutionBranch FinancialInstitution
-
-                _Writer.WriteEndElement(); // !PayerFinancialAccount
-                _Writer.WriteEndElement(); // !PaymentMandate
 
                 _Writer.WriteEndElement(); // !PaymentMeans
             }
@@ -529,9 +538,9 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                 _writeOptionalAmount(_Writer, "cbc", "TaxAmount", tax.TaxAmount, forceCurrency: true);
 
                 _Writer.WriteStartElement("cac", "TaxCategory");
-                _Writer.WriteElementString("cbc", "ID", tax.CategoryCode.ToString());
+                _Writer.WriteElementString("cbc", "ID", tax.CategoryCode.EnumToString());
 
-                if (tax.CategoryCode != TaxCategoryCodes.O) // BR-O-05
+                if (!_HasNoTaxRate(tax.CategoryCode)) // BR-O-05, aligned-ibrp-048 (MY)
                 {
                     _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tax.Percent));
                 }
@@ -667,7 +676,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         if (tradeAllowanceCharge.ChargePercentage.HasValue && tradeAllowanceCharge.BasisAmount != null)
         {
             _Writer.WriteStartElement("cbc", "MultiplierFactorNumeric");
-            _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.ChargePercentage.Value, 2));
+            _Writer.WriteValue(_formatPercentage(tradeAllowanceCharge.ChargePercentage.Value));
             _Writer.WriteEndElement();
         }
 
@@ -685,8 +694,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
 
         _Writer.WriteStartElement("cac", "TaxCategory");
-        _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.CategoryCode.ToString());
-        if (tradeAllowanceCharge.Tax?.Percent != null && tradeAllowanceCharge.Tax.CategoryCode != TaxCategoryCodes.O) // BR-O-06, BR-O-07
+        _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.CategoryCode.EnumToString());
+        if (tradeAllowanceCharge.Tax?.Percent != null && !_HasNoTaxRate(tradeAllowanceCharge.Tax.CategoryCode)) // BR-O-06, BR-O-07, aligned-ibrp-048 (MY)
         {
             _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tradeAllowanceCharge.Tax.Percent));
         }
@@ -859,12 +868,19 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); //!StandardItemIdentification
         }
 
+        if (tradeLineItem.OriginTradeCountry.HasValue) // BT-159
+        {
+            _Writer.WriteStartElement("cac", "OriginCountry");
+            _Writer.WriteElementString("cbc", "IdentificationCode", tradeLineItem.OriginTradeCountry.Value.EnumToString());
+            _Writer.WriteEndElement(); // !OriginCountry
+        }
+
         _WriteCommodityClassification(_Writer, tradeLineItem.GetDesignatedProductClassifications());
 
         //[UBL-SR-48] - Invoice lines shall have one and only one classified tax category.
         _Writer.WriteStartElement("cac", "ClassifiedTaxCategory");
         _Writer.WriteElementString("cbc", "ID", tradeLineItem.TaxCategoryCode.EnumToString());
-        if (tradeLineItem.TaxCategoryCode != TaxCategoryCodes.O) // BR-O-05
+        if (!_HasNoTaxRate(tradeLineItem.TaxCategoryCode)) // BR-O-05, aligned-ibrp-048 (MY)
         {
             _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tradeLineItem.TaxPercent));
         }
@@ -952,7 +968,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         if (specifiedTradeAllowanceCharge.ChargePercentage.HasValue)
         {
             _Writer.WriteOptionalElementString("cbc", "MultiplierFactorNumeric",
-                _formatDecimal(specifiedTradeAllowanceCharge.ChargePercentage));
+                _formatPercentage(specifiedTradeAllowanceCharge.ChargePercentage));
         }
 
         _Writer.WriteStartElement("cbc", "Amount");
@@ -969,6 +985,84 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         _Writer.WriteEndElement(); // !AllowanceCharge
     }
+
+
+    /// <summary>
+    /// Payment card (BG-18)
+    /// </summary>
+    private void _WriteCardAccount(FinancialCard card)
+    {
+        _Writer.WriteStartElement("cac", "CardAccount", Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
+        _Writer.WriteElementString("cbc", "PrimaryAccountNumberID", card.Id); // BT-87
+        // cbc:NetworkID is mandatory in UBL but has no EN 16931 business term
+        _Writer.WriteElementString("cbc", "NetworkID", string.IsNullOrWhiteSpace(card.NetworkID) ? "NA" : card.NetworkID);
+        _Writer.WriteOptionalElementString("cbc", "HolderName", card.CardholderName); // BT-88
+        _Writer.WriteEndElement(); //!CardAccount
+    } // !_WriteCardAccount()
+
+
+    /// <summary>
+    /// UBL codes BT-8 with UNTDID 2005 (3, 35, 432), CII with UNTDID 2475 (5, 29, 72)
+    /// </summary>
+    private static string _MapTaxPointDateCode(DateTypeCodes code)
+    {
+        return code switch
+        {
+            DateTypeCodes.InvoiceDate => "3",
+            DateTypeCodes.DeliveryDate => "35",
+            DateTypeCodes.PaymentDate => "432",
+            _ => null
+        };
+    } // !_MapTaxPointDateCode()
+
+
+    /// <summary>
+    /// Allowance/charge percentage (BT-94, BT-101, BT-138, BT-143) with two to four decimals. Rounding to two decimals
+    /// could break amount = base amount * percentage / 100 (PEPPOL-EN16931-R040) for percentages such as 4.434325.
+    /// </summary>
+    private static string _formatPercentage(decimal? value)
+    {
+        return value.HasValue
+            ? Math.Round(value.Value, 4, MidpointRounding.AwayFromZero).ToString("0.00##", System.Globalization.CultureInfo.InvariantCulture)
+            : string.Empty;
+    } // !_formatPercentage()
+
+
+    /// <summary>
+    /// Tax categories without a tax rate: outside the scope of VAT (O), and the Malaysian tourism tax (TTX),
+    /// which is a flat amount per night
+    /// </summary>
+    private static bool _HasNoTaxRate(TaxCategoryCodes? categoryCode)
+    {
+        return categoryCode is TaxCategoryCodes.O or TaxCategoryCodes.TTX;
+    } // !_HasNoTaxRate()
+
+
+    /// <summary>
+    /// Tax scheme of a party tax registration: the scheme of the original invoice if it was read from UBL,
+    /// otherwise derived from the registration type and the profile
+    /// </summary>
+    private string _GetTaxSchemeID(TaxRegistration tax)
+    {
+        if (!string.IsNullOrWhiteSpace(tax.TaxSchemeID))
+        {
+            return tax.TaxSchemeID;
+        }
+
+        // Australia, New Zealand and Singapore levy GST, the seller GST identifier uses tax scheme "GST" (e.g. BR-105-GST-SG)
+        if ((tax.SchemeID == TaxRegistrationSchemeID.VA) && _Descriptor.Profile.In(Profile.PintAUNZ, Profile.PintSG))
+        {
+            return "GST";
+        }
+
+        // Peppol uses "TAX" for the local tax registration (BT-32), e.g. in the Norwegian rule NO-R-002
+        if ((tax.SchemeID == TaxRegistrationSchemeID.FC) && _Descriptor.Profile.IsPeppol())
+        {
+            return "TAX";
+        }
+
+        return UBLTaxRegistrationSchemeIDMapper.Map(tax.SchemeID);
+    } // !_GetTaxSchemeID()
 
 
     private void _WriteCommodityClassification(ProfileAwareXmlTextWriter writer, List<DesignatedProductClassification> designatedProductClassifications)
@@ -1129,8 +1223,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             writer.WriteStartElement("cac", "PostalAddress");
             _Writer.WriteOptionalElementString("cbc", "StreetName", party.Street);
             _Writer.WriteOptionalElementString("cbc", "AdditionalStreetName", party.Street2);
-            _Writer.WriteElementString("cbc", "CityName", party.City);
-            _Writer.WriteElementString("cbc", "PostalZone", party.Postcode);
+            _Writer.WriteOptionalElementString("cbc", "CityName", party.City); // BT-37, optional
+            _Writer.WriteOptionalElementString("cbc", "PostalZone", party.Postcode); // BT-38, optional
             _Writer.WriteOptionalElementString("cbc", "CountrySubentity", party.CountrySubdivisionName);
             if (!string.IsNullOrWhiteSpace(party.AddressLine3))
             {
@@ -1157,10 +1251,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                     _Writer.WriteElementString("cbc", "CompanyID", tax.No);
                     _Writer.WriteStartElement("cac", "TaxScheme");
                     // cbc:ID is optional in cac:TaxScheme, it is left out for an unknown scheme.
-                    // Peppol uses "TAX" for the local tax registration (BT-32), e.g. in the Norwegian rule NO-R-002.
-                    var taxSchemeID = (_Descriptor.Profile == Profile.Peppol) && (tax.SchemeID == TaxRegistrationSchemeID.FC)
-                        ? "TAX"
-                        : UBLTaxRegistrationSchemeIDMapper.Map(tax.SchemeID);
+                    var taxSchemeID = _GetTaxSchemeID(tax);
                     _Writer.WriteOptionalElementString("cbc", "ID", taxSchemeID);
                     _Writer.WriteEndElement(); //!TaxScheme
                     _Writer.WriteEndElement(); //!PartyTaxScheme

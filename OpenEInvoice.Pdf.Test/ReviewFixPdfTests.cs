@@ -57,13 +57,18 @@ public sealed class ReviewFixPdfTests : TestBase
 
 
     [TestMethod]
-    public async Task PeppolCannotBeEmbedded()
+    [DataRow(Profile.Peppol)]
+    [DataRow(Profile.PintAUNZ)]
+    [DataRow(Profile.PintJP)]
+    [DataRow(Profile.PintSG)]
+    [DataRow(Profile.PintMY)]
+    public async Task PeppolCannotBeEmbedded(Profile profile)
     {
         var sourcePath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\dummy.pdf");
         using var source = File.OpenRead(sourcePath);
 
         await Assert.ThrowsExactlyAsync<UnsupportedException>(() => InvoicePdfProcessor.SaveToPdfAsync(new MemoryStream(), ZUGFeRDVersion.Version23,
-            Profile.Peppol, ZUGFeRDFormats.UBL, source, InvoiceProvider.CreateInvoice()));
+            profile, ZUGFeRDFormats.UBL, source, InvoiceProvider.CreateInvoice()));
     } // !PeppolCannotBeEmbedded()
 
 

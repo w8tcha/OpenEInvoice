@@ -73,6 +73,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             BusinessProcess = XmlUtils.NodeAsString(doc.DocumentElement, "//cbc:ProfileID", nsmgr),
             Profile = _ReadProfile(XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:CustomizationID", nsmgr)),
             InvoiceNo = XmlUtils.NodeAsString(doc.DocumentElement, "//cbc:ID", nsmgr),
+            UniversallyUniqueIdentifier = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:UUID", nsmgr),
             InvoiceDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//cbc:IssueDate", nsmgr),
             Type = XmlUtils.NodeAsString(doc.DocumentElement, typeSelector, nsmgr).StringToEnum<InvoiceType>()
         };
@@ -118,6 +119,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             var schemeID = UBLTaxRegistrationSchemeIDMapper.Map(XmlUtils.NodeAsString(node, ".//cac:TaxScheme/cbc:ID", nsmgr));
 
             retval.AddSellerTaxRegistration(id, schemeID);
+            retval.SellerTaxRegistration[retval.SellerTaxRegistration.Count - 1].TaxSchemeID = XmlUtils.NodeAsString(node, ".//cac:TaxScheme/cbc:ID", nsmgr).Trim();
         }
 
         if (doc.SelectSingleNode("//cac:AccountingSupplierParty/cac:Party/cac:Contact", nsmgr) != null)
@@ -153,6 +155,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             var schemeID = UBLTaxRegistrationSchemeIDMapper.Map(XmlUtils.NodeAsString(node, ".//cac:TaxScheme/cbc:ID", nsmgr));
 
             retval.AddBuyerTaxRegistration(id, schemeID);
+            retval.BuyerTaxRegistration[retval.BuyerTaxRegistration.Count - 1].TaxSchemeID = XmlUtils.NodeAsString(node, ".//cac:TaxScheme/cbc:ID", nsmgr).Trim();
         }
 
         if (doc.SelectSingleNode("//cac:AccountingCustomerParty/cac:Party/cac:Contact", nsmgr) != null)
@@ -181,6 +184,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             {
                 retval.AddSellerTaxRepresentativeTaxRegistration(XmlUtils.NodeAsString(node, "cbc:CompanyID", nsmgr),
                     UBLTaxRegistrationSchemeIDMapper.Map(XmlUtils.NodeAsString(node, "cac:TaxScheme/cbc:ID", nsmgr)));
+                retval.SellerTaxRepresentativeTaxRegistration[retval.SellerTaxRepresentativeTaxRegistration.Count - 1].TaxSchemeID = XmlUtils.NodeAsString(node, "cac:TaxScheme/cbc:ID", nsmgr).Trim();
             }
         }
 
@@ -231,7 +235,8 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             tempPaymentMeans.FinancialCard = new FinancialCard()
             {
                 Id = financialCardId,
-                CardholderName = financialCardCardholderName
+                CardholderName = financialCardCardholderName,
+                NetworkID = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:PaymentMeans/cac:CardAccount/cbc:NetworkID", nsmgr)
             };
         }
 
@@ -252,9 +257,23 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             retval._AddDebitorFinancialAccount(_nodeAsBankAccount(node, ".", nsmgr));
         }
 
-        foreach (XmlNode node in doc.SelectNodes("/*/cac:TaxTotal/cac:TaxSubtotal", nsmgr))
+        // the VAT breakdown (BG-23) is the one in the invoice currency; PINT may add a second breakdown
+        // in the tax accounting currency (IBG-38), which must not be read as further tax categories
+        var taxSubtotalXPath = documentCurrency.HasValue
+            ? $"/*/cac:TaxTotal[cbc:TaxAmount/@currencyID='{documentCurrency.Value.EnumToString()}']/cac:TaxSubtotal"
+            : "(/*/cac:TaxTotal[cac:TaxSubtotal])[1]/cac:TaxSubtotal";
+        // BT-7 and BT-8 are document level in UBL, the model keeps them on each VAT breakdown like CII
+        var taxPointDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "/*/cbc:TaxPointDate", nsmgr);
+        var taxPointDateCode = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:InvoicePeriod/cbc:DescriptionCode", nsmgr).Trim() switch
         {
-            retval._AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, "cbc:TaxableAmount", nsmgr, 0).Value,
+            "3" => DateTypeCodes.InvoiceDate,
+            "35" => DateTypeCodes.DeliveryDate,
+            "432" => DateTypeCodes.PaymentDate,
+            _ => (DateTypeCodes?)null
+        };
+        foreach (XmlNode node in doc.SelectNodes(taxSubtotalXPath, nsmgr))
+        {
+            var tax = retval._AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, "cbc:TaxableAmount", nsmgr, 0).Value,
                 XmlUtils.NodeAsDecimal(node, "cac:TaxCategory/cbc:Percent", nsmgr, 0).Value,
                 XmlUtils.NodeAsDecimal(node, "cbc:TaxAmount", nsmgr, 0).Value,
                 XmlUtils.NodeAsString(node, "cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr).StringToNullableEnum<TaxTypes>(),
@@ -263,6 +282,8 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
                 XmlUtils.NodeAsString(node, "cac:TaxCategory/cbc:TaxExemptionReasonCode", nsmgr).StringToNullableEnum<TaxExemptionReasonCodes>(),
                 XmlUtils.NodeAsString(node, "cac:TaxCategory/cbc:TaxExemptionReason", nsmgr)
             );
+            tax.TaxPointDate = taxPointDate;
+            tax.DueDateTypeCode = taxPointDateCode;
         }
 
         // As both document level and document item level element have same name
@@ -472,11 +493,13 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
     /// <summary>
     /// Maps the specification identifier (BT-24) to a profile: Peppol BIS Billing (including national
-    /// Peppol specifications) or XRechnung for everything else, which keeps the invoice writable as UBL.
+    /// Peppol specifications), a Peppol PINT specification, or XRechnung for everything else, which keeps
+    /// the invoice writable as UBL.
     /// </summary>
     private static Profile _ReadProfile(string customizationID)
     {
-        return Profile.FromString(customizationID) == Profile.Peppol ? Profile.Peppol : Profile.XRechnung;
+        var profile = Profile.FromString(customizationID);
+        return profile.IsPeppol() ? profile : Profile.XRechnung;
     } // !_ReadProfile()
 
 
@@ -559,7 +582,8 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             GrossUnitPrice = grossUnitPrice,
             UnitCode = unitCode,
             BillingPeriodStart = XmlUtils.NodeAsDateTime(tradeLineItem, "cac:InvoicePeriod/cbc:StartDate", nsmgr),
-            BillingPeriodEnd = XmlUtils.NodeAsDateTime(tradeLineItem, "cac:InvoicePeriod/cbc:EndDate", nsmgr)
+            BillingPeriodEnd = XmlUtils.NodeAsDateTime(tradeLineItem, "cac:InvoicePeriod/cbc:EndDate", nsmgr),
+            OriginTradeCountry = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:OriginCountry/cbc:IdentificationCode", nsmgr).StringToNullableEnum<CountryCodes>() // BT-159
         };
 
         if (!string.IsNullOrWhiteSpace(parentLineId))

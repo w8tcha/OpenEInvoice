@@ -186,5 +186,110 @@ public enum TaxCategoryCodes
     ///
     /// Code specifying that the goods are at a zero rate.
     /// </summary>
-    Z
+    Z,
+
+    // Singapore GST categories (Peppol PINT SG). They replace the UNCL 5305 codes in Singapore.
+
+    /// <summary>
+    /// Singapore: standard rated, local supply of goods and services
+    /// </summary>
+    SR,
+
+    /// <summary>
+    /// Singapore: standard rated, customer accounting supply made by the supplier
+    /// </summary>
+    [EnumStringValue("SRCA-S")]
+    SRCA_S,
+
+    /// <summary>
+    /// Singapore: standard rated, customer accounting supply made by the customer on the supplier's behalf
+    /// </summary>
+    [EnumStringValue("SRCA-C")]
+    SRCA_C,
+
+    /// <summary>
+    /// Singapore: standard rated, supply of remote services accountable by the electronic marketplace
+    /// under the Overseas Vendor Registration Regime
+    /// </summary>
+    [EnumStringValue("SROVR-RS")]
+    SROVR_RS,
+
+    /// <summary>
+    /// Singapore: standard rated, supply of low-value goods accountable by the redeliverer or electronic
+    /// marketplace on behalf of third-party suppliers
+    /// </summary>
+    [EnumStringValue("SROVR-LVG")]
+    SROVR_LVG,
+
+    /// <summary>
+    /// Singapore: standard rated, reverse charge for B2B supplies of imported services
+    /// </summary>
+    SRRC,
+
+    /// <summary>
+    /// Singapore: standard rated, own supply of low-value goods
+    /// </summary>
+    SRLVG,
+
+    /// <summary>
+    /// Singapore: zero rated, export of goods or international services
+    /// </summary>
+    ZR,
+
+    /// <summary>
+    /// Singapore: exempt supplies listed under regulation 33 of the GST (General) Regulations
+    /// </summary>
+    ES33,
+
+    /// <summary>
+    /// Singapore: exempt supplies other than those listed under regulation 33
+    /// </summary>
+    ESN33,
+
+    /// <summary>
+    /// Singapore: deemed supplies
+    /// </summary>
+    DS,
+
+    /// <summary>
+    /// Singapore: out-of-scope supplies
+    /// </summary>
+    OS,
+
+    /// <summary>
+    /// Singapore: taxable supplies where GST need not be charged
+    /// </summary>
+    NA,
+
+    /// <summary>
+    /// Singapore: supplies from a company that is not registered for GST
+    /// </summary>
+    NG,
+
+    // Malaysian tax categories (Peppol PINT MY). E and O are shared with UNCL 5305.
+
+    /// <summary>
+    /// Malaysia: sales tax
+    /// </summary>
+    SA,
+
+    /// <summary>
+    /// Malaysia: service tax
+    /// </summary>
+    SE,
+
+    /// <summary>
+    /// Malaysia: high-value goods tax
+    /// </summary>
+    HVG,
+
+    /// <summary>
+    /// Malaysia: sales tax on low-value goods
+    /// </summary>
+    LVG,
+
+    /// <summary>
+    /// Malaysia: tourism tax
+    /// </summary>
+    TTX
 }

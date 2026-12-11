@@ -25,7 +25,9 @@ internal static class UBLTaxRegistrationSchemeIDMapper
     internal static TaxRegistrationSchemeID Map(string value)
     {
         var trimmed = value?.Trim() ?? string.Empty;
-        if (trimmed.Equals("VAT", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("VA", StringComparison.OrdinalIgnoreCase))
+        // GST is the VAT of Australia, New Zealand and Singapore (Peppol PINT), its identifier takes the place of the VAT identifier
+        if (trimmed.Equals("VAT", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("VA", StringComparison.OrdinalIgnoreCase)
+            || trimmed.Equals("GST", StringComparison.OrdinalIgnoreCase))
         {
             return TaxRegistrationSchemeID.VA;
         }

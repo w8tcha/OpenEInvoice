@@ -46,13 +46,14 @@ Most European formats are national specifications of the European standard EN 16
 
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
-| Australia | [Peppol PINT A-NZ](https://www.ato.gov.au/businesses-and-organisations/einvoicing) | UBL | B2G | No |
+| Australia | [Peppol PINT A-NZ](https://www.ato.gov.au/businesses-and-organisations/einvoicing) | UBL | B2G | Yes (`PintAUNZ`) |
 | China | [Fully digitalised e-fapiao](https://www.chinatax.gov.cn) | XML / OFD through the tax platform | All VAT invoices | No |
 | India | [GST e-invoice](https://einvoice.gst.gov.in) | JSON, registered at an IRP | B2B above a turnover threshold | No |
-| Japan | [Peppol PINT JP](https://www.digital.go.jp) | UBL | Voluntary, used for qualified invoices | No |
+| Japan | [Peppol PINT JP](https://www.digital.go.jp) | UBL | Voluntary, used for qualified invoices | Yes (`PintJP`) |
 | Malaysia | [MyInvois](https://www.hasil.gov.my) | UBL 2.1 (XML or JSON) | Required, phased in by revenue | No |
-| New Zealand | [Peppol PINT A-NZ](https://www.procurement.govt.nz) | UBL | B2G | No |
-| Singapore | [InvoiceNow, Peppol PINT SG](https://www.imda.gov.sg/invoicenow) | UBL | B2G; GST-registered businesses being phased in | No |
+| Malaysia | [Peppol PINT MY](https://docs.peppol.eu/poac/my/pint-my/) | UBL | Exchange over the Peppol network | Yes (`PintMY`) |
+| New Zealand | [Peppol PINT A-NZ](https://www.procurement.govt.nz) | UBL | B2G | Yes (`PintAUNZ`) |
+| Singapore | [InvoiceNow, Peppol PINT SG](https://www.imda.gov.sg/invoicenow) | UBL | B2G; GST-registered businesses being phased in | Yes (`PintSG`) |
 
 ## Middle East and Africa
 
@@ -90,3 +91,24 @@ desc.Save("invoice.xml", ZUGFeRDVersion.Version23, Profile.Peppol, ZUGFeRDFormat
 ```
 
 The output is checked against the official Peppol BIS Billing validation rules (releases 3.0.22 and 3.1.0) and the UBL 2.1 schema. Before saving, OpenEInvoice checks the Peppol rules that depend on your data: a buyer or order reference (PEPPOL-EN16931-R003), electronic addresses of seller and buyer (R010, R020), at most one note unless seller and buyer are German (R002), and a mandate reference for direct debit (R061). Invoices with the Peppol specification identifier, including national Peppol specifications such as EHF, are read with `Profile.Peppol`.
+
+## Writing a Peppol PINT invoice
+
+Australia, New Zealand, Japan, Singapore and Malaysia use Peppol PINT, the international Peppol billing specification with national rules. It is written like Peppol BIS, with the profile of the country:
+
+```csharp
+desc.SetSellerElectronicAddress("53004085616", ElectronicAddressSchemeIdentifiers.AustralianBusinessNumberAbn);
+desc.SetBuyerElectronicAddress("9429041535426", ElectronicAddressSchemeIdentifiers.EanLocationCode); // NZBN, scheme 0088
+
+desc.Save("invoice.xml", ZUGFeRDVersion.Version23, Profile.PintAUNZ, ZUGFeRDFormats.UBL);
+```
+
+The business process (BT-23) defaults to `urn:peppol:bis:billing`. Before saving, OpenEInvoice checks the electronic addresses of seller and buyer (ibr-080, ibr-081). Unlike Peppol BIS, PINT does not require a buyer or order reference, and it is not limited to VAT:
+
+- **Australia, New Zealand, Singapore:** use `TaxTypes.GST`. A tax identifier with `TaxRegistrationSchemeID.VA` is written with the tax scheme `GST`.
+- **Singapore:** the GST categories have their own codes (`TaxCategoryCodes.SR`, `SRCA_S`, `ZR`, `ES33`, `OS` and so on), GIRO and PayNow are `PaymentMeansTypeCodes.GiroSG` and `PayNowSG`, and invoices in a foreign currency state the totals in SGD as `AdditionalReferencedDocumentTypeCode.SgdTotalExclGstSG` and `SgdTotalInclGstSG`. An invoice with GST needs the seller GST identifier and a `UniversallyUniqueIdentifier` (BR-105-GST-SG, BR-108-GST-SG).
+- **Malaysia:** the tax categories are `TaxCategoryCodes.SA` (sales tax), `SE` (service tax), `HVG`, `LVG`, `E`, `O` and `TTX` (tourism tax, written without a rate).
+
+`TaxRegistration.TaxSchemeID` keeps the tax scheme of a registration as it was read (Malaysia, for instance, gives the TIN with scheme `GST`), so it is written back unchanged.
+
+The output is checked against the official PINT validation rules of each country. Known limits: an invoice line has one tax category, so Malaysian lines that carry sales tax and tourism tax together, and line-level tax totals, cannot be represented (rule aligned-ibrp-ttx-09); PINT business terms without an EN 16931 counterpart (such as line-level order and despatch references in Japan) are not read. Peppol PINT AE (United Arab Emirates) is not supported yet.

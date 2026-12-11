@@ -40,5 +40,19 @@ public enum AdditionalReferencedDocumentTypeCode
     /// price and sales catalog
     /// </summary>
     [EnumStringValue("50")]
-    PriceSalesCatalogueResponse = 50
+    PriceSalesCatalogueResponse = 50,
+
+    /// <summary>
+    /// SG, invoice total excluding GST in SGD, when the invoice is in a foreign currency (Peppol PINT SG, BR-53-GST-SG).
+    /// The amount is given in the document description.
+    /// </summary>
+    [EnumStringValue("sgdtotal-excl-gst")]
+    SgdTotalExclGstSG = 10001,
+
+    /// <summary>
+    /// SG, invoice total including GST in SGD, when the invoice is in a foreign currency (Peppol PINT SG, BR-53-GST-SG).
+    /// The amount is given in the document description.
+    /// </summary>
+    [EnumStringValue("sgdtotal-incl-gst")]
+    SgdTotalInclGstSG = 10002
 }

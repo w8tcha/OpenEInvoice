@@ -561,5 +561,17 @@ public enum PaymentMeansTypeCodes
     /// Mutually defined
     /// </summary>
     [EnumStringValue("ZZZ")]
-    MutuallyDefined = 999
+    MutuallyDefined = 999,
+
+    /// <summary>
+    /// SG, GIRO (Peppol PINT SG)
+    /// </summary>
+    [EnumStringValue("Z01")]
+    GiroSG = 1001,
+
+    /// <summary>
+    /// SG, PayNow (Peppol PINT SG)
+    /// </summary>
+    [EnumStringValue("Z02")]
+    PayNowSG = 1002
 }

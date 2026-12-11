@@ -36,6 +36,13 @@ public class InvoiceDescriptor
     public string InvoiceNo { get; set; }
 
     /// <summary>
+    /// Universally unique identifier of the invoice (UBL cbc:UUID). Only written to UBL.
+    ///
+    /// Peppol PINT SG requires it for invoices with GST (BR-108-GST-SG), e.g. <c>Guid.NewGuid().ToString()</c>.
+    /// </summary>
+    public string UniversallyUniqueIdentifier { get; set; }
+
+    /// <summary>
     /// Invoice date
     ///
     /// BT-2
