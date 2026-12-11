@@ -114,6 +114,11 @@ public class Party
     public string TaxOffice { get; set; }
 
     /// <summary>
+    /// Tourism tax registration number of the party, e.g. for the Malaysian MyInvois e-invoice. Written only to the national formats that use it.
+    /// </summary>
+    public string TourismTaxRegistration { get; set; }
+
+    /// <summary>
     /// Legal organization
     /// </summary>
     public LegalOrganization SpecifiedLegalOrganization { get; set; }

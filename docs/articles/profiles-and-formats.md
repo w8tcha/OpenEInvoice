@@ -26,6 +26,7 @@
 | GST e-invoice (India, JSON schema INV-01 1.1), written before registration | any (ignored) | `IndiaGst` | yes | yes, invoice, credit note and debit note |
 | ETA invoice (Egypt, JSON document type version 1.0), written unsigned | any (ignored) | `Eta` | yes, also from a submission | yes, invoice, credit note and debit note |
 | UBL-TR invoice (Turkey, UBL-TR 1.2, e-Fatura and e-Arşiv), written unsigned | any (ignored) | `UblTr` | yes | yes, invoice and return (credit note) |
+| MyInvois e-invoice (Malaysia, UBL 2.1 XML, document version 1.1), written unsigned | any (ignored) | `MyInvois` | yes, versions 1.0 and 1.1; refund notes are read as credit notes | yes, invoice, credit note and debit note, also self-billed |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

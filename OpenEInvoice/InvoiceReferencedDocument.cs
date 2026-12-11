@@ -37,4 +37,10 @@ public class InvoiceReferencedDocument : BaseReferencedDocument
     /// BT-X-540 (Extended profile only)
     /// </summary>
     public string LineID { get; set; }
+
+    /// <summary>
+    /// Unique identifier the tax authority gave the preceding invoice, e.g. the MyInvois UUID of the invoice a Malaysian credit note corrects.
+    /// Written only to the national formats that use it.
+    /// </summary>
+    public string UniversallyUniqueIdentifier { get; set; }
 }

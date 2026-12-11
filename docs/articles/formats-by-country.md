@@ -50,7 +50,7 @@ Most European formats are national specifications of the European standard EN 16
 | China | [Fully digitalised e-fapiao](https://www.chinatax.gov.cn) | XML / OFD through the tax platform | All VAT invoices | No |
 | India | [GST e-invoice](https://einvoice.gst.gov.in) | JSON, registered at an IRP | B2B above a turnover threshold | Yes, before registration (`ZUGFeRDFormats.IndiaGst`) |
 | Japan | [Peppol PINT JP](https://www.digital.go.jp) | UBL | Voluntary, used for qualified invoices | Yes (`PintJP`) |
-| Malaysia | [MyInvois](https://www.hasil.gov.my) | UBL 2.1 (XML or JSON) | Required, phased in by revenue | No |
+| Malaysia | [MyInvois](https://www.hasil.gov.my) | UBL 2.1 (XML or JSON) | Required, phased in by revenue | Yes, XML, unsigned (`ZUGFeRDFormats.MyInvois`) |
 | Malaysia | [Peppol PINT MY](https://docs.peppol.eu/poac/my/pint-my/) | UBL | Exchange over the Peppol network | Yes (`PintMY`) |
 | New Zealand | [Peppol PINT A-NZ](https://www.procurement.govt.nz) | UBL | B2G | Yes (`PintAUNZ`) |
 | Singapore | [InvoiceNow, Peppol PINT SG](https://www.imda.gov.sg/invoicenow) | UBL | B2G; GST-registered businesses being phased in | Yes (`PintSG`) |
@@ -422,3 +422,28 @@ Signing and sending are not part of OpenEInvoice; the extension for the signatur
 - **Allowances and charges** are written on the lines; document level allowances and charges are not supported.
 
 The output is checked against the XSD and the schematron (`UBL-TR_Main_Schematron`) of the GIB UBL-TR 1.2.1 package. Not supported: the export and tax free scenarios to the customs administration (IHRACAT, YOLCUBERABERFATURA), the sector scenarios (HKS, ENERJI, ILAC_TIBBICIHAZ, YATIRIMTESVIK, IDIS, OZELFATURA), special base (OZELMATRAH), taxes other than VAT (ÖTV, ÖİV and others), the envelope (StandardBusinessDocument) and the despatch advice (e-İrsaliye).
+
+## Writing a MyInvois invoice (Malaysia)
+
+The Malaysian electronic invoice of the Inland Revenue Board (Lembaga Hasil Dalam Negeri Malaysia, LHDNM) is UBL 2.1, submitted to the MyInvois system as XML or JSON. Document version 1.1 is signed by the issuer. OpenEInvoice writes the unsigned XML of version 1.1 and reads versions 1.0 and 1.1; `InvoiceDescriptor.Load()` recognises it by the version of the invoice type code and the TIN of the parties. Version and profile are ignored for this format:
+
+```csharp
+desc.InvoiceIssueTime = "09:15:00";                      // UTC
+desc.SellerActivityCode = "46510";                       // MSIC code
+desc.Seller.Description = "Wholesale of computer hardware, software and peripherals";
+desc.Seller.CountrySubdivisionName = "Kuala Lumpur";     // state name or MyInvois state code (14)
+desc.Seller.SpecifiedLegalOrganization = new LegalOrganization(null, "202001234567"); // BRN
+desc.AddSellerTaxRegistration("C2584563222", TaxRegistrationSchemeID.FC);           // TIN
+desc.AddSellerTaxRegistration("W10-1808-32000001", TaxRegistrationSchemeID.VA);     // SST registration
+line.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.ZZZ, null, "003"); // classification code
+desc.Save("INV-2026-0042.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.MyInvois);
+```
+
+Signing, submission and the validation by the LHDNM, which returns the MyInvois UUID, are not part of OpenEInvoice. The mapping:
+
+- **Document:** invoices, credit notes and debit notes, also self-billed (types 01 to 03 and 11 to 13). Credit and debit notes need the corrected invoice with its number and its MyInvois UUID (`InvoiceReferencedDocument.UniversallyUniqueIdentifier`). Refund notes are read as credit notes. The payment reference is written as bill reference number. Other currencies than MYR require the exchange rate (`TaxExchangeRate`); all amounts are written in the invoice currency.
+- **Parties:** seller and buyer need their TIN (tax registration `FC`), their registration or identification number (legal organization id, scheme `BRN`, `NRIC`, `PASSPORT` or `ARMY` in `RegistrationTypeCode`, default `BRN`), address with state and telephone number. SST registration numbers (`VA`, at most two) and the tourism tax registration (`Party.TourismTaxRegistration`) are written as `NA` when missing. The seller needs its MSIC activity code and description. For consolidated invoices to the public, the buyer has the general TIN `EI00000000010`, `NA` as registration number and telephone number, and no address.
+- **Taxes:** per line, with the Malaysian tax categories of Peppol PINT MY: `TaxCategoryCodes.SA` (sales tax, 01), `SE` (service tax, 02), `HVG` (04), `LVG` (05), `O` (not applicable, 06) and `E` (exempt, with the exemption reason of the line or the tax breakdown). The general category `S` is written as sales tax at 5 or 10 % and as service tax at 6 or 8 %. A further tax of a line, such as the tourism tax (`TTX`, 03, a fixed amount per night), is given in `TradeLineItem.AdditionalTaxes` with a rate or `PerUnitAmount`.
+- **Lines:** each line needs the MyInvois classification code (three digits, list `ZZZ`); a tariff code is written from a classification of list `HS`, the country of origin from `OriginTradeCountry`. Allowances and charges on the lines are written with their rate as factor. Document level allowances and charges are written without tax.
+
+The output is checked against the UBL 2.1 schema and the structure, code lists and samples of the MyInvois SDK (https://sdk.myinvois.hasil.gov.my). Not supported: the JSON variant, refund notes, the export and customs fields (customs forms, free trade agreement, certified exporter), the shipping recipient and other charges.

@@ -105,5 +105,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Turkish electronic invoice of the GIB (UBL-TR 1.2, e-Fatura and e-Arşiv), written before signing
     /// </summary>
-    UblTr
+    UblTr,
+
+    /// <summary>
+    /// Malaysian e-invoice of the LHDNM (MyInvois, UBL 2.1 document version 1.1, unsigned)
+    /// </summary>
+    MyInvois
 }
