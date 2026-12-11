@@ -17,7 +17,7 @@ Most European formats are national specifications of the European standard EN 16
 
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
-| Austria | [ebInterface](https://www.erechnung.gv.at), Peppol BIS Billing 3.0 | own XML, UBL | Required for invoices to the federal government | Peppol: Yes (`Peppol`); ebInterface: No |
+| Austria | [ebInterface](https://www.erechnung.gv.at), Peppol BIS Billing 3.0 | own XML, UBL | Required for invoices to the federal government | Peppol: Yes (`Peppol`); ebInterface: Yes (`ZUGFeRDFormats.EbInterface`) |
 | Belgium | [Peppol BIS Billing 3.0](https://einvoice.belgium.be) | UBL | Required for B2B invoices since 1 January 2026, and for B2G | Yes (`Peppol`) |
 | Croatia | [EN 16931 with Croatian rules (HR-CIUS)](https://porezna-uprava.gov.hr) | UBL, CII | Required for B2B and B2G under Fiscalization 2.0 since 1 January 2026 | UBL: Yes (`HRCIUS`); CII: Read |
 | Czechia | [ISDOC](https://isdoc.cz) | own XML | Common national format, voluntary | Yes (`ZUGFeRDFormats.Isdoc`) |
@@ -210,3 +210,20 @@ The mapping:
 - **Other data:** document level allowances and charges are written as lines, as ISDOC has none, and read back as allowances and charges. Order, delivery note and contract references (a contract needs a date), notes, payment means, due dates and the bank account are written too. For a Czech IBAN, the account number and bank code are derived from it. The variable symbol is the payment reference, or else the digits of the invoice number. The document UUID is derived from seller, number and date, so the same invoice always gets the same UUID.
 
 The output is checked against the official ISDOC 6.0.2 schema and passes the official Schematron rules (after correcting two typos in them, see `documentation/isdoc`). Not supported: the ISDOCX package with attachments, signatures, tax deposits (advance invoices, document types 4 to 6), simplified tax documents, local reverse charge codes for goods under § 92a, store batches, and references from lines to orders and delivery notes.
+
+## Writing an ebInterface invoice (Austria)
+
+Austria's federal administration receives invoices as ebInterface or Peppol BIS through e-Rechnung.gv.at, and ebInterface is used between Austrian businesses too. OpenEInvoice writes ebInterface 6.1 and reads ebInterface 6.0 and 6.1; `InvoiceDescriptor.Load()` recognises it automatically. Version and profile are ignored for this format:
+
+```csharp
+desc.Save("RE-2026-042.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.EbInterface);
+```
+
+The mapping:
+
+- **Parties:** seller (`Biller`) and buyer (`InvoiceRecipient`) need a name, post code, city and country. A party without VAT identifier gets `00000000`, as ebInterface expects. The legal organization id is written as company register number (`FN`), a tax number (`FC`) as `FS`. The buyer's order number (`OrderNo`, else `ReferenceOrderNo`) is the order reference that the federal administration requires; the seller's order number is written to the biller.
+- **VAT:** VAT categories are written as they are (UNCL 5305, including `AA` for the reduced rate), with the exemption reason as comment. With `TaxCurrency` and `TaxExchangeRate`, the exchange information and the VAT amounts in the accounting currency are written too.
+- **Document types:** `Invoice`, `PartialInvoice`, `PrepaymentInvoice` (advance payment), `SelfBilledInvoice` (self-billing), `CreditNote` (credit memo) and `DebitNote` (subsequent debit); referenced invoices are related documents.
+- **Other data:** lines with item codes, units, line allowances and charges, billing period and order line reference; document level reductions and surcharges, delivery date or period, prepaid and rounding amounts, notes, payment by transfer (all bank accounts), SEPA direct debit (creditor id, mandate, debtor account) or card, due date and cash discounts (`PaymentTermsType.Skonto`).
+
+The output is checked against the official ebInterface 6.1 schema, and the official sample invoices are read and written back with the same totals. Not supported: the ordering party, line classifications, other taxes besides VAT (`OtherTax`, `OtherVATableTax`), below-the-line items, extensions and several item lists (they are read into one list). Sending the invoice to e-Rechnung.gv.at is not part of OpenEInvoice.

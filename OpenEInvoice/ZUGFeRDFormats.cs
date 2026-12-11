@@ -55,5 +55,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Czech e-invoice ISDOC 6.0.2 (the XML document, not the ISDOCX package). Written independently of version and profile.
     /// </summary>
-    Isdoc
+    Isdoc,
+
+    /// <summary>
+    /// Austrian e-invoice ebInterface 6.1. Written independently of version and profile.
+    /// </summary>
+    EbInterface
 }
