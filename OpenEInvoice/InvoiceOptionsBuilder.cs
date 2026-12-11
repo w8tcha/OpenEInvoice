@@ -137,4 +137,15 @@ public sealed class InvoiceOptionsBuilder
         _options.AutomaticallyCleanInvalidCharacters = true;
         return this;
     } // !AutomaticallyCleanInvalidCharacters()
+
+
+    /// <summary>
+    /// Sets the invoicing system and the hash chain for writing a Spanish VERI*FACTU billing record
+    /// </summary>
+    /// <param name="settings">The settings, kept as given so that their <see cref="VerifactuSettings.LastRecord"/> is updated</param>
+    public InvoiceOptionsBuilder UseVerifactu(VerifactuSettings settings)
+    {
+        _options.Verifactu = settings;
+        return this;
+    } // !UseVerifactu()
 }

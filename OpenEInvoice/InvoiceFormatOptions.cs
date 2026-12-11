@@ -38,6 +38,10 @@ public sealed class InvoiceFormatOptions
     /// Remove characters that are not allowed in XML before writing
     /// </summary>
     public bool AutomaticallyCleanInvalidCharacters { get; internal set; } = false;
+    /// <summary>
+    /// The invoicing system and the hash chain for <see cref="ZUGFeRDFormats.Verifactu"/>
+    /// </summary>
+    public VerifactuSettings Verifactu { get; set; }
 
 
     internal InvoiceFormatOptions Clone()
@@ -46,7 +50,8 @@ public sealed class InvoiceFormatOptions
         {
             XmlHeaderComments = [.. XmlHeaderComments],
             IncludeXmlComments = IncludeXmlComments,
-            AutomaticallyCleanInvalidCharacters = AutomaticallyCleanInvalidCharacters
+            AutomaticallyCleanInvalidCharacters = AutomaticallyCleanInvalidCharacters,
+            Verifactu = Verifactu
         };
     } // !Clone()
 }

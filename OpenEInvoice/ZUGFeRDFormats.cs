@@ -185,5 +185,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Electronic invoice (ESF, InvoiceV2) of the Kazakh tax authority, import container without signature
     /// </summary>
-    EsfKazakhstan
+    EsfKazakhstan,
+
+    /// <summary>
+    /// Billing record (registro de facturación de alta) of the Spanish VERI*FACTU system with the fingerprint of the hash chain, without SOAP envelope and signature; needs InvoiceFormatOptions.Verifactu
+    /// </summary>
+    Verifactu
 }

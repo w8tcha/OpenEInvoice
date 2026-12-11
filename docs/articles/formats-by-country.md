@@ -38,6 +38,7 @@ Most European formats are national specifications of the European standard EN 16
 | Serbia | [SEF, EN 16931 with Serbian rules](https://www.efaktura.gov.rs) | UBL | Required for B2B and B2G | Yes (`SRBDT`) |
 | Slovakia | [Peppol BIS Billing 3.0](https://www.financnasprava.sk) | UBL | B2B e-invoicing being introduced over Peppol; Slovak rules were added in Peppol BIS 3.1.0 (November 2026) | Yes (`Peppol`) |
 | Spain | [Facturae](https://www.facturae.gob.es) | own XML | Required for B2G through FACe; B2B e-invoicing announced | Yes (`ZUGFeRDFormats.Facturae`) |
+| Spain | [VERI\*FACTU billing records](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu.html) | own XML, sent to the AEAT | Required for invoicing software (outside the SII, the Basque Country and Navarre), phased in from 2027 | Yes, records of issue (`ZUGFeRDFormats.Verifactu`) |
 | Sweden | [Peppol BIS Billing 3.0](https://www.digg.se) | UBL | Required for B2G | Yes (`Peppol`) |
 | Turkey | [UBL-TR (e-Fatura, e-Arşiv)](https://ebelge.gib.gov.tr) | UBL with national extensions | Required above revenue thresholds | Yes, e-Fatura and e-Arşiv, unsigned (`ZUGFeRDFormats.UblTr`) |
 | United Kingdom | Peppol BIS Billing 3.0 | UBL | No mandate; used e.g. by the NHS | Yes (`Peppol`) |
@@ -873,3 +874,37 @@ The GOST signature, the session and upload through the SOAP API, the registratio
 - **Contract:** the contract reference (`ContractReferencedDocument`) gives the contract number and date of the delivery terms.
 
 Excise goods, the participants of joint activities, agents, consignors and consignees, the corrected ESF (`FIXED_INVOICE`, read as a correction) and the ESF of version 1 are not written. The output is checked against the XSD schemas and read and rewritten against the XML templates of the official ESF SDK of the State Revenue Committee (https://kgd.gov.kz/sites/default/files/ftpdata/ESF/esf-sdk-2025.zip).
+
+## Writing a VERI\*FACTU billing record (Spain)
+
+Under the Spanish regulation of invoicing systems (Real Decreto 1007/2023), the software that issues an invoice generates a billing record (registro de facturación) chained to the previous record by its fingerprint (huella), and in VERI\*FACTU mode sends it to the tax agency (AEAT). OpenEInvoice writes the record of issue (RegistroAlta) of an invoice, credit note or debit note as the message RegFactuSistemaFacturacion of the AEAT schemas, and reads it again; `InvoiceDescriptor.Load()` recognises it automatically. The invoicing system and the previous record of the chain are passed in the options, and the record written last is returned for the next one:
+
+```csharp
+var settings = new VerifactuSettings
+{
+    ProducerName = "Software Ejemplo SL", ProducerTaxId = "B12345674",                          // the producer of the invoicing system
+    SystemName = "Facturador", SystemId = "FX", SystemVersion = "1.0.0", InstallationNumber = "1",
+    PreviousRecord = null                                                                         // null for the first record of the system
+};
+var options = InvoiceOptionsBuilder.Create().UseVerifactu(settings).Build();
+
+var desc = InvoiceDescriptor.CreateInvoice("A-2026-1", DateTime.Now, CurrencyCodes.EUR);
+desc.SetSeller("Empresa Ejemplo SL", "28001", "Madrid", "Calle Mayor 1", CountryCodes.ES);
+desc.AddSellerTaxRegistration("ESB87654321", TaxRegistrationSchemeID.VA);                        // the NIF, with or without ES
+desc.SetBuyer("Cliente SA", "08001", "Barcelona", "Gran Via 2", CountryCodes.ES);
+desc.AddBuyerTaxRegistration("A11223344", TaxRegistrationSchemeID.FC);
+desc.AddTradeLineItem("Consultoría", netUnitPrice: 100m, unitCode: QuantityCodes.HUR, billedQuantity: 3m, categoryCode: TaxCategoryCodes.S, taxPercent: 21m);
+desc.Save("registro.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Verifactu, options);
+
+settings.PreviousRecord = settings.LastRecord;                                                    // chain the next record to this one
+```
+
+The SOAP envelope, the sending to the AEAT, the electronic signature of records not sent (NO VERI\*FACTU mode), the QR code on the invoice, records of cancellation (RegistroAnulacion), event records and the keeping of the chain are not part of OpenEInvoice: the application stores `LastRecord` and passes it as `PreviousRecord` of the next record. The mapping:
+
+- **Record:** the issuer is the seller with its NIF (nine characters, a tax registration or legal organization id; a leading ES is dropped). The fingerprint is the SHA-256 of the fields the AEAT specification lists, checked against its examples. `GeneratedAt` sets the time of generation, else the current time is used.
+- **Invoice type:** an invoice is F1, or F2 (simplified invoice) without a buyer; credit and debit notes are corrective invoices by differences (R1, or R5 without a buyer) that refer to the corrected invoices (`AddInvoiceReferencedDocument` with number and date). A credit note is written with negative amounts.
+- **Recipient:** a Spanish buyer with its NIF; a foreign buyer with its country and its VAT number (type 02) or another identification (legal organization id, type 04).
+- **Breakdown:** the amounts are grouped by tax treatment and rate, at most twelve: standard rated lines (S) are subject and not exempt (S1) with their rate, reverse charge (AE) is S2, lines not subject (O) are N1 or, for a foreign buyer, N2. Exempt lines (E) are E1, exports (G) E2 with the regime 02 and intra-community supplies (K) E5; a `TaxExemptionReason` E1 to E8 on the line sets another cause. Line and document allowances and charges are part of the bases.
+- **Description:** the notes, else the names of the lines, are the description of the operation; the actual delivery date is the date of the operation when it differs from the issue date.
+
+Only VAT in euro is written: IGIC (Canary Islands), IPSI (Ceuta and Melilla), the equivalence surcharge, substitutive corrective invoices and invoices issued by third parties or recipients are not. The Basque TicketBAI and the Navarre system are separate formats. The output is checked against the schemas SuministroLR.xsd and SuministroInformacion.xsd of the AEAT (https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tikeV1.0/cont/ws/SuministroLR.xsd), and the fingerprints against the examples of its specification.

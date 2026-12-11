@@ -42,6 +42,7 @@
 | NFS-e Nacional (Brazil, DPS version 1.02) | any (ignored) | `Nfse` | yes, DPS 1.00 to 1.02 and authorized NFS-e, also signed | yes, DPS 1.02, unsigned |
 | E-invoice (Taiwan, MIG 4.1) | any (ignored) | `MigTaiwan` | yes, F0401 and G0401 of MIG 4.0 and 4.1 | yes, F0401 for invoices and G0401 for credit notes |
 | ESF (Kazakhstan, InvoiceV2) | any (ignored) | `EsfKazakhstan` | yes, the first InvoiceV2 of an import container | yes, ordinary and additional ESF (credit and debit notes) |
+| VERI\*FACTU billing record (Spain) | any (ignored) | `Verifactu` | yes, the first record of issue (RegistroAlta) | yes, records of issue with the fingerprint; needs `InvoiceFormatOptions.Verifactu` |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 
