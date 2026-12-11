@@ -141,6 +141,10 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             };
         }
 
+        // operator who issued the invoice (HR-CIUS: HR-BT-4, HR-BT-5)
+        retval.OperatorName = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:AccountingSupplierParty/cac:SellerContact/cbc:Name", nsmgr, null);
+        retval.OperatorID = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:AccountingSupplierParty/cac:SellerContact/cbc:ID", nsmgr, null);
+
         retval.Buyer = _nodeAsParty(doc.DocumentElement, "//cac:AccountingCustomerParty/cac:Party", nsmgr);
 
         if (doc.SelectSingleNode("//cac:AccountingCustomerParty/cac:Party/cbc:EndpointID", nsmgr) != null)

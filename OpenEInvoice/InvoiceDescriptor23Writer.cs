@@ -39,7 +39,7 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
     {
         IInvoiceDescriptorWriter writer = null;
 
-        if ((format == ZUGFeRDFormats.CII) && (descriptor.Profile.IsPeppol() || (descriptor.Profile == Profile.SRBDT)))
+        if ((format == ZUGFeRDFormats.CII) && (descriptor.Profile.IsPeppol() || descriptor.Profile.In(Profile.SRBDT, Profile.HRCIUS)))
         {
             throw new UnsupportedException($"Profile {descriptor.Profile} is only supported with format {ZUGFeRDFormats.UBL}");
         }
@@ -107,6 +107,11 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
         }
 
         if ((descriptor.Profile == Profile.SRBDT) && !_ValidateSrbdt(descriptor, throwExceptions))
+        {
+            return false;
+        }
+
+        if ((descriptor.Profile == Profile.HRCIUS) && !_ValidateHrCius(descriptor, throwExceptions))
         {
             return false;
         }
@@ -474,6 +479,112 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
         if (throwExceptions) { throw new MissingDataException(error); }
         return false;
     } // !_ValidateSrbdt()
+
+
+    /// <summary>
+    /// Checks a Croatian personal identification number (OIB, 11 digits, ISO 7064 MOD 11,10), with or without prefix "HR"
+    /// </summary>
+    internal static bool IsValidOib(string value)
+    {
+        var oib = value?.Trim() ?? string.Empty;
+        if (oib.StartsWith("HR", System.StringComparison.OrdinalIgnoreCase))
+        {
+            oib = oib.Substring(2);
+        }
+        if ((oib.Length != 11) || !oib.All(c => c >= '0' && c <= '9'))
+        {
+            return false;
+        }
+
+        var a = 10;
+        for (var i = 0; i < 10; i++)
+        {
+            a = (a + (oib[i] - '0')) % 10;
+            if (a == 0)
+            {
+                a = 10;
+            }
+            a = (a * 2) % 11;
+        }
+        var check = 11 - a == 10 ? 0 : 11 - a;
+        return check == oib[10] - '0';
+    } // !IsValidOib()
+
+
+    /// <summary>
+    /// The HR-CIUS 2025 rules that depend on data (Croatian Ministry of Finance, cius-2025 with ext-2025)
+    /// </summary>
+    private static bool _ValidateHrCius(InvoiceDescriptor descriptor, bool throwExceptions)
+    {
+        string error = null;
+        static bool hasCroatianTaxIdsInvalid(Party party, System.Collections.Generic.IEnumerable<TaxRegistration> registrations) => (party?.Country == CountryCodes.HR)
+            && registrations.Any(t => !string.IsNullOrWhiteSpace(t.No) && !IsValidOib(t.No));
+        var process = descriptor.BusinessProcess?.Trim() ?? string.Empty;
+        var vatCategoryUsed = descriptor.GetTradeLineItems().Any(l => l.TaxCategoryCode is TaxCategoryCodes.S or TaxCategoryCodes.Z or TaxCategoryCodes.E or TaxCategoryCodes.AE)
+            || descriptor.GetTradeAllowances().Cast<AbstractTradeAllowanceCharge>().Concat(descriptor.GetTradeCharges()).Any(c => c.Tax?.CategoryCode is TaxCategoryCodes.S or TaxCategoryCodes.Z or TaxCategoryCodes.E or TaxCategoryCodes.AE);
+
+        if (string.IsNullOrWhiteSpace(descriptor.InvoiceNo) || descriptor.InvoiceNo.Any(char.IsWhiteSpace))
+        {
+            error = "The invoice number (BT-1) must not contain white space (HR-BR-1).";
+        }
+        else if ((descriptor.InvoiceIssueTime?.Length != 8) || !(descriptor.InvoiceIssueTime[2] == ':' && descriptor.InvoiceIssueTime[5] == ':')
+                 || !descriptor.InvoiceIssueTime.Where((c, i) => (i != 2) && (i != 5)).All(c => c >= '0' && c <= '9'))
+        {
+            error = "The invoice issue time (InvoiceIssueTime, HR-BT-2) is required as hh:mm:ss (HR-BR-2).";
+        }
+        else if (!(System.Text.RegularExpressions.Regex.IsMatch(process, "^P([1-9]|1[0-2])$", System.Text.RegularExpressions.RegexOptions.None, System.TimeSpan.FromSeconds(1))
+                   || process.StartsWith("P99:", System.StringComparison.Ordinal)))
+        {
+            error = "The business process (BusinessProcess, BT-23) is required as P1 to P12 or 'P99:' followed by the buyer's process (HR-BR-34).";
+        }
+        else if (string.IsNullOrWhiteSpace(descriptor.OperatorName))
+        {
+            error = "The operator name (OperatorName, HR-BT-4) is required (HR-BR-37).";
+        }
+        else if (!IsValidOib(descriptor.OperatorID))
+        {
+            error = "The operator OIB (OperatorID, HR-BT-5) is required as a valid OIB (HR-BR-9).";
+        }
+        else if (string.IsNullOrWhiteSpace(descriptor.SellerElectronicAddress?.Address))
+        {
+            error = "The seller electronic address (BT-34) is required (HR-BR-7).";
+        }
+        else if (string.IsNullOrWhiteSpace(descriptor.BuyerElectronicAddress?.Address))
+        {
+            error = "The buyer electronic address (BT-49) is required (HR-BR-10).";
+        }
+        else if (descriptor.GetInvoiceReferencedDocuments().Any(d => !d.IssueDateTime.HasValue))
+        {
+            error = "A preceding invoice reference (BG-3) needs the issue date (BT-26) (HR-BR-6).";
+        }
+        else if ((descriptor.DuePayableAmount > 0m) && !descriptor.GetTradePaymentTerms().Any(t => t.DueDate.HasValue))
+        {
+            error = "The payment due date (BT-9) is required when an amount is due for payment (HR-BR-4).";
+        }
+        else if (hasCroatianTaxIdsInvalid(descriptor.Seller, descriptor.SellerTaxRegistration)
+                 || hasCroatianTaxIdsInvalid(descriptor.Buyer, descriptor.BuyerTaxRegistration)
+                 || hasCroatianTaxIdsInvalid(descriptor.SellerTaxRepresentative, descriptor.SellerTaxRepresentativeTaxRegistration))
+        {
+            error = "The VAT and tax identifiers of Croatian parties (BT-31, BT-32, BT-48, BT-63) must be valid OIBs (HR-BR-53).";
+        }
+        else if (vatCategoryUsed && !descriptor.BuyerTaxRegistration.Any(t => (t.SchemeID == TaxRegistrationSchemeID.VA) && !string.IsNullOrWhiteSpace(t.No)))
+        {
+            error = "The buyer VAT identifier (BT-48) is required for the VAT categories S, Z, E and AE (HR-BR-S-1, HR-BR-Z-1, HR-BR-E-1, HR-BR-AE-1).";
+        }
+        else if (!" 386 81 83 261 262 296 308 381 396 420 458 532 ".Contains(" " + descriptor.Type.EnumToString() + " ")
+                 && descriptor.GetTradeLineItems().Any(l => !l.DesignatedProductClassifications.Any(p => p.ListID == DesignatedProductClassificationClassCodes.CG)))
+        {
+            error = "Each line needs a KPD (CPA) product classification with DesignatedProductClassificationClassCodes.CG, except in prepayment invoices and credit notes (HR-BR-25).";
+        }
+
+        if (error == null)
+        {
+            return true;
+        }
+
+        if (throwExceptions) { throw new MissingDataException(error); }
+        return false;
+    } // !_ValidateHrCius()
 
 
     /// <summary>

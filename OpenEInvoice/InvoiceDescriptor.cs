@@ -260,6 +260,18 @@ public class InvoiceDescriptor
     public Contact SellerContact { get; set; }
 
     /// <summary>
+    /// Name or code of the operator who issued the invoice (HR-CIUS: HR-BT-4).
+    /// Written to UBL as cac:AccountingSupplierParty/cac:SellerContact/cbc:Name.
+    /// </summary>
+    public string OperatorName { get; set; }
+
+    /// <summary>
+    /// Personal identification number (OIB) of the operator who issued the invoice (HR-CIUS: HR-BT-5).
+    /// Written to UBL as cac:AccountingSupplierParty/cac:SellerContact/cbc:ID.
+    /// </summary>
+    public string OperatorID { get; set; }
+
+    /// <summary>
     /// List of tax registration numbers for the seller.
     ///
     /// BT-31

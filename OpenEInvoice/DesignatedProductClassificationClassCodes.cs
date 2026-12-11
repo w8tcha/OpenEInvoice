@@ -299,7 +299,7 @@ public enum DesignatedProductClassificationClassCodes
     CC,
 
     /// <summary>
-    /// Commodity grouping
+    /// Commodity grouping (Croatia, HR-CIUS: KPD classification of products by activity, HR-BR-25)
     /// </summary>
     CG,
 

@@ -143,7 +143,13 @@ public enum Profile
     /// SRBDT, the Serbian core invoice usage specification of EN 16931 for the SEF system (srbdt:2022).
     /// Written like the EN 16931 profile with its own specification identifier, in UBL only.
     /// </summary>
-    SRBDT = 262144
+    SRBDT = 262144,
+
+    /// <summary>
+    /// HR-CIUS 2025 with the Croatian extension (cius-2025 / ext-2025), the Croatian core invoice usage specification of EN 16931
+    /// for Fiscalization 2.0. Written like the EN 16931 profile with its own specification identifier, in UBL only.
+    /// </summary>
+    HRCIUS = 524288
 }
 
 
@@ -173,6 +179,7 @@ public static class ProfileExtensions
     internal const string CIUSROSpecificationIdentifier = "urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1";
     internal const string CIUSPTSpecificationIdentifier = "urn:cen.eu:en16931:2017#compliant#urn:feap.gov.pt:CIUS-PT:2.1.1";
     internal const string SRBDTSpecificationIdentifier = "urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.rs:srbdt:2022";
+    internal const string HRCIUSSpecificationIdentifier = "urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.hr:cius-2025:1.0#conformant#urn:mfin.gov.hr:ext-2025:1.0";
 
     /// <summary>
     /// Business process identifier (BT-23) used by the Peppol PINT billing specifications
@@ -229,7 +236,8 @@ public static class ProfileExtensions
                 { NLCIUSSpecificationIdentifier, Profile.NLCIUS },
                 { CIUSROSpecificationIdentifier, Profile.CIUSRO },
                 { CIUSPTSpecificationIdentifier, Profile.CIUSPT },
-                { SRBDTSpecificationIdentifier, Profile.SRBDT }
+                { SRBDTSpecificationIdentifier, Profile.SRBDT },
+                { HRCIUSSpecificationIdentifier, Profile.HRCIUS }
             };
 
             // the identifier may be surrounded by white space in pretty printed XML
@@ -306,6 +314,7 @@ public static class ProfileExtensions
                         case Profile.CIUSRO: return CIUSROSpecificationIdentifier;
                         case Profile.CIUSPT: return CIUSPTSpecificationIdentifier;
                         case Profile.SRBDT: return SRBDTSpecificationIdentifier;
+                        case Profile.HRCIUS: return HRCIUSSpecificationIdentifier;
                         default: throw new UnsupportedException($"Profile {_} is not supported by ZUGFeRD version 2.3");
                     }
                 default:
@@ -354,7 +363,7 @@ public static class ProfileExtensions
         /// </summary>
         internal bool IsNationalCius()
         {
-            return _.In(Profile.NLCIUS, Profile.CIUSRO, Profile.CIUSPT, Profile.SRBDT);
+            return _.In(Profile.NLCIUS, Profile.CIUSRO, Profile.CIUSPT, Profile.SRBDT, Profile.HRCIUS);
         }
     }
 

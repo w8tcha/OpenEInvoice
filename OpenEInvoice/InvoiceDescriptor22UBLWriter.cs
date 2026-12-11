@@ -1613,6 +1613,15 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
             if (partyType != PartyTypes.SellerTaxRepresentativeTradeParty)
                 writer.WriteEndElement(); //!Party
+
+            // operator who issued the invoice (HR-CIUS: HR-BT-4, HR-BT-5)
+            if ((partyType == PartyTypes.SellerTradeParty) && (!string.IsNullOrWhiteSpace(_Descriptor.OperatorName) || !string.IsNullOrWhiteSpace(_Descriptor.OperatorID)))
+            {
+                writer.WriteStartElement("cac", "SellerContact");
+                writer.WriteOptionalElementString("cbc", "ID", _Descriptor.OperatorID);
+                writer.WriteOptionalElementString("cbc", "Name", _Descriptor.OperatorName);
+                writer.WriteEndElement(); // !SellerContact
+            }
             _Writer.WriteEndElement(); //!*TradeParty
         }
     } // !_writeOptionalParty()
