@@ -110,5 +110,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Malaysian e-invoice of the LHDNM (MyInvois, UBL 2.1 document version 1.1, unsigned)
     /// </summary>
-    MyInvois
+    MyInvois,
+
+    /// <summary>
+    /// Peruvian e-invoice of SUNAT (UBL 2.1, customization 2.0: factura, boleta de venta, credit and debit note, unsigned)
+    /// </summary>
+    Sunat
 }

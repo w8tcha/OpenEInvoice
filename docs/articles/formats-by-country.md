@@ -71,7 +71,7 @@ Most European formats are national specifications of the European standard EN 16
 | Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | No |
 | Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | Yes, unsigned (`ZUGFeRDFormats.Dian`) |
 | Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned (`ZUGFeRDFormats.Cfdi`) |
-| Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | No |
+| Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.Sunat`) |
 | United States | Peppol BIS Billing 3.0, [DBNAlliance](https://www.dbnalliance.org) | UBL | No mandate | Peppol: Yes (`Peppol`) |
 
 ## Formats that need clearance
@@ -447,3 +447,29 @@ Signing, submission and the validation by the LHDNM, which returns the MyInvois 
 - **Lines:** each line needs the MyInvois classification code (three digits, list `ZZZ`); a tariff code is written from a classification of list `HS`, the country of origin from `OriginTradeCountry`. Allowances and charges on the lines are written with their rate as factor. Document level allowances and charges are written without tax.
 
 The output is checked against the UBL 2.1 schema and the structure, code lists and samples of the MyInvois SDK (https://sdk.myinvois.hasil.gov.my). Not supported: the JSON variant, refund notes, the export and customs fields (customs forms, free trade agreement, certified exporter), the shipping recipient and other charges.
+
+## Writing a SUNAT invoice (Peru)
+
+The Peruvian electronic invoice (comprobante de pago electrónico) of the tax administration SUNAT is UBL 2.1 with customization 2.0, signed by the issuer and sent to SUNAT or an OSE. OpenEInvoice writes and reads the factura (series F), the boleta de venta (series B), the credit note and the debit note; `InvoiceDescriptor.Load()` recognises them by UBL version 2.1 and customization 2.0. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("F001-1234", DateTime.Today, CurrencyCodes.PEN);
+desc.SetSeller("Empresa Demo S.A.C.", null, "Lima", "Av. Javier Prado Este 123", CountryCodes.PE);
+desc.Seller.CityCode = "150131";                             // ubigeo of the address
+desc.AddSellerTaxRegistration("20100066603", TaxRegistrationSchemeID.FC);   // RUC
+desc.SetBuyer("Cliente Ejemplo S.A.", null, "Lima", "Calle Las Begonias 456", CountryCodes.PE);
+desc.AddBuyerTaxRegistration("20601234567", TaxRegistrationSchemeID.FC);
+desc.AddTradeLineItem("Laptop", netUnitPrice: 2500m, unitCode: QuantityCodes.NIU, billedQuantity: 2m, categoryCode: TaxCategoryCodes.S, taxPercent: 18m);
+desc.AddTradePaymentTerms("30 días", DateTime.Today.AddDays(30));   // credit; without due date: cash
+desc.Save("20100066603-01-F001-1234.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Sunat);
+```
+
+The document has an empty `ext:UBLExtensions` element and a `cac:Signature` reference for the signature (`#SignatureSP`); signing and sending to SUNAT or an OSE are not part of OpenEInvoice. The mapping:
+
+- **Document:** the number is series and correlative (`F001-123`); series F is written as factura (01), series B as boleta de venta (03). The operation type (catalogue 51) is `BusinessProcess`, by default 0101 (internal sale) or 0200 (export of goods) when all lines are exports. A factura needs the RUC of the buyer except for exports. Credit and debit notes need the corrected document (`AddInvoiceReferencedDocument`), their type in `CreditNoteReasonCode` (catalogue 09 or 10) and the reason as first note.
+- **Parties:** the RUC is the tax registration (FC or VA, eleven digits). A buyer without RUC is given by `SpecifiedLegalOrganization` with the identity document type of catalogue 06 in `RegistrationTypeCode` (eight digits without type are a DNI). The ubigeo is `Party.CityCode`, the establishment code `Party.BranchID` (default 0000), the district `AddressLine3`.
+- **Taxes:** per line, IGV at 18 or 10 % (`S`), exonerated (`E`), unaffected (`O`) or export (`G`); every line has the unit price with IGV.
+- **Payment:** the form of payment is written as cash (Contado), or as credit (Credito) with one instalment per payment term with due date; several instalments need their amounts.
+- **Allowances and charges:** those of the lines affect the base of the IGV (codes 00 and 47), with their rate as factor; document level ones (02 and 49) only on invoices whose lines all bear IGV.
+
+The output is checked against the UBL 2.1 schema and the validation rules of SUNAT (https://cpe.sunat.gob.pe). Not supported: free transfers, ISC, IVAP, the bag tax (ICBPER), detraction, perception, retention, advance payments; a despatch guide (guía de remisión) is only referenced.
