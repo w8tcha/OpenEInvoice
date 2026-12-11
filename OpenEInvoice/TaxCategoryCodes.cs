@@ -326,5 +326,20 @@ public enum TaxCategoryCodes
     /// <summary>
     /// Portugal (CIUS-PT): category code IC of the CIUS-PT code list
     /// </summary>
-    IC
+    IC,
+
+    /// <summary>
+    /// Serbia (SRBDT): VAT category code R of the Serbian code list, zero rate with an exemption reason
+    /// </summary>
+    R,
+
+    /// <summary>
+    /// Serbia (SRBDT): VAT category code OE of the Serbian code list, zero rate with an exemption reason
+    /// </summary>
+    OE,
+
+    /// <summary>
+    /// Serbia (SRBDT): VAT category code SS of the Serbian code list, zero rate with an exemption reason
+    /// </summary>
+    SS
 }

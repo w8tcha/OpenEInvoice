@@ -39,7 +39,7 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
     {
         IInvoiceDescriptorWriter writer = null;
 
-        if ((format == ZUGFeRDFormats.CII) && descriptor.Profile.IsPeppol())
+        if ((format == ZUGFeRDFormats.CII) && (descriptor.Profile.IsPeppol() || (descriptor.Profile == Profile.SRBDT)))
         {
             throw new UnsupportedException($"Profile {descriptor.Profile} is only supported with format {ZUGFeRDFormats.UBL}");
         }
@@ -102,6 +102,11 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
         }
 
         if ((descriptor.Profile == Profile.CIUSPT) && !_ValidateCiusPt(descriptor, throwExceptions))
+        {
+            return false;
+        }
+
+        if ((descriptor.Profile == Profile.SRBDT) && !_ValidateSrbdt(descriptor, throwExceptions))
         {
             return false;
         }
@@ -375,6 +380,100 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
         if (throwExceptions) { throw new MissingDataException(error); }
         return false;
     } // !_ValidateCiusPt()
+
+
+    /// <summary>
+    /// The SRBDT rules that depend on data (Serbian Ministry of Finance, srbdt:2022)
+    /// </summary>
+    private static bool _ValidateSrbdt(InvoiceDescriptor descriptor, bool throwExceptions)
+    {
+        string error = null;
+        static bool isSerbianVatID(string id) => !string.IsNullOrWhiteSpace(id) && id.Trim().StartsWith("RS", System.StringComparison.OrdinalIgnoreCase)
+            && id.Trim().Substring(2).All(char.IsDigit) && (id.Trim().Length - 2 is 9 or 13);
+        static bool isRegistrationNumber(string id) => !string.IsNullOrWhiteSpace(id) && id.Trim().All(char.IsDigit) && (id.Trim().Length is 8 or 13);
+        static bool matchesEndpoint(ElectronicAddress address, string vatID) => (address?.ElectronicAddressSchemeID == ElectronicAddressSchemeIdentifiers.SerbiaVatNumber)
+            && string.Equals("RS" + address.Address?.Trim(), vatID?.Trim(), System.StringComparison.OrdinalIgnoreCase);
+
+        var sellerVat = descriptor.SellerTaxRegistration.FirstOrDefault(t => t.SchemeID == TaxRegistrationSchemeID.VA)?.No;
+        var buyerVat = descriptor.BuyerTaxRegistration.FirstOrDefault(t => t.SchemeID == TaxRegistrationSchemeID.VA)?.No;
+        var taxPointDateCode = descriptor.Taxes.FirstOrDefault(t => t.DueDateTypeCode.HasValue)?.DueDateTypeCode;
+
+        if (!(descriptor.Type is InvoiceType.Invoice or InvoiceType.CreditNote or InvoiceType.DebitNote or InvoiceType.PrepaymentInvoice))
+        {
+            error = "The invoice type code (BT-3) must be 380, 381, 383 or 386 (RSR-03).";
+        }
+        else if (descriptor.Taxes.Any(t => t.TaxPointDate.HasValue))
+        {
+            error = "SRBDT does not allow the tax point date (BT-7), use the tax point date code (Tax.DueDateTypeCode, BT-8) instead (RSR-04).";
+        }
+        else if (!taxPointDateCode.HasValue)
+        {
+            error = "The tax point date code (Tax.DueDateTypeCode, BT-8) is required (RSR-05).";
+        }
+        else if ((taxPointDateCode == DateTypeCodes.PaymentDate) && !descriptor.GetTradePaymentTerms().Any(t => t.DueDate.HasValue))
+        {
+            error = "With the tax point date code 'payment date' (432) the payment due date (BT-9) is required (RSR-08).";
+        }
+        else if ((taxPointDateCode == DateTypeCodes.DeliveryDate) && !descriptor.ActualDeliveryDate.HasValue)
+        {
+            error = "With the tax point date code 'delivery date' (35) the actual delivery date (BT-72) is required (RSR-33).";
+        }
+        else if (descriptor.GetInvoiceReferencedDocuments().Any(d => !d.IssueDateTime.HasValue))
+        {
+            error = "A preceding invoice reference (BG-3) needs the issue date (BT-26) (RSR-07).";
+        }
+        else if (!isSerbianVatID(sellerVat))
+        {
+            error = "The seller VAT identifier (BT-31) is required as 'RS' followed by 9 or 13 digits (RSR-09, RSR-11).";
+        }
+        else if (!descriptor.SellerTaxRegistration.Any(t => (t.SchemeID == TaxRegistrationSchemeID.FC) && !string.IsNullOrWhiteSpace(t.No)))
+        {
+            error = "The seller tax registration identifier (BT-32, TaxRegistrationSchemeID.FC) is required (RSR-10).";
+        }
+        else if (!matchesEndpoint(descriptor.SellerElectronicAddress, sellerVat))
+        {
+            error = "The seller electronic address (BT-34) must be the seller VAT identifier without 'RS' with scheme 9948 (ElectronicAddressSchemeIdentifiers.SerbiaVatNumber) (RSR-13 to RSR-15).";
+        }
+        else if (string.IsNullOrWhiteSpace(descriptor.Seller?.City))
+        {
+            error = "The seller city (BT-37) is required (RSR-16).";
+        }
+        else if (!isRegistrationNumber(descriptor.Buyer?.SpecifiedLegalOrganization?.ID?.ID) || (descriptor.Buyer.SpecifiedLegalOrganization.ID.SchemeID != null))
+        {
+            error = "The buyer legal registration identifier (BT-47) is required with 8 or 13 digits and without scheme (RSR-17 to RSR-19).";
+        }
+        else if (!isSerbianVatID(buyerVat))
+        {
+            error = "The buyer VAT identifier (BT-48) is required as 'RS' followed by 9 or 13 digits (RSR-20, RSR-21).";
+        }
+        else if (!matchesEndpoint(descriptor.BuyerElectronicAddress, buyerVat))
+        {
+            error = "The buyer electronic address (BT-49) must be the buyer VAT identifier without 'RS' with scheme 9948 (ElectronicAddressSchemeIdentifiers.SerbiaVatNumber) (RSR-22 to RSR-24).";
+        }
+        else if (string.IsNullOrWhiteSpace(descriptor.Buyer?.City) || string.IsNullOrWhiteSpace(descriptor.Buyer?.Postcode))
+        {
+            error = "The buyer city (BT-52) and post code (BT-53) are required (RSR-25, RSR-26).";
+        }
+        else if ((descriptor.SellerTaxRepresentative != null)
+                 && (!isSerbianVatID(descriptor.SellerTaxRepresentativeTaxRegistration.FirstOrDefault(t => t.SchemeID == TaxRegistrationSchemeID.VA)?.No)
+                     || string.IsNullOrWhiteSpace(descriptor.SellerTaxRepresentative.City) || string.IsNullOrWhiteSpace(descriptor.SellerTaxRepresentative.Postcode)))
+        {
+            error = "The tax representative needs a VAT identifier 'RS' followed by 9 or 13 digits, city and post code (RSR-29 to RSR-32).";
+        }
+        else if (descriptor.GetTradeLineItems().Any(l => !(l.TaxCategoryCode is null or TaxCategoryCodes.S or TaxCategoryCodes.AE or TaxCategoryCodes.Z or TaxCategoryCodes.E
+                                                            or TaxCategoryCodes.O or TaxCategoryCodes.R or TaxCategoryCodes.OE or TaxCategoryCodes.SS or TaxCategoryCodes.N)))
+        {
+            error = "SRBDT allows the VAT categories S, AE, Z, E, O, R, OE, SS and N (RSR-36).";
+        }
+
+        if (error == null)
+        {
+            return true;
+        }
+
+        if (throwExceptions) { throw new MissingDataException(error); }
+        return false;
+    } // !_ValidateSrbdt()
 
 
     /// <summary>

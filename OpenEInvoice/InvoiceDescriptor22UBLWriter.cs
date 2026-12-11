@@ -1344,6 +1344,12 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             return "GST";
         }
 
+        // Serbia writes the seller tax registration (BT-32) with the tax scheme "RS-VAT-STATUS" (RSR-12)
+        if ((tax.SchemeID == TaxRegistrationSchemeID.FC) && (_Descriptor.Profile == Profile.SRBDT))
+        {
+            return "RS-VAT-STATUS";
+        }
+
         // Peppol uses "TAX" for the local tax registration (BT-32), e.g. in the Norwegian rule NO-R-002
         if ((tax.SchemeID == TaxRegistrationSchemeID.FC) && _Descriptor.Profile.IsPeppol())
         {
