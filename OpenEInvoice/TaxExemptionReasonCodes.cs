@@ -1062,5 +1062,131 @@ public enum TaxExemptionReasonCodes
     /// Portugal (CIUS-PT): exemption reason code M99 of the Portuguese tax authority (AT), see the AT code list for its legal basis
     /// </summary>
     [EnumStringValue("M99")]
-    M99_PT
+    M99_PT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N1, excluded under art. 15 DPR 633/72 (escluse ex art. 15)
+    /// </summary>
+    [EnumStringValue("N1")]
+    N1_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N2.1, not subject to VAT under arts. 7 to 7-septies DPR 633/72 (non soggette, artt. da 7 a 7-septies)
+    /// </summary>
+    [EnumStringValue("N2.1")]
+    N2_1_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N2.2, not subject to VAT, other cases (non soggette, altri casi)
+    /// </summary>
+    [EnumStringValue("N2.2")]
+    N2_2_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N3.1, not taxable, exports (non imponibili, esportazioni)
+    /// </summary>
+    [EnumStringValue("N3.1")]
+    N3_1_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N3.2, not taxable, intra-community supplies (non imponibili, cessioni intracomunitarie)
+    /// </summary>
+    [EnumStringValue("N3.2")]
+    N3_2_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N3.3, not taxable, supplies to San Marino (non imponibili, cessioni verso San Marino)
+    /// </summary>
+    [EnumStringValue("N3.3")]
+    N3_3_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N3.4, not taxable, transactions treated as exports (non imponibili, operazioni assimilate alle cessioni all'esportazione)
+    /// </summary>
+    [EnumStringValue("N3.4")]
+    N3_4_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N3.5, not taxable, following declarations of intent (non imponibili, a seguito di dichiarazioni d'intento)
+    /// </summary>
+    [EnumStringValue("N3.5")]
+    N3_5_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N3.6, not taxable, other transactions not counting towards the ceiling (non imponibili, altre operazioni che non concorrono alla formazione del plafond)
+    /// </summary>
+    [EnumStringValue("N3.6")]
+    N3_6_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N4, exempt (esenti)
+    /// </summary>
+    [EnumStringValue("N4")]
+    N4_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N5, margin scheme or VAT not shown on the invoice (regime del margine / IVA non esposta in fattura)
+    /// </summary>
+    [EnumStringValue("N5")]
+    N5_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N6.1, reverse charge, scrap and other recovered materials (inversione contabile, cessione di rottami e altri materiali di recupero)
+    /// </summary>
+    [EnumStringValue("N6.1")]
+    N6_1_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N6.2, reverse charge, gold and silver (inversione contabile, cessione di oro e argento)
+    /// </summary>
+    [EnumStringValue("N6.2")]
+    N6_2_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N6.3, reverse charge, subcontracting in construction (inversione contabile, subappalto nel settore edile)
+    /// </summary>
+    [EnumStringValue("N6.3")]
+    N6_3_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N6.4, reverse charge, sale of buildings (inversione contabile, cessione di fabbricati)
+    /// </summary>
+    [EnumStringValue("N6.4")]
+    N6_4_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N6.5, reverse charge, mobile phones (inversione contabile, cessione di telefoni cellulari)
+    /// </summary>
+    [EnumStringValue("N6.5")]
+    N6_5_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N6.6, reverse charge, electronic products (inversione contabile, cessione di prodotti elettronici)
+    /// </summary>
+    [EnumStringValue("N6.6")]
+    N6_6_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N6.7, reverse charge, construction and related sectors (inversione contabile, prestazioni comparto edile e settori connessi)
+    /// </summary>
+    [EnumStringValue("N6.7")]
+    N6_7_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N6.8, reverse charge, energy sector (inversione contabile, operazioni settore energetico)
+    /// </summary>
+    [EnumStringValue("N6.8")]
+    N6_8_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N6.9, reverse charge, other cases (inversione contabile, altri casi)
+    /// </summary>
+    [EnumStringValue("N6.9")]
+    N6_9_IT,
+
+    /// <summary>
+    /// Italy (FatturaPA): nature code N7, VAT paid in another EU state (IVA assolta in altro stato UE)
+    /// </summary>
+    [EnumStringValue("N7")]
+    N7_IT
 }

@@ -38,5 +38,11 @@ public enum ZUGFeRDFormats
     /// Polish structured invoice FA(3) of the national e-invoicing system KSeF (Krajowy System e-Faktur).
     /// Written independently of version and profile.
     /// </summary>
-    KsefFa3
+    KsefFa3,
+
+    /// <summary>
+    /// Italian e-invoice FatturaPA (FatturaElettronica 1.2.x) for the exchange system SdI, to public administrations (FPA12) and
+    /// private businesses (FPR12). Written independently of version and profile.
+    /// </summary>
+    FatturaPA
 }

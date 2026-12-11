@@ -266,6 +266,12 @@ public class InvoiceDescriptor
     public string OperatorName { get; set; }
 
     /// <summary>
+    /// Tax regime of the seller (FatturaPA: RegimeFiscale, e.g. RF01 ordinary regime or RF19 flat-rate regime).
+    /// Written only to FatturaPA, which uses RF01 if it is empty.
+    /// </summary>
+    public string SellerTaxRegime { get; set; }
+
+    /// <summary>
     /// Personal identification number (OIB) of the operator who issued the invoice (HR-CIUS: HR-BT-5).
     /// Written to UBL as cac:AccountingSupplierParty/cac:SellerContact/cbc:ID.
     /// </summary>
@@ -684,6 +690,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorFatturaPAReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         throw new UnsupportedException($"No ZUGFeRD invoice reader was able to parse this file '{filename}'!");
 
     } // !GetVersion()
@@ -727,6 +739,12 @@ public class InvoiceDescriptor
 
         // national formats are read into the current data model
         reader = new InvoiceDescriptorKsefFa3Reader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorFatturaPAReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -810,6 +828,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorFatturaPAReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this stream!");
 
     } // !Load()
@@ -849,6 +873,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorKsefFa3Reader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorFatturaPAReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -1810,6 +1840,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.KsefFa3)
         {
             return new InvoiceDescriptorKsefFa3Writer();
+        }
+
+        if (format == ZUGFeRDFormats.FatturaPA)
+        {
+            return new InvoiceDescriptorFatturaPAWriter();
         }
 
         return version switch

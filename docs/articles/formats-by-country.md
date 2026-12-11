@@ -28,7 +28,7 @@ Most European formats are national specifications of the European standard EN 16
 | Greece | Peppol BIS Billing 3.0, [myDATA](https://www.aade.gr/mydata) | UBL, own XML (reporting) | Peppol for B2G; myDATA reporting for all invoices | Peppol: Yes (`Peppol`); myDATA: No |
 | Hungary | [Online Számla](https://onlineszamla.nav.gov.hu) | own XML (reporting) | Real-time reporting of all invoices | No |
 | Ireland | Peppol BIS Billing 3.0 | UBL | B2G | Yes (`Peppol`) |
-| Italy | [FatturaPA](https://www.fatturapa.gov.it) | own XML | Required for B2B, B2G and B2C through the SDI since 2019 | No |
+| Italy | [FatturaPA](https://www.fatturapa.gov.it) | own XML | Required for B2B, B2G and B2C through the SDI since 2019 | Yes (`ZUGFeRDFormats.FatturaPA`) |
 | Luxembourg | Peppol BIS Billing 3.0 | UBL | Required for B2G | Yes (`Peppol`) |
 | Netherlands | [Peppol BIS Billing 3.0, NLCIUS](https://www.peppol.nl) | UBL, CII | Required for B2G | Yes (`Peppol`, `NLCIUS`) |
 | Norway | [EHF / Peppol BIS Billing 3.0](https://anskaffelser.no) | UBL | Required for B2G | Yes (`Peppol`) |
@@ -156,3 +156,21 @@ The mapping:
 - **Other data:** delivery date or billing period (`P_6`, `OkresFa`), lines, notes and payment terms text (`DodatkowyOpis`), due dates, payment means and bank accounts (`Platnosc`), contract and order reference (`WarunkiTransakcji`), prepaid amount (`Rozliczenie`), and for a foreign currency the exchange rate `TaxExchangeRate` (`KursWalutyZ`, with the VAT in PLN).
 
 The output is checked against the official FA(3) schema, and the reader against the sample invoices of the Polish Ministry of Finance. Not supported: prepayment and settlement invoices (`ZAL`, `ROZ`) and their corrections, the simplified invoice (`UPR`), third parties (`Podmiot3`), the split payment and margin scheme flags, new means of transport, attachments, and the KSeF number of a corrected invoice (corrections are written as referring to an invoice issued outside KSeF). Document level allowances and charges are written as lines with a negative or positive amount. Sending the invoice to KSeF and the KSeF QR code are not part of OpenEInvoice.
+
+## Writing a FatturaPA invoice (Italy)
+
+Italy exchanges all invoices as FatturaPA through the exchange system SdI. OpenEInvoice writes and reads FatturaPA 1.2.x; `InvoiceDescriptor.Load()` recognises it automatically. Version and profile are ignored for this format:
+
+```csharp
+desc.Save("IT01234567890_00001.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.FatturaPA);
+```
+
+The mapping:
+
+- **Recipient:** the buyer's electronic address selects the SdI recipient. `ElectronicAddressSchemeIdentifiers.CodiceUnivocoIpa` (six characters) writes an invoice to a public administration (`FPA12`), `Coddest` (seven characters) a recipient code, `PostaElettronicaCertificata` a PEC address. Without one, the code is `0000000`, or `XXXXXXX` for a foreign buyer. The transmitter is the seller, and the progressive number is taken from the letters and digits of the invoice number.
+- **Parties:** seller and buyer need a name, street, city and country, and an Italian address a five digit post code; the province goes in `CountrySubdivisionName`. The seller needs a VAT identifier with country prefix; an Italian buyer needs a VAT identifier or a fiscal code (`TaxRegistrationSchemeID.FC`). The seller's tax regime is `SellerTaxRegime` (`RegimeFiscale`, default `RF01`). Texts are restricted to the Latin-1 characters FatturaPA allows; other letters lose their accents.
+- **VAT:** each VAT breakdown is a `DatiRiepilogo`. A rate of 0% needs a nature (`Natura`). Set an Italian nature code as exemption reason code, e.g. `TaxExemptionReasonCodes.N3_5_IT` for a declaration of intent; otherwise it follows from the category (`Z` N3.6, `E` N4, `AE` N6.9, `K` N3.2, `G` N3.1, `O` N2.2). The exemption reason text is written as `RiferimentoNormativo`.
+- **Document types:** `Invoice` (TD01), `PrepaymentInvoice` (TD02), `CreditNote` (TD04, with positive amounts and the corrected invoice in `DatiFattureCollegate`) and `DebitNote` (TD05).
+- **Other data:** lines with seller, buyer and standard item codes, line billing period, notes (`Causale`), order, contract and despatch references, rounding, payment means, due dates and the first bank account (`DatiPagamento`). Document level allowances and charges are written as discount (`SC`) and charge (`AC`) lines, as FatturaPA's VAT summary has to add up from the lines, and read back as allowances and charges.
+
+The output is checked against the official FatturaPA 1.2.4 schema, and the official sample invoices are read and written back with the same VAT summary. Not supported: withholding tax (`DatiRitenuta`), stamp duty (`DatiBollo`), pension fund contributions (`DatiCassaPrevidenziale`), the other document types (TD06 and the self-billing and integration types TD16 to TD29), the split payment flag `EsigibilitaIVA`, CUP and CIG codes, transport data, attachments and files with several invoices (only the first is read). Sending the invoice to SdI and signing it are not part of OpenEInvoice.
