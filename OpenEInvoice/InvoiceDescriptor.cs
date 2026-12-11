@@ -312,6 +312,17 @@ public class InvoiceDescriptor
     public IssuingSoftware IssuingSoftware { get; set; }
 
     /// <summary>
+    /// Invoice counter of the issuing device (ZATCA ICV, KSA-16): a sequential number that is never reset. Written only to the formats that require it.
+    /// </summary>
+    public long? InvoiceCounter { get; set; }
+
+    /// <summary>
+    /// Hash of the previous invoice of the issuing device, base64 encoded (ZATCA PIH, KSA-13). Written only to the formats that require it;
+    /// empty for the first invoice.
+    /// </summary>
+    public string PreviousInvoiceHash { get; set; }
+
+    /// <summary>
     /// DIR3 code of the accounting office (oficina contable) of a Spanish public administration buyer.
     /// Written only to Facturae, as administrative centre with role 01; FACe requires it together with the managing body and the processing unit.
     /// </summary>
@@ -733,6 +744,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorZatcaReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
@@ -830,6 +847,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorDianReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorZatcaReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -968,6 +991,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorZatcaReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
@@ -1061,6 +1090,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorDianReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorZatcaReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -2133,6 +2168,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.Dian)
         {
             return new InvoiceDescriptorDianWriter();
+        }
+
+        if (format == ZUGFeRDFormats.Zatca)
+        {
+            return new InvoiceDescriptorZatcaWriter();
         }
 
         return version switch

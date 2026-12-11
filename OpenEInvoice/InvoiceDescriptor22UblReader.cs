@@ -72,7 +72,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             IsTest = XmlUtils.NodeAsBool(doc.DocumentElement, "//cbc:TestIndicator", nsmgr, false),
             BusinessProcess = XmlUtils.NodeAsString(doc.DocumentElement, "//cbc:ProfileID", nsmgr),
             Profile = _ReadProfile(XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:CustomizationID", nsmgr)),
-            InvoiceNo = XmlUtils.NodeAsString(doc.DocumentElement, "//cbc:ID", nsmgr),
+            InvoiceNo = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:ID", nsmgr),
             UniversallyUniqueIdentifier = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:UUID", nsmgr),
             TransactionTypeCode = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:ProfileExecutionID", nsmgr), // BTAE-02
             CreditNoteReasonCode = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:DiscrepancyResponse/cbc:ResponseCode", nsmgr), // BTAE-03
@@ -80,7 +80,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             BeneficiaryID = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:BuyerCustomerParty/cac:Party/cac:PartyIdentification/cbc:ID", nsmgr), // BTAE-01
             PrincipalID = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:SellerSupplierParty/cac:Party/cac:PartyIdentification/cbc:ID", nsmgr), // BTAE-14
             CustomsReferenceNumber = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:StatementDocumentReference/cbc:ID", nsmgr), // BTAE-21
-            InvoiceDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//cbc:IssueDate", nsmgr),
+            InvoiceDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "/*/cbc:IssueDate", nsmgr),
             InvoiceIssueTime = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:IssueTime", nsmgr).Trim(), // IBT-168
             Type = XmlUtils.NodeAsString(doc.DocumentElement, typeSelector, nsmgr).StringToEnum<InvoiceType>()
         };

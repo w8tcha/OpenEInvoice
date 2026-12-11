@@ -85,5 +85,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Colombian electronic invoice of DIAN (UBL 2.1 with the DIAN extensions of the technical annex 1.9), written unsigned. Written independently of version and profile.
     /// </summary>
-    Dian
+    Dian,
+
+    /// <summary>
+    /// Saudi electronic invoice of ZATCA (FATOORA, UBL 2.1 according to the ZATCA XML implementation standard), written unsigned. Written independently of version and profile.
+    /// </summary>
+    Zatca
 }

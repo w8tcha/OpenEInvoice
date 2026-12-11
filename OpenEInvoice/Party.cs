@@ -94,6 +94,12 @@ public class Party
     /// or the DANE code in Colombia. Written only to the national formats that require it.
     /// </summary>
     public string CityCode { get; set; }
+
+    /// <summary>
+    /// Building number of the address, e.g. the four digit building number of the Saudi national address (ZATCA). Written only to the
+    /// national formats that require it; without it they take the number from the street where possible.
+    /// </summary>
+    public string BuildingNumber { get; set; }
     /// <summary>
     /// Legal organization
     /// </summary>

@@ -1188,5 +1188,101 @@ public enum TaxExemptionReasonCodes
     /// Italy (FatturaPA): nature code N7, VAT paid in another EU state (IVA assolta in altro stato UE)
     /// </summary>
     [EnumStringValue("N7")]
-    N7_IT
+    N7_IT,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): exempt, Financial services mentioned in Article 29 of the VAT Regulations
+    /// </summary>
+    [EnumStringValue("VATEX-SA-29")]
+    VATEX_SA_29,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): exempt, Life insurance services mentioned in Article 29 of the VAT Regulations
+    /// </summary>
+    [EnumStringValue("VATEX-SA-29-7")]
+    VATEX_SA_29_7,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): exempt, Real estate transactions mentioned in Article 30 of the VAT Regulations
+    /// </summary>
+    [EnumStringValue("VATEX-SA-30")]
+    VATEX_SA_30,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): zero rated, Export of goods
+    /// </summary>
+    [EnumStringValue("VATEX-SA-32")]
+    VATEX_SA_32,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): zero rated, Export of services
+    /// </summary>
+    [EnumStringValue("VATEX-SA-33")]
+    VATEX_SA_33,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): zero rated, The international transport of Goods
+    /// </summary>
+    [EnumStringValue("VATEX-SA-34-1")]
+    VATEX_SA_34_1,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): zero rated, international transport of passengers
+    /// </summary>
+    [EnumStringValue("VATEX-SA-34-2")]
+    VATEX_SA_34_2,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): zero rated, services directly connected and incidental to a Supply of international passenger transport
+    /// </summary>
+    [EnumStringValue("VATEX-SA-34-3")]
+    VATEX_SA_34_3,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): zero rated, Supply of a qualifying means of transport
+    /// </summary>
+    [EnumStringValue("VATEX-SA-34-4")]
+    VATEX_SA_34_4,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): zero rated, Any services relating to Goods or passenger transportation, as defined in article twenty five of these Regulations
+    /// </summary>
+    [EnumStringValue("VATEX-SA-34-5")]
+    VATEX_SA_34_5,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): zero rated, Medicines and medical equipment
+    /// </summary>
+    [EnumStringValue("VATEX-SA-35")]
+    VATEX_SA_35,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): zero rated, Qualifying metals
+    /// </summary>
+    [EnumStringValue("VATEX-SA-36")]
+    VATEX_SA_36,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): zero rated, Private education to citizen
+    /// </summary>
+    [EnumStringValue("VATEX-SA-EDU")]
+    VATEX_SA_EDU,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): zero rated, Private healthcare to citizen
+    /// </summary>
+    [EnumStringValue("VATEX-SA-HEA")]
+    VATEX_SA_HEA,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): zero rated, supply of qualified military goods
+    /// </summary>
+    [EnumStringValue("VATEX-SA-MLTRY")]
+    VATEX_SA_MLTRY,
+
+    /// <summary>
+    /// Saudi Arabia (ZATCA): not subject to VAT (out of scope), the reason is given as text
+    /// </summary>
+    [EnumStringValue("VATEX-SA-OOS")]
+    VATEX_SA_OOS
 }

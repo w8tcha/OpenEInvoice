@@ -60,7 +60,7 @@ Most European formats are national specifications of the European standard EN 16
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
 | Egypt | [ETA e-invoice](https://www.eta.gov.eg) | JSON or XML, signed | Required for B2B | No |
-| Saudi Arabia | [ZATCA FATOORA](https://zatca.gov.sa/en/E-Invoicing) | UBL 2.1, signed, with QR code | Required, phased in by revenue | No |
+| Saudi Arabia | [ZATCA FATOORA](https://zatca.gov.sa/en/E-Invoicing) | UBL 2.1, signed, with QR code | Required, phased in by revenue | Yes, unsigned (`ZUGFeRDFormats.Zatca`) |
 | United Arab Emirates | [Peppol PINT AE](https://mof.gov.ae) | UBL | Being introduced from 2026/2027 | Yes (`PintAE`) |
 
 ## Americas
@@ -336,3 +336,25 @@ Signing, sending to DIAN, the graphic representation and the QR code image are n
 - **Payment:** payment on credit when a payment term has a due date after the invoice date, otherwise cash; the payment means code is written as is.
 
 The CUFE calculation is checked against the example of the technical annex, and the output against the UBL 2.1 schemas. DIAN publishes the validation rules of the technical annex but no schema of its own that was available for this implementation; the DIAN specific parts (extensions, code lists, rules) follow the technical annex 1.9 and are not checked against official DIAN validation tools. Not supported: debit notes, the support document (documento soporte), POS documents, payroll, the AIU and health sector fields and the other DIAN document types.
+
+## Writing a ZATCA invoice (Saudi Arabia)
+
+The Saudi electronic invoice (FATOORA) of the Zakat, Tax and Customs Authority (ZATCA) is a UBL 2.1 invoice according to the ZATCA XML implementation standard. In the integration phase the issuing device signs every invoice and chains it to the previous one by its hash; standard tax invoices (B2B) are cleared by ZATCA before they are handed to the buyer, simplified tax invoices (B2C) are reported within 24 hours. OpenEInvoice writes the unsigned invoice, credit note and debit note and reads them; `InvoiceDescriptor.Load()` recognises them by the profile `reporting:1.0`. Version and profile are ignored for this format:
+
+```csharp
+desc.UniversallyUniqueIdentifier = Guid.NewGuid().ToString();
+desc.InvoiceCounter = 42;                        // ICV of the issuing device
+desc.PreviousInvoiceHash = previousHash;         // PIH, empty for the first invoice
+desc.Seller.SpecifiedLegalOrganization = new LegalOrganization(null, "1010010000"); // commercial registration (CRN)
+desc.Seller.BuildingNumber = "2322";             // national address
+desc.Seller.AddressLine3 = "Al Olaya";           // district
+desc.Save("INV-2026-0042.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Zatca);
+```
+
+Signing (the cryptographic stamp and the UBL extensions), the invoice hash, clearance and reporting at ZATCA and the QR code image are not part of OpenEInvoice; the ZATCA SDK or the signing software of the device completes the invoice. The mapping:
+
+- **Document:** `UniversallyUniqueIdentifier`, `InvoiceCounter` and `PreviousInvoiceHash` are required by ZATCA. A buyer with a VAT number or an identification makes a standard tax invoice (`01`), otherwise a simplified tax invoice (`02`); a standard invoice to a buyer outside Saudi Arabia is marked as export, `SelfBilledInvoice` as self-billing. `CreditNote` (381) and `DebitNote` (383) are written as `Invoice` with the referenced invoice and the first note as the reason; `PrepaymentInvoice` is written as 386. The QR code text holds the basic fields (seller, VAT number, time stamp, total, VAT); signing software adds the hash and signature fields.
+- **Parties:** the VAT number is the tax registration `VA` (15 digits, starting and ending with 3). The seller needs its identification as legal organization id, with the scheme in `RegistrationTypeCode` (default `CRN`; for buyers `NAT` in Saudi Arabia, otherwise `OTH`). Saudi addresses need street, building number (`Party.BuildingNumber`, or four digits at the start or end of the street), district (`AddressLine3`), city and five digit postal code.
+- **Taxes:** VAT categories `S` (15 % or 5 %), `Z`, `E` and `O`; the exemption reason is the `ExemptionReasonCode` of the VAT breakdown with the Saudi codes `TaxExemptionReasonCodes.VATEX_SA_...`, written with the text ZATCA requires. Zero rated exports default to `VATEX-SA-32`, category `O` to `VATEX-SA-OOS`. The VAT total is also written in SAR; for VAT in another currency `TaxExchangeRate` is required.
+
+The output is checked against the UBL 2.1 schemas; generated invoices and the official samples of the ZATCA SDK 3.4.6 read and written again pass the EN 16931 and ZATCA rules shipped with the SDK, apart from the rules on the cryptographic stamp that signing fulfils. These rules are licensed under the LGPL and therefore not part of the repository. Not supported: prepayment deductions (prepaid amounts with the prepayment lines), summary, nominal and third party invoices, and the other ZATCA transaction flags.

@@ -22,6 +22,7 @@
 | CFDI 4.0 (Mexico), written unsigned | any (ignored) | `Cfdi` | yes, CFDI 3.3 and 4.0 | yes, invoice (I) and credit note (E) |
 | NF-e 4.00 (Brazil), written unsigned | any (ignored) | `Nfe` | yes, NF-e 4.00 and nfeProc | yes, invoice, return (credit note) and complementary NF-e (debit note) |
 | DIAN invoice (Colombia, UBL 2.1 with the DIAN extensions), written unsigned | any (ignored) | `Dian` | yes, invoice and credit note | yes, invoice, export invoice and credit note |
+| ZATCA invoice (Saudi Arabia, FATOORA UBL 2.1), written unsigned | any (ignored) | `Zatca` | yes, invoice, credit note and debit note | yes, standard and simplified invoice, credit note, debit note, prepayment and self-billed invoice |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 
