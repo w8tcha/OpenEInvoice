@@ -48,7 +48,7 @@ Most European formats are national specifications of the European standard EN 16
 |---|---|---|---|---|
 | Australia | [Peppol PINT A-NZ](https://www.ato.gov.au/businesses-and-organisations/einvoicing) | UBL | B2G | Yes (`PintAUNZ`) |
 | China | [Fully digitalised e-fapiao](https://www.chinatax.gov.cn) | XML / OFD through the tax platform | All VAT invoices | No |
-| India | [GST e-invoice](https://einvoice.gst.gov.in) | JSON, registered at an IRP | B2B above a turnover threshold | No |
+| India | [GST e-invoice](https://einvoice.gst.gov.in) | JSON, registered at an IRP | B2B above a turnover threshold | Yes, before registration (`ZUGFeRDFormats.IndiaGst`) |
 | Japan | [Peppol PINT JP](https://www.digital.go.jp) | UBL | Voluntary, used for qualified invoices | Yes (`PintJP`) |
 | Malaysia | [MyInvois](https://www.hasil.gov.my) | UBL 2.1 (XML or JSON) | Required, phased in by revenue | No |
 | Malaysia | [Peppol PINT MY](https://docs.peppol.eu/poac/my/pint-my/) | UBL | Exchange over the Peppol network | Yes (`PintMY`) |
@@ -358,3 +358,24 @@ Signing (the cryptographic stamp and the UBL extensions), the invoice hash, clea
 - **Taxes:** VAT categories `S` (15 % or 5 %), `Z`, `E` and `O`; the exemption reason is the `ExemptionReasonCode` of the VAT breakdown with the Saudi codes `TaxExemptionReasonCodes.VATEX_SA_...`, written with the text ZATCA requires. Zero rated exports default to `VATEX-SA-32`, category `O` to `VATEX-SA-OOS`. The VAT total is also written in SAR; for VAT in another currency `TaxExchangeRate` is required.
 
 The output is checked against the UBL 2.1 schemas; generated invoices and the official samples of the ZATCA SDK 3.4.6 read and written again pass the EN 16931 and ZATCA rules shipped with the SDK, apart from the rules on the cryptographic stamp that signing fulfils. These rules are licensed under the LGPL and therefore not part of the repository. Not supported: prepayment deductions (prepaid amounts with the prepayment lines), summary, nominal and third party invoices, and the other ZATCA transaction flags.
+
+## Writing a GST e-invoice (India)
+
+The Indian GST e-invoice is a JSON document according to schema INV-01 (version 1.1). The supplier uploads it to an Invoice Registration Portal (IRP), which returns it signed with the invoice reference number (IRN) and a QR code. OpenEInvoice writes the JSON for upload and reads it; `InvoiceDescriptor.Load()` recognises it by its structure. Version and profile are ignored for this format:
+
+```csharp
+desc.AddSellerTaxRegistration("29AAACE1234A1Z5", TaxRegistrationSchemeID.VA);   // GSTIN
+desc.AddBuyerTaxRegistration("27AABCS1234B1Z2", TaxRegistrationSchemeID.VA);
+line.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.HS, null, "73181500"); // HSN or SAC
+desc.Save("INV-2026-0042.json", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.IndiaGst);
+```
+
+Registration at the IRP (authentication, IRN, signed QR code) is not part of OpenEInvoice. The mapping:
+
+- **Document:** `Invoice`, `CreditNote` and `DebitNote` as INV, CRN and DBN; the invoice number has up to 16 characters. The first note becomes the remark, referenced invoices the preceding documents, order and contract the contract references.
+- **Parties:** the GSTIN is a tax registration `VA` (or `FC`); its first two digits give the state. The buyer must be registered, or be outside India (export, written as `URP` with place of supply 96). Without a GSTIN the state comes from `CountrySubdivisionName` (state code or name), for example for the ship-to party. Addresses need street, city and six digit PIN code.
+- **Items:** every item needs its HSN code (goods) or SAC code (services, starting with 99) as product classification with list `HS`; units are converted to the GST unit codes (UQC, `OTH` for others). Item allowances and the document allowances (spread over the items with the same rate) are written as item discounts; item charges cannot be expressed. Document charges without GST (category `O`) are written as other charges.
+- **Taxes:** GST is the VAT category `S` with one of the GST rates; it is written as CGST and SGST (each half the rate) when supplier and place of supply are in the same state, otherwise as IGST. `Z`, `E`, `O` and exports (`G`) are written with rate 0. The compensation cess and a state cess are further item taxes (`TradeLineItem.AdditionalTaxes` with `SchemeName` `CESS` or `STATECESS` and a rate).
+- **Currency:** the e-invoice is in INR; for another currency `TaxExchangeRate` converts the amounts, and the total in the foreign currency is added. When reading, all amounts are INR.
+
+The output is checked against a copy of the JSON schema 1.1 (the NIC portals that publish the official schema were not reachable). The IRP validations beyond the schema (for example GSTIN check digits, the active status of the parties or the tolerances of the calculations) are not checked. Not supported: reverse charge, supplies to SEZ units, deemed exports, e-commerce operators, B2C (no e-invoice), e-way bill details, batch and attribute details.

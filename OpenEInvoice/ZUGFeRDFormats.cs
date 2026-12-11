@@ -90,5 +90,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Saudi electronic invoice of ZATCA (FATOORA, UBL 2.1 according to the ZATCA XML implementation standard), written unsigned. Written independently of version and profile.
     /// </summary>
-    Zatca
+    Zatca,
+
+    /// <summary>
+    /// Indian GST e-invoice (JSON according to schema INV-01 version 1.1 of the Invoice Registration Portal), written before registration. Written independently of version and profile.
+    /// </summary>
+    IndiaGst
 }
