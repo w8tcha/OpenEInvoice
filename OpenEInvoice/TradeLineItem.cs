@@ -435,6 +435,12 @@ public class TradeLineItem(string lineId)
     public List<TradeLineItemTax> AdditionalTaxes { get; set; } = new List<TradeLineItemTax>();
 
     /// <summary>
+    /// Fiscal operation code of the line, e.g. the Brazilian CFOP (NF-e, four digits such as 5102 for the sale of goods within the state).
+    /// Written only to the national formats that use it; NF-e derives it from the operation if it is empty.
+    /// </summary>
+    public string FiscalOperationCode { get; set; }
+
+    /// <summary>
     /// Manufacturer of the item, e.g. in case of multiple sellers
     ///
     /// BG-X-93 (Factur-X 1.09+ / ZUGFeRD 2.5+, Extended profile only)

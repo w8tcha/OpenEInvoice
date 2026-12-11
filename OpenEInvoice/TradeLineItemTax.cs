@@ -66,4 +66,9 @@ public class TradeLineItemTax
     /// e.g. the Mexican income tax or VAT withholding (CFDI: Retencion). Written only to CFDI.
     /// </summary>
     public bool Withheld { get; set; }
+
+    /// <summary>
+    /// National name of the tax where the tax type code does not identify it, e.g. PIS, COFINS or IPI on a Brazilian NF-e
+    /// </summary>
+    public string SchemeName { get; set; }
 } // !TradeLineItemTax

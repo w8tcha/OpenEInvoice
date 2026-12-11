@@ -67,7 +67,7 @@ Most European formats are national specifications of the European standard EN 16
 
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
-| Brazil | [NF-e, NFS-e](https://www.nfe.fazenda.gov.br) | own XML, signed | Required | No |
+| Brazil | [NF-e, NFS-e](https://www.nfe.fazenda.gov.br) | own XML, signed | Required | NF-e: Yes, unsigned (`ZUGFeRDFormats.Nfe`); NFS-e: No |
 | Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | No |
 | Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | No |
 | Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned (`ZUGFeRDFormats.Cfdi`) |
@@ -286,3 +286,25 @@ Signing is not part of OpenEInvoice: the signature (`Sello`) is written empty, a
 - **Payment:** a payment due later than the invoice date is written as `PPD` with payment form `99`; otherwise `PUE` with the payment form of the payment means (cash 01, cheque 02, transfer 03, credit card 04, debit card 28). For a currency other than MXN the exchange rate to MXN (`TaxCurrency` MXN and `TaxExchangeRate`) is required as `TipoCambio`.
 
 The output is checked against the official CFDI 4.0 schema with the SAT catalogues, and a stamped sample CFDI is read and written back with the same totals. The SAT checks done by the PAC beyond the schema (for example that the RFC and name match the tax register) are not checked. Not supported: signing and stamping, the global invoice for the general public (`InformacionGlobal`, RFC `XAXX010101000`), complements (payment receipts, foreign trade, payroll), third parties (`ACuentaTerceros`), customs data and property tax accounts.
+
+## Writing an NF-e (Brazil)
+
+The NF-e (Nota Fiscal Eletrônica, model 55) is the Brazilian electronic invoice for goods. The issuer signs it with its ICP-Brasil certificate and sends it to the state tax authority (SEFAZ), which authorises it; the authorised NF-e is kept together with the protocol in an `nfeProc` envelope. OpenEInvoice writes the unsigned NF-e 4.00 and reads NF-e 4.00, also inside `nfeProc`; `InvoiceDescriptor.Load()` recognises it automatically. Version and profile are ignored for this format:
+
+```csharp
+desc.Seller.CityCode = "3550308";          // IBGE municipality code (cMun)
+desc.Seller.CountrySubdivisionName = "SP"; // state (UF)
+desc.Seller.AddressLine3 = "Bela Vista";   // district (bairro)
+desc.Save("NFe-1042.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Nfe);
+```
+
+Signing, sending to SEFAZ, the DANFE and the services of the NFS-e (municipal service invoices) are not part of OpenEInvoice. The mapping:
+
+- **Number and key:** the invoice number is the NF-e number (up to nine digits), optionally with the series (`1-1042`). OpenEInvoice builds the 44 digit access key (`Id`) with a numeric code derived from the invoice and its check digit. `TestEnvironment` writes `tpAmb` 2 (homologação).
+- **Parties:** CNPJ or CPF is the legal organization id or a tax registration `FC`, the state registration (IE) a tax registration `VA` (`ISENTO` for exempt buyers). Addresses need district (`AddressLine3`), IBGE municipality code (`Party.CityCode`), state and CEP; the house number is taken from the end of the street (`S/N` without one). A buyer outside Brazil is written with its foreign tax ID (`idEstrangeiro`) and the address `EXTERIOR`. `SellerTaxRegime` holds the tax regime (`CRT`): 1, 2 or 4 for Simples Nacional, otherwise the normal regime 3.
+- **Items:** product code (`cProd`), GTIN or `SEM GTIN`, NCM (product classification with list `HS`, `00` without one) and CFOP (`TradeLineItem.FiscalOperationCode`; without one 5102, 6102 or 7102 for sales within the state, to another state or abroad, and 1202, 2202 or 3202 for returns). Line allowances and the document allowances are written as discount (`vDesc`), line and document charges as other costs (`vOutro`), spread over the items.
+- **Taxes:** ICMS is the VAT category: `S` with its rate as `ICMS00` (Simples Nacional: `CSOSN` 102), `E` as exempt (CST 40), `Z`, `O` and exports as not taxed (CST 41). PIS, COFINS and IPI are further line taxes (`TradeLineItem.AdditionalTaxes` with `SchemeName` `PIS`, `COFINS` or `IPI` and a rate); without them PIS and COFINS are written as other operations without amount (CST 99). ICMS, PIS and COFINS are included in the prices; only IPI is added to the NF-e total (`vNF`). When reading, `GrandTotalAmount` is therefore `vNF`, and `TaxTotalAmount` holds the ICMS.
+- **Document types:** `CreditNote` is written as a return (`finNFe` 4, inbound) referencing the original NF-e by its access key, `DebitNote` as a complementary NF-e (`finNFe` 2).
+- **Payment:** the payment means as `tPag` (cash, cheque, card, bank transfer, otherwise other); payment terms with due dates as instalments (`cobr/dup`).
+
+The output is checked against the official NF-e 4.00 schemas (package PL_010 v1.30) with a placeholder signature, as the schema requires a signature. The SEFAZ business rules beyond the schema (for example the check digits of CNPJ and IE or the tax calculation per state) are not checked. Not supported: ICMS tax substitution (ST), the interstate ICMS difference (DIFAL), the fields of the tax reform (IBS, CBS, IS), transport details, NFC-e (model 65), import declarations and the other ICMS situations.

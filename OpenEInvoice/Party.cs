@@ -88,6 +88,12 @@ public class Party
     /// e.g. used for BT-39, BT-54, BT-68, BT-79
     /// </summary>
     public string CountrySubdivisionName { get; set; }
+
+    /// <summary>
+    /// Official code of the city or municipality, e.g. the IBGE municipality code in Brazil (NF-e cMun, seven digits)
+    /// or the DANE code in Colombia. Written only to the national formats that require it.
+    /// </summary>
+    public string CityCode { get; set; }
     /// <summary>
     /// Legal organization
     /// </summary>

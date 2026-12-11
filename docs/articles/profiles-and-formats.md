@@ -20,6 +20,7 @@
 | Finvoice 3.0 (Finland) | any (ignored) | `Finvoice` | yes, Finvoice 1.3 to 3.0 | yes, all invoice types (credit notes as INV02 with negative amounts) |
 | OIOUBL 2.1 (Denmark) | any (ignored) | `OioUbl` | yes, OIOUBL 2.0 and 2.1 | yes, invoice, proforma, factored and del credere invoice and credit note |
 | CFDI 4.0 (Mexico), written unsigned | any (ignored) | `Cfdi` | yes, CFDI 3.3 and 4.0 | yes, invoice (I) and credit note (E) |
+| NF-e 4.00 (Brazil), written unsigned | any (ignored) | `Nfe` | yes, NF-e 4.00 and nfeProc | yes, invoice, return (credit note) and complementary NF-e (debit note) |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

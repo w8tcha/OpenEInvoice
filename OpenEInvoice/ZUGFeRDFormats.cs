@@ -75,5 +75,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Mexican e-invoice CFDI 4.0, written unsigned and unstamped (the signature Sello is left empty). Written independently of version and profile.
     /// </summary>
-    Cfdi
+    Cfdi,
+
+    /// <summary>
+    /// Brazilian electronic invoice NF-e 4.00 (model 55), written unsigned. Written independently of version and profile.
+    /// </summary>
+    Nfe
 }
