@@ -100,6 +100,12 @@ public class Party
     /// national formats that require it; without it they take the number from the street where possible.
     /// </summary>
     public string BuildingNumber { get; set; }
+
+    /// <summary>
+    /// Code of the branch as registered with the tax authority, e.g. the ETA branch id in Egypt (0 for the head office). Written only to the
+    /// national formats that require it.
+    /// </summary>
+    public string BranchID { get; set; }
     /// <summary>
     /// Legal organization
     /// </summary>

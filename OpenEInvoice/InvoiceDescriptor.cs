@@ -323,6 +323,12 @@ public class InvoiceDescriptor
     public string PreviousInvoiceHash { get; set; }
 
     /// <summary>
+    /// Code of the economic activity of the seller that caused the invoice, e.g. the ETA taxpayer activity code in Egypt (four digits, ISIC).
+    /// Written only to the formats that require it.
+    /// </summary>
+    public string SellerActivityCode { get; set; }
+
+    /// <summary>
     /// DIR3 code of the accounting office (oficina contable) of a Spanish public administration buyer.
     /// Written only to Facturae, as administrative centre with role 01; FACe requires it together with the managing body and the processing unit.
     /// </summary>
@@ -823,6 +829,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorEtaReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         throw new UnsupportedException($"No ZUGFeRD invoice reader was able to parse this file '{filename}'!");
 
     } // !GetVersion()
@@ -932,6 +944,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorIndiaGstReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorEtaReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -1081,6 +1099,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorEtaReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this stream!");
 
     } // !Load()
@@ -1186,6 +1210,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorIndiaGstReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorEtaReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -2202,6 +2232,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.IndiaGst)
         {
             return new InvoiceDescriptorIndiaGstWriter();
+        }
+
+        if (format == ZUGFeRDFormats.Eta)
+        {
+            return new InvoiceDescriptorEtaWriter();
         }
 
         return version switch

@@ -22,7 +22,6 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Xml;
 
@@ -50,12 +49,7 @@ internal class InvoiceDescriptorIndiaGstReader : IInvoiceDescriptorReader
             throw new IllegalStreamException("Cannot read from stream");
         }
 
-        var doc = new XmlDocument();
-        using (var reader = JsonReaderWriterFactory.CreateJsonReader(stream, XmlDictionaryReaderQuotas.Max))
-        {
-            doc.Load(reader);
-        }
-        var root = doc.DocumentElement;
+        var root = JsonOutput.Read(stream).DocumentElement;
 
         static string text(XmlNode node, string xpath)
         {

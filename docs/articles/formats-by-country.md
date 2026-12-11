@@ -59,7 +59,7 @@ Most European formats are national specifications of the European standard EN 16
 
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
-| Egypt | [ETA e-invoice](https://www.eta.gov.eg) | JSON or XML, signed | Required for B2B | No |
+| Egypt | [ETA e-invoice](https://www.eta.gov.eg) | JSON or XML, signed | Required for B2B | Yes, JSON, unsigned (`ZUGFeRDFormats.Eta`) |
 | Saudi Arabia | [ZATCA FATOORA](https://zatca.gov.sa/en/E-Invoicing) | UBL 2.1, signed, with QR code | Required, phased in by revenue | Yes, unsigned (`ZUGFeRDFormats.Zatca`) |
 | United Arab Emirates | [Peppol PINT AE](https://mof.gov.ae) | UBL | Being introduced from 2026/2027 | Yes (`PintAE`) |
 
@@ -379,3 +379,24 @@ Registration at the IRP (authentication, IRN, signed QR code) is not part of Ope
 - **Currency:** the e-invoice is in INR; for another currency `TaxExchangeRate` converts the amounts, and the total in the foreign currency is added. When reading, all amounts are INR.
 
 The output is checked against a copy of the JSON schema 1.1 (the NIC portals that publish the official schema were not reachable). The IRP validations beyond the schema (for example GSTIN check digits, the active status of the parties or the tolerances of the calculations) are not checked. Not supported: reverse charge, supplies to SEZ units, deemed exports, e-commerce operators, B2C (no e-invoice), e-way bill details, batch and attribute details.
+
+## Writing an ETA invoice (Egypt)
+
+The Egyptian electronic invoice of the Egyptian Tax Authority (ETA) is a JSON (or XML) document of document type version 1.0. The issuer signs it (CAdES-BES) and submits it to the ETA, which validates it and assigns its UUID. OpenEInvoice writes the unsigned JSON document and reads it, also the first document of a submission (`{"documents": [...]}`); `InvoiceDescriptor.Load()` recognises it by its structure. Version and profile are ignored for this format:
+
+```csharp
+desc.SellerActivityCode = "4620";                 // taxpayer activity code
+desc.Seller.BranchID = "0";                       // branch registered with the ETA, 0 = head office
+desc.Seller.CountrySubdivisionName = "Giza";      // governorate
+line.SellerAssignedID = "EG-100324932-SRV1";      // EGS code, or a GTIN as global id (GS1)
+desc.Save("INV-2026-0042.json", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Eta);
+```
+
+Signing, submission and the ETA UUID are not part of OpenEInvoice. The mapping:
+
+- **Document:** `Invoice`, `CreditNote` and `DebitNote` as i, c and d; credit and debit notes reference the ETA UUIDs of the invoices (`AddInvoiceReferencedDocument`). The invoice number is the internal ID; the issue time (`InvoiceIssueTime`) is written as UTC.
+- **Parties:** the issuer is a business with its nine digit tax registration number (tax registration `VA` or `FC`), branch, governorate, city, street and building number (`Party.BuildingNumber`, or the number at the start or end of the street). The receiver is a business (B) with a tax registration number, a person (P, national ID as legal organization id) or foreign (F, buyer outside Egypt).
+- **Items:** every line needs its GS1 code (global id with scheme EAN) or its EGS code (seller assigned id starting with `EG-`); units must be in the ETA code table (UN/ECE recommendation 20, piece is written as `EA`). Line allowances and the document allowances (spread over the lines with the same rate) are written as line discounts; charges cannot be expressed. Amounts have five decimals; for another currency `TaxExchangeRate` converts the prices to EGP.
+- **Taxes:** VAT (T1) by category: `S` with subtype V009 (14 %) or V010 (other rates), `E` as V003, `O` as V004, zero rated exports as V001 (foreign buyer) or V002. Withholding tax (T4) is a further line tax (`TradeLineItem.AdditionalTaxes`, `Withheld`, with the subtype W001 to W016 as `SchemeName` and a rate); it reduces the line total.
+
+The output follows the structure and the calculation rules of the ETA SDK documentation (https://sdk.invoicing.eta.gov.eg); the ETA publishes no schema file, and the code tables (activity, GS1 and EGS codes) are checked by the ETA on submission. Not supported: table tax, stamping tax and the other fees (T2, T3, T5 to T20), value differences, items discounts after tax, the export document types, the XML variant and e-receipts.

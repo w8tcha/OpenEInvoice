@@ -95,5 +95,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Indian GST e-invoice (JSON according to schema INV-01 version 1.1 of the Invoice Registration Portal), written before registration. Written independently of version and profile.
     /// </summary>
-    IndiaGst
+    IndiaGst,
+
+    /// <summary>
+    /// Egyptian electronic invoice of the Egyptian Tax Authority (ETA, JSON document type version 1.0), written unsigned. Written independently of version and profile.
+    /// </summary>
+    Eta
 }

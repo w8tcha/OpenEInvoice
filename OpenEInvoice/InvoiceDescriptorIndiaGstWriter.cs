@@ -23,10 +23,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Xml;
 
 namespace OpenEInvoice;
 
@@ -66,7 +64,7 @@ internal class InvoiceDescriptorIndiaGstWriter : IInvoiceDescriptorWriter
         [QuantityCodes.PR] = "PRS", [QuantityCodes.ZZ] = "OTH"
     };
 
-    private XmlDictionaryWriter _Writer;
+    private JsonOutput _Json;
     private decimal _Rate;
 
 
@@ -119,122 +117,117 @@ internal class InvoiceDescriptorIndiaGstWriter : IInvoiceDescriptorWriter
         var rounding = _Round(d.RoundingAmount ?? 0m);
         var total = lines.Sum(l => l.Value) + otherCharges + rounding;
 
-        using (_Writer = JsonReaderWriterFactory.CreateJsonWriter(stream, new UTF8Encoding(false), false, true, "  "))
+        using (_Json = new JsonOutput(stream) { ReplaceQuotes = true })
         {
-            _Writer.WriteStartElement("root");
-            _Writer.WriteAttributeString("type", "object");
-            _String("Version", SchemaVersion);
+            _Json.String("Version", SchemaVersion);
 
-            _StartObject("TranDtls");
-            _String("TaxSch", "GST");
-            _String("SupTyp", export ? (lines.Any(l => l.Igst != 0m) ? "EXPWP" : "EXPWOP") : "B2B");
-            _String("RegRev", "N");
-            _String("IgstOnIntra", "N");
-            _Writer.WriteEndElement();
+            _Json.StartObject("TranDtls");
+            _Json.String("TaxSch", "GST");
+            _Json.String("SupTyp", export ? (lines.Any(l => l.Igst != 0m) ? "EXPWP" : "EXPWOP") : "B2B");
+            _Json.String("RegRev", "N");
+            _Json.String("IgstOnIntra", "N");
+            _Json.End();
 
-            _StartObject("DocDtls");
-            _String("Typ", d.Type switch { InvoiceType.CreditNote => "CRN", InvoiceType.DebitNote => "DBN", _ => "INV" });
-            _String("No", d.InvoiceNo.Trim());
-            _String("Dt", _Date(d.InvoiceDate.Value));
-            _Writer.WriteEndElement();
+            _Json.StartObject("DocDtls");
+            _Json.String("Typ", d.Type switch { InvoiceType.CreditNote => "CRN", InvoiceType.DebitNote => "DBN", _ => "INV" });
+            _Json.String("No", d.InvoiceNo.Trim());
+            _Json.String("Dt", _Date(d.InvoiceDate.Value));
+            _Json.End();
 
-            _StartObject("SellerDtls");
-            _String("Gstin", Gstin(d.SellerTaxRegistration));
+            _Json.StartObject("SellerDtls");
+            _Json.String("Gstin", Gstin(d.SellerTaxRegistration));
             _WriteParty(d.Seller, null, sellerState, d.SellerContact, false);
-            _Writer.WriteEndElement();
+            _Json.End();
 
-            _StartObject("BuyerDtls");
-            _String("Gstin", export ? UnregisteredPerson : Gstin(d.BuyerTaxRegistration));
+            _Json.StartObject("BuyerDtls");
+            _Json.String("Gstin", export ? UnregisteredPerson : Gstin(d.BuyerTaxRegistration));
             _WriteParty(d.Buyer, placeOfSupply, buyerState, d.BuyerContact, export);
-            _Writer.WriteEndElement();
+            _Json.End();
 
             if (d.ShipTo != null && !string.IsNullOrWhiteSpace(d.ShipTo.Name) && !export)
             {
-                _StartObject("ShipDtls");
-                _String("LglNm", d.ShipTo.Name);
-                _String("Addr1", d.ShipTo.Street);
-                _String("Loc", d.ShipTo.City);
-                _Number("Pin", _Pin(d.ShipTo.Postcode), 0);
-                _String("Stcd", State(d.ShipTo, null));
-                _Writer.WriteEndElement();
+                _Json.StartObject("ShipDtls");
+                _Json.String("LglNm", d.ShipTo.Name);
+                _Json.String("Addr1", d.ShipTo.Street);
+                _Json.String("Loc", d.ShipTo.City);
+                _Json.Number("Pin", _Pin(d.ShipTo.Postcode), 0);
+                _Json.String("Stcd", State(d.ShipTo, null));
+                _Json.End();
             }
 
-            _StartArray("ItemList");
+            _Json.StartArray("ItemList");
             var no = 0;
             foreach (var line in lines)
             {
                 no++;
                 var item = line.Item;
                 var hsn = Hsn(item);
-                _Writer.WriteStartElement("item");
-                _Writer.WriteAttributeString("type", "object");
-                _String("SlNo", no.ToString(CultureInfo.InvariantCulture));
-                _String("PrdDesc", _Limit(!string.IsNullOrWhiteSpace(item.Name) ? item.Name : item.Description, 300));
-                _String("IsServc", hsn.StartsWith("99", StringComparison.Ordinal) ? "Y" : "N");
-                _String("HsnCd", hsn);
+                _Json.StartItem();
+                _Json.String("SlNo", no.ToString(CultureInfo.InvariantCulture));
+                _Json.String("PrdDesc", _Limit(!string.IsNullOrWhiteSpace(item.Name) ? item.Name : item.Description, 300));
+                _Json.String("IsServc", hsn.StartsWith("99", StringComparison.Ordinal) ? "Y" : "N");
+                _Json.String("HsnCd", hsn);
                 if (item.GlobalID?.SchemeID == GlobalIDSchemeIdentifiers.EAN)
                 {
-                    _String("Barcde", item.GlobalID.ID);
+                    _Json.String("Barcde", item.GlobalID.ID);
                 }
-                _Number("Qty", line.Quantity, 3);
-                _String("Unit", Units.TryGetValue(item.UnitCode ?? QuantityCodes.C62, out var unit) ? unit : "OTH");
-                _Number("UnitPrice", line.UnitPrice, 3);
-                _Number("TotAmt", line.Total, 2);
-                _Number("Discount", line.Discount, 2);
-                _Number("AssAmt", line.Assessable, 2);
-                _Number("GstRt", line.Rate, 3);
-                _Number("IgstAmt", line.Igst, 2);
-                _Number("CgstAmt", line.Cgst, 2);
-                _Number("SgstAmt", line.Sgst, 2);
-                _Number("CesRt", line.CessRate, 3);
-                _Number("CesAmt", line.Cess, 2);
-                _Number("StateCesRt", line.StateCessRate, 3);
-                _Number("StateCesAmt", line.StateCess, 2);
-                _Number("TotItemVal", line.Value, 2);
+                _Json.Number("Qty", line.Quantity, 3);
+                _Json.String("Unit", Units.TryGetValue(item.UnitCode ?? QuantityCodes.C62, out var unit) ? unit : "OTH");
+                _Json.Number("UnitPrice", line.UnitPrice, 3);
+                _Json.Number("TotAmt", line.Total, 2);
+                _Json.Number("Discount", line.Discount, 2);
+                _Json.Number("AssAmt", line.Assessable, 2);
+                _Json.Number("GstRt", line.Rate, 3);
+                _Json.Number("IgstAmt", line.Igst, 2);
+                _Json.Number("CgstAmt", line.Cgst, 2);
+                _Json.Number("SgstAmt", line.Sgst, 2);
+                _Json.Number("CesRt", line.CessRate, 3);
+                _Json.Number("CesAmt", line.Cess, 2);
+                _Json.Number("StateCesRt", line.StateCessRate, 3);
+                _Json.Number("StateCesAmt", line.StateCess, 2);
+                _Json.Number("TotItemVal", line.Value, 2);
                 if (!string.IsNullOrWhiteSpace(item.BuyerOrderReferencedDocument?.LineID))
                 {
-                    _String("OrdLineRef", _Limit(item.BuyerOrderReferencedDocument.LineID, 50));
+                    _Json.String("OrdLineRef", _Limit(item.BuyerOrderReferencedDocument.LineID, 50));
                 }
                 if (item.OriginTradeCountry.HasValue)
                 {
-                    _String("OrgCntry", item.OriginTradeCountry.Value.EnumToString());
+                    _Json.String("OrgCntry", item.OriginTradeCountry.Value.EnumToString());
                 }
-                _Writer.WriteEndElement();
+                _Json.End();
             }
-            _Writer.WriteEndElement(); // !ItemList
+            _Json.End(); // !ItemList
 
-            _StartObject("ValDtls");
-            _Number("AssVal", lines.Sum(l => l.Assessable), 2);
-            _Number("CgstVal", lines.Sum(l => l.Cgst), 2);
-            _Number("SgstVal", lines.Sum(l => l.Sgst), 2);
-            _Number("IgstVal", lines.Sum(l => l.Igst), 2);
-            _Number("CesVal", lines.Sum(l => l.Cess), 2);
-            _Number("StCesVal", lines.Sum(l => l.StateCess), 2);
-            _Number("Discount", 0m, 2);
-            _Number("OthChrg", otherCharges, 2);
-            _Number("RndOffAmt", rounding, 2);
-            _Number("TotInvVal", total, 2);
+            _Json.StartObject("ValDtls");
+            _Json.Number("AssVal", lines.Sum(l => l.Assessable), 2);
+            _Json.Number("CgstVal", lines.Sum(l => l.Cgst), 2);
+            _Json.Number("SgstVal", lines.Sum(l => l.Sgst), 2);
+            _Json.Number("IgstVal", lines.Sum(l => l.Igst), 2);
+            _Json.Number("CesVal", lines.Sum(l => l.Cess), 2);
+            _Json.Number("StCesVal", lines.Sum(l => l.StateCess), 2);
+            _Json.Number("Discount", 0m, 2);
+            _Json.Number("OthChrg", otherCharges, 2);
+            _Json.Number("RndOffAmt", rounding, 2);
+            _Json.Number("TotInvVal", total, 2);
             if (d.Currency != CurrencyCodes.INR)
             {
-                _Number("TotInvValFc", _Round(total / _Rate), 2);
+                _Json.Number("TotInvValFc", _Round(total / _Rate), 2);
             }
-            _Writer.WriteEndElement(); // !ValDtls
+            _Json.End(); // !ValDtls
 
             _WritePayment(d);
             _WriteReferences(d);
 
             if (export)
             {
-                _StartObject("ExpDtls");
+                _Json.StartObject("ExpDtls");
                 if (d.Currency != CurrencyCodes.INR)
                 {
-                    _String("ForCur", d.Currency.EnumToString());
+                    _Json.String("ForCur", d.Currency.EnumToString());
                 }
-                _String("CntCode", d.Buyer.Country.Value.EnumToString());
-                _Writer.WriteEndElement();
+                _Json.String("CntCode", d.Buyer.Country.Value.EnumToString());
+                _Json.End();
             }
-
-            _Writer.WriteEndElement(); // !root
         }
 
         stream.Seek(streamPosition, SeekOrigin.Begin);
@@ -466,25 +459,25 @@ internal class InvoiceDescriptorIndiaGstWriter : IInvoiceDescriptorWriter
 
     private void _WriteParty(Party party, string placeOfSupply, string state, Contact contact, bool foreign)
     {
-        _String("LglNm", _Limit(party.Name, 100));
-        _String("TrdNm", _Limit(party.SpecifiedLegalOrganization?.TradingBusinessName, 100));
+        _Json.String("LglNm", _Limit(party.Name, 100));
+        _Json.String("TrdNm", _Limit(party.SpecifiedLegalOrganization?.TradingBusinessName, 100));
         if (placeOfSupply != null)
         {
-            _String("Pos", placeOfSupply);
+            _Json.String("Pos", placeOfSupply);
         }
-        _String("Addr1", _Limit(party.Street, 100));
-        _String("Addr2", _Limit(string.Join(", ", new[] { party.Street2, party.AddressLine3 }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim())), 100));
-        _String("Loc", _Limit(party.City, 50));
-        _Number("Pin", foreign ? 999999m : _Pin(party.Postcode), 0);
-        _String("Stcd", state);
+        _Json.String("Addr1", _Limit(party.Street, 100));
+        _Json.String("Addr2", _Limit(string.Join(", ", new[] { party.Street2, party.AddressLine3 }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim())), 100));
+        _Json.String("Loc", _Limit(party.City, 50));
+        _Json.Number("Pin", foreign ? 999999m : _Pin(party.Postcode), 0);
+        _Json.String("Stcd", state);
         var phone = Regex.Replace(contact?.PhoneNo ?? string.Empty, "[^0-9]", string.Empty, RegexOptions.None, TimeSpan.FromSeconds(1));
         if (phone.Length is >= 6 and <= 12)
         {
-            _String("Ph", phone);
+            _Json.String("Ph", phone);
         }
         if (Regex.IsMatch(contact?.EmailAddress?.Trim() ?? string.Empty, "^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$", RegexOptions.None, TimeSpan.FromSeconds(1)) && (contact.EmailAddress.Trim().Length is >= 6 and <= 100))
         {
-            _String("Em", contact.EmailAddress.Trim());
+            _Json.String("Em", contact.EmailAddress.Trim());
         }
     } // !_WriteParty()
 
@@ -497,10 +490,10 @@ internal class InvoiceDescriptorIndiaGstWriter : IInvoiceDescriptorWriter
         {
             return;
         }
-        _StartObject("PayDtls");
-        _String("Nm", _Limit(account?.Name, 100));
-        _String("AccDet", _Limit((account?.IBAN ?? account?.ID)?.Replace(" ", string.Empty), 18));
-        _String("Mode", d.PaymentMeans?.TypeCode switch
+        _Json.StartObject("PayDtls");
+        _Json.String("Nm", _Limit(account?.Name, 100));
+        _Json.String("AccDet", _Limit((account?.IBAN ?? account?.ID)?.Replace(" ", string.Empty), 18));
+        _Json.String("Mode", d.PaymentMeans?.TypeCode switch
         {
             PaymentMeansTypeCodes.InCash => "Cash",
             PaymentMeansTypeCodes.Cheque => "Cheque",
@@ -509,13 +502,13 @@ internal class InvoiceDescriptorIndiaGstWriter : IInvoiceDescriptorWriter
             null => null,
             _ => "Others"
         });
-        _String("FinInsBr", _Limit(account?.BIC, 11));
-        _String("PayTerm", _Limit(terms?.Description, 100));
+        _Json.String("FinInsBr", _Limit(account?.BIC, 11));
+        _Json.String("PayTerm", _Limit(terms?.Description, 100));
         if (terms?.DueDate is { } due && due.Date >= d.InvoiceDate.Value.Date)
         {
-            _Number("CrDay", (due.Date - d.InvoiceDate.Value.Date).Days, 0);
+            _Json.Number("CrDay", (due.Date - d.InvoiceDate.Value.Date).Days, 0);
         }
-        _Writer.WriteEndElement();
+        _Json.End();
     } // !_WritePayment()
 
 
@@ -531,80 +524,44 @@ internal class InvoiceDescriptorIndiaGstWriter : IInvoiceDescriptorWriter
         {
             return;
         }
-        _StartObject("RefDtls");
-        _String("InvRm", _Limit(note, 100));
+        _Json.StartObject("RefDtls");
+        _Json.String("InvRm", _Limit(note, 100));
         if (period)
         {
-            _StartObject("DocPerdDtls");
-            _String("InvStDt", _Date(d.BillingPeriodStart.Value));
-            _String("InvEndDt", _Date(d.BillingPeriodEnd.Value));
-            _Writer.WriteEndElement();
+            _Json.StartObject("DocPerdDtls");
+            _Json.String("InvStDt", _Date(d.BillingPeriodStart.Value));
+            _Json.String("InvEndDt", _Date(d.BillingPeriodEnd.Value));
+            _Json.End();
         }
         if (references.Count > 0)
         {
-            _StartArray("PrecDocDtls");
+            _Json.StartArray("PrecDocDtls");
             foreach (var reference in references)
             {
-                _Writer.WriteStartElement("item");
-                _Writer.WriteAttributeString("type", "object");
-                _String("InvNo", reference.ID.Trim());
-                _String("InvDt", _Date(reference.IssueDateTime.Value));
-                _Writer.WriteEndElement();
+                _Json.StartItem();
+                _Json.String("InvNo", reference.ID.Trim());
+                _Json.String("InvDt", _Date(reference.IssueDateTime.Value));
+                _Json.End();
             }
-            _Writer.WriteEndElement();
+            _Json.End();
         }
         if (order || contract)
         {
-            _StartArray("ContrDtls");
-            _Writer.WriteStartElement("item");
-            _Writer.WriteAttributeString("type", "object");
-            _String("ContrRefr", _Limit(d.ContractReferencedDocument?.ID, 20));
-            _String("PORefr", _Limit(d.OrderNo, 16));
+            _Json.StartArray("ContrDtls");
+            _Json.StartItem();
+            _Json.String("ContrRefr", _Limit(d.ContractReferencedDocument?.ID, 20));
+            _Json.String("PORefr", _Limit(d.OrderNo, 16));
             if (order && d.OrderDate.HasValue)
             {
-                _String("PORefDt", _Date(d.OrderDate.Value));
+                _Json.String("PORefDt", _Date(d.OrderDate.Value));
             }
-            _Writer.WriteEndElement();
-            _Writer.WriteEndElement();
+            _Json.End();
+            _Json.End();
         }
-        _Writer.WriteEndElement();
+        _Json.End();
     } // !_WriteReferences()
 
 
-    private void _StartObject(string name)
-    {
-        _Writer.WriteStartElement(name);
-        _Writer.WriteAttributeString("type", "object");
-    } // !_StartObject()
-
-
-    private void _StartArray(string name)
-    {
-        _Writer.WriteStartElement(name);
-        _Writer.WriteAttributeString("type", "array");
-    } // !_StartArray()
-
-
-    private void _String(string name, string value)
-    {
-        if (!string.IsNullOrWhiteSpace(value))
-        {
-            _Writer.WriteElementString(name, value.Trim().Replace("\"", "'"));
-        }
-    } // !_String()
-
-
-    private void _Number(string name, decimal? value, int decimals)
-    {
-        if (!value.HasValue)
-        {
-            return;
-        }
-        _Writer.WriteStartElement(name);
-        _Writer.WriteAttributeString("type", "number");
-        _Writer.WriteString(Math.Round(value.Value, decimals, MidpointRounding.AwayFromZero).ToString(decimals == 0 ? "0" : "0." + new string('#', decimals), CultureInfo.InvariantCulture));
-        _Writer.WriteEndElement();
-    } // !_Number()
 
 
     private static decimal? _Pin(string postcode) => Regex.IsMatch(postcode?.Trim() ?? string.Empty, "^[1-9][0-9]{5}$", RegexOptions.None, TimeSpan.FromSeconds(1))
