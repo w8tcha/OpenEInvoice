@@ -37,7 +37,7 @@ Most European formats are national specifications of the European standard EN 16
 | Romania | [RO e-Factura, CIUS-RO](https://www.anaf.ro) | UBL, CII | Required for B2B and B2G | Yes (`CIUSRO`) |
 | Serbia | [SEF, EN 16931 with Serbian rules](https://www.efaktura.gov.rs) | UBL | Required for B2B and B2G | Yes (`SRBDT`) |
 | Slovakia | [Peppol BIS Billing 3.0](https://www.financnasprava.sk) | UBL | B2B e-invoicing being introduced over Peppol; Slovak rules were added in Peppol BIS 3.1.0 (November 2026) | Yes (`Peppol`) |
-| Spain | [Facturae](https://www.facturae.gob.es) | own XML | Required for B2G through FACe; B2B e-invoicing announced | No |
+| Spain | [Facturae](https://www.facturae.gob.es) | own XML | Required for B2G through FACe; B2B e-invoicing announced | Yes (`ZUGFeRDFormats.Facturae`) |
 | Sweden | [Peppol BIS Billing 3.0](https://www.digg.se) | UBL | Required for B2G | Yes (`Peppol`) |
 | Turkey | [UBL-TR (e-Fatura, e-Arşiv)](https://ebelge.gib.gov.tr) | UBL with national extensions | Required above revenue thresholds | No |
 | United Kingdom | Peppol BIS Billing 3.0 | UBL | No mandate; used e.g. by the NHS | Yes (`Peppol`) |
@@ -174,3 +174,21 @@ The mapping:
 - **Other data:** lines with seller, buyer and standard item codes, line billing period, notes (`Causale`), order, contract and despatch references, rounding, payment means, due dates and the first bank account (`DatiPagamento`). Document level allowances and charges are written as discount (`SC`) and charge (`AC`) lines, as FatturaPA's VAT summary has to add up from the lines, and read back as allowances and charges.
 
 The output is checked against the official FatturaPA 1.2.4 schema, and the official sample invoices are read and written back with the same VAT summary. Not supported: withholding tax (`DatiRitenuta`), stamp duty (`DatiBollo`), pension fund contributions (`DatiCassaPrevidenziale`), the other document types (TD06 and the self-billing and integration types TD16 to TD29), the split payment flag `EsigibilitaIVA`, CUP and CIG codes, transport data, attachments and files with several invoices (only the first is read). Sending the invoice to SdI and signing it are not part of OpenEInvoice.
+
+## Writing a Facturae invoice (Spain)
+
+Spanish public administrations receive invoices as Facturae through FACe, and Facturae is one of the formats allowed for B2B invoices. OpenEInvoice writes Facturae 3.2.2 and reads Facturae 3.2.x; `InvoiceDescriptor.Load()` recognises it automatically. Version and profile are ignored for this format:
+
+```csharp
+desc.Save("F2026-0042.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Facturae);
+```
+
+The mapping:
+
+- **Parties:** seller and buyer need a name, street, city, country and a tax identifier, and a Spanish address a five digit post code; the province is `CountrySubdivisionName` (else the city). A Spanish VAT identifier is written as NIF without the `ES` prefix (residence `R`), EU VAT identifiers keep their prefix (`U`), others are written as given (`E`). Parties are written as legal entities.
+- **Public administrations:** set the DIR3 codes of the buyer in `BuyerAccountingOffice` (oficina contable), `BuyerManagingBody` (órgano gestor) and `BuyerProcessingUnit` (unidad tramitadora); they are written as administrative centres with the roles 01, 02 and 03, which FACe requires.
+- **VAT:** each VAT breakdown is a tax with type 01 (IVA). Lines without VAT get a special taxable event: exempt (`01`) for the categories `E`, `Z`, `K` and `G`, not subject (`02`) for `O` and `AE`, with the exemption reason as text. Exemption reasons are also written as legal literals.
+- **Document types:** `Invoice` (class `OO`), and `CreditNote` and `Correction` as corrective invoices (`OR`) that need the corrected invoice (`AddInvoiceReferencedDocument()` with number and date). A credit note is written with negative amounts as correction by differences, a correction as complete correction. `CreditNoteReasonCode` takes the Facturae reason code (`01` to `16`, `80` to `85`); without one, `16` (taxable base) is used for credit notes and `10` for corrections.
+- **Other data:** lines with seller item code, unit, line allowances and charges and billing period; document level allowances and charges, prepaid amount, order and contract reference, notes, and due dates with payment means and bank account.
+
+The output is checked against the official Facturae 3.2.2 schema; there are no official sample invoices to read. Not supported: the XAdES signature that FACe requires (sign the file with a signing tool before sending it), withheld taxes (IRPF), equivalence surcharge, other taxes such as IGIC and IPSI, individuals as parties, batches with several invoices (only the first is read), factoring and attachments. Sending the invoice to FACe is not part of OpenEInvoice.

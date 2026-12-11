@@ -272,6 +272,22 @@ public class InvoiceDescriptor
     public string SellerTaxRegime { get; set; }
 
     /// <summary>
+    /// DIR3 code of the accounting office (oficina contable) of a Spanish public administration buyer.
+    /// Written only to Facturae, as administrative centre with role 01; FACe requires it together with the managing body and the processing unit.
+    /// </summary>
+    public string BuyerAccountingOffice { get; set; }
+
+    /// <summary>
+    /// DIR3 code of the managing body (Órgano gestor) of a Spanish public administration buyer. Written only to Facturae, as administrative centre with role 02.
+    /// </summary>
+    public string BuyerManagingBody { get; set; }
+
+    /// <summary>
+    /// DIR3 code of the processing unit (unidad tramitadora) of a Spanish public administration buyer. Written only to Facturae, as administrative centre with role 03.
+    /// </summary>
+    public string BuyerProcessingUnit { get; set; }
+
+    /// <summary>
     /// Personal identification number (OIB) of the operator who issued the invoice (HR-CIUS: HR-BT-5).
     /// Written to UBL as cac:AccountingSupplierParty/cac:SellerContact/cbc:ID.
     /// </summary>
@@ -696,6 +712,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorFacturaeReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         throw new UnsupportedException($"No ZUGFeRD invoice reader was able to parse this file '{filename}'!");
 
     } // !GetVersion()
@@ -745,6 +767,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorFatturaPAReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorFacturaeReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -834,6 +862,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorFacturaeReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this stream!");
 
     } // !Load()
@@ -879,6 +913,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorFatturaPAReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorFacturaeReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -1845,6 +1885,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.FatturaPA)
         {
             return new InvoiceDescriptorFatturaPAWriter();
+        }
+
+        if (format == ZUGFeRDFormats.Facturae)
+        {
+            return new InvoiceDescriptorFacturaeWriter();
         }
 
         return version switch

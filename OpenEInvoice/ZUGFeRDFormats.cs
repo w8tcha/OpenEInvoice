@@ -44,5 +44,11 @@ public enum ZUGFeRDFormats
     /// Italian e-invoice FatturaPA (FatturaElettronica 1.2.x) for the exchange system SdI, to public administrations (FPA12) and
     /// private businesses (FPR12). Written independently of version and profile.
     /// </summary>
-    FatturaPA
+    FatturaPA,
+
+    /// <summary>
+    /// Spanish e-invoice Facturae 3.2.2, for invoices to public administrations through FACe and between businesses.
+    /// Written unsigned and independently of version and profile.
+    /// </summary>
+    Facturae
 }
