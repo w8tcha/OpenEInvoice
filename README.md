@@ -6,8 +6,7 @@
 </picture>
 
 [![NuGet Version](https://img.shields.io/nuget/v/ZUGFeRD-CSharp.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/ZUGFeRD-CSharp)
-![Model](https://img.shields.io/badge/model-open%20core-blue)
-![Status](https://img.shields.io/badge/status-active-success)
+[![build dotnet](https://github.com/w8tcha/OpenEInvoice/actions/workflows/dotnet.yml/badge.svg)](https://github.com/w8tcha/OpenEInvoice/actions/workflows/dotnet.yml)
 [![Documentation](https://img.shields.io/badge/docs-w8tcha.github.io-blue)](https://w8tcha.github.io/OpenEInvoice/)
 
 **Documentation and API reference: https://w8tcha.github.io/OpenEInvoice/**
