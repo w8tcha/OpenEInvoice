@@ -313,6 +313,7 @@ public class InvoiceDescriptor
 
     /// <summary>
     /// Invoice counter of the issuing device (ZATCA ICV, KSA-16): a sequential number that is never reset. Written only to the formats that require it.
+    /// NAV Online Számla: the modification index of a credit note, debit note or correction (1 for the first modification of an invoice).
     /// </summary>
     public long? InvoiceCounter { get; set; }
 
@@ -786,6 +787,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorNavReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
@@ -931,6 +938,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorMyDataReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorNavReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -1117,6 +1130,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorNavReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
@@ -1258,6 +1277,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorMyDataReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorNavReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -2382,6 +2407,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.MyData)
         {
             return new InvoiceDescriptorMyDataWriter();
+        }
+
+        if (format == ZUGFeRDFormats.NavOnlineInvoice)
+        {
+            return new InvoiceDescriptorNavWriter();
         }
 
         return version switch

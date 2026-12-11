@@ -26,7 +26,7 @@ Most European formats are national specifications of the European standard EN 16
 | France | [Factur-X](https://fnfe-mpe.org/factur-x/), UBL or CII with French rules, [e-reporting](https://www.impots.gouv.fr/professionnel/je-passe-la-facturation-electronique) | PDF/A-3 + CII, UBL, CII | Receiving required for all businesses since September 2026; issuing for large and mid-sized companies since September 2026, for small companies from September 2027 | Factur-X: Yes (`Minimum` to `Extended`); e-reporting: Yes (`EReporting`); French UBL/CII: Read |
 | Germany | [XRechnung](https://xeinkauf.de/xrechnung/), [ZUGFeRD](https://www.ferd-net.de) | CII, UBL, PDF/A-3 + CII | Required for B2G; B2B: receiving since 2025, issuing from 2027 (turnover above EUR 800,000) and 2028 (all) | Yes (`XRechnung`, `Comfort`, `Extended`) |
 | Greece | Peppol BIS Billing 3.0, [myDATA](https://www.aade.gr/mydata) | UBL, own XML (reporting) | Peppol for B2G; myDATA reporting for all invoices | Peppol: Yes (`Peppol`); myDATA: Yes, XML (`ZUGFeRDFormats.MyData`) |
-| Hungary | [Online Számla](https://onlineszamla.nav.gov.hu) | own XML (reporting) | Real-time reporting of all invoices | No |
+| Hungary | [Online Számla](https://onlineszamla.nav.gov.hu) | own XML (reporting) | Real-time reporting of all invoices | Yes, XML (`ZUGFeRDFormats.NavOnlineInvoice`) |
 | Ireland | Peppol BIS Billing 3.0 | UBL | B2G | Yes (`Peppol`) |
 | Italy | [FatturaPA](https://www.fatturapa.gov.it) | own XML | Required for B2B, B2G and B2C through the SDI since 2019 | Yes (`ZUGFeRDFormats.FatturaPA`) |
 | Luxembourg | Peppol BIS Billing 3.0 | UBL | Required for B2G | Yes (`Peppol`) |
@@ -527,3 +527,28 @@ Sending the document to myDATA (`SendInvoices` with the user id and subscription
 - **Payment:** the payment means become myDATA payment methods: cash (3), cheque (4), credit transfer to a Greek (1) or foreign (2) account, card / POS (7), online (6), on credit (5); the IBAN is the payment information.
 
 Withholding taxes, fees, stamp duty and other taxes, delivery notes, self-billing and expense classifications are not written; on reading, `totalGrossValue` (after withholding) is the amount due. The output is checked against the AADE schema InvoicesDoc v2.0.2 as copied in the MIT-licensed firebed/aade-mydata (https://github.com/firebed/aade-mydata), whose sample invoice is read and rewritten with a valid schema.
+
+## Writing a NAV Online Számla data report (Hungary)
+
+Hungarian businesses report every invoice to the Online Számla system of the National Tax and Customs Administration (NAV). OpenEInvoice writes and reads the invoice data (`InvoiceData`, version 3.0) that is sent, base64 encoded, with `manageInvoice`; `InvoiceDescriptor.Load()` also reads the samples and the data returned by `queryInvoiceData`. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("2026/000123", DateTime.Today, CurrencyCodes.HUF);
+desc.SetSeller("Értékesítő Kft", "1234", "Budapest", "Hármas utca 1", CountryCodes.HU);
+desc.AddSellerTaxRegistration("99999999-2-41", TaxRegistrationSchemeID.FC);            // adószám
+desc.SetBuyer("Beszerző Kft", "7600", "Pécs", "Északi sugárút 123", CountryCodes.HU);
+desc.AddBuyerTaxRegistration("99887764-2-02", TaxRegistrationSchemeID.FC);
+desc.ActualDeliveryDate = DateTime.Today;                                               // teljesítés dátuma
+desc.AddTradeLineItem("Szalámi", netUnitPrice: 3000m, unitCode: QuantityCodes.KGM, billedQuantity: 10m, categoryCode: TaxCategoryCodes.S, taxPercent: 27m);
+desc.Save("2026-000123.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.NavOnlineInvoice);
+```
+
+The technical user, the request signature, the token exchange and the transmission (`manageInvoice`) are not part of OpenEInvoice. The mapping:
+
+- **Documents:** an invoice is written as original invoice. A credit note, debit note or correction is a modification document: it refers to the original invoice (`AddInvoiceReferencedDocument`), carries the modification index (`InvoiceCounter`, 1 for the first modification) and adds lines that continue the line numbers of the invoice chain: give each line its number as line id (6, 7, ... after an invoice with five lines). Credit notes are written with negative amounts and read back with positive ones.
+- **Parties:** the supplier needs its full tax number (`FC`, 12345678-2-41) and an address; its EU VAT number is derived from it. The customer is `DOMESTIC` with a Hungarian tax number, `OTHER` when foreign (with its EU VAT number or third country tax id) or an organisation without tax number (`SpecifiedLegalOrganization`), else `PRIVATE_PERSON`, whose name and address are not reported. Addresses are written as simple addresses with the street lines as address detail.
+- **VAT:** 27, 18 and 5 % are VAT rates. Exemptions take a case: `E` is TAM, `K` KBAET (intra-Community supply, needs the customer's EU VAT number), `G` EAM (export), `O` ATK (outside the scope); `AE` is domestic reverse charge for a Hungarian customer, EUFAD37 for an EU customer and HO for a third country customer. Another case (AAM, KBAUK, NAM, EUFADE, EUE) and a reason can be given as `TaxExemptionReason`, e.g. `"AAM: Alanyi adómentes"`.
+- **Amounts:** every amount is also written in forints, with the exchange rate (`TaxExchangeRate`, forints per unit, required for another currency); VAT in forints is rounded to whole forints. Line discounts are written as discount data; NAV has no line charges and no document level allowances or charges, add them as lines.
+- **Other data:** delivery date and period, payment method and date, bank account, order, contract and delivery note numbers, customs tariff numbers (`HS` classification, written as VTSZ) and the seller's article number.
+
+Simplified invoices are read as normal invoices and written as normal invoices; aggregate invoices, advance payments, product fees, margin schemes and modifications without lines are not written. The output is checked against the NAV schemas (invoiceData 3.0) from the MIT-licensed NAV repository https://github.com/nav-gov-hu/Online-Invoice, whose 30 sample invoices are read and rewritten; the rewritten documents are schema valid and have the totals of the samples, except where a sample's own totals do not add up or it uses product fees, a simplified invoice or a modification without lines.

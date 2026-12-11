@@ -30,6 +30,7 @@
 | SUNAT e-invoice (Peru, UBL 2.1, customization 2.0), written unsigned | any (ignored) | `Sunat` | yes, factura, boleta de venta, credit and debit note | yes, factura, boleta de venta, credit and debit note |
 | JoFotara e-invoice (Jordan, UBL 2.1, profile reporting:1.0) | any (ignored) | `JoFotara` | yes, income, general sales tax and special tax invoices and returns | yes, income, general sales tax and special tax invoices and returns |
 | myDATA invoice (Greece, AADE InvoicesDoc v2.0.2) | any (ignored) | `MyData` | yes, also a RequestedDoc; the first invoice | yes, sales and service invoices, credit invoices and retail documents |
+| NAV Online Számla invoice data (Hungary, InvoiceData 3.0) | any (ignored) | `NavOnlineInvoice` | yes, also simplified invoices and modifications; of a batch the first invoice | yes, invoices and, as modification documents, credit notes, debit notes and corrections |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

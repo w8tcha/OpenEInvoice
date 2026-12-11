@@ -125,5 +125,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Greek myDATA invoice of the Independent Authority for Public Revenue (AADE, InvoicesDoc v2.0.2, XML): invoices, credit invoices and retail receipts, unsigned
     /// </summary>
-    MyData
+    MyData,
+
+    /// <summary>
+    /// Hungarian invoice data report of the NAV Online Számla system (InvoiceData 3.0, XML): invoices and, as modification documents, credit notes, debit notes and corrections
+    /// </summary>
+    NavOnlineInvoice
 }
