@@ -106,6 +106,13 @@ public class Party
     /// national formats that require it.
     /// </summary>
     public string BranchID { get; set; }
+
+    /// <summary>
+    /// Name of the tax office responsible for the party, e.g. the vergi dairesi of the Turkish UBL-TR invoice. Written only to the national formats
+    /// that use it.
+    /// </summary>
+    public string TaxOffice { get; set; }
+
     /// <summary>
     /// Legal organization
     /// </summary>

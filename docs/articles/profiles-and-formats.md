@@ -25,6 +25,7 @@
 | ZATCA invoice (Saudi Arabia, FATOORA UBL 2.1), written unsigned | any (ignored) | `Zatca` | yes, invoice, credit note and debit note | yes, standard and simplified invoice, credit note, debit note, prepayment and self-billed invoice |
 | GST e-invoice (India, JSON schema INV-01 1.1), written before registration | any (ignored) | `IndiaGst` | yes | yes, invoice, credit note and debit note |
 | ETA invoice (Egypt, JSON document type version 1.0), written unsigned | any (ignored) | `Eta` | yes, also from a submission | yes, invoice, credit note and debit note |
+| UBL-TR invoice (Turkey, UBL-TR 1.2, e-Fatura and e-Arşiv), written unsigned | any (ignored) | `UblTr` | yes | yes, invoice and return (credit note) |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

@@ -39,7 +39,7 @@ Most European formats are national specifications of the European standard EN 16
 | Slovakia | [Peppol BIS Billing 3.0](https://www.financnasprava.sk) | UBL | B2B e-invoicing being introduced over Peppol; Slovak rules were added in Peppol BIS 3.1.0 (November 2026) | Yes (`Peppol`) |
 | Spain | [Facturae](https://www.facturae.gob.es) | own XML | Required for B2G through FACe; B2B e-invoicing announced | Yes (`ZUGFeRDFormats.Facturae`) |
 | Sweden | [Peppol BIS Billing 3.0](https://www.digg.se) | UBL | Required for B2G | Yes (`Peppol`) |
-| Turkey | [UBL-TR (e-Fatura, e-Arşiv)](https://ebelge.gib.gov.tr) | UBL with national extensions | Required above revenue thresholds | No |
+| Turkey | [UBL-TR (e-Fatura, e-Arşiv)](https://ebelge.gib.gov.tr) | UBL with national extensions | Required above revenue thresholds | Yes, e-Fatura and e-Arşiv, unsigned (`ZUGFeRDFormats.UblTr`) |
 | United Kingdom | Peppol BIS Billing 3.0 | UBL | No mandate; used e.g. by the NHS | Yes (`Peppol`) |
 
 ## Asia-Pacific
@@ -400,3 +400,25 @@ Signing, submission and the ETA UUID are not part of OpenEInvoice. The mapping:
 - **Taxes:** VAT (T1) by category: `S` with subtype V009 (14 %) or V010 (other rates), `E` as V003, `O` as V004, zero rated exports as V001 (foreign buyer) or V002. Withholding tax (T4) is a further line tax (`TradeLineItem.AdditionalTaxes`, `Withheld`, with the subtype W001 to W016 as `SchemeName` and a rate); it reduces the line total.
 
 The output follows the structure and the calculation rules of the ETA SDK documentation (https://sdk.invoicing.eta.gov.eg); the ETA publishes no schema file, and the code tables (activity, GS1 and EGS codes) are checked by the ETA on submission. Not supported: table tax, stamping tax and the other fees (T2, T3, T5 to T20), value differences, items discounts after tax, the export document types, the XML variant and e-receipts.
+
+## Writing a UBL-TR invoice (Turkey)
+
+The Turkish electronic invoice of the Revenue Administration (Gelir İdaresi Başkanlığı, GIB) is UBL 2.1 with the Turkish customization UBL-TR 1.2. It is used for the e-Fatura between registered taxpayers and for the e-Arşiv invoice to everybody else; the issuer (or its integrator) adds the XAdES signature (mali mühür) and sends it through the GIB or an integrator. OpenEInvoice writes the unsigned invoice and reads it; `InvoiceDescriptor.Load()` recognises it by the customization id TR1.2. Version and profile are ignored for this format:
+
+```csharp
+desc.InvoiceNo = "ABC2026000000042";                    // three characters, the year and a nine digit sequence number
+desc.UniversallyUniqueIdentifier = Guid.NewGuid().ToString(); // ETTN
+desc.BusinessProcess = "TICARIFATURA";                  // scenario: TEMELFATURA (default), TICARIFATURA, EARSIVFATURA or KAMU
+desc.Seller.TaxOffice = "Beşiktaş";                     // vergi dairesi
+desc.Seller.AddressLine3 = "Beşiktaş";                  // district (ilçe), the city is the province (il)
+desc.Save("ABC2026000000042.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.UblTr);
+```
+
+Signing and sending are not part of OpenEInvoice; the extension for the signature is written empty, the XSD of the GIB requires the signature in it. The mapping:
+
+- **Document:** invoices and returns (credit notes, type `IADE`, which reference the returned invoice with number and date). The invoice type follows from the content: `TEVKIFAT` with withholdings, `ISTISNA` with exemptions, `IHRACKAYITLI` with the export registered exemptions 701 to 704, else `SATIS`. A return in the commercial scenario is written as basic invoice. Other currencies than TRY require the exchange rate (`TaxExchangeRate`).
+- **Parties:** seller and buyer need their ten digit tax number (VKN) or, for persons, their eleven digit identity number (TCKN) as tax registration (`FC` or `VA`, with or without the prefix TR) or legal organization id. Persons are written with first and family name from the name. Building number (`Party.BuildingNumber`) and tax office (`Party.TaxOffice`) are written when given.
+- **Taxes:** VAT (KDV, tax type 0015) per line. Lines without VAT need the GIB exemption reason code at the start of the exemption reason of the line or of the VAT breakdown, e.g. `"301 11/1-a Mal ihracatı"`. VAT withholding (KDV tevkifatı) is a further line tax (`TradeLineItem.AdditionalTaxes`, `Withheld`, with the GIB withholding code such as 613 as `SchemeName` and the withheld share of the VAT in percent, e.g. 90); it reduces the payable amount.
+- **Allowances and charges** are written on the lines; document level allowances and charges are not supported.
+
+The output is checked against the XSD and the schematron (`UBL-TR_Main_Schematron`) of the GIB UBL-TR 1.2.1 package. Not supported: the export and tax free scenarios to the customs administration (IHRACAT, YOLCUBERABERFATURA), the sector scenarios (HKS, ENERJI, ILAC_TIBBICIHAZ, YATIRIMTESVIK, IDIS, OZELFATURA), special base (OZELMATRAH), taxes other than VAT (ÖTV, ÖİV and others), the envelope (StandardBusinessDocument) and the despatch advice (e-İrsaliye).

@@ -100,5 +100,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Egyptian electronic invoice of the Egyptian Tax Authority (ETA, JSON document type version 1.0), written unsigned. Written independently of version and profile.
     /// </summary>
-    Eta
+    Eta,
+
+    /// <summary>
+    /// Turkish electronic invoice of the GIB (UBL-TR 1.2, e-Fatura and e-Arşiv), written before signing
+    /// </summary>
+    UblTr
 }
