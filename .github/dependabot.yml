@@ -1,5 +1,55 @@
 version: 2
 updates:
+- package-ecosystem: nuget
+  directory: "/OpenEInvoice/"
+  schedule:
+    interval: daily
+    time: "04:00"
+- package-ecosystem: nuget
+  directory: "/OpenEInvoice.Excel/"
+  schedule:
+    interval: daily
+    time: "04:00"
+- package-ecosystem: nuget
+  directory: "/OpenEInvoice.Excel.Test/"
+  schedule:
+    interval: daily
+    time: "04:00"
+- package-ecosystem: nuget
+  directory: "/OpenEInvoice.Excel.UnitTest/"
+  schedule:
+    interval: daily
+    time: "04:00"
+- package-ecosystem: nuget
+  directory: "/OpenEInvoice.Pdf/"
+  schedule:
+    interval: daily
+    time: "04:00"
+- package-ecosystem: nuget
+  directory: "/OpenEInvoice.Pdf.Test/"
+  schedule:
+    interval: daily
+    time: "04:00"
+- package-ecosystem: nuget
+  directory: "/OpenEInvoice.Render/"
+  schedule:
+    interval: daily
+    time: "04:00"
+- package-ecosystem: nuget
+  directory: "/OpenEInvoice.Render.Demo/"
+  schedule:
+    interval: daily
+    time: "04:00"
+- package-ecosystem: nuget
+  directory: "/OpenEInvoice.Render.Test/"
+  schedule:
+    interval: daily
+    time: "04:00"
+- package-ecosystem: nuget
+  directory: "/OpenEInvoice.Test/"
+  schedule:
+    interval: daily
+    time: "04:00"
 - package-ecosystem: "github-actions"
   directory: "/"
   schedule:
