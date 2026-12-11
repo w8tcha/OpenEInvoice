@@ -106,6 +106,13 @@ public class InvoiceDescriptor
     public DateTime? InvoiceDate { get; set; } = null;
 
     /// <summary>
+    /// Invoice issue time as xs:time, e.g. "18:24:10", "18:24:10+04:00" or "14:24:10Z". Only written to UBL (cbc:IssueTime).
+    ///
+    /// Peppol PINT: IBT-168. Malaysia, for instance, expects the time in UTC.
+    /// </summary>
+    public string InvoiceIssueTime { get; set; }
+
+    /// <summary>
     /// A textual value used to establish a link between the payment and the invoice, issued by the seller.
     ///
     /// BT-83

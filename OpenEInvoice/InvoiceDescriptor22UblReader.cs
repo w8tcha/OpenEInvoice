@@ -81,6 +81,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             PrincipalID = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:SellerSupplierParty/cac:Party/cac:PartyIdentification/cbc:ID", nsmgr), // BTAE-14
             CustomsReferenceNumber = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:StatementDocumentReference/cbc:ID", nsmgr), // BTAE-21
             InvoiceDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//cbc:IssueDate", nsmgr),
+            InvoiceIssueTime = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:IssueTime", nsmgr).Trim(), // IBT-168
             Type = XmlUtils.NodeAsString(doc.DocumentElement, typeSelector, nsmgr).StringToEnum<InvoiceType>()
         };
 
@@ -613,6 +614,32 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             TaxExemptionReasonCode = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:ClassifiedTaxCategory/cbc:TaxExemptionReasonCode", nsmgr).StringToNullableEnum<TaxExemptionReasonCodes>(),
             TaxExemptionReason = XmlUtils.NodeAsString(tradeLineItem, "cac:Item/cac:ClassifiedTaxCategory/cbc:TaxExemptionReason", nsmgr)
         };
+
+        // Peppol PINT: further tax categories of the line (e.g. Malaysian tourism tax), amounts from the line-level tax total
+        var additionalTaxNodes = tradeLineItem.SelectNodes("cac:Item/cac:ClassifiedTaxCategory[position() > 1]", nsmgr);
+        if (additionalTaxNodes != null)
+        {
+            foreach (XmlNode taxNode in additionalTaxNodes)
+            {
+                string categoryID = XmlUtils.NodeAsString(taxNode, "cbc:ID", nsmgr);
+                string schemeID = XmlUtils.NodeAsString(taxNode, "cac:TaxScheme/cbc:ID", nsmgr);
+                XmlNode subtotal = tradeLineItem.SelectNodes("cac:TaxTotal/cac:TaxSubtotal", nsmgr)?.Cast<XmlNode>()
+                    .FirstOrDefault(n => (XmlUtils.NodeAsString(n, "cac:TaxCategory/cbc:ID", nsmgr) == categoryID)
+                                         && (XmlUtils.NodeAsString(n, "cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr) == schemeID));
+
+                item.AdditionalTaxes.Add(new TradeLineItemTax
+                {
+                    CategoryCode = categoryID.StringToNullableEnum<TaxCategoryCodes>(),
+                    TypeCode = schemeID.StringToNullableEnum<TaxTypes>(),
+                    Percent = XmlUtils.NodeAsDecimal(taxNode, "cbc:Percent", nsmgr)
+                              ?? (subtotal == null ? null : XmlUtils.NodeAsDecimal(subtotal, "cac:TaxCategory/cbc:Percent", nsmgr)),
+                    TaxAmount = subtotal == null ? null : XmlUtils.NodeAsDecimal(subtotal, "cbc:TaxAmount", nsmgr),
+                    PerUnitAmount = XmlUtils.NodeAsDecimal(taxNode, "cbc:PerUnitAmount", nsmgr)
+                                    ?? (subtotal == null ? null : XmlUtils.NodeAsDecimal(subtotal, "cbc:PerUnitAmount", nsmgr)),
+                    BaseUnitMeasure = (subtotal == null ? null : XmlUtils.NodeAsString(subtotal, "cbc:BaseUnitMeasure/@unitCode", nsmgr)).StringToNullableEnum<QuantityCodes>()
+                });
+            }
+        }
 
         if (!string.IsNullOrWhiteSpace(parentLineId))
         {

@@ -107,9 +107,21 @@ The business process (BT-23) defaults to `urn:peppol:bis:billing`. Before saving
 
 - **Australia, New Zealand, Singapore:** use `TaxTypes.GST`. A tax identifier with `TaxRegistrationSchemeID.VA` is written with the tax scheme `GST`.
 - **Singapore:** the GST categories have their own codes (`TaxCategoryCodes.SR`, `SRCA_S`, `ZR`, `ES33`, `OS` and so on), GIRO and PayNow are `PaymentMeansTypeCodes.GiroSG` and `PayNowSG`, and invoices in a foreign currency state the totals in SGD as `AdditionalReferencedDocumentTypeCode.SgdTotalExclGstSG` and `SgdTotalInclGstSG`. An invoice with GST needs the seller GST identifier and a `UniversallyUniqueIdentifier` (BR-105-GST-SG, BR-108-GST-SG).
-- **Malaysia:** the tax categories are `TaxCategoryCodes.SA` (sales tax), `SE` (service tax), `HVG`, `LVG`, `E`, `O` and `TTX` (tourism tax, written without a rate).
+- **Malaysia:** the tax categories are `TaxCategoryCodes.SA` (sales tax), `SE` (service tax), `HVG`, `LVG`, `E`, `O` and `TTX` (tourism tax, written without a rate). A line that carries a further tax, such as tourism tax on a hotel stay with service tax, keeps its main category in `TaxCategoryCode` and the further tax in `AdditionalTaxes`:
+
+  ```csharp
+  line.AdditionalTaxes.Add(new TradeLineItemTax
+  {
+      TypeCode = TaxTypes.AAL,
+      CategoryCode = TaxCategoryCodes.TTX,
+      PerUnitAmount = 10m, // per night; the amount is calculated from the billed quantity if TaxAmount is empty
+      BaseUnitMeasure = QuantityCodes.DAY
+  });
+  ```
+
+  It is written as a further classified tax category and as a line tax total (aligned-ibrp-ttx-09). The tourism tax must also be part of the document tax breakdown (`desc.AddApplicableTradeTax(...)` with `TaxTypes.AAL` and `TaxCategoryCodes.TTX`). Only PINT writes further line taxes; EN 16931 profiles allow one tax category per line.
 - **United Arab Emirates:** PINT AE adds UAE business terms (BTAE). Required are the transaction type `TransactionTypeCode` (BTAE-02, eight flags such as `"00000000"`; checked before saving, ibr-154-ae) and `UniversallyUniqueIdentifier` (BTAE-07, ibr-193-ae). Optional: `CreditNoteReasonCode` (BTAE-03), `TaxExchangeRate` (BTAE-04), `ContractReferencedDocument.Description` (contract value, BTAE-05), `BillingFrequencyCode` (BTAE-06), `BeneficiaryID` (BTAE-01), `PrincipalID` (BTAE-14), `CustomsReferenceNumber` (BTAE-21), `ApplicableTradeDeliveryTermsCode` (Incoterms, BTAE-22), `AdditionalReferencedDocumentTypeCode.AedTotalInclVatAE` (BTAE-20), and on the legal organisation `RegistrationTypeCode` and `RegistrationAuthority` (BTAE-11/12, 15/16, 18/19). On the line: `ItemTypeCode` (BTAE-13), `NatureCode` (BTAE-09), `ServiceAccountingCode` (BTAE-17), `LotNumber` (BTAE-24), and `LineTotalAmountIncludingTax` and `LineTaxAmount` (BTAE-10, BTAE-08), which are calculated if left empty. The UAE categories include `TaxCategoryCodes.N` (standard rate additional VAT, margin scheme), the exemption reasons `TaxExemptionReasonCodes.DL8_46_1_AE` to `DL8_46_4_AE`, and the invoice type `InvoiceType.OutOfScopeOfVatInvoice` (480). Exempt lines are written without a rate and with their exemption reason.
 
 `TaxRegistration.TaxSchemeID` keeps the tax scheme of a registration as it was read (Malaysia, for instance, gives the TIN with scheme `GST`), so it is written back unchanged.
 
-The output is checked against the official PINT validation rules of each country. Known limits: an invoice line has one tax category, so Malaysian lines that carry sales tax and tourism tax together, and line-level tax totals, cannot be represented (rule aligned-ibrp-ttx-09); PINT business terms without an EN 16931 counterpart (such as line-level order and despatch references in Japan) are not read. In two official PINT AE examples the line exemption code `VATEX-AE-EDU` is lost on reading, because it is in neither the PINT AE nor the EN 16931 exemption code list.
+The output is checked against the official PINT validation rules of each country. The invoice issue time (IBT-168) is kept in `InvoiceIssueTime` as written, e.g. `"07:54:00Z"`. Known limits: PINT business terms without an EN 16931 counterpart (such as line-level order and despatch references in Japan) are not read. In two official PINT AE examples the line exemption code `VATEX-AE-EDU` is lost on reading, because it is in neither the PINT AE nor the EN 16931 exemption code list.

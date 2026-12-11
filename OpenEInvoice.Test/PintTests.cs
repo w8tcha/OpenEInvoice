@@ -401,6 +401,77 @@ public class PintTests : TestBase
     } // !TestOutOfScopeInvoiceType()
 
 
+    [TestMethod]
+    public void TestIssueTimeIsKept()
+    {
+        var desc = _CreateInvoice(Profile.PintMY);
+        desc.InvoiceIssueTime = "07:54:00Z";
+
+        var doc = _SaveAsUbl(desc);
+
+        Assert.AreEqual(string.Empty, string.Join(Environment.NewLine, _ValidateAgainstUblSchema(doc)));
+        Assert.AreEqual("07:54:00Z", _Value(doc, "/*/cbc:IssueTime"));
+        Assert.AreEqual("07:54:00Z", _Reload(desc).InvoiceIssueTime);
+    } // !TestIssueTimeIsKept()
+
+
+    [TestMethod]
+    public void TestMalaysianTourismTaxLine()
+    {
+        var desc = _CreateInvoice(Profile.PintMY);
+        var line = desc.GetTradeLineItems()[0];
+        line.TaxCategoryCode = TaxCategoryCodes.SE;
+        line.TaxPercent = 8m;
+        line.BilledQuantity = 2m;
+        line.LineTotalAmount = 200m;
+        line.AdditionalTaxes.Add(new TradeLineItemTax
+        {
+            TypeCode = TaxTypes.AAL,
+            CategoryCode = TaxCategoryCodes.TTX,
+            PerUnitAmount = 10m,
+            BaseUnitMeasure = QuantityCodes.DAY
+        });
+
+        var doc = _SaveAsUbl(desc);
+        var lineXPath = "(//cac:InvoiceLine)[1]";
+
+        Assert.AreEqual(string.Empty, string.Join(Environment.NewLine, _ValidateAgainstUblSchema(doc)));
+        Assert.AreEqual("20.00", _Value(doc, lineXPath + "/cac:TaxTotal/cbc:TaxAmount")); // 10 per unit * 2
+        Assert.AreEqual("TTX", _Value(doc, lineXPath + "/cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:ID"));
+        Assert.AreEqual("DAY", _Value(doc, lineXPath + "/cac:TaxTotal/cac:TaxSubtotal/cbc:BaseUnitMeasure/@unitCode"));
+        Assert.AreEqual("SE", _Value(doc, lineXPath + "/cac:Item/cac:ClassifiedTaxCategory[1]/cbc:ID"));
+        Assert.AreEqual("TTX", _Value(doc, lineXPath + "/cac:Item/cac:ClassifiedTaxCategory[2]/cbc:ID"));
+        Assert.AreEqual("AAL", _Value(doc, lineXPath + "/cac:Item/cac:ClassifiedTaxCategory[2]/cac:TaxScheme/cbc:ID"));
+        Assert.IsNull(_Value(doc, lineXPath + "/cac:Item/cac:ClassifiedTaxCategory[2]/cbc:Percent"));
+
+        var loaded = _Reload(desc).GetTradeLineItems()[0];
+        Assert.AreEqual(TaxCategoryCodes.SE, loaded.TaxCategoryCode);
+        Assert.AreEqual(1, loaded.AdditionalTaxes.Count);
+        Assert.AreEqual(TaxCategoryCodes.TTX, loaded.AdditionalTaxes[0].CategoryCode);
+        Assert.AreEqual(TaxTypes.AAL, loaded.AdditionalTaxes[0].TypeCode);
+        Assert.AreEqual(20m, loaded.AdditionalTaxes[0].TaxAmount);
+        Assert.AreEqual(10m, loaded.AdditionalTaxes[0].PerUnitAmount);
+        Assert.AreEqual(QuantityCodes.DAY, loaded.AdditionalTaxes[0].BaseUnitMeasure);
+    } // !TestMalaysianTourismTaxLine()
+
+
+    [TestMethod]
+    public void TestAdditionalLineTaxesAreNotWrittenForEn16931()
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.GetTradeLineItems()[0].AdditionalTaxes.Add(new TradeLineItemTax { TypeCode = TaxTypes.AAL, CategoryCode = TaxCategoryCodes.TTX, TaxAmount = 5m });
+
+        var ms = new MemoryStream();
+        desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
+        var doc = new XmlDocument();
+        doc.LoadXml(Encoding.UTF8.GetString(ms.ToArray()));
+
+        // EN 16931 allows one tax category per line (UBL-SR-48)
+        Assert.AreEqual(1, doc.SelectNodes("(//cac:InvoiceLine)[1]/cac:Item/cac:ClassifiedTaxCategory", _NamespaceManager(doc))!.Count);
+        Assert.AreEqual(0, doc.SelectNodes("(//cac:InvoiceLine)[1]/cac:TaxTotal", _NamespaceManager(doc))!.Count);
+    } // !TestAdditionalLineTaxesAreNotWrittenForEn16931()
+
+
     private static InvoiceDescriptor _CreateInvoice(Profile profile)
     {
         var desc = InvoiceProvider.CreateInvoice();

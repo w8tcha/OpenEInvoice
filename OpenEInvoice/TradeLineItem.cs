@@ -429,6 +429,12 @@ public class TradeLineItem(string lineId)
     public string LotNumber { get; set; }
 
     /// <summary>
+    /// Further taxes on this line besides the main tax category (TaxCategoryCode, TaxPercent),
+    /// e.g. the Malaysian tourism tax. Only written for Peppol PINT, see <see cref="TradeLineItemTax"/>.
+    /// </summary>
+    public List<TradeLineItemTax> AdditionalTaxes { get; set; } = new List<TradeLineItemTax>();
+
+    /// <summary>
     /// Manufacturer of the item, e.g. in case of multiple sellers
     ///
     /// BG-X-93 (Factur-X 1.09+ / ZUGFeRD 2.5+, Extended profile only)

@@ -105,6 +105,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         {
             _Writer.WriteElementString("cbc", "IssueDate", _formatDate(_Descriptor.InvoiceDate.Value, false, true));
         }
+        _Writer.WriteOptionalElementString("cbc", "IssueTime", _Descriptor.InvoiceIssueTime); // IBT-168
 
 
         if (isInvoice)
@@ -934,6 +935,12 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _WriteItemLevelSpecifiedTradeAllowanceCharge(specifiedTradeAllowanceCharge);
         }
 
+        var additionalTaxes = _GetAdditionalTaxes(tradeLineItem);
+        if (additionalTaxes.Count > 0)
+        {
+            _WriteLineTaxTotal(tradeLineItem, additionalTaxes, Math.Round(lineTotalAmount, 2, MidpointRounding.AwayFromZero));
+        }
+
         _Writer.WriteStartElement("cac", "Item");
 
         _Writer.WriteOptionalElementString("cbc", "Description", tradeLineItem.Description);
@@ -1008,6 +1015,11 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         _Writer.WriteEndElement();// !TaxScheme
 
         _Writer.WriteEndElement();// !ClassifiedTaxCategory
+
+        foreach (var additionalTax in additionalTaxes)
+        {
+            _WriteClassifiedTaxCategory(additionalTax);
+        }
 
         _writeApplicableProductCharacteristics(_Writer, tradeLineItem.ApplicableProductCharacteristics);
 
@@ -1161,6 +1173,85 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
     /// Tax categories without a tax rate: outside the scope of VAT (O), and the Malaysian tourism tax (TTX),
     /// which is a flat amount per night
     /// </summary>
+    /// <summary>
+    /// Further line taxes that are written: only Peppol PINT allows more than one tax category on a line (UBL-SR-48).
+    /// </summary>
+    private List<TradeLineItemTax> _GetAdditionalTaxes(TradeLineItem tradeLineItem)
+    {
+        if (!_Descriptor.Profile.IsPint() || (tradeLineItem.AdditionalTaxes == null))
+        {
+            return new List<TradeLineItemTax>();
+        }
+        return tradeLineItem.AdditionalTaxes.Where(t => t?.CategoryCode != null).ToList();
+    } // !_GetAdditionalTaxes()
+
+
+    private static decimal _GetAdditionalTaxAmount(TradeLineItem tradeLineItem, TradeLineItemTax tax, decimal lineNetAmount)
+    {
+        if (tax.TaxAmount.HasValue)
+        {
+            return tax.TaxAmount.Value;
+        }
+        if (tax.PerUnitAmount.HasValue)
+        {
+            return Math.Round(tax.PerUnitAmount.Value * tradeLineItem.BilledQuantity, 2, MidpointRounding.AwayFromZero);
+        }
+        return Math.Round(lineNetAmount * (tax.Percent ?? 0m) / 100m, 2, MidpointRounding.AwayFromZero);
+    } // !_GetAdditionalTaxAmount()
+
+
+    /// <summary>
+    /// Line-level cac:TaxTotal with the further taxes of the line (Peppol PINT, e.g. Malaysian tourism tax, aligned-ibrp-ttx-09).
+    /// The main tax of the line is part of the document tax breakdown only.
+    /// </summary>
+    private void _WriteLineTaxTotal(TradeLineItem tradeLineItem, List<TradeLineItemTax> additionalTaxes, decimal lineNetAmount)
+    {
+        var amounts = additionalTaxes.Select(t => _GetAdditionalTaxAmount(tradeLineItem, t, lineNetAmount)).ToList();
+
+        _Writer.WriteStartElement("cac", "TaxTotal");
+        _writeOptionalAmount(_Writer, "cbc", "TaxAmount", amounts.Sum(), forceCurrency: true);
+        for (int i = 0; i < additionalTaxes.Count; i++)
+        {
+            var tax = additionalTaxes[i];
+            _Writer.WriteStartElement("cac", "TaxSubtotal");
+            _writeOptionalAmount(_Writer, "cbc", "TaxableAmount", lineNetAmount, forceCurrency: true);
+            _writeOptionalAmount(_Writer, "cbc", "TaxAmount", amounts[i], forceCurrency: true);
+            if (tax.BaseUnitMeasure.HasValue)
+            {
+                _Writer.WriteStartElement("cbc", "BaseUnitMeasure");
+                _Writer.WriteAttributeString("unitCode", tax.BaseUnitMeasure.Value.EnumToString());
+                _Writer.WriteValue("1");
+                _Writer.WriteEndElement(); // !BaseUnitMeasure
+            }
+            _writeOptionalAmount(_Writer, "cbc", "PerUnitAmount", tax.PerUnitAmount, forceCurrency: true);
+            _WriteTaxCategory("TaxCategory", tax);
+            _Writer.WriteEndElement(); // !TaxSubtotal
+        }
+        _Writer.WriteEndElement(); // !TaxTotal
+    } // !_WriteLineTaxTotal()
+
+
+    private void _WriteClassifiedTaxCategory(TradeLineItemTax tax)
+    {
+        _WriteTaxCategory("ClassifiedTaxCategory", tax);
+    } // !_WriteClassifiedTaxCategory()
+
+
+    private void _WriteTaxCategory(string elementName, TradeLineItemTax tax)
+    {
+        _Writer.WriteStartElement("cac", elementName);
+        _Writer.WriteElementString("cbc", "ID", tax.CategoryCode.EnumToString());
+        if (tax.Percent.HasValue && !_HasNoTaxRate(tax.CategoryCode))
+        {
+            _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tax.Percent.Value));
+        }
+        _Writer.WriteStartElement("cac", "TaxScheme");
+        _Writer.WriteElementString("cbc", "ID", (tax.TypeCode ?? TaxTypes.VAT).EnumToString());
+        _Writer.WriteEndElement(); // !TaxScheme
+        _Writer.WriteEndElement(); // !TaxCategory / ClassifiedTaxCategory
+    } // !_WriteTaxCategory()
+
+
     private bool _HasNoTaxRate(TaxCategoryCodes? categoryCode)
     {
         // PINT AE: exempt lines and breakdowns carry no rate (aligned-ibrp-e-05, ibr-119-ae), unlike EN 16931 (BR-E-05)
