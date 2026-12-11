@@ -1,4 +1,4 @@
-name: .NET
+name: build and test
 
 on:
   push:
@@ -12,18 +12,10 @@ jobs:
     runs-on: ubuntu-latest
  
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v7
     - name: Setup .NET
-      uses: actions/setup-dotnet@v2
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 11.0.x
-    - name: Restore dependencies test
-      run: dotnet restore OpenEInvoice.Test/OpenEInvoice.Test.csproj
-    - name: Build test
-      run: dotnet build OpenEInvoice.Test/OpenEInvoice.Test.csproj --no-restore        
     - name: Actual test
-      run: dotnet test OpenEInvoice.Test/OpenEInvoice.Test.csproj --no-build --verbosity normal        
-    - name: Restore library dependencies 
-      run: dotnet restore OpenEInvoice/OpenEInvoice.csproj
-    - name: Build library
-      run: dotnet build OpenEInvoice/OpenEInvoice.csproj --no-restore
+      run: dotnet test OpenEInvoice.Test/OpenEInvoice.Test.csproj
