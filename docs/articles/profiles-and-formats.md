@@ -52,6 +52,7 @@
 | UN/EDIFACT INVOIC D.96A (EDI, also EANCOM on reading) | any (ignored) | `Edifact` | yes, the first INVOIC message of an interchange | yes, invoices, credit and debit notes in an interchange; `EdifactSettings` for its header |
 | cXML InvoiceDetailRequest (procurement networks such as SAP Business Network) | any (ignored) | `Cxml` | yes, versions 1.2, line and header level | yes, version 1.2.069, invoices and line-level credit and debit memos; `CxmlSettings` for its header |
 | CamInvoice (Cambodia, UBL 2.1) | any (ignored) | `CamInvoice` | yes, invoices, credit and debit notes | yes, invoices, credit and debit notes with VAT, specific, public lighting and accommodation tax |
+| FBR Digital Invoicing (Pakistan, JSON) | any (ignored) | `FbrDi` | yes, sale invoices and debit notes | yes, sale invoices and debit notes (specification v1.12); `FbrDiSettings` for the sandbox scenario |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

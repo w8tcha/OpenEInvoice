@@ -58,6 +58,10 @@ public sealed class InvoiceFormatOptions
     /// The envelope (From, To, Sender, payload ID) for <see cref="ZUGFeRDFormats.Cxml"/>
     /// </summary>
     public CxmlSettings Cxml { get; set; }
+    /// <summary>
+    /// The sandbox scenario for <see cref="ZUGFeRDFormats.FbrDi"/>
+    /// </summary>
+    public FbrDiSettings FbrDi { get; set; }
 
 
     internal InvoiceFormatOptions Clone()
@@ -71,7 +75,8 @@ public sealed class InvoiceFormatOptions
             TicketBai = TicketBai,
             Siat = Siat,
             Edifact = Edifact,
-            Cxml = Cxml
+            Cxml = Cxml,
+            FbrDi = FbrDi
         };
     } // !Clone()
 }

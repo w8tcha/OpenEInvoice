@@ -71,7 +71,7 @@ Most European formats are national specifications of the European standard EN 16
 | Malaysia | [Peppol PINT MY](https://docs.peppol.eu/poac/my/pint-my/) | UBL | Exchange over the Peppol network | Yes (`PintMY`) |
 | Mongolia | [eBarimt](https://ebarimt.mn) | API (PosAPI 3.0) | Required for receipts and invoices | No (API only) |
 | New Zealand | [Peppol PINT A-NZ](https://www.procurement.govt.nz) | UBL | B2G | Yes (`PintAUNZ`) |
-| Pakistan | [FBR Digital Invoicing](https://www.fbr.gov.pk/technical-documentation-di/163085/173959) | JSON through an API | Required for sales tax registered persons, phased in | No |
+| Pakistan | [FBR Digital Invoicing](https://www.fbr.gov.pk/technical-documentation-di/163085/173959) | JSON through an API | Required for sales tax registered persons, phased in | Yes, JSON (`ZUGFeRDFormats.FbrDi`) |
 | Philippines | [EIS (Electronic Invoicing System)](https://eis-cert.bir.gov.ph) | JSON through an API, signed | Large taxpayers and e-commerce by the end of 2026 | No (API only) |
 | Singapore | [InvoiceNow, Peppol PINT SG](https://www.imda.gov.sg/invoicenow) | UBL | B2G; GST-registered businesses being phased in | Yes (`PintSG`) |
 | South Korea | [Electronic tax invoice](https://www.nts.go.kr) | XML (KEC standard 3.0, UN/CEFACT based) | Required for corporations since 2011 and for individuals above a threshold | No (schema only for certified providers) |
@@ -1183,6 +1183,35 @@ Submitting the document to the CamInvoice API (OAuth 2.0, through a connected se
 - **Other:** the first due date and the payment terms text, additional documents with an embedded attachment or a link, the seller's item id, a standard item id (e.g. a GTIN) and the country of origin.
 
 The output follows the invoice structure published at https://doc-caminv.netlify.app and is checked against the UBL 2.1 schemas; the invoice, credit note and debit note samples of that documentation are read and rewritten with the same totals. Other fields of the UBL schema are not written.
+
+## Writing an FBR Digital Invoicing document (Pakistan)
+
+Digital Invoicing (DI) of the Federal Board of Revenue (FBR) takes sale invoices and debit notes as JSON, posted by the seller's ERP to the DI API, which returns the FBR invoice number. OpenEInvoice writes and reads that JSON (technical specification v1.12); `InvoiceDescriptor.Load()` recognises it by its fields. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("1", new DateTime(2025, 4, 21), CurrencyCodes.PKR);
+desc.Seller = new Party { Name = "Company 8", CountrySubdivisionName = "Sindh", City = "Karachi" };
+desc.AddSellerTaxRegistration("0786909", TaxRegistrationSchemeID.FC);         // NTN (7 digits) or CNIC (13 digits)
+desc.Buyer = new Party { Name = "FERTILIZER MANUFAC IRS NEW", CountrySubdivisionName = "Sindh", City = "Karachi" };
+desc.AddBuyerTaxRegistration("1000000000000", TaxRegistrationSchemeID.FC);    // none for an unregistered buyer
+var line = desc.AddTradeLineItem("product Description", 1000m, QuantityCodes.H87, billedQuantity: 1m,
+    taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 18m);
+line.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.HS, null, "0101.2100");
+line.AdditionalTaxes.Add(new TradeLineItemTax { SchemeName = "FurtherTax", TaxAmount = 120m });
+
+var options = InvoiceOptionsBuilder.Create().UseFbrDi(new FbrDiSettings { ScenarioId = "SN001" }).Build();   // sandbox only
+desc.Save("invoice.json", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.FbrDi, options);
+```
+
+Posting to the DI API (with the security token issued by PRAL) and the reference APIs are not part of OpenEInvoice. The mapping:
+
+- **Documents:** `Invoice` and `TaxInvoice` are written as `Sale Invoice`, `DebitNote` as `Debit Note` with the FBR invoice number of the original invoice (`AddInvoiceReferencedDocument`). The document has no number of the seller; the FBR invoice number is returned by the API. Amounts are in PKR.
+- **Parties:** NTN or CNIC (tax registration `FC`, else `VA`), name, province (`CountrySubdivisionName`, as in the reference API, e.g. `Sindh`) and address (street and city). A buyer without NTN or CNIC is written as unregistered.
+- **Lines:** the HS code (`DesignatedProductClassificationClassCodes.HS`), the description, the quantity and the value excluding sales tax (quantity times price less the line discount). The rate is written as `18%` (or `Exempt` for category `E`) and the sale type is derived from category and rate (standard, reduced, zero rated, exempt goods). The unit is written by its DI name for pieces (`H87`, `C62`), `KGM` and `MTK`.
+- **Other DI fields:** product characteristics of the line named after the JSON field override or add values: `saleType`, `rate`, `uoM` (needed for other units), `sroScheduleNo`, `sroItemSerialNo` and `fixedNotifiedValueOrRetailPrice`. Reading keeps these fields the same way.
+- **Taxes:** sales tax is calculated per line. Further tax, extra tax and federal excise duty are `TradeLineItem.AdditionalTaxes` entries with `SchemeName` `FurtherTax`, `ExtraTax` or `FED`; sales tax withheld at source is an entry with `Withheld = true`. Each needs an amount, a rate or an amount per unit. There are no charges and no document level allowances.
+
+The output follows the field descriptions and samples of the DI technical specification v1.12 (https://www.fbr.gov.pk/technical-documentation-di/163085/173959); its sample invoice is read with the same amounts. The reference API values (provinces, units, rates, sale types, SRO lists) are not checked.
 
 ## Writing a UN/EDIFACT INVOIC (EDI)
 

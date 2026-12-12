@@ -235,5 +235,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// CamInvoice, the Cambodian e-invoice of the General Department of Taxation (UBL 2.1 invoice, credit note and debit note, with VAT, specific tax, public lighting tax and accommodation tax). Written independently of version and profile.
     /// </summary>
-    CamInvoice
+    CamInvoice,
+
+    /// <summary>
+    /// Digital Invoicing (DI) of the Federal Board of Revenue of Pakistan: the JSON sale invoice or debit note sent to the FBR API (postinvoicedata); the sandbox scenario can be set with InvoiceFormatOptions.FbrDi. Written independently of version and profile.
+    /// </summary>
+    FbrDi
 }

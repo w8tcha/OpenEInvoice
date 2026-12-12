@@ -923,6 +923,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorFbrDiReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
@@ -1194,6 +1200,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorCamInvoiceReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorFbrDiReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -1506,6 +1518,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorFbrDiReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
@@ -1773,6 +1791,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorCamInvoiceReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorFbrDiReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -3007,6 +3031,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.CamInvoice)
         {
             return new InvoiceDescriptorCamInvoiceWriter();
+        }
+
+        if (format == ZUGFeRDFormats.FbrDi)
+        {
+            return new InvoiceDescriptorFbrDiWriter();
         }
 
         return version switch

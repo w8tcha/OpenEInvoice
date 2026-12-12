@@ -192,4 +192,15 @@ public sealed class InvoiceOptionsBuilder
         _options.Cxml = settings;
         return this;
     } // !UseCxml()
+
+
+    /// <summary>
+    /// Sets the sandbox scenario for writing a Pakistani FBR Digital Invoicing document
+    /// </summary>
+    /// <param name="settings">The settings</param>
+    public InvoiceOptionsBuilder UseFbrDi(FbrDiSettings settings)
+    {
+        _options.FbrDi = settings;
+        return this;
+    } // !UseFbrDi()
 }
