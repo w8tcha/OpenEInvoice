@@ -17,6 +17,7 @@
  * under the License.
  */
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace OpenEInvoice.Test;
@@ -265,16 +266,17 @@ public class CxmlTests : TestBase
 
         // shipping that the net amount contains is a charge
         var withShipping = text.Replace("<TotalAmountWithoutTax>", "<ShippingAmount><Money currency=\"EUR\">10.00</Money></ShippingAmount><TotalAmountWithoutTax>")
-            .Replace("<Money currency=\"EUR\">529.87</Money>", "<Money currency=\"EUR\">539.87</Money>")
-            .Replace("<Money currency=\"EUR\">473.00</Money>\r\n        </TotalAmountWithoutTax>", "<Money currency=\"EUR\">483.00</Money>\r\n        </TotalAmountWithoutTax>");
+            .Replace("<Money currency=\"EUR\">529.87</Money>", "<Money currency=\"EUR\">539.87</Money>");
+        withShipping = Regex.Replace(withShipping, @"<Money currency=""EUR"">473\.00</Money>(\s*)</TotalAmountWithoutTax>", "<Money currency=\"EUR\">483.00</Money>$1</TotalAmountWithoutTax>", RegexOptions.None, TimeSpan.FromSeconds(1));
         var read = InvoiceDescriptor.Load(new MemoryStream(Encoding.UTF8.GetBytes(withShipping)));
         Assert.AreEqual(10m, read.GetTradeCharges()[0].ActualAmount);
         Assert.AreEqual(10m, read.ChargeTotalAmount);
         Assert.AreEqual(539.87m, read.GrandTotalAmount);
+        Assert.AreEqual(483m, read.TaxBasisAmount);
 
         // an amount due that differs from the net amount is rounding; special handling outside of the net amount is no charge
-        var rounded = text.Replace("<TotalAmountWithoutTax>", "<SpecialHandlingAmount><Money currency=\"EUR\">0.13</Money></SpecialHandlingAmount><TotalAmountWithoutTax>")
-            .Replace("<DueAmount>\r\n          <Money currency=\"EUR\">529.87</Money>", "<DueAmount>\r\n          <Money currency=\"EUR\">530.00</Money>");
+        var rounded = text.Replace("<TotalAmountWithoutTax>", "<SpecialHandlingAmount><Money currency=\"EUR\">0.13</Money></SpecialHandlingAmount><TotalAmountWithoutTax>");
+        rounded = Regex.Replace(rounded, @"<DueAmount>(\s*)<Money currency=""EUR"">529\.87</Money>", "<DueAmount>$1<Money currency=\"EUR\">530.00</Money>", RegexOptions.None, TimeSpan.FromSeconds(1));
         read = InvoiceDescriptor.Load(new MemoryStream(Encoding.UTF8.GetBytes(rounded)));
         Assert.IsEmpty(read.GetTradeCharges());
         Assert.AreEqual(0.13m, read.RoundingAmount);
