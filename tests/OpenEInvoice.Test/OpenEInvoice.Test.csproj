@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <LangVersion>latest</LangVersion>
     <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>OpenEInvoice.Test</RootNamespace>
     <AssemblyName>OpenEInvoice.Test</AssemblyName>
