@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>OpenEInvoice.Excel.Test</RootNamespace>
+    <AssemblyName>OpenEInvoice.Excel.Test</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Mono.Options" Version="6.12.0.148" />
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OpenEInvoice.Excel\OpenEInvoice.Excel.csproj" />
+    <ProjectReference Include="..\..\src\OpenEInvoice\OpenEInvoice.csproj" />
+  </ItemGroup>
+
+</Project>

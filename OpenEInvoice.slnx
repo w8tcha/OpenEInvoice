@@ -1,14 +1,18 @@
 <Solution>
-  <Folder Name="/Tests/">
-    <Project Path="OpenEInvoice.Excel.Test/OpenEInvoice.Excel.Test.csproj" />
-    <Project Path="OpenEInvoice.Excel.UnitTest/OpenEInvoice.Excel.UnitTest.csproj" />
-    <Project Path="OpenEInvoice.Pdf.Test/OpenEInvoice.Pdf.Test.csproj" />
-    <Project Path="OpenEInvoice.Render.Demo/OpenEInvoice.Render.Demo.csproj" />
-    <Project Path="OpenEInvoice.Render.Test/OpenEInvoice.Render.Test.csproj" />
-    <Project Path="OpenEInvoice.Test/OpenEInvoice.Test.csproj" />
+  <Folder Name="/samples/">
+    <Project Path="samples/OpenEInvoice.Excel.Test/OpenEInvoice.Excel.Test.csproj" />
+    <Project Path="samples/OpenEInvoice.Render.Demo/OpenEInvoice.Render.Demo.csproj" />
   </Folder>
-  <Project Path="OpenEInvoice.Excel/OpenEInvoice.Excel.csproj" />
-  <Project Path="OpenEInvoice.Pdf/OpenEInvoice.Pdf.csproj" />
-  <Project Path="OpenEInvoice.Render/OpenEInvoice.Render.csproj" />
-  <Project Path="OpenEInvoice/OpenEInvoice.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/OpenEInvoice.Excel/OpenEInvoice.Excel.csproj" />
+    <Project Path="src/OpenEInvoice.Pdf/OpenEInvoice.Pdf.csproj" />
+    <Project Path="src/OpenEInvoice.Render/OpenEInvoice.Render.csproj" />
+    <Project Path="src/OpenEInvoice/OpenEInvoice.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OpenEInvoice.Excel.UnitTest/OpenEInvoice.Excel.UnitTest.csproj" />
+    <Project Path="tests/OpenEInvoice.Pdf.Test/OpenEInvoice.Pdf.Test.csproj" />
+    <Project Path="tests/OpenEInvoice.Render.Test/OpenEInvoice.Render.Test.csproj" />
+    <Project Path="tests/OpenEInvoice.Test/OpenEInvoice.Test.csproj" />
+  </Folder>
 </Solution>

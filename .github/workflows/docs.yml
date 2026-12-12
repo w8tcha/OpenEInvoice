@@ -31,10 +31,10 @@ jobs:
       - name: Restore tools and projects
         run: |
           dotnet tool restore
-          dotnet restore OpenEInvoice/OpenEInvoice.csproj
-          dotnet restore OpenEInvoice.Pdf/OpenEInvoice.Pdf.csproj
-          dotnet restore OpenEInvoice.Excel/OpenEInvoice.Excel.csproj
-          dotnet restore OpenEInvoice.Render/OpenEInvoice.Render.csproj
+          dotnet restore src/OpenEInvoice/OpenEInvoice.csproj
+          dotnet restore src/OpenEInvoice.Pdf/OpenEInvoice.Pdf.csproj
+          dotnet restore src/OpenEInvoice.Excel/OpenEInvoice.Excel.csproj
+          dotnet restore src/OpenEInvoice.Render/OpenEInvoice.Render.csproj
 
       - name: Build documentation
         run: dotnet docfx docs/docfx.json --warningsAsErrors

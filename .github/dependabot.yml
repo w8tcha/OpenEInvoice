@@ -1,52 +1,52 @@
 version: 2
 updates:
 - package-ecosystem: nuget
-  directory: "/OpenEInvoice/"
+  directory: "/src/OpenEInvoice/"
   schedule:
     interval: daily
     time: "04:00"
 - package-ecosystem: nuget
-  directory: "/OpenEInvoice.Excel/"
+  directory: "/src/OpenEInvoice.Excel/"
   schedule:
     interval: daily
     time: "04:00"
 - package-ecosystem: nuget
-  directory: "/OpenEInvoice.Excel.Test/"
+  directory: "/samples/OpenEInvoice.Excel.Test/"
   schedule:
     interval: daily
     time: "04:00"
 - package-ecosystem: nuget
-  directory: "/OpenEInvoice.Excel.UnitTest/"
+  directory: "/tests/OpenEInvoice.Excel.UnitTest/"
   schedule:
     interval: daily
     time: "04:00"
 - package-ecosystem: nuget
-  directory: "/OpenEInvoice.Pdf/"
+  directory: "/src/OpenEInvoice.Pdf/"
   schedule:
     interval: daily
     time: "04:00"
 - package-ecosystem: nuget
-  directory: "/OpenEInvoice.Pdf.Test/"
+  directory: "/tests/OpenEInvoice.Pdf.Test/"
   schedule:
     interval: daily
     time: "04:00"
 - package-ecosystem: nuget
-  directory: "/OpenEInvoice.Render/"
+  directory: "/src/OpenEInvoice.Render/"
   schedule:
     interval: daily
     time: "04:00"
 - package-ecosystem: nuget
-  directory: "/OpenEInvoice.Render.Demo/"
+  directory: "/samples/OpenEInvoice.Render.Demo/"
   schedule:
     interval: daily
     time: "04:00"
 - package-ecosystem: nuget
-  directory: "/OpenEInvoice.Render.Test/"
+  directory: "/tests/OpenEInvoice.Render.Test/"
   schedule:
     interval: daily
     time: "04:00"
 - package-ecosystem: nuget
-  directory: "/OpenEInvoice.Test/"
+  directory: "/tests/OpenEInvoice.Test/"
   schedule:
     interval: daily
     time: "04:00"

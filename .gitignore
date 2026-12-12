@@ -336,4 +336,4 @@ ASALocalRun/
 
 # MFractors (Xamarin productivity tool) working folder 
 .mfractor/
-/OpenEInvoice.Excel.Test/Appsettings.json
+/samples/OpenEInvoice.Excel.Test/Appsettings.json
