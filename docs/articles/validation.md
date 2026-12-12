@@ -76,8 +76,38 @@ The report contains:
 
 Ids the validator uses itself: `XML` (not well-formed or DTD), `XSD`, `PDF-READ`, `PDF-NO-XML`, `UNSUPPORTED-SYNTAX`, `COVERAGE`, `SCHEMATRON-ERROR`.
 
-The validator checks the XML only. It does not check the PDF/A conformance of a hybrid PDF.
+The validator checks the XML only. For the PDF itself, use `PdfAValidator` (see below).
 
 ## Security
 
 The invoice is parsed with DTDs prohibited and without resolving external resources. Schema imports are resolved only inside the rule pack. Documents larger than `MaxDocumentSize` (64 MiB) are rejected.
+
+## PDF/A conformance of hybrid invoices
+
+`PdfAValidator` checks the PDF of a ZUGFeRD / Factur-X invoice, separately from the XML:
+
+```csharp
+var pdfA = new PdfAValidator();                       // or new PdfAValidator(new PdfAValidatorOptions { VeraPdfPath = ... })
+PdfAReport report = await pdfA.ValidateAsync("invoice.pdf");
+
+Console.WriteLine(report);                             // e.g. "Valid: PDF/A-3b, veraPDF Compliant, 0 errors, 0 warnings"
+foreach (var finding in report.Errors)
+{
+    Console.WriteLine($"{finding.Step} {finding.RuleId}: {finding.Message}");
+}
+```
+
+It has two parts:
+
+- **Built-in checks**, which always run without extra software. They cover what a hybrid invoice needs:
+  - the PDF/A identification in the XMP metadata (PDF/A-3, conformance A, B or U);
+  - the Factur-X / ZUGFeRD XMP properties and their declaration as a PDF/A extension schema;
+  - the embedded XML: associated file (`/AF`), `AFRelationship`, MIME type, modification date, the embedded files name tree, and a conformance level that matches the specification identifier of the XML;
+  - the output intent, encryption, the file identifier, JavaScript and embedded fonts.
+
+  This is only a subset of PDF/A-3, not a full conformance check.
+- **veraPDF**, the reference PDF/A validator, for the complete check. veraPDF is a Java program (MPL-2.0 / GPL-3.0) that you install yourself from [verapdf.org](https://verapdf.org/software/). Nothing is bundled. The validator finds it through `PdfAValidatorOptions.VeraPdfPath`, the environment variable `OPENEINVOICE_VERAPDF`, or `PATH`. It runs `verapdf --format xml --defaultflavour 3b` on a temporary copy of the file. Each failed veraPDF rule becomes a finding, with the ISO 19005 clause as rule id (e.g. `6.2.11.4.1-1`).
+
+If veraPDF is not found, the report contains a `VERAPDF-MISSING` hint and `report.VeraPdf` is `NotRun`. If veraPDF cannot check the file, for example on a parse error or a timeout, the report contains a `VERAPDF-FAILED` warning. Set `RequireVeraPdf = true` to turn both into errors. Use this when a valid result must mean "checked by veraPDF".
+
+Ids of the built-in checks: `PDF-READ`, `PDF-ENCRYPTED`, `PDFA-XMP`, `PDFA-ID`, `PDFA-FILE-ID`, `PDFA-OUTPUTINTENT`, `PDFA-JAVASCRIPT`, `PDFA-ACTIONS`, `PDFA-FONT`, `FX-XMP`, `FX-XMP-EXTENSION`, `FX-XMP-DOCUMENTTYPE`, `FX-XMP-FILENAME`, `FX-XMP-VERSION`, `FX-XMP-CONFORMANCE`, `FX-AF`, `FX-AF-RELATIONSHIP`, `FX-FILESPEC`, `FX-EMBEDDED`, `FX-EMBEDDED-SUBTYPE`, `FX-EMBEDDED-MODDATE`, `FX-EMBEDDED-XML`, `FX-NAMES`.

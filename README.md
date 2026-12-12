@@ -24,7 +24,7 @@ OpenEInvoice is a community-maintained fork of [ZUGFeRD-csharp](https://github.c
   - Asia, Middle East and Africa: ZATCA, GST e-invoice (India), ETA (Egypt), UBL-TR, MyInvois, JoFotara, Taiwan MIG, ESF Kazakhstan, e-Tax (Thailand), TEIF (Tunisia), CamInvoice, FBR Digital Invoicing, tax invoice of Ukraine, UPD (Russia).
 - **EDI:** UN/EDIFACT INVOIC D.96A and cXML.
 - **Checks:** saving checks the data the chosen profile or format requires and rejects unknown codes, so invalid data fails early instead of producing a rejected invoice; `InvoiceValidator.Validate()` also checks the calculation rules of EN 16931.
-- **Validation:** `OpenEInvoice.Validator` checks XML files and ZUGFeRD / Factur-X PDFs against the official schemas and Schematron rules of EN 16931, XRechnung, Peppol BIS Billing 3.0 and the Factur-X profiles (.NET 10 and later).
+- **Validation:** `OpenEInvoice.Validator` checks XML files and ZUGFeRD / Factur-X PDFs against the official schemas and Schematron rules of EN 16931, XRechnung, Peppol BIS Billing 3.0 and the Factur-X profiles (.NET 10 and later). `PdfAValidator` checks the PDF/A-3 conformance of hybrid PDFs, with built-in checks and optionally veraPDF.
 - **Add-ons:** hybrid PDF/A-3 invoices (`OpenEInvoice.Pdf`), Excel export with calculation checks (`OpenEInvoice.Excel`) and an HTML view (`OpenEInvoice.Render`).
 
 OpenEInvoice writes and reads the documents. Signing, QR codes and the submission to government platforms are not part of it. [Formats by country](https://w8tcha.github.io/OpenEInvoice/articles/formats-by-country.html) lists which format each country requires and how far it is supported.
