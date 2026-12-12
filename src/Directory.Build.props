@@ -1,0 +1,25 @@
+<Project>
+  <!-- settings of the packages in src, on top of the shared settings of the repository -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- nuget.org renders no HTML: the packages get the README with the <picture> banner as Markdown image -->
+    <_NuGetReadme>$(MSBuildProjectDirectory)\obj\nuget\README.md</_NuGetReadme>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\docs\images\openeinvoice-icon-128.png" Pack="true" PackagePath="\icon.png" Visible="false" />
+    <None Include="$(_NuGetReadme)" Pack="true" PackagePath="\README.md" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="_CreateNuGetReadme" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <_Readme>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\README.md'))</_Readme>
+      <_Readme>$([System.Text.RegularExpressions.Regex]::Replace($(_Readme), '(?s)&lt;picture&gt;.*?&lt;/picture&gt;', '![OpenEInvoice](https://raw.githubusercontent.com/w8tcha/OpenEInvoice/master/docs/images/openeinvoice-banner-light.png)'))</_Readme>
+    </PropertyGroup>
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(_NuGetReadme)'))" />
+    <WriteLinesToFile File="$(_NuGetReadme)" Lines="$([MSBuild]::Escape($(_Readme)))" Overwrite="true" Encoding="UTF-8" WriteOnlyWhenDifferent="true" />
+  </Target>
+</Project>

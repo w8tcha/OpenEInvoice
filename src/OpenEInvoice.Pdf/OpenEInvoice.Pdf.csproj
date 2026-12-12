@@ -8,7 +8,6 @@
     <Company>OpenEInvoice</Company>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>OpenEInvoice.Pdf</PackageId>
-    <PackageReadmeFile></PackageReadmeFile>
     <PackageTags>einvoice e-invoice zugferd factur-x facturx xrechnung pdf pdfa invoice visualization render</PackageTags>
     <RepositoryUrl>https://github.com/w8tcha/OpenEInvoice</RepositoryUrl>
     <UserSecretsId>ceeaa3c6-7c48-4061-b8f6-da26a9de5879</UserSecretsId>

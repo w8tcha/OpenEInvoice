@@ -6,6 +6,8 @@
 </picture>
 
 [![NuGet](https://img.shields.io/nuget/v/OpenEInvoice.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/OpenEInvoice)
+[![Downloads](https://img.shields.io/nuget/dt/OpenEInvoice.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/OpenEInvoice)
+[![Release](https://github.com/w8tcha/OpenEInvoice/actions/workflows/release.yml/badge.svg)](https://github.com/w8tcha/OpenEInvoice/actions/workflows/release.yml)
 [![build dotnet](https://github.com/w8tcha/OpenEInvoice/actions/workflows/dotnet.yml/badge.svg)](https://github.com/w8tcha/OpenEInvoice/actions/workflows/dotnet.yml)
 [![Documentation](https://img.shields.io/badge/docs-w8tcha.github.io-blue)](https://w8tcha.github.io/OpenEInvoice/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](https://github.com/w8tcha/OpenEInvoice/blob/master/LICENSE.txt)
@@ -31,10 +33,18 @@ OpenEInvoice writes and reads the documents. Signing, QR codes and the submissio
 
 ## Installation
 
+| Package | Version | Downloads | Content |
+|---|---|---|---|
+| [OpenEInvoice](https://www.nuget.org/packages/OpenEInvoice) | [![NuGet](https://img.shields.io/nuget/v/OpenEInvoice.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/OpenEInvoice) | [![Downloads](https://img.shields.io/nuget/dt/OpenEInvoice.svg?style=flat)](https://www.nuget.org/packages/OpenEInvoice) | Reading and writing invoices |
+| [OpenEInvoice.Pdf](https://www.nuget.org/packages/OpenEInvoice.Pdf) | [![NuGet](https://img.shields.io/nuget/v/OpenEInvoice.Pdf.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/OpenEInvoice.Pdf) | [![Downloads](https://img.shields.io/nuget/dt/OpenEInvoice.Pdf.svg?style=flat)](https://www.nuget.org/packages/OpenEInvoice.Pdf) | Hybrid PDF/A-3 invoices (ZUGFeRD / Factur-X), PDF rendering of an invoice |
+| [OpenEInvoice.Validator](https://www.nuget.org/packages/OpenEInvoice.Validator) | [![NuGet](https://img.shields.io/nuget/v/OpenEInvoice.Validator.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/OpenEInvoice.Validator) | [![Downloads](https://img.shields.io/nuget/dt/OpenEInvoice.Validator.svg?style=flat)](https://www.nuget.org/packages/OpenEInvoice.Validator) | Validation against the official schemas and Schematron rules (.NET 10+) |
+| [OpenEInvoice.Excel](https://www.nuget.org/packages/OpenEInvoice.Excel) | [![NuGet](https://img.shields.io/nuget/v/OpenEInvoice.Excel.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/OpenEInvoice.Excel) | [![Downloads](https://img.shields.io/nuget/dt/OpenEInvoice.Excel.svg?style=flat)](https://www.nuget.org/packages/OpenEInvoice.Excel) | Export of an invoice to an Excel workbook |
+
 ```
 dotnet add package OpenEInvoice
-dotnet add package OpenEInvoice.Pdf    # only for hybrid PDF invoices
+dotnet add package OpenEInvoice.Pdf         # only for hybrid PDF invoices and PDF rendering
 dotnet add package OpenEInvoice.Validator   # only for validation against the official rules (.NET 10+)
+dotnet add package OpenEInvoice.Excel       # only for the Excel export
 ```
 
 The library targets .NET Standard 2.0 and 2.1, .NET Framework 4.8, .NET 10 and .NET 11.

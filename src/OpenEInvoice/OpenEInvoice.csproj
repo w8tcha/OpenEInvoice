@@ -19,7 +19,6 @@
 * Many reader, writer and validator bugfixes</PackageReleaseNotes>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>OpenEInvoice</PackageId>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/w8tcha/OpenEInvoice</RepositoryUrl>
     <UserSecretsId>ceeaa3c6-7c48-4061-b8f6-da26a9de5879</UserSecretsId>
     <RepositoryType>git</RepositoryType>
@@ -36,12 +35,6 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
     <OutputPath>bin\Release</OutputPath>
   </PropertyGroup>
-  <ItemGroup>
-    <None Include="..\..\README.md">
-      <Pack>True</Pack>
-      <PackagePath>\</PackagePath>
-    </None>
-  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="OpenEInvoice.Test" PublicKey="00240000048000009400000006020000002400005253413100040000010001003981e90e190437ea1cc828b6d0b1087e9f2e14e29bde1756d430522c8e617c0513adeb20c942b8aa77b0e7003cb038fe29aea72a1a7ade8a77ef0d526ad35da9de68f106c949a7ba226ef476c15f96a4fb380a34acc933f62b7f5fbd78722a293fe80467c5676fad15be6074e9c5247b2fd3172219a2538cc1613b50f492dadd" />
   </ItemGroup>
