@@ -159,4 +159,15 @@ public sealed class InvoiceOptionsBuilder
         _options.TicketBai = settings;
         return this;
     } // !UseTicketBai()
+
+
+    /// <summary>
+    /// Sets the CUFD, the point of sale and the legend for writing a Bolivian SIAT invoice
+    /// </summary>
+    /// <param name="settings">The settings</param>
+    public InvoiceOptionsBuilder UseSiat(SiatSettings settings)
+    {
+        _options.Siat = settings;
+        return this;
+    } // !UseSiat()
 }

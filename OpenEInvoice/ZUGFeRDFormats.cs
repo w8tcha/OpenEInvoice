@@ -215,5 +215,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Thai e-Tax Invoice of ETDA (version 2.0): tax invoice and debit and credit notes, written without the XAdES signature. Written independently of version and profile.
     /// </summary>
-    ThaiETax
+    ThaiETax,
+
+    /// <summary>
+    /// Bolivian SIAT factura compra-venta of the SIN, electronic (without signature) or computerised; needs InvoiceFormatOptions.Siat. Written independently of version and profile.
+    /// </summary>
+    Siat
 }

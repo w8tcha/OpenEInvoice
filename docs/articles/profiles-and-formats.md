@@ -48,6 +48,7 @@
 | eSLOG 2.0 (Slovenia), unsigned | any (ignored) | `Eslog` | yes, invoices, credit notes, prepayment and proforma invoices | yes, the same; a Slovenian buyer needs its tax number |
 | TEIF 1.8.8 (Tunisia), unsigned | any (ignored) | `Teif` | yes, invoices and credit notes; also signed TEIF | yes, the same in TND; stamp duty as charge with tax type BOL |
 | Thai e-Tax Invoice (ETDA 2.0), unsigned | any (ignored) | `ThaiETax` | yes, tax invoices (388, T02 to T04) and debit and credit notes | yes, tax invoices and debit and credit notes; the seller needs the TISI address codes |
+| SIAT factura compra-venta (Bolivia), electronic unsigned or computerised | any (ignored) | `Siat` | yes, electronic and computerised | yes, with `SiatSettings` (CUFD, legend, user) |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

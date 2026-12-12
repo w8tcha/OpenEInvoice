@@ -75,6 +75,7 @@ Most European formats are national specifications of the European standard EN 16
 
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
+| Bolivia | [SIAT, facturación en línea](https://siatinfo.impuestos.gob.bo) | own XML, electronic (signed) or computerised, sent online to the SIN | Required, by groups of taxpayers | Yes, factura compra-venta, unsigned (`ZUGFeRDFormats.Siat`) |
 | Brazil | [NF-e, NFC-e](https://www.nfe.fazenda.gov.br), [NFS-e Nacional](https://www.gov.br/nfse) | own XML, signed | Required | NF-e: Yes, unsigned (`ZUGFeRDFormats.Nfe`); NFC-e: Yes, unsigned, without QR code (`ZUGFeRDFormats.Nfce`); NFS-e: Yes, DPS 1.02, unsigned (`ZUGFeRDFormats.Nfse`) |
 | Chile | [DTE, boleta electrónica](https://www.sii.cl) | own XML, signed | Required for invoices; boletas for sales to consumers | Yes, XML without stamp and signature (`ZUGFeRDFormats.SiiDte`) |
 | Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | Yes, unsigned (`ZUGFeRDFormats.Dian`) |
@@ -1071,3 +1072,40 @@ The XAdES signature, the PDF/A-3 with the embedded XML and the sending to the Re
 - **Debit and credit notes:** refer to the tax invoice they correct (`AddInvoiceReferencedDocument`) with its amount before VAT in `TotalAmount`, which is written as `OriginalInformationAmount`; the lines give the difference (`DifferenceInformationAmount`) and the corrected amount follows from both. The purpose code (`CreditNoteReasonCode`, e.g. CDNG01 or DBNS02) is written if valid, else CDNG99 / DBNG99 with the first note as reason (`Purpose`).
 
 On reading, lines without their own tax get the rate of the document, and document allowances and charges get the rate whose basis differs from its lines. The receipt, the invoice, the abbreviated tax invoice and the cancellation note of the standard are not supported. The output is checked against the ETDA schemas of version 2.0 (from https://github.com/ETDA/XMLValidation, used locally only), and the ETDA sample tax invoices and debit notes are read and written back with the same totals.
+
+## Writing a SIAT invoice (Bolivia)
+
+Bolivian taxpayers invoice through the online invoicing system SIAT of the Servicio de Impuestos Nacionales (SIN): every invoice is sent to the SIN and identified by its CUF. OpenEInvoice writes and reads the factura compra-venta (document sector 1) in both modalities: electronic (`facturaElectronicaCompraVenta`, which the issuer signs) and computerised (`facturaComputarizadaCompraVenta`, without signature). The codes of the SIN come with the options; version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("15", DateTime.Today, CurrencyCodes.BOB);
+desc.InvoiceIssueTime = "16:03:48";
+desc.SetSeller("Carlos Loza", null, "La Paz", "AV. JORGE LOPEZ #123", CountryCodes.BO);   // City is the municipality
+desc.AddSellerTaxRegistration("1003579028", TaxRegistrationSchemeID.FC);                 // NIT
+desc.SellerActivityCode = "451010";
+desc.SetBuyer("Mi razon social", null, "La Paz", null, CountryCodes.BO);
+desc.AddBuyerTaxRegistration("5115889", TaxRegistrationSchemeID.FC);
+var line = desc.AddTradeLineItem("1", "Jugo de naranja", netUnitPrice: 88.495575m, unitCode: QuantityCodes.H87,
+    billedQuantity: 2m, categoryCode: TaxCategoryCodes.S, taxPercent: 13m);
+line.NetUnitPriceIncludingVAT = 100m;                                                     // the price on the invoice
+line.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.ZZZ, null, "49111");   // codigoProductoSin
+var options = InvoiceOptionsBuilder.Create().UseSiat(new SiatSettings
+{
+    Cufd = "BQUE+QytqQUDBKVUFOSVRPQkxVRFZNVFVJBMDAwMDAwM",   // from solicitudCufd
+    ControlCode = "A19E23EF34124CD",                        // codigoControl of the CUFD
+    Legend = "Ley N° 453: ...",                             // from the SIN catalogue of legends
+    User = "pperez",
+    Modality = SiatModality.Computerized
+}).Build();
+desc.Save("factura-15.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Siat, options);
+```
+
+The signature of the electronic invoice, the codes of the SIN (CUIS, CUFD, the catalogues of products, activities and legends) and the sending to the SIN are not part of OpenEInvoice. The mapping:
+
+- **CUF:** calculated as the SIN describes it (NIT, date and time with milliseconds, branch, modality, emission type, invoice type 1, document sector 01, invoice number and point of sale, with the module 11 check digit, in base 16) followed by the control code of the CUFD; `SiatSettings.Cuf` takes a CUF calculated elsewhere. Branch, point of sale, emission type, CAFC and exception code are set in the settings as well.
+- **Amounts:** in bolivianos (BOB); prices and amounts include the IVA of 13 %, which every line has to carry. The prices including IVA are `NetUnitPriceIncludingVAT` and `LineTotalAmountIncludingTax` if given, else they are calculated from the net amounts; line allowances become the discount of the line (`montoDescuento`) and document allowances the additional discount (`descuentoAdicional`). Charges are not supported.
+- **Parties:** the seller with NIT, name, municipality (`City`), address and phone; the buyer with NIT (document type 5, tax registration) or identity card (type 1, `Buyer.ID`), name and client code (`Buyer.ID`, else the document number).
+- **Lines:** activity (`SellerActivityCode`, the first code), SIN product code (product classification with list `ZZZ`), product code (`SellerAssignedID`), description, quantity and the SIN unit, mapped from the UN/ECE unit (e.g. H87 and C62 to 57 UNIDAD (BIENES), E48 to 58 UNIDAD (SERVICIOS), KGM to 22, else 62 OTRO).
+- **Payment:** cash (1), card with its masked number (2), cheque (3), bank transfer (7), else other (5).
+
+On reading, the net prices and amounts are calculated back from the prices including IVA, which are kept for writing the invoice again unchanged. The output is checked against the official schemas of the SIN (https://siatinfo.impuestos.gob.bo, factura compra-venta) except for the signature, the CUF against the example of the SIN, and the official sample invoices are read and written back with the same amounts. Not supported: the other document sectors, the notas de crédito-débito and foreign currencies.

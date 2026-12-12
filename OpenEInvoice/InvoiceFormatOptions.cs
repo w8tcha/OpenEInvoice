@@ -46,6 +46,10 @@ public sealed class InvoiceFormatOptions
     /// The invoicing software and the chain for <see cref="ZUGFeRDFormats.TicketBai"/>
     /// </summary>
     public TicketBaiSettings TicketBai { get; set; }
+    /// <summary>
+    /// The CUFD, the point of sale and the legend for <see cref="ZUGFeRDFormats.Siat"/>
+    /// </summary>
+    public SiatSettings Siat { get; set; }
 
 
     internal InvoiceFormatOptions Clone()
@@ -56,7 +60,8 @@ public sealed class InvoiceFormatOptions
             IncludeXmlComments = IncludeXmlComments,
             AutomaticallyCleanInvalidCharacters = AutomaticallyCleanInvalidCharacters,
             Verifactu = Verifactu,
-            TicketBai = TicketBai
+            TicketBai = TicketBai,
+            Siat = Siat
         };
     } // !Clone()
 }
