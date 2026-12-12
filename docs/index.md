@@ -20,6 +20,9 @@ formats ZUGFeRD, Factur-X and XRechnung, as CII or UBL XML or embedded in PDF/A-
 - [Migrating from ZUGFeRD-csharp](articles/migration.md): switch an application from ZUGFeRD-csharp 18.x
 - [Profiles and formats](articles/profiles-and-formats.md): choose the version, profile and syntax
 - [Formats by country](articles/formats-by-country.md): which format each country requires, and whether OpenEInvoice supports it
+- [Working with ZUGFeRD PDF files](articles/pdf-invoices.md): hybrid PDF/A-3 invoices and PDF rendering (`OpenEInvoice.Pdf`)
+- [Validating invoices](articles/validation.md): the official schemas and Schematron rules (`OpenEInvoice.Validator`)
+- [Excel export](articles/excel-export.md): a workbook that recalculates the totals (`OpenEInvoice.Excel`)
 - [API reference](api/OpenEInvoice.yml): all public types and members
 
 ## Quick example

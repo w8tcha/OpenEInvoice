@@ -8,6 +8,33 @@ dotnet add package OpenEInvoice.Validator
 
 The package targets .NET 10 and .NET 11. It uses [SaxonCS-HE](https://www.nuget.org/packages/SaxonCS-HE) (Mozilla Public License 2.0) as its XSLT 3.0 engine, because .NET itself only supports XSLT 1.0.
 
+## Checks in the main package
+
+`OpenEInvoice` itself checks two things without the validator package, on every target framework:
+
+- **When saving**, the data the chosen version, profile and format require. Missing data throws a `MissingDataException`, and a code or element the format cannot express throws an `UnsupportedException`, so an invalid invoice fails before it is sent.
+- **`InvoiceValidator.Validate()`** recalculates the line totals, the tax amounts and the totals and compares them with the amounts stated in the invoice:
+
+```csharp
+using OpenEInvoice;
+
+InvoiceDescriptor invoice = InvoiceDescriptor.Load("invoice.xml");
+
+ValidationResult result = InvoiceValidator.Validate(invoice, ZUGFeRDVersion.Version23);
+if (!result.IsValid)
+{
+    foreach (string message in result.Messages)   // the steps of the recalculation and the differences found
+    {
+        Console.WriteLine(message);
+    }
+}
+
+// or print the messages directly, optionally also to a file
+InvoiceValidator.ValidateAndPrint(invoice, ZUGFeRDVersion.Version23, "validation.txt");
+```
+
+Neither replaces the official rules. The rest of this page describes `OpenEInvoice.Validator`, which runs them.
+
 ## What is checked
 
 The rules are chosen from the specification identifier (BT-24) of the invoice:

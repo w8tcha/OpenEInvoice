@@ -6,8 +6,12 @@
   href: profiles-and-formats.md
 - name: Formats by country
   href: formats-by-country.md
+- name: Working with ZUGFeRD PDF files
+  href: pdf-invoices.md
 - name: Validating invoices
   href: validation.md
+- name: Excel export
+  href: excel-export.md
 - name: ZUGFeRD details
   href: zugferd-details.md
 - name: References

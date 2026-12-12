@@ -5,8 +5,11 @@
   <PropertyGroup>
     <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <!-- nuget.org renders no HTML: the packages get the README with the <picture> banner as Markdown image -->
-    <_NuGetReadme>$(MSBuildProjectDirectory)\obj\nuget\README.md</_NuGetReadme>
+    <!-- an add-on package has its own README.md next to its project file. The main package gets the README of the
+         repository; nuget.org renders no HTML, so its <picture> banner becomes a Markdown image -->
+    <_OwnNuGetReadme>$([System.IO.File]::Exists('$(MSBuildProjectDirectory)\README.md'))</_OwnNuGetReadme>
+    <_NuGetReadme Condition="'$(_OwnNuGetReadme)' == 'true'">$(MSBuildProjectDirectory)\README.md</_NuGetReadme>
+    <_NuGetReadme Condition="'$(_OwnNuGetReadme)' != 'true'">$(MSBuildProjectDirectory)\obj\nuget\README.md</_NuGetReadme>
   </PropertyGroup>
 
   <ItemGroup>
@@ -14,7 +17,7 @@
     <None Include="$(_NuGetReadme)" Pack="true" PackagePath="\README.md" Visible="false" />
   </ItemGroup>
 
-  <Target Name="_CreateNuGetReadme" BeforeTargets="_GetPackageFiles">
+  <Target Name="_CreateNuGetReadme" BeforeTargets="_GetPackageFiles" Condition="'$(_OwnNuGetReadme)' != 'true'">
     <PropertyGroup>
       <_Readme>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\README.md'))</_Readme>
       <_Readme>$([System.Text.RegularExpressions.Regex]::Replace($(_Readme), '(?s)&lt;picture&gt;.*?&lt;/picture&gt;', '![OpenEInvoice](https://raw.githubusercontent.com/w8tcha/OpenEInvoice/master/docs/images/openeinvoice-banner-light.png)'))</_Readme>

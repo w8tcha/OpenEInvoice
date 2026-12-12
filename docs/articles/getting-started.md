@@ -229,53 +229,8 @@ stream.Close();
 
 
 
-# Working with ZUGFeRD PDF files
-The OpenEInvoice component has a sister component (OpenEInvoice.Pdf) that reads and writes the PDF files with its own built-in PDF engine. It has no dependency on a PDF library, so it works next to any version of PDFsharp, PdfSharpCore, MigraDoc or another PDF library your project uses to create the visual invoice.
+# Next steps
 
-Download the package here:
-
-[![NuGet](https://img.shields.io/nuget/v/OpenEInvoice.Pdf?color=blue)](https://www.nuget.org/packages/OpenEInvoice.Pdf/)
-
-The component makes loading the invoice from a pdf as easy as this:
-
-```csharp
-InvoiceDescriptor desc = await InvoicePdfProcessor.LoadFromPdfAsync("invoice.pdf");
-
-// alternatively, you can invoke the function in synchronous manner:
-InvoiceDescriptor desc = InvoicePdfProcessor.LoadFromPdf("invoice.pdf");
-```
-
-Converting a PDF file to a ZUGFeRD PDF/A is almost as simple:
-
-```csharp
-InvoiceDescriptor descriptor = InvoiceDescriptor.CreateInvoice("471102", new DateTime(2018, 03, 05), CurrencyCodes.EUR);
-// ... fill the descriptor
-
-await InvoicePdfProcessor.SaveToPdfAsync("zugferd-invoice.pdf", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, "input-invoice.pdf", descriptor);
-
-// alternatively, you can invoke the function in synchronous manner:
-InvoicePdfProcessor.SaveToPdf("zugferd-invoice.pdf", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, "input-invoice.pdf", descriptor);
-```
-
-If the source PDF is password protected, pass its user or owner password as `password`. The password only opens the source: the ZUGFeRD PDF itself is written without encryption, since PDF/A does not allow encryption.
-
-
-## Rendering an invoice as PDF
-Without a visual PDF of your own, OpenEInvoice.Pdf renders the invoice itself: letterhead, address window (DIN 5008), invoice details, lines, totals, tax notes and payment information on A4 pages. The texts are German for cultures with the language German and English for all others; numbers and dates follow the culture. The fonts (Lato, SIL Open Font License) are embedded as subsets, so the text stays searchable.
-
-```csharp
-// a printable PDF of any invoice OpenEInvoice reads, e.g. a received XRechnung
-InvoiceDescriptor invoice = InvoiceDescriptor.Load("xrechnung.xml");
-InvoicePdfRenderer.Render(invoice, "invoice.pdf", new InvoiceRenderOptions
-{
-    Culture = CultureInfo.GetCultureInfo("en-GB"),
-    Logo = File.ReadAllBytes("logo.png") // JPEG or PNG, optional
-});
-```
-
-The `SaveToPdf` overloads without source PDF render the invoice and embed it as XML in one step, giving a PDF/A-3 hybrid invoice. This turns an XRechnung into a ZUGFeRD PDF, for example:
-
-```csharp
-InvoiceDescriptor invoice = InvoiceDescriptor.Load("xrechnung.xml");
-InvoicePdfProcessor.SaveToPdf("zugferd-invoice.pdf", ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.CII, invoice);
-```
+- [Working with ZUGFeRD PDF files](pdf-invoices.md): embed the invoice into a PDF/A-3 file, read it back, or render it as PDF (`OpenEInvoice.Pdf`)
+- [Validating invoices](validation.md): check the invoice against the official schemas and Schematron rules (`OpenEInvoice.Validator`)
+- [Excel export](excel-export.md): convert an invoice into a workbook that recalculates the totals (`OpenEInvoice.Excel`)

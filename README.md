@@ -97,7 +97,9 @@ The guide and the API reference are published at **https://w8tcha.github.io/Open
 - [Migrating from ZUGFeRD-csharp](https://w8tcha.github.io/OpenEInvoice/articles/migration.html)
 - [Profiles and formats](https://w8tcha.github.io/OpenEInvoice/articles/profiles-and-formats.html): which versions, profiles and formats can be read and written
 - [Formats by country](https://w8tcha.github.io/OpenEInvoice/articles/formats-by-country.html): the format each country requires, with an example for each supported one
+- [Working with ZUGFeRD PDF files](https://w8tcha.github.io/OpenEInvoice/articles/pdf-invoices.html): create and read hybrid PDF/A-3 invoices, render an invoice as PDF
 - [Validating invoices](https://w8tcha.github.io/OpenEInvoice/articles/validation.html): check XML and PDF invoices against the official rules
+- [Excel export](https://w8tcha.github.io/OpenEInvoice/articles/excel-export.html): convert an invoice into a workbook that recalculates the totals
 - [ZUGFeRD details](https://w8tcha.github.io/OpenEInvoice/articles/zugferd-details.html)
 - [API reference](https://w8tcha.github.io/OpenEInvoice/api/OpenEInvoice.html)
 
