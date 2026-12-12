@@ -62,6 +62,10 @@ public sealed class InvoiceFormatOptions
     /// The sandbox scenario for <see cref="ZUGFeRDFormats.FbrDi"/>
     /// </summary>
     public FbrDiSettings FbrDi { get; set; }
+    /// <summary>
+    /// The environment, establishment and point of sale for <see cref="ZUGFeRDFormats.DteSv"/>
+    /// </summary>
+    public DteSvSettings DteSv { get; set; }
 
 
     internal InvoiceFormatOptions Clone()
@@ -76,7 +80,8 @@ public sealed class InvoiceFormatOptions
             Siat = Siat,
             Edifact = Edifact,
             Cxml = Cxml,
-            FbrDi = FbrDi
+            FbrDi = FbrDi,
+            DteSv = DteSv
         };
     } // !Clone()
 }

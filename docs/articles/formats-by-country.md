@@ -114,7 +114,7 @@ Most European formats are national specifications of the European standard EN 16
 | Costa Rica | [Comprobantes electrónicos](https://www.hacienda.go.cr) | own XML, signed (XAdES) | Required | Yes, XML 4.4, unsigned (`ZUGFeRDFormats.HaciendaCR`) |
 | Dominican Republic | [e-CF](https://dgii.gov.do/cicloContribuyente/facturacion/comprobantesFiscalesElectronicosE-CF/) | own XML, signed | Required (phased in for large, medium and small taxpayers) | Yes, XML, unsigned (`ZUGFeRDFormats.EcfDominicanRepublic`) |
 | Ecuador | [Comprobantes electrónicos](https://www.sri.gob.ec) | own XML, signed (XAdES-BES) | Required | Yes, XML, unsigned (`ZUGFeRDFormats.SriEcuador`) |
-| El Salvador | [DTE](https://factura.gob.sv) | JSON, signed | Required, phased in since 2023; version 2.0 since 1 December 2026 | No |
+| El Salvador | [DTE](https://factura.gob.sv) | JSON, signed | Required, phased in since 2023; version 2.0 since 1 December 2026 | Yes, JSON (`ZUGFeRDFormats.DteSv`) |
 | Guatemala | [FEL](https://portal.sat.gob.gt/portal/factura-electronica-fel/) | own XML, signed and certified | Required | Yes, XML, unsigned and uncertified (`ZUGFeRDFormats.FelGuatemala`) |
 | Honduras | E-invoicing (planned) | not yet defined | Electronic modality optional, mandate being designed | No (no public schema) |
 | Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned, with payment receipts (`ZUGFeRDFormats.Cfdi`) |
@@ -1212,6 +1212,37 @@ Posting to the DI API (with the security token issued by PRAL) and the reference
 - **Taxes:** sales tax is calculated per line. Further tax, extra tax and federal excise duty are `TradeLineItem.AdditionalTaxes` entries with `SchemeName` `FurtherTax`, `ExtraTax` or `FED`; sales tax withheld at source is an entry with `Withheld = true`. Each needs an amount, a rate or an amount per unit. There are no charges and no document level allowances.
 
 The output follows the field descriptions and samples of the DI technical specification v1.12 (https://www.fbr.gov.pk/technical-documentation-di/163085/173959); its sample invoice is read with the same amounts. The reference API values (provinces, units, rates, sale types, SRO lists) are not checked.
+
+## Writing a DTE (El Salvador)
+
+The Documento Tributario Electrónico (DTE) of the Ministerio de Hacienda of El Salvador is a JSON document, signed and transmitted to the Ministry, which returns the reception stamp. OpenEInvoice writes and reads the factura (01, schema version 2), the comprobante de crédito fiscal (03), the nota de crédito (05) and the nota de débito (06) (schema version 4) of the DTE normativa 2.0; `InvoiceDescriptor.Load()` recognises them by the control number. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("11178", new DateTime(2026, 12, 10, 18, 30, 50), CurrencyCodes.USD);
+desc.UniversallyUniqueIdentifier = Guid.NewGuid().ToString();       // código de generación
+desc.Seller = new Party { Name = "COMERCIAL EJEMPLO S.A. DE C.V.", Street = "Calle Arce 1234",
+    CountrySubdivisionName = "06", CityCode = "20", DistrictCode = "14" };   // department, municipality, district codes
+desc.SellerContact = new Contact { PhoneNo = "22223333", EmailAddress = "ventas@example.com" };
+desc.SellerActivityCode = "47411";
+desc.SellerActivityDescription = "Venta al por menor de computadoras";
+desc.AddSellerTaxRegistration("06142803901121", TaxRegistrationSchemeID.FC);  // NIT
+desc.AddSellerTaxRegistration("2676964", TaxRegistrationSchemeID.VA);         // NRC
+// a buyer with NRC gets a comprobante de crédito fiscal, any other buyer a factura
+desc.AddTradeLineItem("Computadora portatil", 500m, QuantityCodes.H87, billedQuantity: 2m,
+    taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 13m);
+
+var options = InvoiceOptionsBuilder.Create().UseDteSv(new DteSvSettings { Environment = "00", Establishment = "M001", PointOfSale = "P001" }).Build();
+desc.Save("dte.json", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.DteSv, options);
+```
+
+Signing (JWS with the certificate of the Ministry) and transmission are not part of OpenEInvoice. The mapping:
+
+- **Documents:** an invoice to a buyer with NRC (tax registration `VA`) is written as comprobante de crédito fiscal (03), any other invoice as factura (01); `CreditNote` and `DebitNote` as notes (05, 06) that refer to the comprobantes de crédito fiscal they correct (`AddInvoiceReferencedDocument` with generation code and date). The invoice number is the control number (`DTE-01-M001P001-000000000000001`) or its sequence, completed with establishment and point of sale from `DteSvSettings`; the generation code is `UniversallyUniqueIdentifier`, and the time of issue is the time of `InvoiceDate`. Amounts are in USD.
+- **Parties:** NIT (`FC`, 9 or 14 digits) and NRC (`VA`); the economic activity (`SellerActivityCode`, `SellerActivityDescription`, `BuyerActivityCode`, `BuyerActivityDescription`); the address with the catalogue codes of department (`CountrySubdivisionName`), municipality (`CityCode`) and district (`DistrictCode`) and the street as complement; the trade name `SpecifiedLegalOrganization.TradingBusinessName`. The buyer of a factura or note without NIT is identified by the legal organization id with its document type (`RegistrationTypeCode` 13 DUI, 02, 03 or 37).
+- **Lines:** taxed at 13 % (`S`), exempt (`E`) or not subject (`O`). In a factura the price, discount and taxed sale include IVA and `ivaItem` is the IVA contained; in the other documents prices are net and IVA is the tribute 20. A line discount is `montoDescu`; IVA withheld (1 %) is a `TradeLineItem.AdditionalTaxes` entry with `Withheld = true` and is deducted from the amount payable. The unit is 59 (unit) for pieces, else 99; product characteristics `uniMedida` and `tipoItem` (1 goods, 2 services, 3 both, 4 other) override the defaults.
+- **Other:** notes are written as observations; payment terms make the operation a credit sale (`condicionOperacion` 2). Contingency, third party sales, appendix, related documents of a factura, payments and the amount in words are written empty (null).
+
+The output is checked locally against the JSON schemas of the DTE normativa 2.0 of the Ministerio de Hacienda (factura v2, comprobante de crédito fiscal, nota de crédito and nota de débito v4), published at https://factura.gob.sv. The catalogue codes (departments, municipalities, districts, activities, units) are not checked.
 
 ## Writing a UN/EDIFACT INVOIC (EDI)
 

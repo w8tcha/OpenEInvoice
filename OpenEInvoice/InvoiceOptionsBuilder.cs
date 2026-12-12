@@ -203,4 +203,15 @@ public sealed class InvoiceOptionsBuilder
         _options.FbrDi = settings;
         return this;
     } // !UseFbrDi()
+
+
+    /// <summary>
+    /// Sets the environment, establishment and point of sale for writing an El Salvador DTE
+    /// </summary>
+    /// <param name="settings">The settings</param>
+    public InvoiceOptionsBuilder UseDteSv(DteSvSettings settings)
+    {
+        _options.DteSv = settings;
+        return this;
+    } // !UseDteSv()
 }

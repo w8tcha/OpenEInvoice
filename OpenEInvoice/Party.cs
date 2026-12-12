@@ -103,6 +103,11 @@ public class Party
     public string CityCode { get; set; }
 
     /// <summary>
+    /// Official code of the district within the municipality, e.g. the distrito of an El Salvador DTE address. Written only to the national formats that require it.
+    /// </summary>
+    public string DistrictCode { get; set; }
+
+    /// <summary>
     /// Building number of the address, e.g. the four digit building number of the Saudi national address (ZATCA). Written only to the
     /// national formats that require it; without it they take the number from the street where possible.
     /// </summary>

@@ -340,6 +340,21 @@ public class InvoiceDescriptor
     public string SellerActivityCode { get; set; }
 
     /// <summary>
+    /// Description of the economic activity of the seller, e.g. descActividad of an El Salvador DTE. Written only to the formats that require it.
+    /// </summary>
+    public string SellerActivityDescription { get; set; }
+
+    /// <summary>
+    /// Code of the economic activity of the buyer, e.g. codActividad of the receiver of an El Salvador DTE. Written only to the formats that require it.
+    /// </summary>
+    public string BuyerActivityCode { get; set; }
+
+    /// <summary>
+    /// Description of the economic activity of the buyer, e.g. descActividad of the receiver of an El Salvador DTE. Written only to the formats that require it.
+    /// </summary>
+    public string BuyerActivityDescription { get; set; }
+
+    /// <summary>
     /// DIR3 code of the accounting office (oficina contable) of a Spanish public administration buyer.
     /// Written only to Facturae, as administrative centre with role 01; FACe requires it together with the managing body and the processing unit.
     /// </summary>
@@ -929,6 +944,12 @@ public class InvoiceDescriptor
             return ZUGFeRDVersion.Version23;
         }
 
+        reader = new InvoiceDescriptorDteSvReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
@@ -1206,6 +1227,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorFbrDiReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return ZUGFeRDVersion.Version23;
+        }
+
+        reader = new InvoiceDescriptorDteSvReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
             return ZUGFeRDVersion.Version23;
@@ -1524,6 +1551,12 @@ public class InvoiceDescriptor
             return reader.Load(stream);
         }
 
+        reader = new InvoiceDescriptorDteSvReader();
+        if (reader.IsReadableByThisReaderVersion(stream))
+        {
+            return reader.Load(stream);
+        }
+
         reader = new InvoiceDescriptor22UBLReader();
         if (reader.IsReadableByThisReaderVersion(stream))
         {
@@ -1797,6 +1830,12 @@ public class InvoiceDescriptor
         }
 
         reader = new InvoiceDescriptorFbrDiReader();
+        if (reader.IsReadableByThisReaderVersion(filename))
+        {
+            return reader.Load(filename);
+        }
+
+        reader = new InvoiceDescriptorDteSvReader();
         if (reader.IsReadableByThisReaderVersion(filename))
         {
             return reader.Load(filename);
@@ -3036,6 +3075,11 @@ public class InvoiceDescriptor
         if (format == ZUGFeRDFormats.FbrDi)
         {
             return new InvoiceDescriptorFbrDiWriter();
+        }
+
+        if (format == ZUGFeRDFormats.DteSv)
+        {
+            return new InvoiceDescriptorDteSvWriter();
         }
 
         return version switch

@@ -240,5 +240,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Digital Invoicing (DI) of the Federal Board of Revenue of Pakistan: the JSON sale invoice or debit note sent to the FBR API (postinvoicedata); the sandbox scenario can be set with InvoiceFormatOptions.FbrDi. Written independently of version and profile.
     /// </summary>
-    FbrDi
+    FbrDi,
+
+    /// <summary>
+    /// Documento Tributario Electrónico (DTE) of El Salvador (Ministerio de Hacienda, JSON): factura, comprobante de crédito fiscal, nota de crédito and nota de débito (normativa 2.0); environment, establishment and point of sale can be set with InvoiceFormatOptions.DteSv. Written independently of version and profile.
+    /// </summary>
+    DteSv
 }

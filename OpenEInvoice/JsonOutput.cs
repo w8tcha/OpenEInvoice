@@ -84,6 +84,33 @@ internal sealed class JsonOutput : IDisposable
 
 
     /// <summary>
+    /// Writes a null property
+    /// </summary>
+    public void Null(string name)
+    {
+        _Writer.WriteStartElement(name);
+        _Writer.WriteAttributeString("type", "null");
+        _Writer.WriteEndElement();
+    } // !Null()
+
+
+    /// <summary>
+    /// Writes a string property, null for an empty value
+    /// </summary>
+    public void StringOrNull(string name, string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            Null(name);
+        }
+        else
+        {
+            String(name, value);
+        }
+    } // !StringOrNull()
+
+
+    /// <summary>
     /// Writes a string value in an array
     /// </summary>
     public void StringItem(string value) => _Writer.WriteElementString("item", value);
