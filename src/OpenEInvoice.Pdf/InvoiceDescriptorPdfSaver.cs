@@ -26,9 +26,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 
-using PdfSharp.Drawing;
-using PdfSharp.Pdf;
-using PdfSharp.Pdf.IO;
+using OpenEInvoice.Pdf.Engine;
 
 
 
@@ -117,6 +115,13 @@ internal static class InvoiceDescriptorPdfSaver
     } // !SaveAsync()
 
 
+    /// <summary>
+    /// Catalog entries of the source PDF that are kept: they describe the pages and need no other catalog entry.
+    /// Everything else (outlines, forms, JavaScript, open actions, old metadata and attachments) is dropped, as before with PDFsharp's page import.
+    /// </summary>
+    private static readonly string[] _KeptCatalogEntries = ["PageLabels", "Lang", "ViewerPreferences", "OCProperties", "Dests", "StructTreeRoot", "MarkInfo"];
+
+
     private static byte[] _CreateFacturXBytes(Stream pdfStream, MemoryStream xmlStream, ZUGFeRDVersion version, Profile profile, string invoiceFilename, string documentTitle = null, string documentDescription = null, string author = null, string password = null)
     {
         if (pdfStream == null)
@@ -129,128 +134,109 @@ internal static class InvoiceDescriptorPdfSaver
             throw new ArgumentNullException(nameof(xmlStream));
         }
 
-        PdfDocument inputDocument;
-        try
+        // the password only opens the source; the result is never encrypted, since PDF/A does not allow encryption
+        var source = PdfFile.Open(pdfStream, password);
+        var sourceCatalog = source.Catalog;
+        if (source.GetPages().Count == 0)
         {
-            if (!string.IsNullOrWhiteSpace(password))
+            throw new PdfFormatException("The PDF file has no pages");
+        }
+
+        var safeDocumentTitle = string.IsNullOrWhiteSpace(documentTitle) ? "Invoice" : documentTitle;
+        var safeDocumentDescription = string.IsNullOrWhiteSpace(documentDescription) ? "Invoice" : documentDescription;
+
+        var catalog = new PdfDictionary
+        {
+            ["Type"] = new PdfName("Catalog"),
+            ["Pages"] = sourceCatalog["Pages"]
+        };
+        foreach (var key in _KeptCatalogEntries)
+        {
+            if (sourceCatalog[key] != null)
             {
-                inputDocument = PdfReader.Open(pdfStream, password, PdfDocumentOpenMode.Import);
-            }
-            else
-            {
-                inputDocument = PdfReader.Open(pdfStream, PdfDocumentOpenMode.Import);
+                catalog[key] = sourceCatalog[key];
             }
         }
-        catch (Exception ex)
-        {
-            throw new SaveFailedException(ex);
-        }
 
-        var safeDocumentTitle = "Invoice";
-        if (!string.IsNullOrWhiteSpace(documentTitle))
-        {
-            safeDocumentTitle = documentTitle;
-        }
-
-        var safeDocumentDescription = "Invoice";
-        if (!string.IsNullOrWhiteSpace(documentDescription))
-        {
-            safeDocumentDescription = documentDescription;
-        }
-
-
-        var outputDocument = new PdfDocument();
-
-        try
-        {
-            outputDocument.Options.ManualXmpGeneration = true;
-        }
-        catch (MissingMethodException ex)
-        {
-            throw new SaveFailedException("Please reference PDFsharp-extended. This fork of PDFsharp is required for PDF/A generation", ex);
-        }
-
-        if (!string.IsNullOrWhiteSpace(password))
-        {
-            outputDocument.SecuritySettings.UserPassword = password;
-        }
-
-        for (var i = 0; i < inputDocument.PageCount; i++)
-        {
-            outputDocument.AddPage(inputDocument.Pages[i]);
-        }
-
-        var xmlChecksum = string.Empty;
-        byte[] xmlFileBytes = null;
+        var xmlFileBytes = xmlStream.ToArray();
+        string xmlChecksum;
 #pragma warning disable S4790 // /Params /CheckSum of an embedded file is an MD5 digest by definition (ISO 32000-1, 7.11.4), not a security feature
         using (var md5 = MD5.Create())
 #pragma warning restore S4790
-        {                
-            xmlStream.Seek(0, SeekOrigin.Begin);
-            xmlFileBytes = xmlStream.ToArray();
-
-            xmlStream.Seek(0, SeekOrigin.Begin);
-            var hashBytes = md5.ComputeHash(xmlStream);
-            xmlChecksum = BitConverter.ToString(hashBytes).Replace("-", "").ToUpperInvariant();
+        {
+            xmlChecksum = BitConverter.ToString(md5.ComputeHash(xmlFileBytes)).Replace("-", "").ToUpperInvariant();
         }
-
-        var xmlFileEncodedBytes = PdfSharp.Pdf.Filters.Filtering.FlateDecode.Encode(xmlFileBytes);
 
         // one timestamp (local time, whole seconds) for the info dictionary, the XMP metadata and the embedded file,
         // since PDF/A requires the info dictionary dates to match their XMP counterparts
         var dateTimeNow = DateTime.Now;
         dateTimeNow = dateTimeNow.AddTicks(-(dateTimeNow.Ticks % TimeSpan.TicksPerSecond));
+        var pdfDate = PdfString.FromAscii(_FormatPdfDateTime(dateTimeNow));
 
-        var xmlParamsDict = new PdfDictionary();
-        xmlParamsDict.Elements.Add("/CheckSum", new PdfLiteral($"<{xmlChecksum}>"));
-        xmlParamsDict.Elements.Add("/ModDate", new PdfString(_FormatPdfDateTime(dateTimeNow)));
-        xmlParamsDict.Elements.Add("/Size", new PdfInteger(xmlFileBytes.Length));
+        var embeddedFile = new PdfDictionary
+        {
+            ["Type"] = new PdfName("EmbeddedFile"),
+            ["Subtype"] = new PdfName("text/xml"),
+            ["Filter"] = new PdfName("FlateDecode"),
+            ["Params"] = new PdfDictionary
+            {
+                ["CheckSum"] = new PdfString(_HexToBytes(xmlChecksum), isHex: true),
+                ["ModDate"] = pdfDate,
+                ["Size"] = new PdfInteger(xmlFileBytes.Length)
+            },
+            StreamData = PdfFilters.Deflate(xmlFileBytes)
+        };
+        var embeddedFileReference = PdfReference.To(embeddedFile);
 
-
-
-        var fStreamDict = new PdfDictionary();
-        fStreamDict.CreateStream(xmlFileEncodedBytes);
-        fStreamDict.Elements.Add("/Filter", new PdfName("/FlateDecode"));
-        fStreamDict.Elements.Add("/Type", new PdfName("/EmbeddedFile"));
-        fStreamDict.Elements.Add("/Params", xmlParamsDict);
-        fStreamDict.Elements.Add("/Subtype", new PdfName("/text/xml"));
-        outputDocument.Internals.AddObject(fStreamDict);
-        string relationship = profile switch
+        var relationship = profile switch
         {
             Profile.Minimum or Profile.BasicWL => "Data",
             _ => "Alternative"
         };
 
-        var af0Dict = new PdfDictionary();
-        af0Dict.Elements.Add("/AFRelationship", new PdfName($"/{relationship}"));
-        af0Dict.Elements.Add("/Desc", new PdfString("Factur-X XML file"));
-        af0Dict.Elements.Add("/Type", new PdfName("/Filespec"));
-        af0Dict.Elements.Add("/F", new PdfString(invoiceFilename));
-        var af1Dict = new PdfDictionary();
-        af1Dict.Elements.Add("/F", fStreamDict.Reference);
-        af1Dict.Elements.Add("/UF", fStreamDict.Reference);
+        var fileSpecification = new PdfDictionary
+        {
+            ["Type"] = new PdfName("Filespec"),
+            ["F"] = PdfString.FromAscii(invoiceFilename),
+            ["UF"] = PdfString.FromText(invoiceFilename),
+            ["Desc"] = PdfString.FromText("Factur-X XML file"),
+            ["AFRelationship"] = new PdfName(relationship),
+            ["EF"] = new PdfDictionary
+            {
+                ["F"] = embeddedFileReference,
+                ["UF"] = embeddedFileReference
+            }
+        };
+        var fileSpecificationReference = PdfReference.To(fileSpecification);
+        catalog["AF"] = PdfReference.To(new PdfArray([fileSpecificationReference]));
 
-        af0Dict.Elements.Add("/EF", af1Dict);
-        af0Dict.Elements.Add("/UF", new PdfString(invoiceFilename));
-        outputDocument.Internals.AddObject(af0Dict);
+        var names = new PdfDictionary
+        {
+            ["EmbeddedFiles"] = new PdfDictionary
+            {
+                ["Names"] = new PdfArray([PdfString.FromAscii(invoiceFilename), fileSpecificationReference])
+            }
+        };
+        // named destinations of links on the pages
+        if (sourceCatalog.GetDictionary("Names")?["Dests"] is { } destinations)
+        {
+            names["Dests"] = destinations;
+        }
 
-        var afPdfArray = new PdfArray();
-        afPdfArray.Elements.Add(af0Dict.Reference);
-        outputDocument.Internals.AddObject(afPdfArray);
-        outputDocument.Internals.Catalog.Elements.Add("/AF", afPdfArray.Reference);
+        catalog["Names"] = names;
 
-
-        // PDFsharp keeps a producer that starts with its own product name and prefixes any other value,
-        // so the producer is set explicitly to the value that is actually written into the info dictionary
-        var producer = PdfSharp.PdfSharpProductVersionInformation.Creator;
-        outputDocument.Info.Creator = CreatorTool;
-        outputDocument.Info.Elements.SetString("/Producer", producer);
-        outputDocument.Info.CreationDate = dateTimeNow;
-        outputDocument.Info.ModificationDate = dateTimeNow;
+        var producer = _Producer();
+        var info = new PdfDictionary
+        {
+            ["Creator"] = PdfString.FromText(CreatorTool),
+            ["Producer"] = PdfString.FromText(producer),
+            ["CreationDate"] = pdfDate,
+            ["ModDate"] = pdfDate
+        };
         if (!string.IsNullOrWhiteSpace(author))
         {
             // PDF/A: /Author and dc:creator must be identical
-            outputDocument.Info.Author = author;
+            info["Author"] = PdfString.FromText(author);
         }
 
         // ZUGFeRD 1.0 names its profiles BASIC, COMFORT and EXTENDED; "EN 16931" only exists from ZUGFeRD 2.0 on
@@ -268,15 +254,14 @@ internal static class InvoiceDescriptorPdfSaver
             },
             _ => throw new ArgumentOutOfRangeException(nameof(version), "Unknown version")
         };
-        var metadataResource = "";
-        switch (version)
+        var metadataResource = version switch
         {
-            case ZUGFeRDVersion.Version1: metadataResource = "OpenEInvoice.Pdf.Resources.PdfMetadataTemplate-1.0.xml"; break;
-            case ZUGFeRDVersion.Version20: metadataResource = "OpenEInvoice.Pdf.Resources.PdfMetadataTemplate-2.0.xml"; break;
-            case ZUGFeRDVersion.Version23: metadataResource = "OpenEInvoice.Pdf.Resources.PdfMetadataTemplate-2.3.xml"; break;
-        }
+            ZUGFeRDVersion.Version1 => "OpenEInvoice.Pdf.Resources.PdfMetadataTemplate-1.0.xml",
+            ZUGFeRDVersion.Version20 => "OpenEInvoice.Pdf.Resources.PdfMetadataTemplate-2.0.xml",
+            _ => "OpenEInvoice.Pdf.Resources.PdfMetadataTemplate-2.3.xml"
+        };
 
-        var pdfMetadataTemplate = System.Text.Encoding.Default.GetString(_LoadEmbeddedResource(metadataResource));
+        var pdfMetadataTemplate = System.Text.Encoding.UTF8.GetString(_LoadEmbeddedResource(metadataResource));
         if (string.IsNullOrWhiteSpace(author))
         {
             // without an author, dc:creator is left out (the info dictionary has no /Author either)
@@ -296,141 +281,125 @@ internal static class InvoiceDescriptorPdfSaver
             .Replace("{{ConformanceLevel}}", conformanceLevelName);
 
         var metadataBytes = System.Text.Encoding.UTF8.GetBytes(xmpmeta);
-        if (metadataBytes[metadataBytes.Length - 1] == 0x0A) // remove trailing EOL
+        if (metadataBytes.Length > 0 && metadataBytes[metadataBytes.Length - 1] == 0x0A) // remove trailing EOL
         {
-            var trimmedMetadataBytes = new byte[metadataBytes.Length - 1];
-            Array.Copy(metadataBytes, trimmedMetadataBytes, trimmedMetadataBytes.Length); // remove eol marker
-            metadataBytes = trimmedMetadataBytes;
+            Array.Resize(ref metadataBytes, metadataBytes.Length - 1);
         }
-            
 
-        var metadataDictionary = new PdfDictionary();
-
-        metadataDictionary.CreateStream(metadataBytes);
-        metadataDictionary.Elements.Add("/Subtype", new PdfName("/XML"));
-        metadataDictionary.Elements.Add("/Type", new PdfName("/Metadata"));
-
-        outputDocument.Internals.AddObject(metadataDictionary);
-        outputDocument.Internals.Catalog.Elements.Add("/Metadata", metadataDictionary.Reference);
-
-        var namesPdfArray = new PdfArray();
-        namesPdfArray.Elements.Add(new PdfString(invoiceFilename));
-        namesPdfArray.Elements.Add(af0Dict.Reference);
-        var embeddedFilesDict = new PdfDictionary();
-        embeddedFilesDict.Elements.Add("/Names", namesPdfArray);
-        var namesDict = new PdfDictionary();
-        namesDict.Elements.Add("/EmbeddedFiles", embeddedFilesDict);
-        outputDocument.Internals.Catalog.Elements.Add("/Names", namesDict);
-
-        // MarkInfo
-        var markInfoDict = new PdfDictionary();
-        markInfoDict.Elements.Add("/Marked", new PdfBoolean(true));
-        outputDocument.Internals.Catalog.Elements.Add("/MarkInfo", markInfoDict);
-
-        // StructureRoot
-        var structTreeRoot = new PdfDictionary
+        // uncompressed, so that tools can find the XMP packet without parsing the PDF
+        catalog["Metadata"] = PdfReference.To(new PdfDictionary
         {
-            Elements =
-            {
-                ["/Type"] = new PdfName("/StructTreeRoot")
-            }
+            ["Type"] = new PdfName("Metadata"),
+            ["Subtype"] = new PdfName("XML"),
+            StreamData = metadataBytes
+        });
+
+        if (catalog["StructTreeRoot"] == null)
+        {
+            catalog["MarkInfo"] = new PdfDictionary { ["Marked"] = PdfBoolean.True };
+            catalog["StructTreeRoot"] = PdfReference.To(new PdfDictionary { ["Type"] = new PdfName("StructTreeRoot") });
+        }
+
+        var iccProfile = PdfReference.To(new PdfDictionary
+        {
+            ["N"] = new PdfInteger(3),
+            StreamData = _LoadEmbeddedResource("OpenEInvoice.Pdf.Resources.sRGB-IEC61966-2.1.icc")
+        });
+        var outputIntent = new PdfDictionary
+        {
+            ["Type"] = new PdfName("OutputIntent"),
+            ["S"] = new PdfName("GTS_PDFA1"),
+            ["OutputConditionIdentifier"] = PdfString.FromAscii("sRGB IEC61966-2.1"),
+            ["DestOutputProfile"] = iccProfile
         };
-        _ = new PdfDictionary
-        {
-            Elements =
-            {
-                ["/Type"] = new PdfName("/StructElem"),
-                ["/S"] = new PdfName("/Document"),
-                ["/P"] = structTreeRoot
-            }
-        };
-        outputDocument.Internals.Catalog.Elements.Add("/StructTreeRoot", structTreeRoot);
+        catalog["OutputIntents"] = new PdfArray([PdfReference.To(outputIntent)]);
 
-        // Profile
-        var rgbProfileDict = new PdfDictionary();
-        rgbProfileDict.CreateStream(_LoadEmbeddedResource("OpenEInvoice.Pdf.Resources.sRGB-IEC61966-2.1.icc"));
-        rgbProfileDict.Elements.Add("/N", new PdfInteger(3));
-        outputDocument.Internals.AddObject(rgbProfileDict);
+        _EmbedFonts(source);
 
-        var outputIntent0Dict = new PdfDictionary();
-        outputIntent0Dict.Elements.Add("/DestOutputProfile", rgbProfileDict.Reference);
-        outputIntent0Dict.Elements.Add("/OutputConditionIdentifier", new PdfString("sRGB IEC61966-2.1"));
-        outputIntent0Dict.Elements.Add("/S", new PdfName("/GTS_PDFA1"));
-        outputIntent0Dict.Elements.Add("/Type", new PdfName("/OutputIntent"));
-        outputDocument.Internals.AddObject(outputIntent0Dict);
-
-        var outputIntentsArray = new PdfArray();
-        outputIntentsArray.Elements.Add(outputIntent0Dict.Reference);
-        outputDocument.Internals.Catalog.Elements.Add("/OutputIntents", outputIntentsArray);
-
-        _EmbedFonts(outputDocument);
-
-        var memoryStream = new MemoryStream();
-        try
-        {
-            outputDocument.Save(memoryStream);
-        }
-        catch (Exception ex)
-        {
-            throw new SaveFailedException(ex);
-        }
-        memoryStream.Seek(0, SeekOrigin.Begin);
-        return memoryStream.ToArray();
+        return PdfWriter.Write(catalog, info, _NewFileId());
     } // !_CreateFacturXBytes()
 
 
-    private static void _EmbedFonts(PdfDocument pdfDocument)
+    /// <summary>The producer written to /Producer and pdf:Producer, which PDF/A requires to be identical</summary>
+    private static string _Producer()
+    {
+        var assemblyVersion = typeof(InvoiceDescriptorPdfSaver).Assembly.GetName().Version;
+        return assemblyVersion == null ? CreatorTool : $"{CreatorTool} {assemblyVersion.ToString(3)}";
+    } // !_Producer()
+
+
+    private static byte[] _NewFileId()
+    {
+#pragma warning disable S4790 // the file identifier only has to be unique, it is no security feature
+        using var md5 = MD5.Create();
+#pragma warning restore S4790
+        return md5.ComputeHash(Guid.NewGuid().ToByteArray());
+    } // !_NewFileId()
+
+
+    private static byte[] _HexToBytes(string hex)
+    {
+        var bytes = new byte[hex.Length / 2];
+        for (var i = 0; i < bytes.Length; i++)
+        {
+            bytes[i] = byte.Parse(hex.Substring(i * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        }
+
+        return bytes;
+    } // !_HexToBytes()
+
+
+    /// <summary>
+    /// PDF/A requires embedded fonts: fonts of the pages that are not embedded get the font file of the matching installed font
+    /// </summary>
+    private static void _EmbedFonts(PdfFile document)
     {
         var installedFonts = FontInfoProvider.GetInstalledFonts();
 
-        var processedDescriptors = new HashSet<int>();
+        var processedDescriptors = new HashSet<PdfObject>(PdfIdentityComparer.Instance);
 
-        for (var pageIndex = 0; pageIndex < pdfDocument.PageCount; pageIndex++)
+        foreach (var page in document.GetPages())
         {
-            var page = pdfDocument.Pages[pageIndex];
-            PdfDictionary resources = page.Resources;
-            if (resources == null || !resources.Elements.ContainsKey("/Font"))
+            var fonts = (PdfFile.GetInheritedAttribute(page, "Resources") as PdfDictionary)?.GetDictionary("Font");
+            if (fonts == null)
             {
                 continue;
             }
 
-            var fonts = resources.Elements.GetDictionary("/Font");
-            foreach (var fontKey in fonts.Elements.Keys)
+            foreach (var fontKey in fonts.Keys)
             {
-                var font = fonts.Elements.GetDictionary(fontKey);
-                if (font == null)
+                if (fonts.Get(fontKey) is not PdfDictionary font)
                 {
                     continue;
                 }
 
-                var fontDescriptor = font.Elements.GetDictionary("/FontDescriptor");
+                var fontDescriptor = font.GetDictionary("FontDescriptor");
                 if (fontDescriptor == null)
                 {
                     continue;
                 }
 
                 // skip if font data is already embedded
-                if (fontDescriptor.Elements.ContainsKey("/FontFile") ||
-                    fontDescriptor.Elements.ContainsKey("/FontFile2") ||
-                    fontDescriptor.Elements.ContainsKey("/FontFile3"))
+                if (fontDescriptor.ContainsKey("FontFile") ||
+                    fontDescriptor.ContainsKey("FontFile2") ||
+                    fontDescriptor.ContainsKey("FontFile3"))
                 {
                     continue;
                 }
 
                 // avoid processing the same descriptor referenced from multiple pages
-                if (fontDescriptor.Reference != null &&
-                    !processedDescriptors.Add(fontDescriptor.Reference.ObjectNumber))
+                if (!processedDescriptors.Add(fontDescriptor))
                 {
                     continue;
                 }
 
-                var baseFont = font.Elements.GetString("/BaseFont");
+                var baseFont = font.GetName("BaseFont");
                 if (string.IsNullOrWhiteSpace(baseFont))
                 {
                     continue;
                 }
 
-                baseFont = baseFont.Substring(baseFont.LastIndexOf('+') + 1).TrimStart('/');
+                baseFont = baseFont.Substring(baseFont.LastIndexOf('+') + 1);
                 if (string.IsNullOrWhiteSpace(baseFont))
                 {
                     continue;
@@ -449,23 +418,20 @@ internal static class InvoiceDescriptorPdfSaver
                 try
                 {
                     var fontFileBytes = File.ReadAllBytes(match.FilePath);
-                    var compressedBytes = PdfSharp.Pdf.Filters.Filtering.FlateDecode.Encode(fontFileBytes);
-
-                    var fontFileStream = new PdfDictionary();
-                    fontFileStream.CreateStream(compressedBytes);
-                    fontFileStream.Elements.Add("/Filter", new PdfName("/FlateDecode"));
-                    fontFileStream.Elements.Add("/Length1", new PdfInteger(fontFileBytes.Length));
-                    pdfDocument.Internals.AddObject(fontFileStream);
-
-                    fontDescriptor.Elements["/FontFile2"] = fontFileStream.Reference;
+                    fontDescriptor["FontFile2"] = PdfReference.To(new PdfDictionary
+                    {
+                        ["Filter"] = new PdfName("FlateDecode"),
+                        ["Length1"] = new PdfInteger(fontFileBytes.Length),
+                        StreamData = PdfFilters.Deflate(fontFileBytes)
+                    });
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     Debug.WriteLine($"Could not embed font '{fontFamily}' from '{match.FilePath}'. Exception: {ex}");
                 }
             }
         }
-    }
+    } // !_EmbedFonts()
 
 
     /// <summary>
@@ -485,7 +451,7 @@ internal static class InvoiceDescriptorPdfSaver
     /// Finds the installed font file that matches the given base font (e.g. "Arial-BoldMT", "Arial,Bold") and style.
     /// Candidates are tried from the most specific (full name including style) to the plain family name.
     /// </summary>
-    internal static InstalledFont _FindInstalledFont(List<InstalledFont> installedFonts, string baseFont, XFontStyleEx fontStyle)
+    internal static InstalledFont _FindInstalledFont(List<InstalledFont> installedFonts, string baseFont, PdfFontStyle fontStyle)
     {
         baseFont = baseFont.TrimStart('/');
         var fontFamily = baseFont.Split([',', '-'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
@@ -506,15 +472,15 @@ internal static class InvoiceDescriptorPdfSaver
         }
 
         var styleSuffix = string.Empty;
-        if (fontStyle.HasFlag(XFontStyleEx.Bold) && fontStyle.HasFlag(XFontStyleEx.Italic))
+        if (fontStyle.HasFlag(PdfFontStyle.Bold) && fontStyle.HasFlag(PdfFontStyle.Italic))
         {
             styleSuffix = " Bold Italic";
         }
-        else if (fontStyle.HasFlag(XFontStyleEx.Bold))
+        else if (fontStyle.HasFlag(PdfFontStyle.Bold))
         {
             styleSuffix = " Bold";
         }
-        else if (fontStyle.HasFlag(XFontStyleEx.Italic))
+        else if (fontStyle.HasFlag(PdfFontStyle.Italic))
         {
             styleSuffix = " Italic";
         }
@@ -544,9 +510,9 @@ internal static class InvoiceDescriptorPdfSaver
         return null;
     } // !_FindInstalledFont()
 
-    private static void _ExtractFontValues(string baseFont, PdfDictionary fontDict, out string fontFamily, out XFontStyleEx fontStyle)
+    private static void _ExtractFontValues(string baseFont, PdfDictionary fontDict, out string fontFamily, out PdfFontStyle fontStyle)
     {
-        fontStyle = XFontStyleEx.Regular;
+        fontStyle = PdfFontStyle.Regular;
 
         // Split by comma or hyphen to detect styles
         var fontParts = baseFont.Split([',', '-'], StringSplitOptions.RemoveEmptyEntries);
@@ -564,26 +530,22 @@ internal static class InvoiceDescriptorPdfSaver
             var stylePart = fontParts[1].ToLower();
             if (stylePart.IndexOf("bold", StringComparison.OrdinalIgnoreCase) > -1)
             {
-                fontStyle |= XFontStyleEx.Bold;
+                fontStyle |= PdfFontStyle.Bold;
             }
 
             if ((stylePart.IndexOf("italic", StringComparison.OrdinalIgnoreCase) > -1) ||
                 (stylePart.IndexOf("oblique", StringComparison.OrdinalIgnoreCase) > -1))
             {
-                fontStyle |= XFontStyleEx.Italic;
+                fontStyle |= PdfFontStyle.Italic;
             }
         }
 
         // Check FontDescriptor flags (if available)
-        if (fontDict.Elements.ContainsKey("/FontDescriptor"))
+        var flags = fontDict.GetDictionary("FontDescriptor")?.GetInteger("Flags");
+        if (flags.HasValue)
         {
-            var fontDescriptor = fontDict.Elements.GetDictionary("/FontDescriptor");
-            if (fontDescriptor.Elements.ContainsKey("/Flags"))
-            {
-                var flags = fontDescriptor.Elements.GetInteger("/Flags");
-                if ((flags & 0x40000) != 0) fontStyle |= XFontStyleEx.Bold;   // Bold flag
-                if ((flags & 0x40) != 0) fontStyle |= XFontStyleEx.Italic; // Italic flag (bit 7)
-            }
+            if ((flags.Value & 0x40000) != 0) fontStyle |= PdfFontStyle.Bold;   // ForceBold flag (bit 19)
+            if ((flags.Value & 0x40) != 0) fontStyle |= PdfFontStyle.Italic; // Italic flag (bit 7)
         }
     } // !_ExtractFontValues()
 

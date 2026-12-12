@@ -22,7 +22,10 @@
     <Version>18.0.1</Version>	
     <PackageReleaseNotes>First release as OpenEInvoice.Pdf, the community-maintained continuation of ZUGFeRD.PDF-csharp 18.0.1.
 * Breaking: package, assembly and namespace renamed from ZUGFeRD.PDF-csharp / s2industries.ZUGFeRD.PDF to OpenEInvoice.Pdf
-* PDF/A-3 metadata and font embedding fixes</PackageReleaseNotes>
+* PDF/A-3 metadata and font embedding fixes
+* No dependency on PDFsharp-extended any more: a built-in PDF engine reads and writes the files, so the package works next to any PDFsharp or MigraDoc version
+* Breaking: the password of SaveToPdf only opens the source PDF; the output is no longer encrypted, since PDF/A does not allow encryption
+* The structure tree (tags) of a tagged source PDF is kept; damaged source PDFs are repaired while reading</PackageReleaseNotes>
     <AssemblyName>OpenEInvoice.Pdf</AssemblyName>	
     <AssemblyVersion>18.0.1</AssemblyVersion>	
     <Description>PDF/A-3 support for OpenEInvoice: embed ZUGFeRD, Factur-X and XRechnung invoice XML into PDF files and read it back. OpenEInvoice is a community-maintained fork of ZUGFeRD-csharp by Stephan Stapel and is not affiliated with STwo Industries GmbH.</Description>
@@ -45,27 +48,21 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="PDFsharp-extended" Version="1.4.0" />
-    <!-- override vulnerable transitive version 8.0.1 from PDFsharp-extended (GHSA-2fmv-rv2c-59x7, GHSA-846f-f764-76mx) -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>	  
   </ItemGroup>
 
-	<!-- netstandard: minimal & stabil -->
-	<ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' &#xD;&#xA;                      Or '$(TargetFramework)' == 'netstandard2.1'">
-		<PackageReference Include="System.Text.Encoding.CodePages" Version="11.0.1" />
-	</ItemGroup>
-
-	<!-- .NET Framework -->
-	<ItemGroup Condition="'$(TargetFramework)' == 'net462' &#xD;&#xA;                      Or '$(TargetFramework)' == 'net480'">
-		<PackageReference Include="System.Text.Encoding.CodePages" Version="11.0.1" />
-	</ItemGroup>
+  <!-- CodePagesEncodingProvider for the Mac Roman name tables of installed fonts; .NET Core and later have it built in -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'netstandard2.1' Or '$(TargetFramework)' == 'net462' Or '$(TargetFramework)' == 'net480'">
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="11.0.1" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="OpenEInvoice.Pdf.Test" PublicKey="002400000480000094000000060200000024000052534131000400000100010081c1f498ffd755d92e3d0514c50e62fc59ca4a448c7d718564117c51e406b92035e0b2651f3cdf29a1207fcd85ab8a6be0d66e1b0fe3d9a1cbd1882dd7569c8320e17752bd835e74ef6a13c79592b864fcfb8507de5de60f470ea3b0ed8bf49ab0f09bd5b4be081a5964ab16791dd1f3b46e78ef5a355e783998b9be92a938f3" />
+    <!-- the Validator checks hybrid PDFs with the internal PDF engine -->
+    <InternalsVisibleTo Include="OpenEInvoice.Validator" PublicKey="00240000048000009400000006020000002400005253413100040000010001007dbe561ac28c0466bd76240ac682ae65440c2f0d526acf6b8b65d3461015511e4b71301542f187e1b7a90fda0c77a5ec36d08705a74554c28e8fb360bd4a9c0d4ce6ea691d57c066460b0d1ac95777b8c8378df5b6f35b3b9f9a225233300636a614f3ba3c3a49c501a9d3fa1d19cc59a6ce91997941ca395d217aa44636e5c8" />
   </ItemGroup>
 
   <ItemGroup>

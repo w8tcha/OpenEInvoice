@@ -101,7 +101,7 @@ public static class InvoicePdfProcessor
     /// <param name="format">The format of the embedded XML; must be CII</param>
     /// <param name="pdfSourceStream">The visual PDF of the invoice, readable</param>
     /// <param name="descriptor">The invoice</param>
-    /// <param name="password">The password to open a protected source PDF, which then also protects the output; null for none</param>
+    /// <param name="password">The user or owner password to open a protected source PDF; null for none. The output is never encrypted, since PDF/A does not allow encryption.</param>
     /// <exception cref="UnsupportedException">The profile or format cannot be embedded in a PDF</exception>
     /// <exception cref="SaveFailedException">The PDF could not be created</exception>
     public static async Task SaveToPdfAsync(Stream targetPdfStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
@@ -120,7 +120,7 @@ public static class InvoicePdfProcessor
     /// <param name="format">The format of the embedded XML; must be CII</param>
     /// <param name="pdfSourceStream">The visual PDF of the invoice, readable</param>
     /// <param name="descriptor">The invoice</param>
-    /// <param name="password">The password to open a protected source PDF, which then also protects the output; null for none</param>
+    /// <param name="password">The user or owner password to open a protected source PDF; null for none. The output is never encrypted, since PDF/A does not allow encryption.</param>
     /// <exception cref="UnsupportedException">The profile or format cannot be embedded in a PDF</exception>
     /// <exception cref="SaveFailedException">The PDF could not be created</exception>
     public static void SaveToPdf(Stream targetPdfStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
@@ -141,7 +141,7 @@ public static class InvoicePdfProcessor
     /// <param name="format">The format of the embedded XML; must be CII</param>
     /// <param name="pdfSourcePath">The path of the visual PDF of the invoice</param>
     /// <param name="descriptor">The invoice</param>
-    /// <param name="password">The password to open a protected source PDF, which then also protects the output; null for none</param>
+    /// <param name="password">The user or owner password to open a protected source PDF; null for none. The output is never encrypted, since PDF/A does not allow encryption.</param>
     /// <exception cref="UnsupportedException">The profile or format cannot be embedded in a PDF</exception>
     /// <exception cref="SaveFailedException">The PDF could not be created</exception>
     public static async Task SaveToPdfAsync(string targetPdfPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)
@@ -160,7 +160,7 @@ public static class InvoicePdfProcessor
     /// <param name="format">The format of the embedded XML; must be CII</param>
     /// <param name="pdfSourcePath">The path of the visual PDF of the invoice</param>
     /// <param name="descriptor">The invoice</param>
-    /// <param name="password">The password to open a protected source PDF, which then also protects the output; null for none</param>
+    /// <param name="password">The user or owner password to open a protected source PDF; null for none. The output is never encrypted, since PDF/A does not allow encryption.</param>
     /// <exception cref="UnsupportedException">The profile or format cannot be embedded in a PDF</exception>
     /// <exception cref="SaveFailedException">The PDF could not be created</exception>
     public static void SaveToPdf(string targetPdfPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)

@@ -25,9 +25,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
-using PdfSharp.Pdf;
-using PdfSharp.Pdf.Advanced;
-using PdfSharp.Pdf.IO;
+using OpenEInvoice.Pdf.Engine;
 
 namespace OpenEInvoice.Validator;
 
@@ -61,14 +59,14 @@ internal static partial class HybridPdfChecks
 
     internal static void Run(byte[] pdf, PdfAReport report)
     {
-        PdfDocument document;
+        PdfFile document;
         try
         {
-            document = PdfReader.Open(new MemoryStream(pdf, writable: false), PdfDocumentOpenMode.Import);
+            document = PdfFile.Open(pdf);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ex is PdfFormatException or PdfPasswordException or NotSupportedException or InvalidDataException)
         {
-            if (EncryptEntry().IsMatch(Latin1(pdf)))
+            if (ex is PdfPasswordException || EncryptEntry().IsMatch(Latin1(pdf)))
             {
                 _Add(report, FindingSeverity.Error, "PDF-ENCRYPTED", "The PDF is encrypted; PDF/A does not allow encryption.");
             }
@@ -80,31 +78,28 @@ internal static partial class HybridPdfChecks
             return;
         }
 
-        using (document)
+        if (document.IsEncrypted || EncryptEntry().IsMatch(Latin1(pdf)))
         {
-            if (document.SecuritySettings.IsEncrypted || EncryptEntry().IsMatch(Latin1(pdf)))
-            {
-                _Add(report, FindingSeverity.Error, "PDF-ENCRYPTED", "The PDF is encrypted; PDF/A does not allow encryption.");
-            }
-
-            if (!FileIdentifier().IsMatch(Latin1(pdf)))
-            {
-                _Add(report, FindingSeverity.Error, "PDFA-FILE-ID", "The file trailer has no file identifier (/ID), which PDF/A requires.");
-            }
-
-            var catalog = document.Internals.Catalog;
-            _CheckXmp(catalog, report);
-            _CheckOutputIntent(catalog, report);
-            _CheckActions(catalog, report);
-            _CheckFonts(document, report);
-            _CheckEmbeddedInvoice(catalog, report);
+            _Add(report, FindingSeverity.Error, "PDF-ENCRYPTED", "The PDF is encrypted; PDF/A does not allow encryption.");
         }
+
+        if (!FileIdentifier().IsMatch(Latin1(pdf)))
+        {
+            _Add(report, FindingSeverity.Error, "PDFA-FILE-ID", "The file trailer has no file identifier (/ID), which PDF/A requires.");
+        }
+
+        var catalog = document.Catalog;
+        _CheckXmp(catalog, report);
+        _CheckOutputIntent(catalog, report);
+        _CheckActions(catalog, report);
+        _CheckFonts(document, report);
+        _CheckEmbeddedInvoice(catalog, report);
     } // !Run()
 
     private static void _CheckXmp(PdfDictionary catalog, PdfAReport report)
     {
-        var metadata = Deref(catalog.Elements["/Metadata"]) as PdfDictionary;
-        if (metadata?.Stream == null)
+        var metadata = catalog.Get("Metadata") as PdfDictionary;
+        if (metadata?.IsStream != true)
         {
             _Add(report, FindingSeverity.Error, "PDFA-XMP", "The document has no XMP metadata stream (/Metadata in the catalog), which PDF/A requires.");
             return;
@@ -114,7 +109,7 @@ internal static partial class HybridPdfChecks
         try
         {
             var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
-            using var reader = XmlReader.Create(new MemoryStream(metadata.Stream.UnfilteredValue, writable: false), settings);
+            using var reader = XmlReader.Create(new MemoryStream(_Decode(metadata), writable: false), settings);
             xmp = XDocument.Load(reader);
         }
         catch (XmlException ex)
@@ -201,14 +196,14 @@ internal static partial class HybridPdfChecks
 
     private static void _CheckOutputIntent(PdfDictionary catalog, PdfAReport report)
     {
-        var intents = Deref(catalog.Elements["/OutputIntents"]) as PdfArray;
-        var pdfA = intents?.Elements.Select(Deref).OfType<PdfDictionary>()
-            .FirstOrDefault(d => d.Elements.GetName("/S") == "/GTS_PDFA1");
+        var intents = catalog.Get("OutputIntents") as PdfArray;
+        var pdfA = intents?.Items.Select(Deref).OfType<PdfDictionary>()
+            .FirstOrDefault(d => d.GetName("S") == "GTS_PDFA1");
         if (pdfA == null)
         {
             _Add(report, FindingSeverity.Warning, "PDFA-OUTPUTINTENT", "The document has no PDF/A output intent (/OutputIntents with /S /GTS_PDFA1); PDF/A requires one as soon as device-dependent colours are used.");
         }
-        else if (Deref(pdfA.Elements["/DestOutputProfile"]) is not PdfDictionary)
+        else if (pdfA.Get("DestOutputProfile") is not PdfDictionary)
         {
             _Add(report, FindingSeverity.Error, "PDFA-OUTPUTINTENT", "The PDF/A output intent has no ICC profile (/DestOutputProfile).");
         }
@@ -216,30 +211,30 @@ internal static partial class HybridPdfChecks
 
     private static void _CheckActions(PdfDictionary catalog, PdfAReport report)
     {
-        var names = Deref(catalog.Elements["/Names"]) as PdfDictionary;
-        if (names?.Elements.ContainsKey("/JavaScript") == true)
+        var names = catalog.Get("Names") as PdfDictionary;
+        if (names?.ContainsKey("JavaScript") == true)
         {
             _Add(report, FindingSeverity.Error, "PDFA-JAVASCRIPT", "The document contains JavaScript (/Names /JavaScript), which PDF/A does not allow.");
         }
 
-        if (Deref(catalog.Elements["/OpenAction"]) is PdfDictionary openAction && openAction.Elements.GetName("/S") == "/JavaScript")
+        if (catalog.Get("OpenAction") is PdfDictionary openAction && openAction.GetName("S") == "JavaScript")
         {
             _Add(report, FindingSeverity.Error, "PDFA-JAVASCRIPT", "The document runs JavaScript when it is opened (/OpenAction), which PDF/A does not allow.");
         }
 
-        if (catalog.Elements.ContainsKey("/AA"))
+        if (catalog.ContainsKey("AA"))
         {
             _Add(report, FindingSeverity.Error, "PDFA-ACTIONS", "The document catalog has additional actions (/AA), which PDF/A does not allow.");
         }
     } // !_CheckActions()
 
-    private static void _CheckFonts(PdfDocument document, PdfAReport report)
+    private static void _CheckFonts(PdfFile document, PdfAReport report)
     {
         var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
         var reported = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var page in document.Pages)
+        foreach (var page in document.GetPages())
         {
-            _CheckResources(Deref(page.Elements["/Resources"]) as PdfDictionary, visited, reported, report);
+            _CheckResources(PdfFile.GetInheritedAttribute(page, "Resources") as PdfDictionary, visited, reported, report);
         }
     } // !_CheckFonts()
 
@@ -250,13 +245,13 @@ internal static partial class HybridPdfChecks
             return;
         }
 
-        if (Deref(resources.Elements["/Font"]) is PdfDictionary fonts)
+        if (resources.Get("Font") is PdfDictionary fonts)
         {
-            foreach (var key in fonts.Elements.Keys)
+            foreach (var key in fonts.Keys)
             {
-                if (Deref(fonts.Elements[key]) is PdfDictionary font && visited.Add(font) && !_IsEmbedded(font))
+                if (fonts.Get(key) is PdfDictionary font && visited.Add(font) && !_IsEmbedded(font))
                 {
-                    var name = font.Elements.GetName("/BaseFont").TrimStart('/');
+                    var name = font.GetName("BaseFont") ?? string.Empty;
                     if (reported.Add(name))
                     {
                         _Add(report, FindingSeverity.Error, "PDFA-FONT", $"The font '{name}' is not embedded; PDF/A requires all fonts to be embedded.");
@@ -266,13 +261,13 @@ internal static partial class HybridPdfChecks
         }
 
         // form XObjects and Type 3 glyph procedures have their own resources
-        if (Deref(resources.Elements["/XObject"]) is PdfDictionary xObjects)
+        if (resources.Get("XObject") is PdfDictionary xObjects)
         {
-            foreach (var key in xObjects.Elements.Keys)
+            foreach (var key in xObjects.Keys)
             {
-                if (Deref(xObjects.Elements[key]) is PdfDictionary xObject && xObject.Elements.GetName("/Subtype") == "/Form")
+                if (xObjects.Get(key) is PdfDictionary xObject && xObject.GetName("Subtype") == "Form")
                 {
-                    _CheckResources(Deref(xObject.Elements["/Resources"]) as PdfDictionary, visited, reported, report);
+                    _CheckResources(xObject.Get("Resources") as PdfDictionary, visited, reported, report);
                 }
             }
         }
@@ -280,33 +275,33 @@ internal static partial class HybridPdfChecks
 
     private static bool _IsEmbedded(PdfDictionary font)
     {
-        var subtype = font.Elements.GetName("/Subtype");
-        if (subtype == "/Type3")
+        var subtype = font.GetName("Subtype");
+        if (subtype == "Type3")
         {
             return true; // glyphs are content streams
         }
 
-        if (subtype == "/Type0")
+        if (subtype == "Type0")
         {
-            var descendants = Deref(font.Elements["/DescendantFonts"]) as PdfArray;
-            font = descendants?.Elements.Select(Deref).OfType<PdfDictionary>().FirstOrDefault() ?? font;
+            var descendants = font.Get("DescendantFonts") as PdfArray;
+            font = descendants?.Items.Select(Deref).OfType<PdfDictionary>().FirstOrDefault() ?? font;
         }
 
-        var descriptor = Deref(font.Elements["/FontDescriptor"]) as PdfDictionary;
+        var descriptor = font.Get("FontDescriptor") as PdfDictionary;
         return descriptor != null
-            && (descriptor.Elements.ContainsKey("/FontFile") || descriptor.Elements.ContainsKey("/FontFile2") || descriptor.Elements.ContainsKey("/FontFile3"));
+            && (descriptor.ContainsKey("FontFile") || descriptor.ContainsKey("FontFile2") || descriptor.ContainsKey("FontFile3"));
     } // !_IsEmbedded()
 
     private static void _CheckEmbeddedInvoice(PdfDictionary catalog, PdfAReport report)
     {
-        var associated = (Deref(catalog.Elements["/AF"]) as PdfArray)?.Elements.Select(Deref).OfType<PdfDictionary>().ToList() ?? [];
+        var associated = (catalog.Get("AF") as PdfArray)?.Items.Select(Deref).OfType<PdfDictionary>().ToList() ?? [];
         if (associated.Count == 0)
         {
             _Add(report, FindingSeverity.Error, "FX-AF", "The document catalog has no associated files (/AF), so the invoice XML is not attached as PDF/A-3 requires.");
             return;
         }
 
-        static string Name(PdfDictionary spec) => spec.Elements.GetString("/UF") is { Length: > 0 } uf ? uf : spec.Elements.GetString("/F");
+        static string Name(PdfDictionary spec) => spec.GetText("UF") is { Length: > 0 } uf ? uf : spec.GetText("F") ?? string.Empty;
         var invoice = report.InvoiceFileName != null
             ? associated.FirstOrDefault(s => string.Equals(Name(s), report.InvoiceFileName, StringComparison.Ordinal))
             : associated.FirstOrDefault(s => Name(s).EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
@@ -321,12 +316,12 @@ internal static partial class HybridPdfChecks
         }
 
         var name = Name(invoice);
-        if (!invoice.Elements.ContainsKey("/F") || !invoice.Elements.ContainsKey("/UF"))
+        if (!invoice.ContainsKey("F") || !invoice.ContainsKey("UF"))
         {
             _Add(report, FindingSeverity.Error, "FX-FILESPEC", $"The file specification of {name} must have both /F and /UF.");
         }
 
-        var relationship = invoice.Elements.GetName("/AFRelationship").TrimStart('/');
+        var relationship = invoice.GetName("AFRelationship") ?? string.Empty;
         if (relationship.Length == 0)
         {
             _Add(report, FindingSeverity.Error, "FX-AF-RELATIONSHIP", $"The file specification of {name} has no /AFRelationship, which PDF/A-3 requires.");
@@ -340,15 +335,15 @@ internal static partial class HybridPdfChecks
             _Add(report, FindingSeverity.Warning, "FX-AF-RELATIONSHIP", $"The /AFRelationship of {name} is {relationship}; for MINIMUM and BASIC WL, which are not complete invoices, Factur-X recommends Data.");
         }
 
-        var embeddedFiles = Deref(invoice.Elements["/EF"]) as PdfDictionary;
-        var stream = (Deref(embeddedFiles?.Elements["/UF"]) ?? Deref(embeddedFiles?.Elements["/F"])) as PdfDictionary;
-        if (stream?.Stream == null)
+        var embeddedFiles = invoice.Get("EF") as PdfDictionary;
+        var stream = (embeddedFiles?.Get("UF") ?? embeddedFiles?.Get("F")) as PdfDictionary;
+        if (stream?.IsStream != true)
         {
             _Add(report, FindingSeverity.Error, "FX-EMBEDDED", $"The file specification of {name} has no embedded file stream (/EF).");
             return;
         }
 
-        var mime = stream.Elements.GetName("/Subtype").TrimStart('/').Replace("#2F", "/", StringComparison.OrdinalIgnoreCase);
+        var mime = stream.GetName("Subtype") ?? string.Empty;
         if (mime.Length == 0)
         {
             _Add(report, FindingSeverity.Error, "FX-EMBEDDED-SUBTYPE", $"The embedded file {name} has no MIME type (/Subtype), which PDF/A-3 requires.");
@@ -358,7 +353,7 @@ internal static partial class HybridPdfChecks
             _Add(report, FindingSeverity.Warning, "FX-EMBEDDED-SUBTYPE", $"The MIME type of {name} is {mime}, expected text/xml.");
         }
 
-        if (Deref(stream.Elements["/Params"]) is not PdfDictionary parameters || !parameters.Elements.ContainsKey("/ModDate"))
+        if (stream.Get("Params") is not PdfDictionary parameters || !parameters.ContainsKey("ModDate"))
         {
             _Add(report, FindingSeverity.Warning, "FX-EMBEDDED-MODDATE", $"The embedded file {name} has no modification date (/Params /ModDate).");
         }
@@ -368,13 +363,13 @@ internal static partial class HybridPdfChecks
             _Add(report, FindingSeverity.Warning, "FX-NAMES", $"{name} is not listed in the embedded files name tree (/Names /EmbeddedFiles), so some PDF viewers do not show it as attachment.");
         }
 
-        _CompareConformanceLevel(stream.Stream.UnfilteredValue, name, report);
+        _CompareConformanceLevel(_Decode(stream), name, report);
     } // !_CheckEmbeddedInvoice()
 
     private static bool _InEmbeddedFilesTree(PdfDictionary catalog, PdfDictionary fileSpec)
     {
-        var names = Deref(catalog.Elements["/Names"]) as PdfDictionary;
-        var root = Deref(names?.Elements["/EmbeddedFiles"]) as PdfDictionary;
+        var names = catalog.Get("Names") as PdfDictionary;
+        var root = names?.Get("EmbeddedFiles") as PdfDictionary;
         var stack = new Stack<PdfDictionary>();
         if (root != null)
         {
@@ -390,12 +385,12 @@ internal static partial class HybridPdfChecks
                 continue;
             }
 
-            if (Deref(node.Elements["/Names"]) is PdfArray pairs && pairs.Elements.Select(Deref).Any(v => ReferenceEquals(v, fileSpec)))
+            if (node.Get("Names") is PdfArray pairs && pairs.Items.Select(Deref).Any(v => ReferenceEquals(v, fileSpec)))
             {
                 return true;
             }
 
-            foreach (var kid in (Deref(node.Elements["/Kids"]) as PdfArray)?.Elements.Select(Deref).OfType<PdfDictionary>() ?? [])
+            foreach (var kid in (node.Get("Kids") as PdfArray)?.Items.Select(Deref).OfType<PdfDictionary>() ?? [])
             {
                 stack.Push(kid);
             }
@@ -457,7 +452,20 @@ internal static partial class HybridPdfChecks
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     } // !_XmpValue()
 
-    internal static PdfItem? Deref(PdfItem? item) => item is PdfReference reference ? reference.Value : item;
+    internal static PdfObject? Deref(PdfObject? item) => item?.Resolve();
+
+    /// <summary>The decoded stream data; the raw data if a filter is not supported or the data is damaged</summary>
+    private static byte[] _Decode(PdfDictionary stream)
+    {
+        try
+        {
+            return stream.DecodeStream();
+        }
+        catch (Exception ex) when (ex is NotSupportedException or InvalidDataException)
+        {
+            return stream.StreamData;
+        }
+    } // !_Decode()
 
     private static string Latin1(byte[] bytes) => Encoding.Latin1.GetString(bytes);
 

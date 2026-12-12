@@ -17,19 +17,18 @@
  * under the License.
  */
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using PdfSharp.Pdf;
-using PdfSharp.Pdf.Advanced;
-using PdfSharp.Pdf.IO;
-using static PdfSharp.Pdf.PdfDictionary;
+using OpenEInvoice.Pdf.Engine;
 
 namespace OpenEInvoice.Pdf;
 
 internal static class InvoiceDescriptorPdfLoader
 {
+    private static readonly string[] _PotentialFilenames = ["zugferd.xml", "zugferd-invoice.xml", "factur-x.xml", "xrechnung.xml"];
+
+
     internal static Task<InvoiceDescriptor> LoadAsync(Stream pdfStream)
     {
         var result = _Load(pdfStream);
@@ -52,27 +51,12 @@ internal static class InvoiceDescriptorPdfLoader
 
     private static InvoiceDescriptor _Load(Stream pdfStream)
     {
-        using var pdfDocument = PdfReader.Open(pdfStream, PdfDocumentOpenMode.Import);
-        return _LoadXml(pdfDocument);
-    } // !_Load()
-
-
-    // null means "no embedded invoice", which differs from an empty file
-#pragma warning disable S1168
-    internal static byte[] ExtractXml(Stream pdfStream)
-    {
-        using var pdfDocument = PdfReader.Open(pdfStream, PdfDocumentOpenMode.Import);
-        if (!pdfDocument.Internals.Catalog.Elements.ContainsKey("/AF"))
+        var document = PdfFile.Open(pdfStream);
+        if (document.Catalog["AF"] == null)
         {
-            return null;
+            throw new InvalidDataException("Could not find PDF Element AF containing the invoice");
         }
 
-        return _ReadXmlBytes(pdfDocument);
-    } // !ExtractXml()
-
-
-    private static InvoiceDescriptor _LoadXml(PdfDocument document)
-    {
         var bytes = _ReadXmlBytes(document);
         if (bytes == null)
         {
@@ -81,10 +65,24 @@ internal static class InvoiceDescriptorPdfLoader
 
         var ms = new MemoryStream(bytes, writable: false);
         return InvoiceDescriptor.Load(ms);
-    } // !_LoadXml()
+    } // !_Load()
 
 
-    private static byte[] _ReadXmlBytes(PdfDocument document)
+    // null means "no embedded invoice", which differs from an empty file
+#pragma warning disable S1168
+    internal static byte[] ExtractXml(Stream pdfStream)
+    {
+        var document = PdfFile.Open(pdfStream);
+        if (document.Catalog["AF"] == null)
+        {
+            return null;
+        }
+
+        return _ReadXmlBytes(document);
+    } // !ExtractXml()
+
+
+    private static byte[] _ReadXmlBytes(PdfFile document)
     {
         var stream = _GetEmbeddedXmlStream(document);
         if (stream == null)
@@ -93,22 +91,9 @@ internal static class InvoiceDescriptorPdfLoader
         }
 #pragma warning restore S1168
 
-        byte[] bytes;
-        // TryUnfilter() is marked obsolete in favor of TryUncompress(), but TryUncompress()
-        // cannot decode some embedded invoices (see LoadTests.BasicLoadFileWithNonLowerXMLName)
-#pragma warning disable CS0618
-        if (stream.TryUnfilter())
-#pragma warning restore CS0618
-        {
-            bytes = stream.Value;
-        }
-        else
-        {
-            var flate = new PdfSharp.Pdf.Filters.FlateDecode();
-            bytes = flate.Decode(stream.Value, new PdfSharp.Pdf.Filters.FilterParms(null));
-        }
+        var bytes = stream.DecodeStream();
 
-        // UTF-8 BOM sauber entfernen
+        // remove a UTF-8 byte order mark
         if (bytes.Length >= 3 &&
             bytes[0] == 0xEF &&
             bytes[1] == 0xBB &&
@@ -123,74 +108,36 @@ internal static class InvoiceDescriptorPdfLoader
     } // !_ReadXmlBytes()
 
 
-    private static PdfStream _GetEmbeddedXmlStream(PdfDocument document, string xmlFileName = null)
+    /// <summary>
+    /// The embedded file stream of the first associated file (/AF) whose name is one of the invoice file names
+    /// </summary>
+    private static PdfDictionary _GetEmbeddedXmlStream(PdfFile document)
     {
-        var potentialFilenames = new List<string>() { "zugferd.xml", "zugferd-invoice.xml", "factur-x.xml", "xrechnung.xml" };
-        if (!string.IsNullOrWhiteSpace(xmlFileName))
+        if (document.Catalog.Get("AF") is not PdfArray associatedFiles)
         {
-            potentialFilenames.Add(xmlFileName);
-            potentialFilenames = [.. potentialFilenames.Distinct()];
+            return null;
         }
 
-        if (!document.Internals.Catalog.Elements.ContainsKey("/AF"))
+        for (var i = 0; i < associatedFiles.Count; i++)
         {
-            throw new InvalidDataException($"Could not find PDF Element AF containing {xmlFileName}");
-        }
-
-        var element = document.Internals.Catalog.Elements["/AF"];
-
-        if (element is PdfReference objectReference)
-        {
-            element = objectReference.Value;
-        }
-
-
-        if (element is PdfArray xObject)
-        {
-            foreach (var pdfElement in xObject.Elements)
+            // file specifications are usually referenced, but may also be stored directly in the array
+            if (associatedFiles.Get(i) is not PdfDictionary fileSpecification || fileSpecification.GetDictionary("EF") is not { } embeddedFiles)
             {
-                // file specifications are usually referenced, but may also be stored directly in the array
-                var dict = pdfElement switch
-                {
-                    PdfReference reference => reference.Value as PdfDictionary,
-                    PdfDictionary directDict => directDict,
-                    _ => null
-                };
-                if (dict == null)
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                if (dict.Elements.ContainsKey("/EF") && dict.Elements.ContainsKey("/F"))
-                {
-                    var filename = dict.Elements["/F"] as PdfString;
+            var filename = fileSpecification.GetText("F");
+            if (string.IsNullOrWhiteSpace(filename) || !_PotentialFilenames.Any(name => name.Equals(filename, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
 
-                    if (string.IsNullOrWhiteSpace(filename?.Value) || !potentialFilenames.Any(pfn => pfn.Equals(filename.Value, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        continue;
-                    }
-
-
-                    var efElement = dict.Elements["/EF"];
-
-                    // the element might not be present directly, but be a reference only.
-                    // Thus we have to iterate the references
-                    while (efElement is PdfReference)
-                    {
-                        var efReference = efElement as PdfReference;
-                        efElement = document.Internals.GetObject(efReference.ObjectID);
-                    }
-
-                    var efDict = efElement as PdfDictionary;
-
-                    if (efDict.Elements["/F"] is PdfReference fDict)
-                    {
-                        var embeded = fDict.Value as PdfDictionary;
-                        return embeded.Stream;
-                    }
-                }
-            } // !foreach(pdfElement)
+            if ((embeddedFiles.GetDictionary("F") ?? embeddedFiles.GetDictionary("UF")) is { IsStream: true } stream)
+            {
+                return stream;
+            }
         }
+
         return null;
     } // !_GetEmbeddedXmlStream()
 }

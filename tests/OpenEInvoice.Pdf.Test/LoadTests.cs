@@ -66,6 +66,6 @@ public sealed class LoadTests : TestBase
 
         Assert.IsFalse(string.IsNullOrWhiteSpace(ex.Source));
         Assert.IsTrue(ex.Source.Equals("OpenEInvoice.Pdf"));
-        Assert.IsTrue(ex.Message.Trim().Equals("Could not find PDF Element AF containing"));
+        Assert.StartsWith("Could not find PDF Element AF", ex.Message);
     } // BasicLoadPdfFileWithPassword()
 }

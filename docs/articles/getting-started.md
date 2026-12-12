@@ -230,7 +230,7 @@ stream.Close();
 
 
 # Working with ZUGFeRD PDF files
-The OpenEInvoice component has a sister component (OpenEInvoice.Pdf) which relies on [PDFSharp](https://github.com/empira/PDFsharp) to read and write PDF files.
+The OpenEInvoice component has a sister component (OpenEInvoice.Pdf) that reads and writes the PDF files with its own built-in PDF engine. It has no dependency on a PDF library, so it works next to any version of PDFsharp, PdfSharpCore, MigraDoc or another PDF library your project uses to create the visual invoice.
 
 Download the package here:
 
@@ -256,4 +256,6 @@ await InvoicePdfProcessor.SaveToPdfAsync("zugferd-invoice.pdf", ZUGFeRDVersion.V
 // alternatively, you can invoke the function in synchronous manner:
 InvoicePdfProcessor.SaveToPdf("zugferd-invoice.pdf", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, "input-invoice.pdf", descriptor);
 ```
+
+If the source PDF is password protected, pass its user or owner password as `password`. The password only opens the source: the ZUGFeRD PDF itself is written without encryption, since PDF/A does not allow encryption.
 

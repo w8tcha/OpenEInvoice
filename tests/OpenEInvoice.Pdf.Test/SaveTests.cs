@@ -67,10 +67,6 @@ public sealed class SaveTests : TestBase
         var descriptor = InvoiceProvider.CreateInvoice();
         await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
 
-        // very basic test
-        var result = await File.ReadAllTextAsync(targetPath);
-        Assert.IsTrue(result.Contains("/FontFile") || result.Contains("/FontFile2") || result.Contains("/FontFile3"));
-
         // load fonts using PDFsharp
         // every font should have its font file embedded
         var fontAppeareanceCount = new Dictionary<string, int>();
@@ -244,13 +240,29 @@ public sealed class SaveTests : TestBase
         const string password = "SecretPassw.rd";
         await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor, password: password);
 
-        // the output stays encrypted and InvoicePdfProcessor cannot load encrypted PDFs, so check with PDFsharp directly
-        Assert.ThrowsExactly<PdfReaderException>(() => PdfReader.Open(targetPath));
+        // the password only opens the source: PDF/A does not allow encryption, so the output is not encrypted
+        Assert.DoesNotContain("/Encrypt", System.Text.Encoding.Latin1.GetString(await File.ReadAllBytesAsync(targetPath)));
 
-        using var document = PdfReader.Open(targetPath, password);
+        using var document = PdfReader.Open(targetPath);
         Assert.IsGreaterThan(0, document.Pages.Count);
         Assert.IsTrue(document.Internals.Catalog.Elements.ContainsKey("/AF"), "Invoice is not attached as associated file.");
+
+        var loaded = await InvoicePdfProcessor.LoadFromPdfAsync(targetPath);
+        Assert.AreEqual(descriptor.InvoiceNo, loaded.InvoiceNo);
     } // !TestFileWithPassword()
+
+
+    /// <summary>
+    /// /F and /UF of the file specification of the embedded invoice; read with PDFsharp, since the dictionaries are in compressed object streams
+    /// </summary>
+    private static void _AssertFileSpecificationNames(byte[] pdf, string expectedFilename)
+    {
+        using var document = PdfReader.Open(new MemoryStream(pdf), PdfDocumentOpenMode.Import);
+        var fileSpecification = (document.Internals.Catalog.Elements.GetArray("/AF")?.Elements[0] as PdfReference)?.Value as PdfDictionary;
+        Assert.IsNotNull(fileSpecification);
+        Assert.AreEqual(expectedFilename, fileSpecification.Elements.GetString("/F"));
+        Assert.AreEqual(expectedFilename, fileSpecification.Elements.GetString("/UF"));
+    } // !_AssertFileSpecificationNames()
 
 
     [TestMethod]
@@ -269,8 +281,7 @@ public sealed class SaveTests : TestBase
         var pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
 
         var designatedFilename = "ZUGFeRD-invoice.xml";
-        Assert.Contains($"/F({designatedFilename})", pdfRawString);
-        Assert.Contains($"/UF({designatedFilename})", pdfRawString);
+        _AssertFileSpecificationNames(targetStream.ToArray(), designatedFilename);
         Assert.Contains($"<zf:DocumentFileName>{designatedFilename}</zf:DocumentFileName>", pdfRawString);
         Assert.Contains($"<zf:Version>1.0</zf:Version>", pdfRawString);
     } // !TestFileWithPassword()
@@ -292,8 +303,7 @@ public sealed class SaveTests : TestBase
         var pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
 
         var designatedFilename = "zugferd-invoice.xml";
-        Assert.Contains($"/F({designatedFilename})", pdfRawString);
-        Assert.Contains($"/UF({designatedFilename})", pdfRawString);
+        _AssertFileSpecificationNames(targetStream.ToArray(), designatedFilename);
         Assert.Contains($"<zf:DocumentFileName>{designatedFilename}</zf:DocumentFileName>", pdfRawString);
         Assert.Contains($"<zf:Version>1.0</zf:Version>", pdfRawString);
     } // !TestFileWithPassword()
@@ -315,8 +325,7 @@ public sealed class SaveTests : TestBase
         var pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
 
         var designatedFilename = "factur-x.xml";
-        Assert.Contains($"/F({designatedFilename})", pdfRawString);
-        Assert.Contains($"/UF({designatedFilename})", pdfRawString);
+        _AssertFileSpecificationNames(targetStream.ToArray(), designatedFilename);
         Assert.Contains($"<fx:DocumentFileName>{designatedFilename}</fx:DocumentFileName>", pdfRawString);
         Assert.Contains($"<fx:Version>1.0</fx:Version>", pdfRawString);
     } // !TestSaveFilenameVersion23()
@@ -338,8 +347,7 @@ public sealed class SaveTests : TestBase
         var pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
 
         var designatedFilename = "xrechnung.xml";
-        Assert.Contains($"/F({designatedFilename})", pdfRawString);
-        Assert.Contains($"/UF({designatedFilename})", pdfRawString);
+        _AssertFileSpecificationNames(targetStream.ToArray(), designatedFilename);
         Assert.Contains($"<fx:DocumentFileName>{designatedFilename}</fx:DocumentFileName>", pdfRawString);
         Assert.Contains($"<fx:Version>3.0</fx:Version>", pdfRawString);
     } // !TestFileWithPassword()

@@ -149,17 +149,17 @@ public sealed class ReviewFixPdfTests : TestBase
 
 
     [TestMethod]
-    [DataRow("Arial-BoldMT", XFontStyleEx.Bold, "arialbd.ttf")]
-    [DataRow("Arial,Bold", XFontStyleEx.Bold, "arialbd.ttf")]
-    [DataRow("Arial-BoldItalicMT", XFontStyleEx.BoldItalic, "arialbi.ttf")]
-    [DataRow("Arial-ItalicMT", XFontStyleEx.Italic, "ariali.ttf")]
-    [DataRow("ArialMT", XFontStyleEx.Regular, "arial.ttf")]
-    [DataRow("/Arial", XFontStyleEx.Regular, "arial.ttf")]
-    [DataRow("Times-Roman", XFontStyleEx.Regular, "times.ttf")]
-    [DataRow("Times-Bold", XFontStyleEx.Bold, "timesbd.ttf")]
-    [DataRow("TimesNewRomanPSMT", XFontStyleEx.Regular, "times.ttf")]
-    [DataRow("Courier-Bold", XFontStyleEx.Bold, "courbd.ttf")]
-    public void FindInstalledFontRespectsStyle(string baseFont, XFontStyleEx style, string expectedFile)
+    [DataRow("Arial-BoldMT", (int)PdfFontStyle.Bold, "arialbd.ttf")]
+    [DataRow("Arial,Bold", (int)PdfFontStyle.Bold, "arialbd.ttf")]
+    [DataRow("Arial-BoldItalicMT", (int)PdfFontStyle.BoldItalic, "arialbi.ttf")]
+    [DataRow("Arial-ItalicMT", (int)PdfFontStyle.Italic, "ariali.ttf")]
+    [DataRow("ArialMT", (int)PdfFontStyle.Regular, "arial.ttf")]
+    [DataRow("/Arial", (int)PdfFontStyle.Regular, "arial.ttf")]
+    [DataRow("Times-Roman", (int)PdfFontStyle.Regular, "times.ttf")]
+    [DataRow("Times-Bold", (int)PdfFontStyle.Bold, "timesbd.ttf")]
+    [DataRow("TimesNewRomanPSMT", (int)PdfFontStyle.Regular, "times.ttf")]
+    [DataRow("Courier-Bold", (int)PdfFontStyle.Bold, "courbd.ttf")]
+    public void FindInstalledFontRespectsStyle(string baseFont, int style, string expectedFile)
     {
         var installedFonts = new List<InstalledFont>
         {
@@ -173,7 +173,7 @@ public sealed class ReviewFixPdfTests : TestBase
             new() { FamilyName = "Courier New Bold", FilePath = "courbd.ttf" },
         };
 
-        var match = InvoiceDescriptorPdfSaver._FindInstalledFont(installedFonts, baseFont, style);
+        var match = InvoiceDescriptorPdfSaver._FindInstalledFont(installedFonts, baseFont, (PdfFontStyle)style);
         Assert.IsNotNull(match);
         Assert.AreEqual(expectedFile, match.FilePath);
     } // !FindInstalledFontRespectsStyle()
