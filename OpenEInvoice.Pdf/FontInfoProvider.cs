@@ -27,7 +27,7 @@ using System.Threading.Tasks;
 
 namespace OpenEInvoice.Pdf;
 
-public static class FontInfoProvider
+internal static class FontInfoProvider
 {
     private const int MacOsPlatformId = 1;
     private const int MacRomanEncodingId = 0;

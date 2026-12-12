@@ -53,7 +53,7 @@ public class AssociatedDocument
     /// <summary>
     /// Initializes a new associated document object, optionally passing a certain lineID
     /// </summary>
-    /// <param name="lineID"></param>
+    /// <param name="lineID">The id of the line, or null</param>
     internal AssociatedDocument(string lineID)
     {
         LineID = lineID;

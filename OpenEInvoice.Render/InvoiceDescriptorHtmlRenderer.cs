@@ -25,8 +25,16 @@ using Scriban;
 
 namespace OpenEInvoice.Render;
 
+/// <summary>
+/// Renders an invoice as HTML page for display or printing
+/// </summary>
 public static class InvoiceDescriptorHtmlRenderer
 {
+    /// <summary>
+    /// Renders the invoice with the built-in template (Simple.scriban): parties, notes, lines, taxes and totals
+    /// </summary>
+    /// <param name="invoice">The invoice</param>
+    /// <returns>The HTML document</returns>
     public static async Task<string> RenderAsync(InvoiceDescriptor invoice)
     {
         var templateContent = _LoadEmbeddedResource("Simple.scriban");

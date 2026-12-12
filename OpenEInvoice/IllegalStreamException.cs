@@ -26,7 +26,7 @@ namespace OpenEInvoice;
 /// <remarks>
 /// Initializes a new IllegalStreamException object
 /// </remarks>
-/// <param name="message"></param>
+/// <param name="message">The message</param>
 public class IllegalStreamException(string message = "") : Exception(message)
 {
 }

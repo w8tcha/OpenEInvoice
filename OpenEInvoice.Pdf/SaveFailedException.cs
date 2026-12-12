@@ -20,14 +20,26 @@ using System;
 
 namespace OpenEInvoice.Pdf;
 
+/// <summary>
+/// Thrown when a hybrid PDF invoice could not be created; the inner exception gives the cause
+/// </summary>
 public class SaveFailedException : Exception
 {
+    /// <summary>
+    /// Creates the exception with the message "Save failed"
+    /// </summary>
+    /// <param name="ex">The cause</param>
     public SaveFailedException(Exception ex) : base("Save failed", ex)
     {
 
     }
 
 
+    /// <summary>
+    /// Creates the exception with a message
+    /// </summary>
+    /// <param name="message">The message</param>
+    /// <param name="ex">The cause</param>
     public SaveFailedException(string message, Exception ex) : base(message, ex)
     {
 

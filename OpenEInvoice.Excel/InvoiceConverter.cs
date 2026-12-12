@@ -24,6 +24,9 @@ using ClosedXML.Excel;
 
 namespace OpenEInvoice.Excel;
 
+/// <summary>
+/// Converts an invoice to an Excel workbook (.xlsx) with the header data, the line items and calculation checks
+/// </summary>
 public static class InvoiceConverter
 {
     internal static class PosColumns
@@ -52,6 +55,12 @@ public static class InvoiceConverter
 
 
 
+    /// <summary>
+    /// Reads an invoice file with InvoiceDescriptor.Load() and writes it as Excel workbook
+    /// </summary>
+    /// <param name="inputPath">The path of the invoice (XML or any format InvoiceDescriptor.Load() reads)</param>
+    /// <param name="outputPath">The path of the workbook; an existing file is replaced</param>
+    /// <exception cref="System.IO.IOException">The existing output file could not be deleted</exception>
     public static void ToExcel(string inputPath, string outputPath)
     {
         var desc = InvoiceDescriptor.Load(inputPath);
@@ -59,6 +68,12 @@ public static class InvoiceConverter
     } // !ToExcel()
 
 
+    /// <summary>
+    /// Writes an invoice as Excel workbook
+    /// </summary>
+    /// <param name="descriptor">The invoice</param>
+    /// <param name="outputPath">The path of the workbook; an existing file is replaced</param>
+    /// <exception cref="System.IO.IOException">The existing output file could not be deleted</exception>
     public static void ToExcel(InvoiceDescriptor descriptor, string outputPath)
     {
         if (File.Exists(outputPath))

@@ -19,8 +19,17 @@
 
 namespace OpenEInvoice.Excel;
 
+/// <summary>
+/// The colours used to highlight cells
+/// </summary>
 public enum ExcelColors
 {
+    /// <summary>
+    /// Yellow, available for highlighting; not used by InvoiceConverter
+    /// </summary>
     Yellow,
+    /// <summary>
+    /// Green, used by InvoiceConverter for the amounts the workbook calculates itself to check the invoice
+    /// </summary>
     Green
 }

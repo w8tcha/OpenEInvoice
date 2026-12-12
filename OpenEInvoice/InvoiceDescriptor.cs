@@ -1396,7 +1396,7 @@ public class InvoiceDescriptor
     /// position it had before writing, so a stream can be loaded directly after saving to it.
     /// </summary>
     /// <param name="stream">Stream where to read the ZUGFeRD invoice</param>
-    /// <returns></returns>
+    /// <returns>The invoice, in the format that was detected</returns>
     public static InvoiceDescriptor Load(Stream stream)
     {
         stream = _PrepareInputStream(stream);
@@ -1700,7 +1700,7 @@ public class InvoiceDescriptor
     /// Please make sure that the file is exists, otherwise this call will raise a FileNotFoundException.
     /// </summary>
     /// <param name="filename">Name of the ZUGFeRD invoice file</param>
-    /// <returns></returns>
+    /// <returns>The invoice, in the format that was detected</returns>
     public static InvoiceDescriptor Load(string filename)
     {
         IInvoiceDescriptorReader reader = new InvoiceDescriptor1Reader();
@@ -2003,7 +2003,7 @@ public class InvoiceDescriptor
     /// <param name="invoiceDate">Invoice date</param>
     /// <param name="currency">Currency</param>
     /// <param name="invoiceNoAsReference">Remittance information</param>
-    /// <returns></returns>
+    /// <returns>The new invoice</returns>
     public static InvoiceDescriptor CreateInvoice(string invoiceNo, DateTime invoiceDate, CurrencyCodes currency, string invoiceNoAsReference = "")
     {
         var retval = new InvoiceDescriptor
@@ -3717,7 +3717,7 @@ public class InvoiceDescriptor
     /// <summary>
     /// BT-91
     /// </summary>
-    /// <param name="bankAccount"></param>
+    /// <param name="bankAccount">The bank account of the buyer to add</param>
     internal void _AddDebitorFinancialAccount(BankAccount bankAccount)
     {
         DebitorBankAccounts.Add(bankAccount);
@@ -3812,7 +3812,7 @@ public class InvoiceDescriptor
     ///
     /// BT-48
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The tax registrations of the buyer; changes to the list change the invoice</returns>
     public List<TaxRegistration> GetBuyerTaxRegistration()
     {
         return BuyerTaxRegistration;
@@ -3851,9 +3851,9 @@ public class InvoiceDescriptor
     } // !GetShipToTaxRegistration()
 
     /// <summary>
-    /// 
+    /// List of tax registration numbers of the invoicee (the party the invoice is addressed to, Extended profile only)
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The tax registrations of the invoicee; changes to the list change the invoice</returns>
     public List<TaxRegistration> GetInvoiceeTaxRegistration()
     {
         return _InvoiceeTaxRegistration;
@@ -3864,7 +3864,7 @@ public class InvoiceDescriptor
     ///
     /// BG-1
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The notes of the invoice</returns>
     public List<Note> GetNotes()
     {
         return Notes;

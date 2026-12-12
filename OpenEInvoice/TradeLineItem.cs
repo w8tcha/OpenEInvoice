@@ -633,7 +633,7 @@ public class TradeLineItem(string lineId)
     /// <summary>
     /// Returns all trade allowance charges for the trade line item
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The allowances and charges of the line</returns>
     public IList<AbstractTradeAllowanceCharge> GetTradeAllowanceCharges()
     {
         return TradeAllowanceCharges;
@@ -761,7 +761,7 @@ public class TradeLineItem(string lineId)
     /// <summary>
     /// Returns all specified trade allowances for the trade line item
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The allowances of the line</returns>
     public IList<TradeAllowance> GetSpecifiedTradeAllowances()
     {
         return
@@ -774,7 +774,7 @@ public class TradeLineItem(string lineId)
     /// <summary>
     /// Returns all specified trade charges for the trade line item
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The charges of the line</returns>
     public IList<TradeCharge> GetSpecifiedTradeCharges()
     {
         return [.. SpecifiedTradeAllowanceCharges.OfType<TradeCharge>()];
@@ -865,14 +865,14 @@ public class TradeLineItem(string lineId)
     /// Add an additional reference document
     /// </summary>
     /// <param name="id">Document number such as delivery note no or credit memo no</param>
-    /// <param name="typeCode"></param>
+    /// <param name="typeCode">The type of the document, e.g. InvoiceDataSheet (130) or ReferenceDocument (916)</param>
     /// <param name="issueDateTime">Document Date</param>
-    /// <param name="name"></param>
+    /// <param name="name">A description of the document</param>
     /// <param name="referenceTypeCode">Type of the referenced document</param>
-    /// <param name="attachmentBinaryObject"></param>
-    /// <param name="filename"></param>
-    /// <param name="uriID"></param>
-    /// <param name="lineID"></param>
+    /// <param name="attachmentBinaryObject">The document itself as attachment; null for none</param>
+    /// <param name="filename">The file name of the attachment</param>
+    /// <param name="uriID">An URL where the document can be found</param>
+    /// <param name="lineID">The line in the referenced document</param>
     public TradeLineItem AddAdditionalReferencedDocument(string id, AdditionalReferencedDocumentTypeCode typeCode, DateTime? issueDateTime = null,
         string name = null, ReferenceTypeCodes? referenceTypeCode = null, byte[] attachmentBinaryObject = null,
         string filename = null, string uriID = null, string lineID = null)
@@ -964,7 +964,7 @@ public class TradeLineItem(string lineId)
     /// <summary>
     /// Returns all additional referenced documents for the trade line item
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The additional referenced documents of the line</returns>
     public IList<AdditionalReferencedDocument> GetAdditionalReferencedDocuments()
     {
         return AdditionalReferencedDocuments;
@@ -1061,7 +1061,7 @@ public class TradeLineItem(string lineId)
     /// <summary>
     /// Returns all existing designated product classifications
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The product classifications of the line</returns>
     public List<DesignatedProductClassification> GetDesignatedProductClassifications()
     {
         return DesignatedProductClassifications;
@@ -1069,9 +1069,10 @@ public class TradeLineItem(string lineId)
 
 
     /// <summary>
-    /// Returns all existing designated product classifications
+    /// Returns the designated product classifications with a given class code
     /// </summary>
-    /// <returns></returns>
+    /// <param name="classCode">The class code, e.g. an HS code such as 8471300000</param>
+    /// <returns>The product classifications of the line with that class code</returns>
     public List<DesignatedProductClassification> GetDesignatedProductClassificationsByClassCode(string classCode)
     {
         return [.. DesignatedProductClassifications.Where(c => string.Equals(c.ClassCode, classCode))];
@@ -1079,11 +1080,11 @@ public class TradeLineItem(string lineId)
 
 
     /// <summary>
-    /// Sets the quantity, at line level, free of charge, in this trade delivery.        
-    /// <param name="chargeFreeQuantity">Quantity of the included charge free product</param>
-    /// <param name="chargeFreeUnitCode">Unit code for the quantity</param>        
-    /// <returns></returns>
+    /// Sets the quantity, at line level, free of charge, in this trade delivery.
     /// </summary>
+    /// <param name="chargeFreeQuantity">Quantity of the included charge free product</param>
+    /// <param name="chargeFreeUnitCode">Unit code for the quantity</param>
+    /// <returns>This line item</returns>
     public TradeLineItem SetChargeFreeQuantity(decimal chargeFreeQuantity, QuantityCodes chargeFreeUnitCode)
     {
         ChargeFreeQuantity = chargeFreeQuantity;

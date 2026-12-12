@@ -22,14 +22,29 @@ using System.Threading.Tasks;
 
 namespace OpenEInvoice.Pdf;
 
+/// <summary>
+/// Reads and writes hybrid invoices: PDF/A-3 files with the invoice embedded as XML (ZUGFeRD / Factur-X, XRechnung)
+/// </summary>
 public static class InvoicePdfProcessor
 {
+    /// <summary>
+    /// Reads the invoice embedded in a ZUGFeRD / Factur-X PDF, asynchronously.
+    /// The embedded XML file (factur-x.xml, zugferd-invoice.xml, xrechnung.xml and others) is read with InvoiceDescriptor.Load().
+    /// </summary>
+    /// <param name="pdfStream">The PDF, readable</param>
+    /// <returns>The invoice, or null if the PDF contains no embedded invoice</returns>
     public static async Task<InvoiceDescriptor> LoadFromPdfAsync(Stream pdfStream)
     {
         return await InvoiceDescriptorPdfLoader.LoadAsync(pdfStream);
     } // !LoadFromPdfAsync()
 
 
+    /// <summary>
+    /// Reads the invoice embedded in a ZUGFeRD / Factur-X PDF.
+    /// The embedded XML file (factur-x.xml, zugferd-invoice.xml, xrechnung.xml and others) is read with InvoiceDescriptor.Load().
+    /// </summary>
+    /// <param name="pdfStream">The PDF, readable</param>
+    /// <returns>The invoice, or null if the PDF contains no embedded invoice</returns>
     public static InvoiceDescriptor LoadFromPdf(Stream pdfStream)
     {
         return InvoiceDescriptorPdfLoader.LoadAsync(pdfStream)
@@ -38,12 +53,24 @@ public static class InvoicePdfProcessor
     } // !LoadFromPdf()
 
 
+    /// <summary>
+    /// Reads the invoice embedded in a ZUGFeRD / Factur-X PDF, asynchronously.
+    /// The embedded XML file (factur-x.xml, zugferd-invoice.xml, xrechnung.xml and others) is read with InvoiceDescriptor.Load().
+    /// </summary>
+    /// <param name="pdfPath">The path of the PDF file</param>
+    /// <returns>The invoice, or null if the PDF contains no embedded invoice</returns>
     public static async Task<InvoiceDescriptor> LoadFromPdfAsync(string pdfPath)
     {
         return await InvoiceDescriptorPdfLoader.LoadAsync(pdfPath);
     } // !LoadFromPdfAsync()
 
 
+    /// <summary>
+    /// Reads the invoice embedded in a ZUGFeRD / Factur-X PDF.
+    /// The embedded XML file (factur-x.xml, zugferd-invoice.xml, xrechnung.xml and others) is read with InvoiceDescriptor.Load().
+    /// </summary>
+    /// <param name="pdfPath">The path of the PDF file</param>
+    /// <returns>The invoice, or null if the PDF contains no embedded invoice</returns>
     public static InvoiceDescriptor LoadFromPdf(string pdfPath)
     {
         return InvoiceDescriptorPdfLoader.LoadAsync(pdfPath)
@@ -52,12 +79,38 @@ public static class InvoicePdfProcessor
     } // !LoadFromPdf()
 
 
+    /// <summary>
+    /// Writes the invoice as XML and embeds it into the source PDF, giving a PDF/A-3 hybrid invoice (ZUGFeRD / Factur-X), asynchronously.
+    /// Only the CII formats of ZUGFeRD / Factur-X and XRechnung can be embedded.
+    /// </summary>
+    /// <param name="targetPdfStream">The stream the hybrid PDF is written to</param>
+    /// <param name="version">The ZUGFeRD version of the embedded XML</param>
+    /// <param name="profile">The profile of the embedded XML</param>
+    /// <param name="format">The format of the embedded XML; must be CII</param>
+    /// <param name="pdfSourceStream">The visual PDF of the invoice, readable</param>
+    /// <param name="descriptor">The invoice</param>
+    /// <param name="password">The password to open a protected source PDF, which then also protects the output; null for none</param>
+    /// <exception cref="UnsupportedException">The profile or format cannot be embedded in a PDF</exception>
+    /// <exception cref="SaveFailedException">The PDF could not be created</exception>
     public static async Task SaveToPdfAsync(Stream targetPdfStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
     {
         await InvoiceDescriptorPdfSaver.SaveAsync(targetPdfStream, version, profile, format, pdfSourceStream, descriptor, password);
     } // !SaveToPdfAsync()
 
 
+    /// <summary>
+    /// Writes the invoice as XML and embeds it into the source PDF, giving a PDF/A-3 hybrid invoice (ZUGFeRD / Factur-X).
+    /// Only the CII formats of ZUGFeRD / Factur-X and XRechnung can be embedded.
+    /// </summary>
+    /// <param name="targetPdfStream">The stream the hybrid PDF is written to</param>
+    /// <param name="version">The ZUGFeRD version of the embedded XML</param>
+    /// <param name="profile">The profile of the embedded XML</param>
+    /// <param name="format">The format of the embedded XML; must be CII</param>
+    /// <param name="pdfSourceStream">The visual PDF of the invoice, readable</param>
+    /// <param name="descriptor">The invoice</param>
+    /// <param name="password">The password to open a protected source PDF, which then also protects the output; null for none</param>
+    /// <exception cref="UnsupportedException">The profile or format cannot be embedded in a PDF</exception>
+    /// <exception cref="SaveFailedException">The PDF could not be created</exception>
     public static void SaveToPdf(Stream targetPdfStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
     {
         InvoiceDescriptorPdfSaver.SaveAsync(targetPdfStream, version, profile, format, pdfSourceStream, descriptor, password)
@@ -67,20 +120,18 @@ public static class InvoicePdfProcessor
 
 
     /// <summary>
-    /// Saves the invoice to a file.
-    ///
-    /// The invoice PDF is saved to the targetPath. The ZUGFeRD/ Factur-X or XRechnung invoice is embedded into the source PDF file.
-    /// 
-    /// Optionally, you can pass a password. This password is used for securing the output file.
+    /// Writes the invoice as XML and embeds it into the source PDF file, giving a PDF/A-3 hybrid invoice (ZUGFeRD / Factur-X) in the target file, asynchronously.
+    /// Only the CII formats of ZUGFeRD / Factur-X and XRechnung can be embedded.
     /// </summary>
-    /// <param name="targetPdfPath"></param>
-    /// <param name="version"></param>
-    /// <param name="profile"></param>
-    /// <param name="format"></param>
-    /// <param name="pdfSourcePath"></param>
-    /// <param name="descriptor"></param>
-    /// <param name="password"></param>
-    /// <returns></returns>
+    /// <param name="targetPdfPath">The path the hybrid PDF is written to</param>
+    /// <param name="version">The ZUGFeRD version of the embedded XML</param>
+    /// <param name="profile">The profile of the embedded XML</param>
+    /// <param name="format">The format of the embedded XML; must be CII</param>
+    /// <param name="pdfSourcePath">The path of the visual PDF of the invoice</param>
+    /// <param name="descriptor">The invoice</param>
+    /// <param name="password">The password to open a protected source PDF, which then also protects the output; null for none</param>
+    /// <exception cref="UnsupportedException">The profile or format cannot be embedded in a PDF</exception>
+    /// <exception cref="SaveFailedException">The PDF could not be created</exception>
     public static async Task SaveToPdfAsync(string targetPdfPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)
     {
         await InvoiceDescriptorPdfSaver.SaveAsync(targetPdfPath, version, profile, format, pdfSourcePath, descriptor, password);
@@ -88,20 +139,18 @@ public static class InvoicePdfProcessor
 
 
     /// <summary>
-    /// Saves the invoice to a file.
-    ///
-    /// The invoice PDF is saved to the targetPath. The ZUGFeRD/ Factur-X or XRechnung invoice is embedded into the source PDF file.
-    /// 
-    /// Optionally, you can pass a password. This password is used for securing the output file.
+    /// Writes the invoice as XML and embeds it into the source PDF file, giving a PDF/A-3 hybrid invoice (ZUGFeRD / Factur-X) in the target file.
+    /// Only the CII formats of ZUGFeRD / Factur-X and XRechnung can be embedded.
     /// </summary>
-    /// <param name="targetPdfPath"></param>
-    /// <param name="version"></param>
-    /// <param name="profile"></param>
-    /// <param name="format"></param>
-    /// <param name="pdfSourcePath"></param>
-    /// <param name="descriptor"></param>
-    /// <param name="password"></param>
-    /// <returns></returns>
+    /// <param name="targetPdfPath">The path the hybrid PDF is written to</param>
+    /// <param name="version">The ZUGFeRD version of the embedded XML</param>
+    /// <param name="profile">The profile of the embedded XML</param>
+    /// <param name="format">The format of the embedded XML; must be CII</param>
+    /// <param name="pdfSourcePath">The path of the visual PDF of the invoice</param>
+    /// <param name="descriptor">The invoice</param>
+    /// <param name="password">The password to open a protected source PDF, which then also protects the output; null for none</param>
+    /// <exception cref="UnsupportedException">The profile or format cannot be embedded in a PDF</exception>
+    /// <exception cref="SaveFailedException">The PDF could not be created</exception>
     public static void SaveToPdf(string targetPdfPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)
     {
         InvoiceDescriptorPdfSaver.SaveAsync(targetPdfPath, version, profile, format, pdfSourcePath, descriptor, password)

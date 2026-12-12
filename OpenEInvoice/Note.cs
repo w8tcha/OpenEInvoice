@@ -23,11 +23,11 @@ namespace OpenEInvoice;
 /// An aggregation of business terms to disclose free text which is invoice-relevant, as well as their qualification.
 /// </summary>
 /// <remarks>
-/// Initialize a new node
+/// Initializes a new note
 /// </remarks>
-/// <param name="content"></param>
-/// <param name="subjectCode"></param>
-/// <param name="contentCode"></param>
+/// <param name="content">The text of the note</param>
+/// <param name="subjectCode">The subject of the note (UNTDID 4451), e.g. AAI for general information; null for none</param>
+/// <param name="contentCode">The content code of the note (ZUGFeRD 1.0 only); null for none</param>
 public class Note(string content, SubjectCodes? subjectCode = null, ContentCodes? contentCode = null)
 {
     /// <summary>

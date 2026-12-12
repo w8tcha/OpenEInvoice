@@ -22,12 +22,12 @@ namespace OpenEInvoice;
 
 /// <summary>
 /// In case that the values that should be written into the xml document contains any
-/// illegal character according to the xml 1.0 specifiction, this exception is thrown
+/// illegal character according to the xml 1.0 specification, this exception is thrown
 /// </summary>
 /// <remarks>
-/// Initializes a new IllegalStreamException object
+/// Initializes a new IllegalCharacterException object
 /// </remarks>
-/// <param name="message"></param>
+/// <param name="message">The message</param>
 public class IllegalCharacterException(string message = "") : Exception(message)
 {
 }

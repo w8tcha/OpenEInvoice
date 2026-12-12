@@ -38,7 +38,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
     /// Make sure that the stream is open, otherwise an IllegalStreamException exception is thrown.
     /// Important: the stream will not be closed by this function.
     /// </summary>
-    /// <param name="stream"></param>
+    /// <param name="stream">The stream to read, positioned at the start of the invoice</param>
     /// <returns>The parsed ZUGFeRD invoice</returns>
     /// <remarks>BT-110 wird bei fehlender Währungszuordnung nur aus einer strukturell eindeutigen Kopfgruppe gelesen (R053).</remarks>
     public override InvoiceDescriptor Load(Stream stream)
