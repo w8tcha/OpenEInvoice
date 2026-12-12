@@ -80,6 +80,18 @@ public static class InvoicePdfProcessor
 
 
     /// <summary>
+    /// Returns the invoice XML embedded in a ZUGFeRD / Factur-X PDF as it is stored, without reading it into an <see cref="InvoiceDescriptor"/>.
+    /// Use it to validate or archive the original XML. A leading UTF-8 byte order mark is removed.
+    /// </summary>
+    /// <param name="pdfStream">The PDF, readable</param>
+    /// <returns>The XML bytes, or null if the PDF contains no embedded invoice</returns>
+    public static byte[] ExtractInvoiceXml(Stream pdfStream)
+    {
+        return InvoiceDescriptorPdfLoader.ExtractXml(pdfStream);
+    } // !ExtractInvoiceXml()
+
+
+    /// <summary>
     /// Writes the invoice as XML and embeds it into the source PDF, giving a PDF/A-3 hybrid invoice (ZUGFeRD / Factur-X), asynchronously.
     /// Only the CII formats of ZUGFeRD / Factur-X and XRechnung can be embedded.
     /// </summary>

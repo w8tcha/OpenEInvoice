@@ -6,6 +6,8 @@
   href: profiles-and-formats.md
 - name: Formats by country
   href: formats-by-country.md
+- name: Validating invoices
+  href: validation.md
 - name: ZUGFeRD details
   href: zugferd-details.md
 - name: References

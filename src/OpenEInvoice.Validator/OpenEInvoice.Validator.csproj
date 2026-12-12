@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- SaxonCS-HE, the XSLT 3.0 engine that runs the official Schematron rules, is only available for .NET 10 and later -->
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <RootNamespace>OpenEInvoice.Validator</RootNamespace>
+    <AssemblyName>OpenEInvoice.Validator</AssemblyName>
+    <Version>18.0.1</Version>
+    <AssemblyVersion>18.0.1</AssemblyVersion>
+    <FileVersion>18.0.1</FileVersion>
+    <Authors>OpenEInvoice contributors</Authors>
+    <Company>OpenEInvoice</Company>
+    <PackageId>OpenEInvoice.Validator</PackageId>
+    <Description>Validation for OpenEInvoice: checks an e-invoice XML file or a ZUGFeRD / Factur-X PDF against the XML schema and the official Schematron rules of EN 16931, XRechnung, Peppol BIS Billing 3.0 and the Factur-X / ZUGFeRD profiles, using SaxonCS-HE. The rule files are downloaded on demand and checked against pinned SHA-256 hashes. OpenEInvoice is a community-maintained fork of ZUGFeRD-csharp by Stephan Stapel and is not affiliated with STwo Industries GmbH.</Description>
+    <Copyright>Copyright OpenEInvoice contributors. Based on ZUGFeRD-csharp, copyright STwo Industries GmbH and contributors.</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/w8tcha/OpenEInvoice</PackageProjectUrl>
+    <PackageTags>einvoice e-invoice zugferd factur-x xrechnung peppol en16931 validation validator schematron xsd</PackageTags>
+    <PackageReleaseNotes>First release as a NuGet package.</PackageReleaseNotes>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <RepositoryUrl>https://github.com/w8tcha/OpenEInvoice</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>True</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>OpenEInvoice.Validator.snk</AssemblyOriginatorKeyFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MPL-2.0, see https://www.nuget.org/packages/SaxonCS-HE -->
+    <PackageReference Include="SaxonCS-HE" Version="13.1.0" />
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OpenEInvoice.Pdf\OpenEInvoice.Pdf.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,83 @@
+# Validating invoices
+
+`OpenEInvoice.Validator` checks an e-invoice against the official XML schemas and Schematron rules. It works with XML files and with ZUGFeRD / Factur-X PDFs, read from a file or from a stream. It runs the compiled Schematron files that the publishers release, the same files the KoSIT validator uses. The rules are not reimplemented.
+
+```
+dotnet add package OpenEInvoice.Validator
+```
+
+The package targets .NET 10 and .NET 11. It uses [SaxonCS-HE](https://www.nuget.org/packages/SaxonCS-HE) (Mozilla Public License 2.0) as its XSLT 3.0 engine, because .NET itself only supports XSLT 1.0.
+
+## What is checked
+
+The rules are chosen from the specification identifier (BT-24) of the invoice:
+
+| Specification identifier | Schema | Rules | Rule pack |
+|---|---|---|---|
+| XRechnung 3.0 (standard, extension, CVD), CII and UBL | CII D16B / UBL 2.1 | EN 16931 + XRechnung | `XRechnung` |
+| `urn:cen.eu:en16931:2017`, UBL | UBL 2.1 | EN 16931 | `XRechnung` |
+| Peppol BIS Billing 3.0, UBL | UBL 2.1 | EN 16931 + Peppol | `PeppolBis` |
+| Factur-X / ZUGFeRD 2.x MINIMUM, BASIC WL, BASIC, EN 16931, EXTENDED | Factur-X profile schema | Factur-X profile | `FacturX` |
+| another EN 16931 CIUS | CII D16B / UBL 2.1 | EN 16931 only, with a `COVERAGE` hint | `XRechnung` |
+| anything else in CII or UBL | CII D16B / UBL 2.1 | none: status `NotCovered` | `XRechnung` |
+
+A plain CII invoice with `urn:cen.eu:en16931:2017` is checked against the Factur-X EN 16931 profile if the Factur-X pack is installed. If it is not installed, the invoice is checked against the EN 16931 rules only.
+
+For XRechnung, EN 16931 and Peppol, the scenarios come from the `scenarios.xml` of the KoSIT configuration. The severity overrides there (`customLevel`) are applied too. For example, the XRechnung extension accepts third-party payments (BR-CO-16 becomes information), and XRechnung CII treats a second seller contact point as an error (CII-SR-465).
+
+As in the KoSIT validator, a schema error stops the validation, and the Schematron rules are not run. ZUGFeRD 1.0 and the national formats are not covered.
+
+## Installing the rule packs
+
+The rule files are not part of the package. The validator does not access the network on its own. Install the packs once:
+
+```csharp
+using OpenEInvoice.Validator;
+
+var store = new RulePackStore();      // %LOCALAPPDATA%/OpenEInvoice/rules, or the folder in OPENEINVOICE_RULES
+await store.RestoreAsync();           // downloads XRechnung and Peppol from the KoSIT releases on GitHub
+
+// Factur-X / ZUGFeRD is only handed out after a registration at FNFE-MPE or FeRD:
+// download the package and import the zip file (or its unpacked folder)
+store.Import(RulePackId.FacturX, @"C:\Downloads\Factur-X_1.10.0.zip");
+```
+
+| Pack | Version | Source |
+|---|---|---|
+| `XRechnung` | XRechnung 3.0.2, configuration 2026-08-31 (CEN rules 1.3.16, XRechnung Schematron 2.6.0) | [itplr-kosit/validator-configuration-xrechnung](https://github.com/itplr-kosit/validator-configuration-xrechnung/releases) |
+| `PeppolBis` | Peppol BIS Billing 3.0.21 | [itplr-kosit/validator-configuration-bis](https://github.com/itplr-kosit/validator-configuration-bis/releases) |
+| `FacturX` | Factur-X 1.10.0 / ZUGFeRD 2.6.0 | [FNFE-MPE](https://fnfe-mpe.org/factur-x/) or [FeRD](https://www.ferd-net.de/) |
+
+Every file of a pack is checked against a SHA-256 hash pinned in `RulePackCatalog`. This happens when the pack is installed and again before it is used for the first time. A download whose hash does not match is rejected, and so is a changed file. `RulePackStore.Verify()` lists the differences. `Import()` finds the files by name anywhere in the zip file or folder, so the German, English and French packages can all be used.
+
+## Validating
+
+```csharp
+var validator = new EInvoiceValidator(store);   // compile caches are kept: create it once and reuse it
+
+ValidationReport report = validator.Validate("invoice.pdf");   // or .xml, or a Stream
+if (!report.IsValid)
+{
+    foreach (var finding in report.Errors)
+    {
+        Console.WriteLine($"{finding.RuleId}: {finding.Message} ({finding.Location})");
+    }
+}
+```
+
+PDF is recognised by its content, not by the file extension. A stream is read from its current position. `ValidateAsync()` runs the validation on a worker thread. The validator is thread-safe.
+
+The report contains:
+
+- `Status`: `Valid`, `Invalid` (schema error, rule with level error or fatal, unreadable XML or PDF), or `NotCovered` (schema valid, but no rules for the specification identifier)
+- `Syntax`, `Specification`, `SpecificationIdentifier`, `ScenarioName` and `FromPdf`
+- `Steps`: the schema and Schematron files that were run, with their pack and version
+- `Findings` (and `Errors`, `Warnings`): severity, rule id (e.g. `BR-CO-10`, `BR-DE-15`, `XSD`), message, XPath location, the failed test, and the line and column for schema errors
+
+Ids the validator uses itself: `XML` (not well-formed or DTD), `XSD`, `PDF-READ`, `PDF-NO-XML`, `UNSUPPORTED-SYNTAX`, `COVERAGE`, `SCHEMATRON-ERROR`.
+
+The validator checks the XML only. It does not check the PDF/A conformance of a hybrid PDF.
+
+## Security
+
+The invoice is parsed with DTDs prohibited and without resolving external resources. Schema imports are resolved only inside the rule pack. Documents larger than `MaxDocumentSize` (64 MiB) are rejected.

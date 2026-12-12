@@ -35,6 +35,7 @@ jobs:
           dotnet restore src/OpenEInvoice.Pdf/OpenEInvoice.Pdf.csproj
           dotnet restore src/OpenEInvoice.Excel/OpenEInvoice.Excel.csproj
           dotnet restore src/OpenEInvoice.Render/OpenEInvoice.Render.csproj
+          dotnet restore src/OpenEInvoice.Validator/OpenEInvoice.Validator.csproj
 
       - name: Build documentation
         run: dotnet docfx docs/docfx.json --warningsAsErrors

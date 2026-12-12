@@ -57,13 +57,41 @@ internal static class InvoiceDescriptorPdfLoader
     } // !_Load()
 
 
+    // null means "no embedded invoice", which differs from an empty file
+#pragma warning disable S1168
+    internal static byte[] ExtractXml(Stream pdfStream)
+    {
+        using var pdfDocument = PdfReader.Open(pdfStream, PdfDocumentOpenMode.Import);
+        if (!pdfDocument.Internals.Catalog.Elements.ContainsKey("/AF"))
+        {
+            return null;
+        }
+
+        return _ReadXmlBytes(pdfDocument);
+    } // !ExtractXml()
+
+
     private static InvoiceDescriptor _LoadXml(PdfDocument document)
+    {
+        var bytes = _ReadXmlBytes(document);
+        if (bytes == null)
+        {
+            return null;
+        }
+
+        var ms = new MemoryStream(bytes, writable: false);
+        return InvoiceDescriptor.Load(ms);
+    } // !_LoadXml()
+
+
+    private static byte[] _ReadXmlBytes(PdfDocument document)
     {
         var stream = _GetEmbeddedXmlStream(document);
         if (stream == null)
         {
             return null;
         }
+#pragma warning restore S1168
 
         byte[] bytes;
         // TryUnfilter() is marked obsolete in favor of TryUncompress(), but TryUncompress()
@@ -91,9 +119,8 @@ internal static class InvoiceDescriptorPdfLoader
             bytes = trimmed;
         }
 
-        var ms = new MemoryStream(bytes, writable: false);
-        return InvoiceDescriptor.Load(ms);
-    } // !_LoadXml()
+        return bytes;
+    } // !_ReadXmlBytes()
 
 
     private static PdfStream _GetEmbeddedXmlStream(PdfDocument document, string xmlFileName = null)

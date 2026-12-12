@@ -2,3 +2,5 @@
   href: articles/
 - name: API Reference
   href: api/
+- name: Validator API
+  href: api-validator/

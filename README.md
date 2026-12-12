@@ -24,6 +24,7 @@ OpenEInvoice is a community-maintained fork of [ZUGFeRD-csharp](https://github.c
   - Asia, Middle East and Africa: ZATCA, GST e-invoice (India), ETA (Egypt), UBL-TR, MyInvois, JoFotara, Taiwan MIG, ESF Kazakhstan, e-Tax (Thailand), TEIF (Tunisia), CamInvoice, FBR Digital Invoicing, tax invoice of Ukraine, UPD (Russia).
 - **EDI:** UN/EDIFACT INVOIC D.96A and cXML.
 - **Checks:** saving checks the data the chosen profile or format requires and rejects unknown codes, so invalid data fails early instead of producing a rejected invoice; `InvoiceValidator.Validate()` also checks the calculation rules of EN 16931.
+- **Validation:** `OpenEInvoice.Validator` checks XML files and ZUGFeRD / Factur-X PDFs against the official schemas and Schematron rules of EN 16931, XRechnung, Peppol BIS Billing 3.0 and the Factur-X profiles (.NET 10 and later).
 - **Add-ons:** hybrid PDF/A-3 invoices (`OpenEInvoice.Pdf`), Excel export with calculation checks (`OpenEInvoice.Excel`) and an HTML view (`OpenEInvoice.Render`).
 
 OpenEInvoice writes and reads the documents. Signing, QR codes and the submission to government platforms are not part of it. [Formats by country](https://w8tcha.github.io/OpenEInvoice/articles/formats-by-country.html) lists which format each country requires and how far it is supported.
@@ -33,6 +34,7 @@ OpenEInvoice writes and reads the documents. Signing, QR codes and the submissio
 ```
 dotnet add package OpenEInvoice
 dotnet add package OpenEInvoice.Pdf    # only for hybrid PDF invoices
+dotnet add package OpenEInvoice.Validator   # only for validation against the official rules (.NET 10+)
 ```
 
 The library targets .NET Standard 2.0 and 2.1, .NET Framework 4.8, .NET 10 and .NET 11.
@@ -85,6 +87,7 @@ The guide and the API reference are published at **https://w8tcha.github.io/Open
 - [Migrating from ZUGFeRD-csharp](https://w8tcha.github.io/OpenEInvoice/articles/migration.html)
 - [Profiles and formats](https://w8tcha.github.io/OpenEInvoice/articles/profiles-and-formats.html): which versions, profiles and formats can be read and written
 - [Formats by country](https://w8tcha.github.io/OpenEInvoice/articles/formats-by-country.html): the format each country requires, with an example for each supported one
+- [Validating invoices](https://w8tcha.github.io/OpenEInvoice/articles/validation.html): check XML and PDF invoices against the official rules
 - [ZUGFeRD details](https://w8tcha.github.io/OpenEInvoice/articles/zugferd-details.html)
 - [API reference](https://w8tcha.github.io/OpenEInvoice/api/OpenEInvoice.html)
 
@@ -99,7 +102,7 @@ dotnet test OpenEInvoice.slnx
 
 | Folder | Content |
 |---|---|
-| `src/` | The libraries `OpenEInvoice`, `OpenEInvoice.Pdf`, `OpenEInvoice.Excel` and `OpenEInvoice.Render` |
+| `src/` | The libraries `OpenEInvoice`, `OpenEInvoice.Pdf`, `OpenEInvoice.Excel`, `OpenEInvoice.Render` and `OpenEInvoice.Validator` |
 | `tests/` | The unit tests |
 | `samples/` | Console programs: Excel conversion and HTML rendering |
 | `demodata/` | Sample invoices used by the tests |
