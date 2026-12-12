@@ -370,4 +370,26 @@ public class ReviewFixCII23WriterTests : TestBase
         Assert.AreEqual("11.00", grossPriceNode.SelectSingleNode("ram:ChargeAmount", nsmgr)?.InnerText);
         Assert.IsNotNull(grossPriceNode.SelectSingleNode("ram:AppliedTradeAllowanceCharge[ram:Reason='Rabatt']", nsmgr));
     } // !TestGrossPriceProductTradePriceWithGrossPriceInExtended()
+
+
+    /// <summary>
+    /// PersonName and DepartmentName are both the contact point (BT-41 / BT-56): outside EXTENDED only one may be written (CII-SR-465 / CII-SR-466)
+    /// </summary>
+    [TestMethod]
+    [DataRow(Profile.XRechnung, "Erika Musterfrau", "Einkauf", "Erika Musterfrau", null)]
+    [DataRow(Profile.Comfort, "Erika Musterfrau", "Einkauf", "Erika Musterfrau", null)]
+    [DataRow(Profile.XRechnung, "", "Einkauf", null, "Einkauf")]
+    [DataRow(Profile.Extended, "Erika Musterfrau", "Einkauf", "Erika Musterfrau", "Einkauf")]
+    public void TestContactPointIsWrittenOnceOutsideExtended(Profile profile, string name, string orgUnit, string? expectedPersonName, string? expectedDepartmentName)
+    {
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.SetBuyerContact(name, orgUnit, "erika@kunde.de", "+49691234567");
+        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+
+        var contact = doc.SelectSingleNode("//ram:BuyerTradeParty/ram:DefinedTradeContact", nsmgr);
+        Assert.IsNotNull(contact);
+        Assert.AreEqual(expectedPersonName, contact.SelectSingleNode("ram:PersonName", nsmgr)?.InnerText);
+        Assert.AreEqual(expectedDepartmentName, contact.SelectSingleNode("ram:DepartmentName", nsmgr)?.InnerText);
+        Assert.IsEmpty(_ValidateAgainstSchema(doc, profile));
+    } // !TestContactPointIsWrittenOnceOutsideExtended()
 }

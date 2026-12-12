@@ -28,17 +28,6 @@ public class EInvoiceValidatorTests
 {
     private static string _Documentation(params string[] parts) => Path.Combine([TestSetup.RepositoryRoot, "documentation", .. parts]);
 
-    /// <summary>
-    /// The sample invoice without the seller department: the CII writer writes contact name and department both as BT-41
-    /// (PersonName and DepartmentName), which XRechnung and Factur-X EN 16931 reject with CII-SR-465.
-    /// </summary>
-    private static InvoiceDescriptor _SampleInvoice()
-    {
-        var descriptor = InvoiceProvider.CreateInvoice();
-        descriptor.SellerContact.OrgUnit = "";
-        return descriptor;
-    }
-
     [TestMethod]
     public void XRechnungTestSuiteIsValid()
     {
@@ -199,7 +188,7 @@ public class EInvoiceValidatorTests
     [DataRow(ZUGFeRDFormats.UBL)]
     public void XRechnungWrittenByOpenEInvoiceIsValid(ZUGFeRDFormats format)
     {
-        var descriptor = _SampleInvoice();
+        var descriptor = InvoiceProvider.CreateInvoice();
         using var stream = new MemoryStream();
         descriptor.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, format);
         stream.Position = 0;
@@ -216,7 +205,7 @@ public class EInvoiceValidatorTests
     [DataRow(Profile.Extended, InvoiceSpecification.FacturXExtended)]
     public void FacturXWrittenByOpenEInvoiceIsValid(Profile profile, InvoiceSpecification expected)
     {
-        var descriptor = _SampleInvoice();
+        var descriptor = InvoiceProvider.CreateInvoice();
         using var stream = new MemoryStream();
         descriptor.Save(stream, ZUGFeRDVersion.Version23, profile, ZUGFeRDFormats.CII);
         stream.Position = 0;
@@ -235,7 +224,7 @@ public class EInvoiceValidatorTests
             Assert.Inconclusive("Peppol rule pack could not be downloaded: " + TestSetup.PeppolUnavailableReason);
         }
 
-        var descriptor = _SampleInvoice();
+        var descriptor = InvoiceProvider.CreateInvoice();
         using var stream = new MemoryStream();
         descriptor.Save(stream, ZUGFeRDVersion.Version23, Profile.Peppol, ZUGFeRDFormats.UBL);
         stream.Position = 0;
@@ -248,18 +237,23 @@ public class EInvoiceValidatorTests
     }
 
     [TestMethod]
-    public void SecondSellerContactPointIsAnXRechnungError()
+    [DataRow(Profile.XRechnung, false)]
+    [DataRow(Profile.Comfort, false)]
+    [DataRow(Profile.Extended, true)]
+    public void SellerContactPointIsWrittenOnce(Profile profile, bool departmentExpected)
     {
-        // documents the current CII writer behaviour, see _SampleInvoice()
+        // the sample seller contact has a name and a department; both are BT-41 in CII (CII-SR-465)
         var descriptor = InvoiceProvider.CreateInvoice();
         using var stream = new MemoryStream();
-        descriptor.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.CII);
+        descriptor.Save(stream, ZUGFeRDVersion.Version23, profile, ZUGFeRDFormats.CII);
+        var xml = Encoding.UTF8.GetString(stream.ToArray());
         stream.Position = 0;
 
         var report = TestSetup.Validator.Validate(stream);
 
-        Assert.AreEqual("EN16931 XRechnung (CII)", report.ScenarioName);
-        Assert.AreEqual("CII-SR-465", report.Errors.Single().RuleId);
+        Assert.AreEqual(departmentExpected, xml.Contains("<ram:DepartmentName>Muster-Einkauf</ram:DepartmentName>", StringComparison.Ordinal));
+        Assert.IsFalse(report.Findings.Any(f => f.RuleId == "CII-SR-465"), string.Join(Environment.NewLine, report.Findings));
+        Assert.IsTrue(report.IsValid, string.Join(Environment.NewLine, report.Errors));
     }
 
     [TestMethod]

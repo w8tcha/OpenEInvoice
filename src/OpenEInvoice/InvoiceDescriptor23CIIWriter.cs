@@ -2328,7 +2328,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
     } // !_writeOptionalParty()
 
 
-    private static void _writeOptionalContact(ProfileAwareXmlTextWriter writer, string prefix, string contactTag, Contact contact, Profile profile = Profile.Unknown)
+    private void _writeOptionalContact(ProfileAwareXmlTextWriter writer, string prefix, string contactTag, Contact contact, Profile profile = Profile.Unknown)
     {
         if (contact == null)
         {
@@ -2338,7 +2338,13 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         writer.WriteStartElement(prefix, contactTag, profile);
 
         writer.WriteOptionalElementString("ram", "PersonName", contact.Name);
-        writer.WriteOptionalElementString("ram", "DepartmentName", contact.OrgUnit);
+
+        // PersonName and DepartmentName are both the contact point (BT-41 / BT-56), which EN 16931 allows only once
+        // (CII-SR-465 / CII-SR-466, errors in XRechnung and Factur-X EN 16931). Only EXTENDED may carry both.
+        if (_EffectiveProfile == Profile.Extended || string.IsNullOrWhiteSpace(contact.Name))
+        {
+            writer.WriteOptionalElementString("ram", "DepartmentName", contact.OrgUnit);
+        }
 
         if (!string.IsNullOrWhiteSpace(contact.PhoneNo))
         {

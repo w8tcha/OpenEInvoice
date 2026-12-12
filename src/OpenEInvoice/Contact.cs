@@ -30,7 +30,10 @@ public class Contact
     public string Name { get; set; }
 
     /// <summary>
-    /// Contact organizational unit (with a party)
+    /// Contact organizational unit (with a party).
+    /// In CII it is written as DepartmentName; outside the EXTENDED profile only if <see cref="Name"/> is empty,
+    /// because both are the contact point (BT-41 / BT-56), which EN 16931 allows only once (CII-SR-465 / CII-SR-466).
+    /// UBL has no element for it.
     /// </summary>
     public string OrgUnit { get; set; }
 
