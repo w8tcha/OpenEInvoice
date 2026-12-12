@@ -498,7 +498,7 @@ public class CorpusFixCII23Tests : TestBase
         desc.AddTradePaymentTerms("Verzug", paymentTermsType: PaymentTermsType.Verzug, dueDays: 30, percentage: 5m, baseAmount: 123.45m);
 
         var doc = _SaveAndLoadXml(desc, Profile.XRechnung, out var nsmgr);
-        Assert.Contains("#VERZUG#TAGE=30#PROZENT=5.00#BASISBETRAG=123.45#", doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:Description", nsmgr)?.InnerText);
+        Assert.Contains("#VERZUG#TAGE=30#PROZENT=5.00#BASISBETRAG=123.45#", doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:Description", nsmgr)?.InnerText ?? "");
 
         var loaded = _RoundTrip(desc, Profile.XRechnung);
         var verzug = loaded.GetTradePaymentTerms().Single(t => t.PaymentTermsType == PaymentTermsType.Verzug);

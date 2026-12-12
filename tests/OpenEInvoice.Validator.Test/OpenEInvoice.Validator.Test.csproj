@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net11.0;net48</TargetFrameworks>
+    <TargetFrameworks>net11.0</TargetFrameworks>
+    <!-- .NET Framework tests only run on Windows (the test platform no longer supports Mono) -->
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">net11.0;net48</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

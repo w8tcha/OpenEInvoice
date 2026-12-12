@@ -24,3 +24,17 @@ jobs:
         sudo apt-get install -y ttf-mscorefonts-installer
     - name: Actual test
       run: dotnet test OpenEInvoice.slnx
+
+  # the validator uses Saxon-HE 10 on .NET Framework; those tests only run on Windows
+  netframework:
+
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 11.0.x
+    - name: Validator tests on .NET Framework
+      run: dotnet test tests/OpenEInvoice.Validator.Test/OpenEInvoice.Validator.Test.csproj -f net48
