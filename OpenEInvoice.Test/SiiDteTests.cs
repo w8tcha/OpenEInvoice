@@ -203,6 +203,72 @@ public class SiiDteTests : TestBase
     } // !TestRejectsWhatTheSiiDoesNotAccept()
 
 
+    [TestMethod]
+    public void TestBoletaForAnonymousConsumer()
+    {
+        var boleta = _CreateBase("77");
+        boleta.Buyer = null;
+        boleta.BuyerTaxRegistration.Clear();
+        boleta.SellerActivityCode = null;
+        boleta.AddTradeLineItem("Producto", netUnitPrice: 1190m, unitCode: QuantityCodes.C62, billedQuantity: 1m, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
+
+        var doc = _Save(boleta);
+        Assert.AreEqual("39", _Value(doc, "//s:IdDoc/s:TipoDTE"), "a sale without the RUT of the buyer is a boleta");
+        Assert.AreEqual("3", _Value(doc, "//s:IdDoc/s:IndServicio"));
+        Assert.AreEqual("2", _Value(doc, "//s:IdDoc/s:IndMntNeto"), "the line amounts are net");
+        Assert.AreEqual("Empresa Demo SpA", _Value(doc, "//s:Emisor/s:RznSocEmisor"));
+        Assert.IsNull(_Value(doc, "//s:Emisor/s:Acteco"));
+        Assert.AreEqual("66666666-6", _Value(doc, "//s:Receptor/s:RUTRecep"));
+        Assert.IsNull(_Value(doc, "//s:Receptor/s:RznSocRecep"));
+        // expected values of the LibreDTE example 039_001_montos_netos
+        Assert.AreEqual("1190", _Value(doc, "//s:Totales/s:MntNeto"));
+        Assert.AreEqual("226", _Value(doc, "//s:Totales/s:IVA"));
+        Assert.AreEqual("1416", _Value(doc, "//s:Totales/s:MntTotal"));
+        Assert.IsNull(_Value(doc, "//s:Totales/s:TasaIVA"));
+
+        var loaded = _Load(doc);
+        Assert.AreEqual("39", loaded.BusinessProcess);
+        Assert.IsEmpty(loaded.BuyerTaxRegistration, "the generic RUT is not a registration");
+        Assert.AreEqual(doc.OuterXml, _Save(loaded).OuterXml, "the boleta is written again unchanged");
+    } // !TestBoletaForAnonymousConsumer()
+
+
+    [TestMethod]
+    public void TestBoletaExentaAndGrossAmounts()
+    {
+        var exenta = _CreateBase("78");
+        exenta.BuyerTaxRegistration.Clear();
+        exenta.AddTradeLineItem("Curso", netUnitPrice: 5000m, unitCode: QuantityCodes.C62, billedQuantity: 1m, categoryCode: TaxCategoryCodes.E, taxPercent: 0m);
+        var doc = _Save(exenta);
+        Assert.AreEqual("41", _Value(doc, "//s:IdDoc/s:TipoDTE"));
+        Assert.IsNull(_Value(doc, "//s:IdDoc/s:IndMntNeto"));
+        Assert.AreEqual("5000", _Value(doc, "//s:Totales/s:MntExe"));
+        Assert.AreEqual("Cliente Ejemplo Ltda.", _Value(doc, "//s:Receptor/s:RznSocRecep"), "a named consumer is written with the generic RUT");
+        Assert.IsNull(_Value(doc, "//s:Detalle/s:IndExe"));
+
+        // a boleta with gross amounts, as in the LibreDTE example 039_002_descuento_global
+        const string gross = "<DTE xmlns='http://www.sii.cl/SiiDte' version='1.0'><Documento ID='T39F2'><Encabezado><IdDoc><TipoDTE>39</TipoDTE><Folio>2</Folio><FchEmis>2026-12-01</FchEmis>"
+            + "<IndServicio>3</IndServicio></IdDoc><Emisor><RUTEmisor>76086428-5</RUTEmisor><RznSocEmisor>Empresa Demo SpA</RznSocEmisor></Emisor><Receptor><RUTRecep>66666666-6</RUTRecep></Receptor>"
+            + "<Totales><MntNeto>900</MntNeto><IVA>171</IVA><MntTotal>1071</MntTotal></Totales></Encabezado><Detalle><NroLinDet>1</NroLinDet><NmbItem>Producto</NmbItem><QtyItem>1</QtyItem>"
+            + "<PrcItem>1190</PrcItem><MontoItem>1190</MontoItem></Detalle><DscRcgGlobal><NroLinDR>1</NroLinDR><TpoMov>D</TpoMov><TpoValor>%</TpoValor><ValorDR>10</ValorDR></DscRcgGlobal></Documento></DTE>";
+        var grossDoc = new XmlDocument();
+        grossDoc.LoadXml(gross);
+        var loaded = _Load(grossDoc);
+        Assert.AreEqual(1000m, loaded.GetTradeLineItems()[0].NetUnitPrice, "the gross price is converted to net");
+        Assert.AreEqual(1071m, loaded.GrandTotalAmount);
+        var rewritten = _Save(loaded);
+        Assert.AreEqual("900", _Value(rewritten, "//s:Totales/s:MntNeto"));
+        Assert.AreEqual("171", _Value(rewritten, "//s:Totales/s:IVA"));
+        Assert.AreEqual("1071", _Value(rewritten, "//s:Totales/s:MntTotal"));
+
+        var creditNote = _CreateBase("79");
+        creditNote.Type = InvoiceType.CreditNote;
+        creditNote.BusinessProcess = "39";
+        creditNote.AddTradeLineItem("Producto", netUnitPrice: 1000m, unitCode: QuantityCodes.C62, billedQuantity: 1m, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
+        Assert.ThrowsExactly<MissingDataException>(() => _Save(creditNote), "a boleta is no credit note");
+    } // !TestBoletaExentaAndGrossAmounts()
+
+
     private static InvoiceDescriptor _CreateBase(string folio)
     {
         var desc = InvoiceDescriptor.CreateInvoice(folio, new DateTime(2026, 12, 11, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.CLP);

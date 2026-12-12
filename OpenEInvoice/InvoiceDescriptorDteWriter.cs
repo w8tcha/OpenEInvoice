@@ -32,7 +32,8 @@ namespace OpenEInvoice;
 
 /// <summary>
 /// Writes the Chilean electronic tax document (DTE) of the Servicio de Impuestos Internos (SII, DTE_v10): factura electrónica (33),
-/// factura no afecta o exenta (34), nota de débito (56) and nota de crédito (61), without the electronic stamp (TED) and the signature
+/// factura no afecta o exenta (34), nota de débito (56), nota de crédito (61) and the boletas electrónicas (39, 41) of sales to consumers,
+/// without the electronic stamp (TED) and the signature
 /// </summary>
 internal class InvoiceDescriptorDteWriter : IInvoiceDescriptorWriter
 {
@@ -48,7 +49,12 @@ internal class InvoiceDescriptorDteWriter : IInvoiceDescriptorWriter
     /// <summary>
     /// The supported document types
     /// </summary>
-    internal static readonly string[] Types = ["33", "34", "56", "61"];
+    internal static readonly string[] Types = ["33", "34", "56", "61", "39", "41"];
+
+    /// <summary>
+    /// The generic RUT of an anonymous consumer on a boleta
+    /// </summary>
+    internal const string ConsumerRut = "66666666-6";
 
     private XmlWriter _Writer;
 
@@ -112,76 +118,83 @@ internal class InvoiceDescriptorDteWriter : IInvoiceDescriptorWriter
             _Writer.WriteAttributeString("ID", "DTE-" + type + "-" + folio);
             _Writer.WriteStartElement("Encabezado", Ns);
 
-            _Writer.WriteStartElement("IdDoc", Ns);
-            _Element("TipoDTE", type);
-            _Element("Folio", folio);
-            _Element("FchEmis", _Date(d.InvoiceDate.Value));
-            var due = d.GetTradePaymentTerms().Select(t => t.DueDate).FirstOrDefault(t => t.HasValue);
-            var cash = d.PaymentMeans?.TypeCode == PaymentMeansTypeCodes.InCash;
-            if (due.HasValue || cash)
+            if (IsBoleta(type))
             {
-                _Element("FmaPago", due.HasValue && (due.Value.Date > d.InvoiceDate.Value.Date) ? "2" : "1");
+                _WriteBoletaHeader(d, type, folio, amounts);
             }
-            if (d.BillingPeriodStart.HasValue && d.BillingPeriodEnd.HasValue)
+            else
             {
-                _Element("PeriodoDesde", _Date(d.BillingPeriodStart.Value));
-                _Element("PeriodoHasta", _Date(d.BillingPeriodEnd.Value));
-            }
-            _Element("MedioPago", PaymentMethod(d));
-            var terms = d.GetTradePaymentTerms().Select(t => t.Description?.Trim()).FirstOrDefault(t => !string.IsNullOrEmpty(t));
-            _Element("TermPagoGlosa", _Cut(terms, 100));
-            if (due.HasValue)
-            {
-                _Element("FchVenc", _Date(due.Value));
-            }
-            _Writer.WriteEndElement(); // !IdDoc
+                _Writer.WriteStartElement("IdDoc", Ns);
+                _Element("TipoDTE", type);
+                _Element("Folio", folio);
+                _Element("FchEmis", _Date(d.InvoiceDate.Value));
+                var due = d.GetTradePaymentTerms().Select(t => t.DueDate).FirstOrDefault(t => t.HasValue);
+                var cash = d.PaymentMeans?.TypeCode == PaymentMeansTypeCodes.InCash;
+                if (due.HasValue || cash)
+                {
+                    _Element("FmaPago", due.HasValue && (due.Value.Date > d.InvoiceDate.Value.Date) ? "2" : "1");
+                }
+                if (d.BillingPeriodStart.HasValue && d.BillingPeriodEnd.HasValue)
+                {
+                    _Element("PeriodoDesde", _Date(d.BillingPeriodStart.Value));
+                    _Element("PeriodoHasta", _Date(d.BillingPeriodEnd.Value));
+                }
+                _Element("MedioPago", PaymentMethod(d));
+                var terms = d.GetTradePaymentTerms().Select(t => t.Description?.Trim()).FirstOrDefault(t => !string.IsNullOrEmpty(t));
+                _Element("TermPagoGlosa", _Cut(terms, 100));
+                if (due.HasValue)
+                {
+                    _Element("FchVenc", _Date(due.Value));
+                }
+                _Writer.WriteEndElement(); // !IdDoc
 
-            _Writer.WriteStartElement("Emisor", Ns);
-            _Element("RUTEmisor", Rut(d.SellerTaxRegistration));
-            _Element("RznSoc", _Cut(d.Seller.Name, 100));
-            _Element("GiroEmis", _Cut(d.Seller.Description, 80));
-            _Element("Telefono", _Cut(d.SellerContact?.PhoneNo, 20));
-            _Element("CorreoEmisor", _Cut(d.SellerContact?.EmailAddress, 80));
-            foreach (var code in ActivityCodes(d))
-            {
-                _Element("Acteco", code);
-            }
-            if (!string.IsNullOrWhiteSpace(d.Seller.BranchID) && Regex.IsMatch(d.Seller.BranchID.Trim(), "^[0-9]{1,9}$", RegexOptions.None, TimeSpan.FromSeconds(1)))
-            {
-                _Element("CdgSIISucur", d.Seller.BranchID);
-            }
-            _Element("DirOrigen", _Cut(_Street(d.Seller), 70));
-            _Element("CmnaOrigen", _Cut(Comuna(d.Seller), 20));
-            _Element("CiudadOrigen", _Cut(d.Seller.City, 20));
-            _Writer.WriteEndElement(); // !Emisor
+                _Writer.WriteStartElement("Emisor", Ns);
+                _Element("RUTEmisor", Rut(d.SellerTaxRegistration));
+                _Element("RznSoc", _Cut(d.Seller.Name, 100));
+                _Element("GiroEmis", _Cut(d.Seller.Description, 80));
+                _Element("Telefono", _Cut(d.SellerContact?.PhoneNo, 20));
+                _Element("CorreoEmisor", _Cut(d.SellerContact?.EmailAddress, 80));
+                foreach (var code in ActivityCodes(d))
+                {
+                    _Element("Acteco", code);
+                }
+                if (!string.IsNullOrWhiteSpace(d.Seller.BranchID) && Regex.IsMatch(d.Seller.BranchID.Trim(), "^[0-9]{1,9}$", RegexOptions.None, TimeSpan.FromSeconds(1)))
+                {
+                    _Element("CdgSIISucur", d.Seller.BranchID);
+                }
+                _Element("DirOrigen", _Cut(_Street(d.Seller), 70));
+                _Element("CmnaOrigen", _Cut(Comuna(d.Seller), 20));
+                _Element("CiudadOrigen", _Cut(d.Seller.City, 20));
+                _Writer.WriteEndElement(); // !Emisor
 
-            _Writer.WriteStartElement("Receptor", Ns);
-            _Element("RUTRecep", Rut(d.BuyerTaxRegistration));
-            _Element("RznSocRecep", _Cut(d.Buyer.Name, 100));
-            _Element("GiroRecep", _Cut(d.Buyer.Description, 40));
-            _Element("Contacto", _Cut(d.BuyerContact?.Name ?? d.BuyerContact?.PhoneNo, 80));
-            _Element("CorreoRecep", _Cut(d.BuyerContact?.EmailAddress, 80));
-            _Element("DirRecep", _Cut(_Street(d.Buyer), 70));
-            _Element("CmnaRecep", _Cut(Comuna(d.Buyer), 20));
-            _Element("CiudadRecep", _Cut(d.Buyer.City, 20));
-            _Writer.WriteEndElement(); // !Receptor
+                _Writer.WriteStartElement("Receptor", Ns);
+                _Element("RUTRecep", Rut(d.BuyerTaxRegistration));
+                _Element("RznSocRecep", _Cut(d.Buyer.Name, 100));
+                _Element("GiroRecep", _Cut(d.Buyer.Description, 40));
+                _Element("Contacto", _Cut(d.BuyerContact?.Name ?? d.BuyerContact?.PhoneNo, 80));
+                _Element("CorreoRecep", _Cut(d.BuyerContact?.EmailAddress, 80));
+                _Element("DirRecep", _Cut(_Street(d.Buyer), 70));
+                _Element("CmnaRecep", _Cut(Comuna(d.Buyer), 20));
+                _Element("CiudadRecep", _Cut(d.Buyer.City, 20));
+                _Writer.WriteEndElement(); // !Receptor
 
-            _Writer.WriteStartElement("Totales", Ns);
-            if (type != "34")
-            {
-                _Element("MntNeto", amounts.Net.ToString(CultureInfo.InvariantCulture));
+                _Writer.WriteStartElement("Totales", Ns);
+                if (type != "34")
+                {
+                    _Element("MntNeto", amounts.Net.ToString(CultureInfo.InvariantCulture));
+                }
+                if ((amounts.ExemptAmount != 0) || (type == "34"))
+                {
+                    _Element("MntExe", amounts.ExemptAmount.ToString(CultureInfo.InvariantCulture));
+                }
+                if (type != "34")
+                {
+                    _Element("TasaIVA", VatRate.ToString("0", CultureInfo.InvariantCulture));
+                    _Element("IVA", amounts.Vat.ToString(CultureInfo.InvariantCulture));
+                }
+                _Element("MntTotal", amounts.Total.ToString(CultureInfo.InvariantCulture));
+                _Writer.WriteEndElement(); // !Totales
             }
-            if ((amounts.ExemptAmount != 0) || (type == "34"))
-            {
-                _Element("MntExe", amounts.ExemptAmount.ToString(CultureInfo.InvariantCulture));
-            }
-            if (type != "34")
-            {
-                _Element("TasaIVA", VatRate.ToString("0", CultureInfo.InvariantCulture));
-                _Element("IVA", amounts.Vat.ToString(CultureInfo.InvariantCulture));
-            }
-            _Element("MntTotal", amounts.Total.ToString(CultureInfo.InvariantCulture));
-            _Writer.WriteEndElement(); // !Totales
             _Writer.WriteEndElement(); // !Encabezado
 
             foreach (var line in lines)
@@ -199,7 +212,7 @@ internal class InvoiceDescriptorDteWriter : IInvoiceDescriptorWriter
                 _Element("GlosaDR", _Cut(reason, 45));
                 _Element("TpoValor", "$");
                 _Element("ValorDR", amount.ToString(CultureInfo.InvariantCulture));
-                if (exempt && (type != "34"))
+                if (exempt && !IsExemptType(type))
                 {
                     _Element("IndExeDR", "1");
                 }
@@ -207,7 +220,7 @@ internal class InvoiceDescriptorDteWriter : IInvoiceDescriptorWriter
             }
 
             no = 0;
-            foreach (var reference in References(d))
+            foreach (var reference in IsBoleta(type) ? [] : References(d))
             {
                 no++;
                 _Writer.WriteStartElement("Referencia", Ns);
@@ -263,41 +276,48 @@ internal class InvoiceDescriptorDteWriter : IInvoiceDescriptorWriter
         var process = d.BusinessProcess?.Trim();
         if (!string.IsNullOrEmpty(process) && (Array.IndexOf(Types, process) < 0))
         {
-            return "The DTE type (BusinessProcess) must be 33 (factura), 34 (factura exenta), 56 (nota de débito) or 61 (nota de crédito).";
+            return "The DTE type (BusinessProcess) must be 33 (factura), 34 (factura exenta), 56 (nota de débito), 61 (nota de crédito), 39 (boleta) or 41 (boleta exenta).";
         }
         var type = TypeOf(d);
         var matches = d.Type switch
         {
             InvoiceType.CreditNote => type == "61",
             InvoiceType.DebitNote => type == "56",
-            _ => type is "33" or "34"
+            _ => type is "33" or "34" or "39" or "41"
         };
         if (!matches)
         {
             return $"The DTE type {type} does not match a {d.Type}.";
         }
-        if ((Rut(d.SellerTaxRegistration) == null) || string.IsNullOrWhiteSpace(d.Seller?.Name) || string.IsNullOrWhiteSpace(d.Seller.Description))
+        if (IsBoleta(type))
+        {
+            if ((Rut(d.SellerTaxRegistration) == null) || string.IsNullOrWhiteSpace(d.Seller?.Name))
+            {
+                return "The issuer of a boleta needs its RUT (tax registration FC or VA, 76086428-5) and its name.";
+            }
+        }
+        else if ((Rut(d.SellerTaxRegistration) == null) || string.IsNullOrWhiteSpace(d.Seller?.Name) || string.IsNullOrWhiteSpace(d.Seller.Description))
         {
             return "The issuer needs its RUT (tax registration FC or VA, 76086428-5), its name and its line of business (giro, Seller.Description).";
         }
-        if (!ActivityCodes(d).Any())
+        else if (!ActivityCodes(d).Any())
         {
             return "The issuer needs its economic activity code (Acteco, SellerActivityCode, six digits; up to four separated by commas).";
         }
-        if (string.IsNullOrWhiteSpace(_Street(d.Seller)) || string.IsNullOrWhiteSpace(Comuna(d.Seller)))
+        else if (string.IsNullOrWhiteSpace(_Street(d.Seller)) || string.IsNullOrWhiteSpace(Comuna(d.Seller)))
         {
             return "The issuer needs its address and its comuna (AddressLine3, else City).";
         }
-        if ((Rut(d.BuyerTaxRegistration) == null) || string.IsNullOrWhiteSpace(d.Buyer?.Name) || string.IsNullOrWhiteSpace(d.Buyer.Description)
+        else if ((Rut(d.BuyerTaxRegistration) == null) || string.IsNullOrWhiteSpace(d.Buyer?.Name) || string.IsNullOrWhiteSpace(d.Buyer.Description)
             || string.IsNullOrWhiteSpace(_Street(d.Buyer)) || string.IsNullOrWhiteSpace(Comuna(d.Buyer)))
         {
             return "The receiver needs its RUT (tax registration FC or VA), name, line of business (giro, Buyer.Description), address and comuna.";
         }
 
         var items = _Items(d);
-        if ((items.Count == 0) || (items.Count > 60))
+        if ((items.Count == 0) || (items.Count > (IsBoleta(type) ? 1000 : 60)))
         {
-            return "A DTE has 1 to 60 lines.";
+            return "A DTE has 1 to 60 lines, a boleta 1 to 1000.";
         }
         if (items.Any(l => l.BilledQuantity <= 0m || l.NetUnitPrice < 0m || string.IsNullOrWhiteSpace(l.Name)))
         {
@@ -309,9 +329,9 @@ internal class InvoiceDescriptorDteWriter : IInvoiceDescriptorWriter
             {
                 return "The VAT of a line is 19 % (category S) or none (E, Z, O, G: exempt or not subject).";
             }
-            if ((type == "34") && (Exempt(item) == false))
+            if (IsExemptType(type) && (Exempt(item) == false))
             {
-                return "A factura exenta (34) has only exempt lines.";
+                return "A factura exenta (34) or boleta exenta (41) has only exempt lines.";
             }
         }
         if (DocumentCharges(d).Any(c => c.Amount <= 0))
@@ -327,7 +347,7 @@ internal class InvoiceDescriptorDteWriter : IInvoiceDescriptorWriter
         {
             return "A nota de crédito or débito refers to the document it modifies (AddInvoiceReferencedDocument with the folio and date).";
         }
-        if (References(d).Any(r => r.Date == DateTime.MinValue))
+        if (!IsBoleta(type) && References(d).Any(r => r.Date == DateTime.MinValue))
         {
             return "Every referenced document needs its date (IssueDateTime).";
         }
@@ -349,9 +369,95 @@ internal class InvoiceDescriptorDteWriter : IInvoiceDescriptorWriter
         {
             InvoiceType.CreditNote => "61",
             InvoiceType.DebitNote => "56",
-            _ => _Items(d).Count > 0 && _Items(d).All(l => Exempt(l) == true) ? "34" : "33"
+            // a sale to a consumer without RUT is a boleta
+            _ => Rut(d.BuyerTaxRegistration) == null
+                ? (_Items(d).Count > 0 && _Items(d).All(l => Exempt(l) == true) ? "41" : "39")
+                : (_Items(d).Count > 0 && _Items(d).All(l => Exempt(l) == true) ? "34" : "33")
         };
     } // !TypeOf()
+
+
+    /// <summary>
+    /// The boletas electrónicas: 39 (afecta) and 41 (exenta)
+    /// </summary>
+    internal static bool IsBoleta(string type) => type is "39" or "41";
+
+
+    /// <summary>
+    /// The types without VAT: factura exenta (34) and boleta exenta (41)
+    /// </summary>
+    internal static bool IsExemptType(string type) => type is "34" or "41";
+
+
+    /// <summary>
+    /// The header of a boleta (EnvioBOLETA_v11): the line amounts are net (IndMntNeto 2), the consumer is optional
+    /// </summary>
+    private void _WriteBoletaHeader(InvoiceDescriptor d, string type, string folio, Amounts amounts)
+    {
+        _Writer.WriteStartElement("IdDoc", Ns);
+        _Element("TipoDTE", type);
+        _Element("Folio", folio);
+        _Element("FchEmis", _Date(d.InvoiceDate.Value));
+        _Element("IndServicio", "3");
+        if (type == "39")
+        {
+            _Element("IndMntNeto", "2");
+        }
+        if (d.BillingPeriodStart.HasValue && d.BillingPeriodEnd.HasValue)
+        {
+            _Element("PeriodoDesde", _Date(d.BillingPeriodStart.Value));
+            _Element("PeriodoHasta", _Date(d.BillingPeriodEnd.Value));
+        }
+        var due = d.GetTradePaymentTerms().Select(t => t.DueDate).FirstOrDefault(t => t.HasValue);
+        if (due.HasValue)
+        {
+            _Element("FchVenc", _Date(due.Value));
+        }
+        _Writer.WriteEndElement(); // !IdDoc
+
+        _Writer.WriteStartElement("Emisor", Ns);
+        _Element("RUTEmisor", Rut(d.SellerTaxRegistration));
+        _Element("RznSocEmisor", _Cut(d.Seller.Name, 100));
+        _Element("GiroEmisor", _Cut(d.Seller.Description, 80));
+        if (!string.IsNullOrWhiteSpace(d.Seller.BranchID) && Regex.IsMatch(d.Seller.BranchID.Trim(), "^[0-9]{1,9}$", RegexOptions.None, TimeSpan.FromSeconds(1)))
+        {
+            _Element("CdgSIISucur", d.Seller.BranchID);
+        }
+        _Element("DirOrigen", _Cut(_Street(d.Seller), 70));
+        _Element("CmnaOrigen", _Cut(Comuna(d.Seller), 20));
+        _Element("CiudadOrigen", _Cut(d.Seller.City, 20));
+        _Writer.WriteEndElement(); // !Emisor
+
+        _Writer.WriteStartElement("Receptor", Ns);
+        var rut = Rut(d.BuyerTaxRegistration) ?? ConsumerRut;
+        _Element("RUTRecep", rut);
+        if ((d.Buyer != null) && (rut != ConsumerRut || !string.IsNullOrWhiteSpace(d.Buyer.Name)))
+        {
+            _Element("RznSocRecep", _Cut(d.Buyer.Name, 100));
+            _Element("Contacto", _Cut(d.BuyerContact?.Name ?? d.BuyerContact?.PhoneNo, 80));
+            _Element("CorreoRecep", _Cut(d.BuyerContact?.EmailAddress, 80));
+            _Element("DirRecep", _Cut(_Street(d.Buyer), 70));
+            _Element("CmnaRecep", _Cut(Comuna(d.Buyer), 20));
+            _Element("CiudadRecep", _Cut(d.Buyer.City, 20));
+        }
+        _Writer.WriteEndElement(); // !Receptor
+
+        _Writer.WriteStartElement("Totales", Ns);
+        if (type == "39")
+        {
+            _Element("MntNeto", amounts.Net.ToString(CultureInfo.InvariantCulture));
+        }
+        if ((amounts.ExemptAmount != 0) || (type == "41"))
+        {
+            _Element("MntExe", amounts.ExemptAmount.ToString(CultureInfo.InvariantCulture));
+        }
+        if (type == "39")
+        {
+            _Element("IVA", amounts.Vat.ToString(CultureInfo.InvariantCulture));
+        }
+        _Element("MntTotal", amounts.Total.ToString(CultureInfo.InvariantCulture));
+        _Writer.WriteEndElement(); // !Totales
+    } // !_WriteBoletaHeader()
 
 
     private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
@@ -468,8 +574,8 @@ internal class InvoiceDescriptorDteWriter : IInvoiceDescriptorWriter
     {
         var charges = DocumentCharges(d);
         long adjust(bool exempt) => charges.Where(c => c.Exempt == exempt).Sum(c => c.Charge ? c.Amount : -c.Amount);
-        var net = type == "34" ? 0 : lines.Where(l => !l.IsExempt).Sum(l => l.Amount) + adjust(false);
-        var exempt = lines.Where(l => l.IsExempt || (type == "34")).Sum(l => l.Amount) + adjust(true) + (type == "34" ? adjust(false) : 0);
+        var net = IsExemptType(type) ? 0 : lines.Where(l => !l.IsExempt).Sum(l => l.Amount) + adjust(false);
+        var exempt = lines.Where(l => l.IsExempt || IsExemptType(type)).Sum(l => l.Amount) + adjust(true) + (IsExemptType(type) ? adjust(false) : 0);
         var vat = _Peso(net * VatRate / 100m);
         return new Amounts { Net = net, ExemptAmount = exempt, Vat = vat, Total = net + exempt + vat };
     } // !Totals()
@@ -541,7 +647,7 @@ internal class InvoiceDescriptorDteWriter : IInvoiceDescriptorWriter
             _Element("VlrCodigo", _Cut(item.SellerAssignedID, 35));
             _Writer.WriteEndElement();
         }
-        if (line.IsExempt && (type != "34"))
+        if (line.IsExempt && !IsExemptType(type))
         {
             _Element("IndExe", "1");
         }

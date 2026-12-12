@@ -132,8 +132,8 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
         var issuer = header?.SelectSingleNode("sii:Emisor", ns);
         desc.Seller = new Party
         {
-            Name = text(issuer, "sii:RznSoc"),
-            Description = text(issuer, "sii:GiroEmis"),
+            Name = text(issuer, "sii:RznSoc") ?? text(issuer, "sii:RznSocEmisor"),
+            Description = text(issuer, "sii:GiroEmis") ?? text(issuer, "sii:GiroEmisor"),
             Street = text(issuer, "sii:DirOrigen"),
             AddressLine3 = text(issuer, "sii:CmnaOrigen"),
             City = text(issuer, "sii:CiudadOrigen") ?? text(issuer, "sii:CmnaOrigen"),
@@ -161,7 +161,7 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
             City = text(receiver, "sii:CiudadRecep") ?? text(receiver, "sii:CmnaRecep"),
             Country = CountryCodes.CL
         };
-        if (text(receiver, "sii:RUTRecep") is { } buyerRut)
+        if (text(receiver, "sii:RUTRecep") is { } buyerRut && (buyerRut != InvoiceDescriptorDteWriter.ConsumerRut))
         {
             desc.AddBuyerTaxRegistration(buyerRut, TaxRegistrationSchemeID.FC);
         }
@@ -170,14 +170,17 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
             desc.BuyerContact = new Contact { Name = text(receiver, "sii:Contacto"), EmailAddress = text(receiver, "sii:CorreoRecep") };
         }
 
+        // boletas show gross amounts unless IndMntNeto is 2
+        var gross = (type == "39") && (text(idDoc, "sii:IndMntNeto") != "2");
         foreach (XmlNode row in document.SelectNodes("sii:Detalle", ns))
         {
-            var exempt = (type == "34") || text(row, "sii:IndExe") is "1" or "2";
+            var exempt = InvoiceDescriptorDteWriter.IsExemptType(type) || text(row, "sii:IndExe") is "1" or "2";
+            var factor = gross && !exempt ? 1m + (InvoiceDescriptorDteWriter.VatRate / 100m) : 1m;
             var quantity = text(row, "sii:QtyItem") != null ? number(row, "sii:QtyItem") : 1m;
-            var amount = number(row, "sii:MontoItem");
-            var discount = number(row, "sii:DescuentoMonto");
-            var surcharge = number(row, "sii:RecargoMonto");
-            var price = text(row, "sii:PrcItem") != null ? number(row, "sii:PrcItem") : (quantity != 0m ? (amount + discount - surcharge) / quantity : amount);
+            var amount = Math.Round(number(row, "sii:MontoItem") / factor, 2, MidpointRounding.AwayFromZero);
+            var discount = Math.Round(number(row, "sii:DescuentoMonto") / factor, 2, MidpointRounding.AwayFromZero);
+            var surcharge = Math.Round(number(row, "sii:RecargoMonto") / factor, 2, MidpointRounding.AwayFromZero);
+            var price = text(row, "sii:PrcItem") != null ? Math.Round(number(row, "sii:PrcItem") / factor, 6, MidpointRounding.AwayFromZero) : (quantity != 0m ? (amount + discount - surcharge) / quantity : amount);
             var unit = text(row, "sii:UnmdItem")?.ToUpperInvariant() switch
             {
                 "KG" => QuantityCodes.KGM,
@@ -209,10 +212,14 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
 
         foreach (XmlNode global in document.SelectNodes("sii:DscRcgGlobal", ns))
         {
-            var exempt = (type == "34") || (text(global, "sii:IndExeDR") == "1");
+            var exempt = InvoiceDescriptorDteWriter.IsExemptType(type) || (text(global, "sii:IndExeDR") == "1");
             var category = exempt ? TaxCategoryCodes.E : TaxCategoryCodes.S;
             var percent = exempt ? 0m : InvoiceDescriptorDteWriter.VatRate;
             var value = number(global, "sii:ValorDR");
+            if (gross && !exempt && (text(global, "sii:TpoValor") != "%"))
+            {
+                value = Math.Round(value / (1m + (InvoiceDescriptorDteWriter.VatRate / 100m)), 2, MidpointRounding.AwayFromZero);
+            }
             var basis = desc.GetTradeLineItems().Where(l => (l.TaxCategoryCode == category)).Sum(l => l.LineTotalAmount ?? 0m);
             var actual = text(global, "sii:TpoValor") == "%" ? Math.Round(basis * value / 100m, 0, MidpointRounding.AwayFromZero) : value;
             var reason = text(global, "sii:GlosaDR");

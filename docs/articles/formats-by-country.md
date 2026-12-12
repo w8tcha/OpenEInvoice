@@ -74,7 +74,7 @@ Most European formats are national specifications of the European standard EN 16
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
 | Brazil | [NF-e, NFC-e](https://www.nfe.fazenda.gov.br), [NFS-e Nacional](https://www.gov.br/nfse) | own XML, signed | Required | NF-e: Yes, unsigned (`ZUGFeRDFormats.Nfe`); NFC-e: Yes, unsigned, without QR code (`ZUGFeRDFormats.Nfce`); NFS-e: Yes, DPS 1.02, unsigned (`ZUGFeRDFormats.Nfse`) |
-| Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | Yes, XML without stamp and signature (`ZUGFeRDFormats.SiiDte`) |
+| Chile | [DTE, boleta electrónica](https://www.sii.cl) | own XML, signed | Required for invoices; boletas for sales to consumers | Yes, XML without stamp and signature (`ZUGFeRDFormats.SiiDte`) |
 | Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | Yes, unsigned (`ZUGFeRDFormats.Dian`) |
 | Costa Rica | [Comprobantes electrónicos](https://www.hacienda.go.cr) | own XML, signed (XAdES) | Required | Yes, XML 4.4, unsigned (`ZUGFeRDFormats.HaciendaCR`) |
 | Dominican Republic | [e-CF](https://dgii.gov.do/cicloContribuyente/facturacion/comprobantesFiscalesElectronicosE-CF/) | own XML, signed | Required (phased in for large, medium and small taxpayers) | Yes, XML, unsigned (`ZUGFeRDFormats.EcfDominicanRepublic`) |
@@ -604,7 +604,7 @@ Simplified invoices are read as normal invoices and written as normal invoices; 
 
 ## Writing a DTE (Chile)
 
-Chilean businesses issue their invoices as electronic tax documents (Documento Tributario Electrónico, DTE) of the Servicio de Impuestos Internos (SII). OpenEInvoice writes and reads the DTE (schema DTE_v10) for the factura electrónica (33), the factura no afecta o exenta (34), the nota de débito (56) and the nota de crédito (61); `InvoiceDescriptor.Load()` also reads the first document of an `EnvioDTE`. Version and profile are ignored for this format:
+Chilean businesses issue their invoices as electronic tax documents (Documento Tributario Electrónico, DTE) of the Servicio de Impuestos Internos (SII). OpenEInvoice writes and reads the DTE (schema DTE_v10) for the factura electrónica (33), the factura no afecta o exenta (34), the nota de débito (56) and the nota de crédito (61), and the boleta electrónica (39) and boleta exenta (41) of sales to consumers; `InvoiceDescriptor.Load()` also reads the first document of an `EnvioDTE`. Version and profile are ignored for this format:
 
 ```csharp
 var desc = InvoiceDescriptor.CreateInvoice("1234", DateTime.Today, CurrencyCodes.CLP);      // the folio, from the folios authorised by the SII
@@ -629,6 +629,16 @@ The electronic stamp (TED, signed with the folio authorisation CAF), the XML sig
 - **Payment:** a due date after the invoice date makes the payment form credit (2), cash payment or a due date on the invoice date cash (1); the payment means become the medio de pago (cash EF, cheque CH, card TC, transfer PE, else OT).
 
 On reading, `MntTotal` is the grand total and `VlrPagar`, if present, the amount due. The output is checked against the SII schema DTE_v10 (https://www.sii.cl/factura_electronica/factura_mercado/schema_dte.zip) except for the stamp and the signature, and real DTEs from the tests of the MIT-licensed cordada/lib-cl-sii-python (https://github.com/cordada/lib-cl-sii-python) are read and rewritten with the same totals.
+
+### Boletas electrónicas (39, 41)
+
+Sales to consumers are documented with a boleta electrónica (schema EnvioBOLETA_v11) instead of a factura. An invoice whose buyer has no RUT is written as boleta: 39 with taxable lines, 41 (boleta exenta) when all lines are exempt; `BusinessProcess` 39 or 41 makes a boleta also for a consumer with RUT. The differences to the factura:
+
+- **Consumer:** optional. Without RUT the generic RUT `66666666-6` is written, with the consumer's name, contact and address only if it is named; giro and address are not required.
+- **Issuer:** RUT and name (`RznSocEmisor`), optionally line of business, branch code and address; the economic activity code is not part of a boleta.
+- **Amounts:** OpenEInvoice writes the lines with net amounts (`IndMntNeto` 2), so the totals are calculated as for the factura (19 % of the net amount); a boleta with gross line amounts (the usual form at the till) is read with its prices and discounts converted to net. The kind of service (`IndServicio`) is 3, sales and services. References and the payment form are not written.
+
+Credit and debit notes for boletas are notas de crédito and débito (61, 56) as for facturas. The output is checked against the SII schema EnvioBOLETA_v11 (as mirrored by LibreDTE, used locally only) except for the stamp and the signature, and the totals agree with the boleta examples of LibreDTE, for net and for gross amounts.
 
 ## Writing a comprobante electrónico (Ecuador)
 
