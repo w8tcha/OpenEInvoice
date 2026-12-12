@@ -1,6 +1,6 @@
 # Migrating from ZUGFeRD-csharp
 
-OpenEInvoice is a community-maintained fork of [ZUGFeRD-csharp](https://github.com/stephanstapel/ZUGFeRD-csharp) by Stephan Stapel. It continues from release 18.0.1, the last release before the maintenance of ZUGFeRD-csharp ended on 30 November 2026. OpenEInvoice is not affiliated with STwo Industries GmbH.
+OpenEInvoice is a community-maintained fork of [ZUGFeRD-csharp](https://github.com/stephanstapel/ZUGFeRD-csharp) by Stephan Stapel. It continues from release 18.0.1, the last release before the maintenance of ZUGFeRD-csharp ended on 30 November 2026. As a new set of packages, OpenEInvoice starts its own version numbering: OpenEInvoice 1.0.0 is based on ZUGFeRD-csharp 18.0.1. OpenEInvoice is not affiliated with STwo Industries GmbH.
 
 The object model, the class names and almost all method names are unchanged, so most applications migrate by replacing the packages and the namespaces. The few API and behaviour changes are listed below; check them before you switch.
 
@@ -34,7 +34,7 @@ A search and replace of `s2industries.ZUGFeRD.PDF` with `OpenEInvoice.Pdf`, then
 
 ## 3. Check the target framework
 
-| Library | ZUGFeRD-csharp 18.0.1 | OpenEInvoice |
+| Library | ZUGFeRD-csharp 18.0.1 | OpenEInvoice 1.0.0 |
 |---|---|---|
 | OpenEInvoice | .NET Standard 2.0 and 2.1, .NET Framework 4.6.1 and 4.8, .NET 8 | .NET Standard 2.0 and 2.1, .NET Framework 4.8, .NET 10, .NET 11 |
 | OpenEInvoice.Pdf | .NET Standard 2.0 and 2.1, .NET Framework 4.6.2 and 4.8, .NET 8 | .NET Standard 2.0 and 2.1, .NET Framework 4.6.2 and 4.8, .NET 10, .NET 11 |

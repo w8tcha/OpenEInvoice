@@ -60,7 +60,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
     /// <param name="stream">The target stream for saving the invoice</param>
     /// <param name="format">Format of the target file</param>
     /// <param name="options">Optional `InvoiceFormatOptions` for custom formatting of invoice file</param>
-    /// <remarks>BR-53: BT-6 und BT-111 verwenden dieselbe Ausgabebedingung.</remarks>
+    /// <remarks>BR-53: BT-6 and BT-111 use the same output condition.</remarks>
     public override void Save(InvoiceDescriptor descriptor, Stream stream, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
     {
         if (!stream.CanWrite || !stream.CanSeek)
@@ -119,7 +119,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         _Writer.WriteElementString("ram", "ID", _Descriptor.InvoiceNo);
         _Writer.WriteOptionalElementString("ram", "Name", _Descriptor.Name, Profile.Extended);
         _Writer.WriteElementString("ram", "TypeCode",
-            $"{_Descriptor.Type.EnumToString<InvoiceType>()}"); //Code für den Rechnungstyp
+            $"{_Descriptor.Type.EnumToString<InvoiceType>()}"); //Invoice type code
 
         if (_Descriptor.InvoiceDate.HasValue)
         {
@@ -160,7 +160,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                 _Writer.WriteEndElement(); // ram:AssociatedDocumentLineDocument
             }
 
-            // handelt es sich um einen Kommentar?
+            // is this a comment?
             if ((tradeLineItem.AssociatedDocument?.Notes.Count > 0) && (tradeLineItem.BilledQuantity == 0) && (string.IsNullOrWhiteSpace(tradeLineItem.Description)))
             {
                 _Writer.WriteEndElement(); // !ram:IncludedSupplyChainTradeLineItemComment
@@ -334,7 +334,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
                     _writeOptionalAdaptiveAmount(_Writer, "ram", "ActualAmount", tradeAllowanceCharge.ActualAmount, 2, 4, forceCurrency: false); // BT-147
 
                     _Writer.WriteOptionalElementString("ram", "Reason", tradeAllowanceCharge.Reason, Profile.Comfort | Profile.Extended);
-                    // "ReasonCode" nicht im 2.0 Standard!
+                    // "ReasonCode" not in the 2.0 standard!
 
                     _Writer.WriteEndElement(); // !AppliedTradeAllowanceCharge
                 }
@@ -641,7 +641,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         _Writer.WriteEndElement(); // !ApplicableHeaderTradeAgreement
 
         _WriteComment(_Writer, options, InvoiceCommentConstants.ApplicableHeaderTradeDeliveryComment);
-        _Writer.WriteStartElement("ram", "ApplicableHeaderTradeDelivery", forceWrite: true); // Pflichteintrag, mandatory in all profiles even if empty
+        _Writer.WriteStartElement("ram", "ApplicableHeaderTradeDelivery", forceWrite: true); // Mandatory in all profiles, even if empty
 
         //RelatedSupplyChainConsignment --> SpecifiedLogisticsTransportMovement --> ModeCode // Only in extended profile
         if (_Descriptor.TransportMode != null)
@@ -750,8 +750,8 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
 
         //   3. TaxCurrencyCode (optional)
         //   BT-6
-        // BR-53 verlangt BT-111 zu BT-6; R005 verlangt eine von BT-5 abweichende Währung.
-        // Die gemeinsame Bedingung verhindert BT-6 ohne tatsächlich ausgegebenen Betrag.
+        // BR-53 requires BT-111 for BT-6; R005 requires a currency different from BT-5.
+        // The shared condition prevents BT-6 without an amount actually being written.
         var writeAccountingCurrency = _Descriptor.TaxCurrency.HasValue &&
                                       _Descriptor.TaxCurrency.Value != _Descriptor.Currency &&
                                       _Descriptor.TaxTotalAmountInAccountingCurrency.HasValue;
@@ -1053,7 +1053,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
         _writeOptionalAmount(_Writer, "ram", "TaxBasisTotalAmount", _Descriptor.TaxBasisAmount);
         _writeOptionalAmount(_Writer, "ram", "TaxTotalAmount", _Descriptor.TaxTotalAmount, forceCurrency: true);
 
-        // BT-111: Steuerbetrag in der von BT-5 abweichenden Buchungswährung BT-6.
+        // BT-111: VAT amount in the tax accounting currency BT-6, which differs from BT-5.
         if (writeAccountingCurrency)
         {
             _Writer.WriteStartElement("ram", "TaxTotalAmount");
@@ -1062,7 +1062,7 @@ internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !ram:TaxTotalAmount
         }
 
-        _writeOptionalAmount(_Writer, "ram", "RoundingAmount", _Descriptor.RoundingAmount, profile: Profile.Comfort | Profile.Extended);  // RoundingAmount  //Rundungsbetrag
+        _writeOptionalAmount(_Writer, "ram", "RoundingAmount", _Descriptor.RoundingAmount, profile: Profile.Comfort | Profile.Extended);  // RoundingAmount  //Rounding amount
         _writeOptionalAmount(_Writer, "ram", "GrandTotalAmount", _Descriptor.GrandTotalAmount);
 
         if (_Descriptor.TotalPrepaidAmount.HasValue)

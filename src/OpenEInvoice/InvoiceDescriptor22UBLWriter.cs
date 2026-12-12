@@ -30,7 +30,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
     private InvoiceDescriptor _Descriptor;
 
     /// <summary>
-    /// Schreibt UBL; BR-53 und R054 koppeln BT-6 an die tatsächliche BT-111-Ausgabe.
+    /// Writes UBL; BR-53 and R054 tie BT-6 to BT-111 actually being written.
     /// </summary>
     public override void Save(InvoiceDescriptor descriptor, Stream stream, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
     {
@@ -101,7 +101,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteOptionalElementString("cbc", "ProfileExecutionID", _Descriptor.TransactionTypeCode); // BTAE-02
         }
 
-        _Writer.WriteElementString("cbc", "ID", _Descriptor.InvoiceNo); //Rechnungsnummer
+        _Writer.WriteElementString("cbc", "ID", _Descriptor.InvoiceNo); //Invoice number
         _Writer.WriteOptionalElementString("cbc", "UUID", _Descriptor.UniversallyUniqueIdentifier);
 
         if (_Descriptor.InvoiceDate.HasValue)
@@ -145,8 +145,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         _Writer.WriteElementString("cbc", "DocumentCurrencyCode", _Descriptor.Currency.EnumToString());
 
         //   BT-6
-        // BR-53/R054: BT-6 nur zusammen mit der tatsächlich geschriebenen BT-111-Gruppe.
-        // R005 verlangt eine andere Währung; auch die Voraussetzungen für BT-110 gehören zur Bedingung.
+        // BR-53/R054: BT-6 only together with the BT-111 group that is actually written.
+        // R005 requires a different currency; the preconditions for BT-110 are also part of the condition.
         var writeAccountingCurrency = _Descriptor.AnyApplicableTradeTaxes() &&
                                       _Descriptor.TaxTotalAmount.HasValue &&
                                       _Descriptor.TaxCurrency.HasValue &&
@@ -623,7 +623,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         if (writeAccountingCurrency)
         {
             // BT-111 uses a separate TaxTotal group without TaxSubtotal elements.
-            // BR-CO-14: Der Buchungswährungsbetrag darf nicht gegen die BT-110-Aufschlüsselung geprüft werden.
+            // BR-CO-14: The amount in the tax accounting currency must not be checked against the BT-110 breakdown.
             _Writer.WriteStartElement("cac", "TaxTotal");
             _Writer.WriteStartElement("cbc", "TaxAmount");
             _Writer.WriteAttributeString("currencyID", _Descriptor.TaxCurrency.Value.EnumToString());

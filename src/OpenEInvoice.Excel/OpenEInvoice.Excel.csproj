@@ -6,9 +6,6 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>OpenEInvoice.Excel</RootNamespace>
     <AssemblyName>OpenEInvoice.Excel</AssemblyName>
-    <Version>18.0.1</Version>
-    <AssemblyVersion>18.0.1</AssemblyVersion>
-    <FileVersion>18.0.1</FileVersion>
     <Authors>OpenEInvoice contributors</Authors>
     <Company>OpenEInvoice</Company>
     <PackageId>OpenEInvoice.Excel</PackageId>
@@ -27,7 +24,7 @@
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
     <SignAssembly>true</SignAssembly>
-    <AssemblyOriginatorKeyFile>OpenEInvoice.Excel.snk</AssemblyOriginatorKeyFile>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)..\..\OpenEInvoice.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>

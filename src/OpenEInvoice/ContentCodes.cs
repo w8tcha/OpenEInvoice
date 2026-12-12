@@ -25,38 +25,39 @@ namespace OpenEInvoice;
 public enum ContentCodes
 {
     /// <summary>
-    ///  Die Ware bleibt bis zur vollständigen Bezahlung
-    ///  unser Eigentum. 
+    /// Simple retention of title: the goods remain our property until paid in full
+    /// (German standard text: "Die Ware bleibt bis zur vollständigen Bezahlung unser Eigentum.")
     /// </summary>
     EEV,
 
     /// <summary>
-    /// Die Ware bleibt bis zur vollständigen Bezahlung
-    /// aller Forderungen unser Eigentum. 
+    /// Extended retention of title: the goods remain our property until all receivables are paid in full
+    /// (German standard text: "Die Ware bleibt bis zur vollständigen Bezahlung aller Forderungen unser Eigentum.")
     /// </summary>
     WEV,
 
     /// <summary>
-    /// Die Ware bleibt bis zur vollständigen Bezahlung
-    /// unser Eigentum. Dies gilt auch im Falle der
-    /// Weiterveräußerung oder -verarbeitung der Ware.
+    /// Prolonged retention of title: the goods remain our property until paid in full, also if they are resold or processed
+    /// (German standard text: "Die Ware bleibt bis zur vollständigen Bezahlung unser Eigentum. Dies gilt auch im Falle
+    /// der Weiterveräußerung oder -verarbeitung der Ware.")
     /// </summary>
     VEV,
 
     /// <summary>
-    /// Es ergeben sich Entgeltminderungen auf Grund von
-    /// Rabatt- und Bonusvereinbarungen. 
+    /// Price reductions result from discount and bonus agreements
+    /// (German standard text: "Es ergeben sich Entgeltminderungen auf Grund von Rabatt- und Bonusvereinbarungen.")
     /// </summary>
     ST1,
 
     /// <summary>
-    /// Entgeltminderungen ergeben sich aus unseren
-    /// aktuellen Rahmen- und Konditionsvereinbarungen. 
+    /// Price reductions result from our current framework and terms agreements
+    /// (German standard text: "Entgeltminderungen ergeben sich aus unseren aktuellen Rahmen- und Konditionsvereinbarungen.")
     /// </summary>
     ST2,
 
     /// <summary>
-    /// Es bestehen Rabatt- oder Bonusvereinbarungen.
+    /// Discount or bonus agreements exist
+    /// (German standard text: "Es bestehen Rabatt- oder Bonusvereinbarungen.")
     /// </summary>
     ST3        
 }

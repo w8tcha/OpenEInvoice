@@ -108,7 +108,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
         _Writer.WriteElementString("ram", "ID", _Descriptor.InvoiceNo);
         _Writer.WriteElementString("ram", "Name", _Descriptor.Name);
         _Writer.WriteElementString("ram", "TypeCode",
-            $"{_Descriptor.Type.EnumToString<InvoiceType>()}"); //Code für den Rechnungstyp
+            $"{_Descriptor.Type.EnumToString<InvoiceType>()}"); //Code for the invoice type
 
         if (_Descriptor.InvoiceDate.HasValue)
         {
@@ -190,7 +190,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
 
         _Writer.WriteEndElement(); // !ApplicableSupplyChainTradeAgreement
 
-        _Writer.WriteStartElement("ram", "ApplicableSupplyChainTradeDelivery", forceWrite: true); // Pflichteintrag, written even if empty
+        _Writer.WriteStartElement("ram", "ApplicableSupplyChainTradeDelivery", forceWrite: true); // mandatory element, written even if empty
 
         //RelatedSupplyChainConsignment --> SpecifiedLogisticsTransportMovement --> ModeCode // Only in extended profile
         if (_Descriptor.TransportMode != null)
@@ -483,7 +483,7 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
                 _Writer.WriteEndElement(); // ram:AssociatedDocumentLineDocument
             }
 
-            // handelt es sich um einen Kommentar?
+            // is this a comment line?
             if ((tradeLineItem.AssociatedDocument?.Notes.Count > 0) && (tradeLineItem.BilledQuantity == 0) && (string.IsNullOrWhiteSpace(tradeLineItem.Description)))
             {
                 _Writer.WriteEndElement(); // !ram:IncludedSupplyChainTradeLineItemComment

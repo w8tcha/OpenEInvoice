@@ -445,7 +445,7 @@ internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
 
         if (!item.UnitCode.HasValue)
         {
-            // UnitCode alternativ aus BilledQuantity extrahieren
+            // alternatively take the UnitCode from BilledQuantity
             item.UnitCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:BilledQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>();
         }
 

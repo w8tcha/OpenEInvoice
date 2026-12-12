@@ -11,7 +11,7 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <SignAssembly>true</SignAssembly>
-    <AssemblyOriginatorKeyFile>..\..\src\OpenEInvoice\OpenEInvoice.snk</AssemblyOriginatorKeyFile>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)..\..\OpenEInvoice.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>

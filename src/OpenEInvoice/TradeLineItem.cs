@@ -130,9 +130,9 @@ public class TradeLineItem(string lineId)
     public decimal? LineTotalAmount { get; set; }
 
     /// <summary>
-    /// Gesamtbetrag der Zu- und Abschläge auf Positionsebene
+    /// Total amount of the allowances and charges at line level
     ///
-    /// Nur im Profil Extended verfügbar. Profile nach EN 16931 verwenden dieses Feld nicht.
+    /// Only available in the Extended profile. Profiles according to EN 16931 do not use this field.
     /// </summary>
     public decimal? TotalAllowanceChargeAmount { get; set; }
 

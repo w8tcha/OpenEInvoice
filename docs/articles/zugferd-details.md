@@ -107,7 +107,7 @@ desc.Save(ms, version, profile, format, options);
 This will work with all ZUGFeRD versions and also with XRechnung UBL files.
 
 ## Cleaning
-Another new feature in version 18.0.0 of the library is cleaning of invalid xml characters or throwing an exception when invalid xml characters are found.
+Since ZUGFeRD-csharp 18.0.0, the library supports cleaning of invalid xml characters or throwing an exception when invalid xml characters are found.
 Can you enable automatic cleaning of xml files using:
 
 ```csharp

@@ -19,7 +19,7 @@
 namespace OpenEInvoice;
 
 /// <summary>
-/// Zusätzliche Produkteigenschaft
+/// Additional item attribute
 /// </summary>
 public class ApplicableProductCharacteristic
 {
@@ -39,11 +39,11 @@ public class ApplicableProductCharacteristic
     public string TypeCodeListID { get; set; }
 
     /// <summary>
-    /// Beschriebene Produkteigenschaft
+    /// Described item attribute
     /// </summary>
     public string Description { get; set; }
     /// <summary>
-    /// Wert der Eigenschaft
+    /// Value of the attribute
     ///
     /// Either Value or ValueMeasure may be given, not both (BR-FXEXT-BR-54-2).
     /// </summary>

@@ -8,7 +8,7 @@
     <RootNamespace>OpenEInvoice.Pdf.Test</RootNamespace>
     <AssemblyName>OpenEInvoice.Pdf.Test</AssemblyName>
     <SignAssembly>True</SignAssembly>
-    <AssemblyOriginatorKeyFile>OpenEInvoice.Pdf.snk</AssemblyOriginatorKeyFile>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)..\..\OpenEInvoice.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>

@@ -35,8 +35,8 @@ public class PaymentMeans
     public string Information { get; set; }
 
     /// <summary>
-    /// Gläubiger-Identifikationsnummer
-    /// 
+    /// SEPA creditor identifier
+    ///
     /// https://de.wikipedia.org/wiki/Gl%C3%A4ubiger-Identifikationsnummer
     /// </summary>
     public string SEPACreditorIdentifier { get; set; }

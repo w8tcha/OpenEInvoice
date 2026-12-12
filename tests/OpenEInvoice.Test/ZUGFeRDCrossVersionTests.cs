@@ -1544,8 +1544,8 @@ public class ZUGFeRDCrossVersionTests : TestBase
 
 
     /// <summary>
-    /// BR-53 und R054 koppeln BT-6 an die tatsächliche BT-111-Ausgabe.
-    /// Ein vorhandener Nullbetrag zählt dabei als Betrag, nicht als fehlende Angabe.
+    /// BR-53 and R054 tie BT-6 to whether BT-111 is actually written.
+    /// A zero amount that is present counts as an amount, not as a missing value.
     /// </summary>
     [TestMethod]
     [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, "MissingAmount")]
@@ -1599,9 +1599,9 @@ public class ZUGFeRDCrossVersionTests : TestBase
 
 
     /// <summary>
-    /// R053 identifiziert BT-110 strukturell, wenn die Währungszuordnung fehlt.
-    /// Ein vorangestelltes BT-111, Positionssteuern oder der Enum-Standard AED
-    /// dürfen dabei nicht als Rechnungssteuerbetrag missverstanden werden.
+    /// R053 identifies BT-110 by its structure when the currency attribute is missing.
+    /// A preceding BT-111, line taxes or the enum default AED
+    /// must not be mistaken for the invoice tax amount.
     /// </summary>
     [TestMethod]
     [DataRow("Valid", CurrencyCodes.CHF, false)]
@@ -1643,7 +1643,7 @@ public class ZUGFeRDCrossVersionTests : TestBase
         Assert.AreEqual(56.87m, (decimal)primaryAmount, "Invalid positive control");
         Assert.AreEqual(62.50m, (decimal)accountingTotal.Element(cbc + "TaxAmount")!);
 
-        // Ein Fallback auf den ersten Betrag würde in jeder Variante BT-111 liefern.
+        // A fallback to the first amount would return BT-111 in every variant.
         accountingTotal.Remove();
         primaryTotal.AddBeforeSelf(accountingTotal);
         if (scenario == "MissingId" || scenario == "Ambiguous" || scenario == "NoSubtotals")

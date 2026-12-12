@@ -70,8 +70,8 @@ public enum QuantityCodes
     C26,
 
     /// <summary>
-    /// Eins (Stück)
-    /// Abkürzung: Stk.
+    /// One (piece)
+    /// Abbreviation: Stk. (Stück, piece)
     ///
     /// Previously, PCE was also used. This has been removed.
     /// </summary>
@@ -84,13 +84,13 @@ public enum QuantityCodes
     CEL,
 
     /// <summary>
-    /// centigram; Zentigramm
+    /// centigram
     /// </summary>
     [EnumStringValue("CGM")]
     CGM,
 
     /// <summary>
-    /// hundred leave; 100 Blätter
+    /// hundred leave; 100 leaves
     /// A unit of count defining the number of leaves, expressed in units of one hundred leaves.
     /// </summary>
     CLF,
@@ -122,8 +122,8 @@ public enum QuantityCodes
     D46,
 
     /// <summary>
-    /// Tag
-    /// Abkürzung: Tag(e)
+    /// Day
+    /// Abbreviation: Tag(e) (day(s))
     /// </summary>
     DAY,
 
@@ -181,8 +181,8 @@ public enum QuantityCodes
     HLT,
 
     /// <summary>
-    /// Stunde
-    /// Abkürzung: Std.
+    /// Hour
+    /// Abbreviation: Std. (Stunde, hour)
     /// </summary>
     HUR,
 
@@ -225,8 +225,8 @@ public enum QuantityCodes
     K40,
 
     /// <summary>
-    /// Kilogramm
-    /// Abkürzung: kg
+    /// Kilogram
+    /// Abbreviation:kg
     /// </summary>
     KGM,
 
@@ -237,7 +237,7 @@ public enum QuantityCodes
 
     /// <summary>
     /// kilovar
-    /// Abkürzung: kVAR
+    /// Abbreviation:kVAR
     /// </summary>
     KVR,
 
@@ -247,27 +247,27 @@ public enum QuantityCodes
     CEN,
 
     /// <summary>
-    /// Zentimeter
-    /// Abkürzung: cm
+    /// Centimetre
+    /// Abbreviation:cm
     /// </summary>
     CMT,
 
     /// <summary>
-    /// Kilometer
-    /// Abkürzung: km (Rec20r13) für XRechnung
+    /// Kilometre
+    /// Abbreviation: km (Rec20r13) for XRechnung
     /// </summary>
     [EnumStringValue("KMT", "KTM")]
     KMT,
 
     /// <summary>
-    /// Kilowattstunde
-    /// Abkürzung: kWh
+    /// Kilowatt hour
+    /// Abbreviation:kWh
     /// </summary>
     KWH,
 
     /// <summary>
     /// Kilowatt
-    /// Abkürzung: kW
+    /// Abbreviation:kW
     /// </summary>
     KWT,
 
@@ -282,14 +282,14 @@ public enum QuantityCodes
     LN,
 
     /// <summary>
-    /// Pauschale
-    /// Abkürzung: pausch.
+    /// Lump sum
+    /// Abbreviation: pausch. (pauschal, lump sum)
     /// </summary>
     LS,
 
     /// <summary>
-    /// Liter
-    /// Abkürzung: l
+    /// Litre
+    /// Abbreviation:l
     /// </summary>
     LTR,
 
@@ -312,43 +312,43 @@ public enum QuantityCodes
 
     /// <summary>
     /// Minute
-    /// Abkürzung: min
+    /// Abbreviation:min
     /// </summary>
     MIN,
 
     /// <summary>
-    /// Quadratmillimeter
-    /// Abkürzung: mm^2
+    /// Square millimetre
+    /// Abbreviation:mm^2
     /// </summary>
     MMK,
 
     /// <summary>
-    /// Millimeter
-    /// Abkürzung: mm
+    /// Millimetre
+    /// Abbreviation:mm
     /// </summary>
     MMT,
 
     /// <summary>
-    /// Quadratmeter
-    /// Abkürzung: m^2
+    /// Square metre
+    /// Abbreviation:m^2
     /// </summary>
     MTK,
 
     /// <summary>
-    /// Kubikmeter
-    /// Abkürzung: m^3
+    /// Cubic metre
+    /// Abbreviation:m^3
     /// </summary>
     MTQ,
 
     /// <summary>
-    /// Meter
-    /// Abkürzung: m
+    /// Metre
+    /// Abbreviation:m
     /// </summary>
     MTR,
 
     /// <summary>
-    /// Megawatt Stunde (1000 kW.h)
-    /// Abkürzung: MWh
+    /// Megawatt hour (1000 kW.h)
+    /// Abbreviation:MWh
     /// </summary>
     MWH,
 
@@ -398,8 +398,8 @@ public enum QuantityCodes
     MQW,
 
     /// <summary>
-    /// Anzahl Artikel
-    /// Abkürzung: Anz.
+    /// Number of articles
+    /// Abbreviation: Anz. (Anzahl, number)
     /// </summary>
     NAR,
 
@@ -410,13 +410,12 @@ public enum QuantityCodes
     NMP,
 
     /// <summary>
-    /// Prozent
-    /// Abkürzung: %
+    /// Percent
+    /// Abbreviation:%
     /// </summary>
     P1,
 
     /// <summary>
-    /// Paar
     /// Pair
     /// </summary>
     /// <remarks>
@@ -429,39 +428,37 @@ public enum QuantityCodes
 
     /// <summary>
     /// Set
-    /// Abkürzung: Set(s)
+    /// Abbreviation:Set(s)
     /// </summary>
     SET,
 
     /// <summary>
-    /// Tonne (metrisch)
-    /// Abkürzung:  t
+    /// Tonne (metric)
+    /// Abbreviation: t
     /// </summary>
     TNE,
 
     /// <summary>
-    /// Woche
-    /// Abkürzung: Woche(n)
+    /// Week
+    /// Abbreviation: Woche(n) (week(s))
     /// </summary>
     WEE,
 
     /// <summary>
-    /// Monat
-    /// Abkürzung: Monat(e)
+    /// Month
+    /// Abbreviation: Monat(e) (month(s))
     /// </summary>
     MON,
 
     /// <summary>
-    /// Jahr
-    /// Abkürzung: Jahr(e)
+    /// Year
+    /// Abbreviation: Jahr(e) (year(s))
     /// </summary>
     ANN,
 
     /// <summary>
-    /// Quartal
-    /// Abkürzung: Quartal(e)
-    ///
     /// Quarter (of a year)
+    /// Abbreviation: Quartal(e) (quarter(s))
     /// </summary>
     QAN,
 		
@@ -471,16 +468,14 @@ public enum QuantityCodes
     RM,
 
     /// <summary>
-    /// Halbjahr
-    /// Abkürzung: Halbjahre(e)
-    ///
-    /// Half (of a year)
+    /// Half year
+    /// Abbreviation: Halbjahr(e) (half year(s))
     /// </summary>
     SAN,
 
     /// <summary>
-    /// Sekunde
-    /// Abkürzung: Sekunde(n)
+    /// Second
+    /// Abbreviation: Sekunde(n) (second(s))
     /// </summary>
     SEC,
 
@@ -490,14 +485,14 @@ public enum QuantityCodes
     TP,
 
     /// <summary>
-    /// Bündel
-    /// Abkürzung: Bund
+    /// Bundle
+    /// Abbreviation: Bund (bundle)
     /// </summary>
     XBE,
 
     /// <summary>
-    /// Flasche
-    /// Abkürzung: Fl
+    /// Bottle
+    /// Abbreviation: Fl (Flasche, bottle)
     /// Previously, BO was also used. This has been removed.
     /// </summary>
     /// <remarks>
@@ -508,16 +503,16 @@ public enum QuantityCodes
     XBO,
 
     /// <summary>
-    /// Karton
-    /// Abkürzung: Kt
+    /// Carton
+    /// Abbreviation: Kt (Karton, carton)
     /// Previously, CT was also used. This has been removed.
     /// </summary>
     [EnumStringValue("XCT", "CT")]
     XCT,
 
     /// <summary>
-    /// Palette
-    /// Abkürzung: Pal
+    /// Pallet
+    /// Abbreviation: Pal (Palette, pallet)
     /// Previously, PX was also used. This has been removed.
     /// </summary>
     /// <remarks>
@@ -527,13 +522,13 @@ public enum QuantityCodes
     XPX,
 
     /// <summary>
-    /// Stange
-    /// Abkürzung: Stg
+    /// Rod
+    /// Abbreviation: Stg (Stange, rod)
     /// </summary>
     XRD,
 
     /// <summary>
-    /// Kiste oder ein Gestell, das mehrere Flaschen sicher hält
+    /// Crate or rack that holds several bottles securely
     /// Bottlecrate / bottlerack
     /// Previously, BC was also used. This has been removed.
     /// </summary>
@@ -541,14 +536,14 @@ public enum QuantityCodes
     XBC,
 
     /// <summary>
-    /// Tafel/Board
-    /// Abkürzung: Tf
+    /// Board
+    /// Abbreviation: Tf (Tafel, board)
     /// </summary>
     XBD,
 
     /// <summary>
-    /// tausend Stück
-    /// Abkürzung: Tsd
+    /// Thousand pieces
+    /// Abbreviation: Tsd (Tausend, thousand)
     /// </summary>
     /// <remarks>
     /// A unit of count defining the number of pieces in multiples of 1000 (piece: a single item, article or exemplar).
@@ -556,7 +551,7 @@ public enum QuantityCodes
     T3,
 
     /// <summary>
-    /// Verpackung
+    /// Package
     /// </summary>
     /// <remarks>
     /// Standard packaging unit
@@ -564,8 +559,8 @@ public enum QuantityCodes
     XPK,
 
     /// <summary>
-    /// Ar
-    /// Abkürzung: a
+    /// Are
+    /// Abbreviation: a
     /// </summary>
     /// <remarks>
     /// 100 m^2
@@ -573,17 +568,17 @@ public enum QuantityCodes
     FF,
 
     /// <summary>
-    /// Rolle
+    /// Roll
     /// </summary>
     XRO,
 
     /// <summary>
-    /// Dose
+    /// Tin
     /// </summary>
     XTN,
 
     /// <summary>
-    /// Kanister
+    /// Canister
     /// </summary>
     XCI,
 
@@ -593,12 +588,12 @@ public enum QuantityCodes
     XTU,
 
     /// <summary>
-    /// Beutel
+    /// Bag
     /// </summary>
     XBG,
 
     /// <summary>
-    /// (Papier) Bogen
+    /// Sheet (of paper)
     /// </summary>
     XST,
 
@@ -608,17 +603,17 @@ public enum QuantityCodes
     XSA,
 
     /// <summary>
-    /// Fass
+    /// Barrel
     /// </summary>
     XBA,
 
     /// <summary>
-    /// Eimer
+    /// Bucket
     /// </summary>
     XBJ,
 
     /// <summary>
-    /// Gramm
+    /// Gram
     /// </summary>
     GRM,
 
@@ -639,19 +634,16 @@ public enum QuantityCodes
     XBX,
 
     /// <summary>
-    /// Trommel
     /// Drum
     /// </summary>
     XDR,
 
     /// <summary>
-    /// Kiste
     /// Crate
     /// </summary>
     XCR,
 
     /// <summary>
-    /// Becher
     /// Cup
     /// </summary>
     XCU,
@@ -668,26 +660,22 @@ public enum QuantityCodes
     XPU,
 
     /// <summary>
-    /// Container
     /// Chest
     /// </summary>
     XCH,
 
     /// <summary>
-    /// Korb
     /// Basket
     /// </summary>
     XBK,
 
     /// <summary>
-    /// Matte
     /// Mat
     /// </summary>
     XMT,
 
     /// <summary>
-    /// Zentner
-    /// decitonne
+    /// decitonne (100 kg; German: Zentner)
     /// </summary>
     DTN,
 
@@ -701,69 +689,69 @@ public enum QuantityCodes
 
     /// <summary>
     /// microcurie
-    /// Abkürzung: µCi
+    /// Abbreviation:µCi
     /// </summary>
     M5,
 
     /// <summary>
     /// microlitre
-    /// Abkürzung: µl
+    /// Abbreviation:µl
     /// </summary>
     [EnumStringValue("4G")]
     _4G,
 
     /// <summary>
     /// megabecquerel
-    /// Abkürzung: MBq
+    /// Abbreviation:MBq
     /// </summary>
     [EnumStringValue("4N")]
     _4N,
 
     /// <summary>
     /// microgram
-    /// Abkürzung: µg
+    /// Abbreviation:µg
     /// </summary>
     MC,
 
     /// <summary>
     /// micromole
-    /// Abkürzung: µmol
+    /// Abbreviation:µmol
     /// </summary>
     FH,
 
     /// <summary>
     /// becquerel
-    /// Abkürzung: Bq
+    /// Abbreviation:Bq
     /// </summary>
     BQL,
 
     /// <summary>
     /// curie
-    /// Abkürzung: Ci
+    /// Abbreviation:Ci
     /// </summary>
     CUR,
 
     /// <summary>
     /// millicurie
-    /// Abkürzung: mCi
+    /// Abbreviation:mCi
     /// </summary>
     MCU,
 
     /// <summary>
     /// milligram
-    /// Abkürzung: mg
+    /// Abbreviation:mg
     /// </summary>
     MGM,
 
     /// <summary>
     /// millilitre
-    /// Abkürzung: ml
+    /// Abbreviation:ml
     /// </summary>
     MLT,
 
     /// <summary>
     /// nanomole
-    /// Abkürzung: nmol
+    /// Abbreviation:nmol
     /// </summary>
     Z9,
 
@@ -799,7 +787,7 @@ public enum QuantityCodes
     /// Metric Carat
     /// </summary>
     /// <remarks>
-    /// Einheit für die Masse von Edelsteinen. Abkürzung Kt oder ct (kein gesetzliches Einheitszeichen)
+    /// Unit for the mass of gemstones. Abbreviation Kt or ct (not a statutory unit symbol)
     /// </remarks>
     CTM,
 

@@ -8,9 +8,6 @@
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <RootNamespace>OpenEInvoice.Validator</RootNamespace>
     <AssemblyName>OpenEInvoice.Validator</AssemblyName>
-    <Version>18.0.1</Version>
-    <AssemblyVersion>18.0.1</AssemblyVersion>
-    <FileVersion>18.0.1</FileVersion>
     <Authors>OpenEInvoice contributors</Authors>
     <Company>OpenEInvoice</Company>
     <PackageId>OpenEInvoice.Validator</PackageId>
@@ -29,7 +26,7 @@
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
     <SignAssembly>true</SignAssembly>
-    <AssemblyOriginatorKeyFile>OpenEInvoice.Validator.snk</AssemblyOriginatorKeyFile>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)..\..\OpenEInvoice.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>

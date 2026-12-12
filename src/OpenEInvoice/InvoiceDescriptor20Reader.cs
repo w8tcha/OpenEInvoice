@@ -132,7 +132,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             };
         }
 
-        // SellerTaxRepresentativeTradeParty STEUERBEVOLLMÄCHTIGTER DES VERKÄUFERS, BG-11
+        // SellerTaxRepresentativeTradeParty SELLER TAX REPRESENTATIVE, BG-11
         retval.SellerTaxRepresentative = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty", nsmgr);
 
         foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
@@ -467,12 +467,12 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
     {
         var validURIs = new List<string>()
         {
-            "urn:cen.eu:EN16931:2017#conformant#urn:zugferd.de:2p0:extended", // Profil EXTENDED
-            "urn:cen.eu:EN16931:2017", // Profil EN 16931 (COMFORT)" +
-            "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:comfort", // Profil COMFORT
-            "urn:cen.eu:EN16931:2017#compliant#urn:zugferd.de:2p0:basic", // Profil BASIC
-            "urn:zugferd.de:2p0:basicwl", // Profil BASIC WL
-            "urn:zugferd.de:2p0:minimum" // Profil MINIMUM
+            "urn:cen.eu:EN16931:2017#conformant#urn:zugferd.de:2p0:extended", // Profile EXTENDED
+            "urn:cen.eu:EN16931:2017", // Profile EN 16931 (COMFORT)" +
+            "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:comfort", // Profile COMFORT
+            "urn:cen.eu:EN16931:2017#compliant#urn:zugferd.de:2p0:basic", // Profile BASIC
+            "urn:zugferd.de:2p0:basicwl", // Profile BASIC WL
+            "urn:zugferd.de:2p0:minimum" // Profile MINIMUM
         };
 
         return _IsReadableByThisReaderVersion(stream, validURIs);
@@ -603,7 +603,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
         if (!item.UnitCode.HasValue)
         {
-            // UnitCode alternativ aus BilledQuantity extrahieren
+            // Alternatively extract UnitCode from BilledQuantity
             item.UnitCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:BilledQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>();
         }
 

@@ -655,7 +655,7 @@ public class InvoiceDescriptor
     public List<PaymentTerms> PaymentTerms { get; internal set; } = [];
 
     /// <summary>
-    /// Detailangaben zu Vorauszahlungen im Extended-Profil.
+    /// Details of advance payments in the Extended profile.
     ///
     /// BG-X-45
     /// </summary>
@@ -732,7 +732,7 @@ public class InvoiceDescriptor
     public DateTime? BillingPeriodEnd { get; set; }
 
     /// <summary>
-    /// Code for trade delivery terms / Detailangaben zu den Lieferbedingungen, BT-X-22
+    /// Code for trade delivery terms, BT-X-22
     /// </summary>
     public TradeDeliveryTermCodes? ApplicableTradeDeliveryTermsCode { get; set; }
 
@@ -2728,13 +2728,13 @@ public class InvoiceDescriptor
 
 
     /// <summary>
-    /// Fügt Detailangaben zu einer Vorauszahlung hinzu.
+    /// Adds the details of an advance payment.
     ///
     /// BG-X-45
     /// </summary>
-    /// <param name="paidAmount">Gezahlter Vorauszahlungsbetrag</param>
-    /// <param name="receivedDateTime">Datum des Zahlungseingangs</param>
-    /// <returns>Hinzugefügte Vorauszahlung</returns>
+    /// <param name="paidAmount">Paid advance payment amount</param>
+    /// <param name="receivedDateTime">Date of the receipt of payment</param>
+    /// <returns>The added advance payment</returns>
     public AdvancePayment AddAdvancePayment(decimal paidAmount, DateTime? receivedDateTime = null)
     {
         var advancePayment = new AdvancePayment
@@ -2748,11 +2748,11 @@ public class InvoiceDescriptor
 
 
     /// <summary>
-    /// Liefert alle Detailangaben zu Vorauszahlungen.
+    /// Returns the details of all advance payments.
     ///
     /// BG-X-45
     /// </summary>
-    /// <returns>Liste der Vorauszahlungen</returns>
+    /// <returns>List of the advance payments</returns>
     public List<AdvancePayment> GetAdvancePayments()
     {
         return AdvancePayments;

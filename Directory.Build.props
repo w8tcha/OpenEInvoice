@@ -1,0 +1,9 @@
+<Project>
+  <!-- The version of all OpenEInvoice packages. The release workflow (.github/workflows/release.yml)
+       publishes a new release when this version has no GitHub release yet. -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0</AssemblyVersion>
+    <FileVersion>1.0.0</FileVersion>
+  </PropertyGroup>
+</Project>

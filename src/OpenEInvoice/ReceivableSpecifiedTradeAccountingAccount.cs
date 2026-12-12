@@ -19,11 +19,11 @@
 
 namespace OpenEInvoice;
 
-/// <summary>Detailinformationen zur Buchungsreferenz</summary>
+/// <summary>Details of the accounting reference</summary>
 public class ReceivableSpecifiedTradeAccountingAccount
 {
     /// <summary>
-    /// Ein Textwert, der angibt, an welcher Stelle die betreffenden Daten in den Finanzkonten des Käufers zu verbuchen sind
+    /// A textual value that specifies where to book the relevant data into the buyer's financial accounts
     /// </summary>
     public string TradeAccountID { get; set; }
 

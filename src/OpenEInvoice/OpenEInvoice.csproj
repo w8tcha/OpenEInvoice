@@ -2,7 +2,6 @@
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <TargetFrameworks>netstandard2.0;netstandard2.1;net480;net10.0;net11.0</TargetFrameworks>
-    <Version>18.0.1</Version>
     <Authors>OpenEInvoice contributors</Authors>
     <Company>OpenEInvoice</Company>
     <Description>Community-maintained open-source .NET library for reading and creating e-invoices in the ZUGFeRD, Factur-X and XRechnung formats (EN 16931, CII and UBL). OpenEInvoice is a fork of ZUGFeRD-csharp by Stephan Stapel and is not affiliated with STwo Industries GmbH.</Description>
@@ -10,12 +9,10 @@
     <PackageProjectUrl>https://github.com/w8tcha/OpenEInvoice</PackageProjectUrl>
     <PackageTags>einvoice e-invoice zugferd factur-x facturx xrechnung en16931 cii ubl xml pdf invoice</PackageTags>
     <Copyright>Copyright OpenEInvoice contributors. Based on ZUGFeRD-csharp, copyright STwo Industries GmbH and contributors.</Copyright>
-    <AssemblyVersion>18.0.1</AssemblyVersion>
-    <FileVersion>18.0.1</FileVersion>
     <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
     <AssemblyName>OpenEInvoice</AssemblyName>
     <SignAssembly>true</SignAssembly>
-    <AssemblyOriginatorKeyFile>OpenEInvoice.snk</AssemblyOriginatorKeyFile>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)..\..\OpenEInvoice.snk</AssemblyOriginatorKeyFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageReleaseNotes>First release as OpenEInvoice, the community-maintained continuation of ZUGFeRD-csharp 18.0.1.
 * Breaking: package, assembly and namespace renamed from ZUGFeRD-csharp / s2industries.ZUGFeRD to OpenEInvoice
@@ -46,7 +43,7 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="OpenEInvoice.Test" PublicKey="002400000480000094000000060200000024000052534131000400000100010047e5a9e54e0c59f5c49a567bb942f9f918a1afb7899959c65ed9333bb2869f6bf34631a8f6094ff8c5349ba4bd0b315bbe30f6e1ad59251e3016a6349f8e9d92737d5e5ebc16130ee3c72c045fa813ac981b528983becc7ea127419c3f575a6888bbf8236d9878f7ee9248b3f68816269e98bc2c9da50354d8ffb2e08d0393be" />
+    <InternalsVisibleTo Include="OpenEInvoice.Test" PublicKey="00240000048000009400000006020000002400005253413100040000010001003981e90e190437ea1cc828b6d0b1087e9f2e14e29bde1756d430522c8e617c0513adeb20c942b8aa77b0e7003cb038fe29aea72a1a7ade8a77ef0d526ad35da9de68f106c949a7ba226ef476c15f96a4fb380a34acc933f62b7f5fbd78722a293fe80467c5676fad15be6074e9c5247b2fd3172219a2538cc1613b50f492dadd" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.101" PrivateAssets="All" />

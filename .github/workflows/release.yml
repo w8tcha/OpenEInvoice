@@ -1,0 +1,97 @@
+name: Release
+
+# Publishes a release when the version in Directory.Build.props has no GitHub release yet:
+# builds and tests, pushes the packages to nuget.org (trusted publishing) and creates the
+# GitHub release v<version> with the packages attached. Raising the version is the release.
+
+on:
+  push:
+    branches: [ "master" ]
+    paths: [ "Directory.Build.props" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write # create the GitHub release and its tag
+  id-token: write # OIDC token for nuget.org trusted publishing
+
+# never two releases at the same time
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -n 1)
+          if [ -z "$version" ]; then
+            echo "::error::No <Version> found in Directory.Build.props"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version: $version"
+
+      - name: Check for an existing release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.version.outputs.version }}" > /dev/null 2>&1; then
+            echo "Release v${{ steps.version.outputs.version }} exists, nothing to do."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup .NET
+        if: steps.check.outputs.exists == 'false'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Install fonts used by the PDF tests
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          echo ttf-mscorefonts-installer msttcorefonts/accept-mscorefonts-eula select true | sudo debconf-set-selections
+          sudo apt-get update
+          sudo apt-get install -y ttf-mscorefonts-installer
+
+      - name: Test
+        if: steps.check.outputs.exists == 'false'
+        run: dotnet test OpenEInvoice.slnx -c Release
+
+      - name: Pack
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          for project in OpenEInvoice OpenEInvoice.Pdf OpenEInvoice.Excel OpenEInvoice.Validator; do
+            dotnet pack "src/$project/$project.csproj" -c Release --no-build -o artifacts
+          done
+          ls -l artifacts
+
+      - name: Log in to nuget.org
+        if: steps.check.outputs.exists == 'false'
+        id: nuget
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push to nuget.org
+        if: steps.check.outputs.exists == 'false'
+        # the symbol packages (.snupkg) next to the packages are pushed with them
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ steps.nuget.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Create the GitHub release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.version.outputs.version }}" artifacts/*.nupkg artifacts/*.snupkg \
+            --target "${{ github.sha }}" \
+            --title "OpenEInvoice ${{ steps.version.outputs.version }}" \
+            --generate-notes

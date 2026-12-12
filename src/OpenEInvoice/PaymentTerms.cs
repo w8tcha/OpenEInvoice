@@ -48,7 +48,7 @@ public class PaymentTerms
     public int? DueDays { get; set; }
 
     /// <summary>
-    /// Fälligkeitsdatum im Kontext der spezifischen Zahlungsbedingung
+    /// Due date in the context of the specific payment term
     /// </summary>
     /// BT-X-276-0/BT-X-282-0
     public DateTime? MaturityDate { get; set; } = null; 

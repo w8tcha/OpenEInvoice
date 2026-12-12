@@ -20,7 +20,7 @@
 namespace OpenEInvoice;
 
 /// <summary>
-///     Eine Konsignation auf Kopfebene, die mit dieser Handelslieferung zusammenhängt.
+///     A consignment at header level that is related to this trade delivery.
 ///     A logistics transport movement specified for this supply chain consignment.
 ///     BT-X-152
 /// </summary>

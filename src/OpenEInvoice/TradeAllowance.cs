@@ -20,9 +20,9 @@
 namespace OpenEInvoice;
 
 /// <summary>
-/// Zu- und Abschlag
+/// Allowance or charge
 ///
-/// Beispiel:
+/// Example:
 /// <SpecifiedTradeAllowanceCharge>
 ///   <ChargeIndicator>false</ChargeIndicator>
 ///      <BasisAmount currencyID="EUR">137.30</BasisAmount>

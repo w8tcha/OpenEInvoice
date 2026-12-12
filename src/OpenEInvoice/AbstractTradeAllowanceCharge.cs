@@ -20,14 +20,14 @@
 namespace OpenEInvoice;
 
 /// <summary>
-/// Zu- und Abschlag
+/// Allowance or charge
 ///
-/// Beispiel:
+/// Example:
 /// <SpecifiedTradeAllowanceCharge>
 ///   <ChargeIndicator>false</ChargeIndicator>
 ///      <BasisAmount currencyID="EUR">137.30</BasisAmount>
 ///      <ActualAmount>13.73</ActualAmount>
-///      <Reason>Sondernachlass</Reason>
+///      <Reason>Special discount</Reason>
 ///      <CategoryTradeTax>
 ///        <TypeCode>VAT</TypeCode>
 ///        <CategoryCode>S</CategoryCode>
@@ -40,8 +40,8 @@ public abstract class AbstractTradeAllowanceCharge : Charge
     /// <summary>
     /// Switch for discount and surcharge
     ///
-    /// false: Skonto
-    /// true: Verzug
+    /// false: discount (allowance)
+    /// true: surcharge (charge)
     ///
     /// In case of a discount (BG-27) the value of the ChargeIndicators has to be "false". In case of a surcharge (BG-28) the value of the ChargeIndicators has to be "true".
     /// </summary>

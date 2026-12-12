@@ -36,40 +36,40 @@ namespace OpenEInvoice;
 public enum ReferenceTypeCodes
 {
     /// <summary>
-    /// Auftragsbestätigungsnummer
+    /// Order acknowledgement number
     /// </summary>
     AAA,
 
     /// <summary>
-    /// Proforma-Rechnung
+    /// Proforma invoice
     /// </summary>
     AAB,
 
     /// <summary>
-    /// Angebotsnummer
+    /// Offer (quotation) number
     /// </summary>
     AAG,
 
     /// <summary>
-    /// Lieferauftragsnummer
+    /// Delivery order number
     /// </summary>
     AAJ,
 
     /// <summary>
-    /// Zeichnungsnummer
+    /// Drawing number
     /// </summary>
     AAL,
 
     /// <summary>
-    /// Frachtbriefnummer
+    /// Waybill (consignment note) number
     /// </summary>
     AAM,
 
     /// <summary>
-    /// Transportdokumenten-Nummer
+    /// Transport document number
     ///
-    /// Referenz zu einem Transportdokument, vergeben vom Frachtführer oder seinem Agenten. (z.B.
-    /// Paketdienst-Zustell-Nr.)
+    /// Reference to a transport document, assigned by the carrier or its agent (e.g. the
+    /// delivery number of a parcel service).
     /// </summary>
     AAS,
 
@@ -83,7 +83,7 @@ public enum ReferenceTypeCodes
     ABP,
 
     /// <summary>
-    /// Zollerklärungsnummer
+    /// Customs declaration number
     /// </summary>
     ABT,
 
@@ -95,17 +95,17 @@ public enum ReferenceTypeCodes
     ABZ,
 
     /// <summary>
-    /// Projektspezifikationsnummer
+    /// Project specification number
     /// </summary>
     AER,
 
     /// <summary>
-    /// Reklamationsummer
+    /// Complaint (dispute) number
     /// </summary>
     AGG,
 
     /// <summary>
-    /// Vereinbarungs-Nummer
+    /// Agreement number
     /// </summary>
     AJS,
 
@@ -117,29 +117,29 @@ public enum ReferenceTypeCodes
     AKG,
 
     /// <summary>
-    /// Nummer einer Rücksendungsanzeige
+    /// Return notice number
     ///
-    /// Referenznummer für eine Rücksendungsanzeige. (z.B. Retourennummer)
+    /// Reference number of a return notice (e.g. a returns/RMA number).
     /// </summary>
     ALQ,
 
     /// <summary>
-    /// Wareneingangsmeldung-Nummer
+    /// Receiving advice (goods receipt) number
     /// </summary>
     ALO,
 
     /// <summary>
-    /// Bestandsberichtnr. Bei Inventurdifferenzen in Berechnung
+    /// Inventory report number, used when inventory differences are invoiced
     /// </summary>
     API,
 
     /// <summary>
-    /// Referenznummer zum Abliefernachweis
+    /// Proof of delivery reference number
     /// </summary>
     ASI,
 
     /// <summary>
-    /// Inkasso-Referenz
+    /// Collection reference
     /// </summary>
     AUD,
 
@@ -150,42 +150,40 @@ public enum ReferenceTypeCodes
     AUT,
 
     /// <summary>
-    /// Ursprungsbelegnummer
+    /// Origin document number
     /// </summary>
     AWR,
 
     /// <summary>
-    /// Aktueller Anfangszählerstand
-    /// (z.B. Kilometerstand eines Fahrzeugs)
+    /// Actual beginning meter reading
+    /// (e.g. the odometer reading of a vehicle)
     /// </summary>
     BA,
 
     /// <summary>
-    /// Rahmenauftragsnummer
+    /// Blanket order number
     /// </summary>
     BO,
 
     /// <summary>
-    /// Vertragsnummer (Käufer)
+    /// Contract number (buyer)
     ///
-    /// Referenznummer vergeben vom Käufer für einen Vertrag (z.B. Abkommennummer)
+    /// Reference number assigned by the buyer to a contract (e.g. an agreement number)
     /// </summary>
     BC,
 
     /// <summary>
-    /// Gutschrift
+    /// Credit note
     /// </summary>
     CD,
 
     /// <summary>
-    /// Belastunganzeige
+    /// Debit note
     /// </summary>
     DL,
 
     /// <summary>
-    /// Lieferscheinnummer
-    ///
-    ///  Delivery note number
+    /// Delivery note number
     /// </summary>
     DQ,
 
@@ -197,14 +195,14 @@ public enum ReferenceTypeCodes
     IV,
 
     /// <summary>
-    /// Zählernummer
+    /// Meter number
     ///
-    /// z.B. Zählpunktbezeichnung
+    /// e.g. the metering point ID
     /// </summary>
     MG,
 
     /// <summary>
-    /// Vorherige Rechnungsnummer
+    /// Previous invoice number
     /// </summary>
     OI,
 
@@ -216,37 +214,37 @@ public enum ReferenceTypeCodes
     ON,
 
     /// <summary>
-    /// Preisliste
+    /// Price list
     /// </summary>
     PL,
 
     /// <summary>
-    /// Packlistennummer
+    /// Packing list number
     /// </summary>
     PK,
 
     /// <summary>
-    /// Bestellantwort
+    /// Purchase order response
     /// </summary>
     POR,
 
     /// <summary>
-    /// Bestelländerung
+    /// Purchase order change
     /// </summary>
     PP,
 
     /// <summary>
-    /// Seriennummer
+    /// Serial number
     /// </summary>
     SE,
 
     /// <summary>
-    /// Transportauftragsnummer
+    /// Transport order number
     /// </summary>
     TIN,
 
     /// <summary>
-    /// Auftragsnummer (Lieferant)
+    /// Order number (supplier)
     /// </summary>
     VN,
 

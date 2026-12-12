@@ -35,23 +35,23 @@ internal class StackInfo
 }
 
 /// <summary>
-/// Profilgesteuerter XML-Writer, der einen <see cref="XmlWriter"/> kapselt und zwei
-/// zentrale Verhaltensweisen hinzufügt:
+/// Profile-aware XML writer that wraps an <see cref="XmlWriter"/> and adds two
+/// central behaviours:
 ///
-/// <para><strong>1. Profilfilterung:</strong><br/>
-/// Jedes XML-Element und -Attribut kann mit einem <see cref="Profile"/> verknüpft werden.
-/// Elemente, deren Profil nicht zum <c>CurrentProfile</c> des Writers passt, werden
-/// stillschweigend unterdrückt – einschließlich aller Kindelemente. Dadurch kann ein
-/// einziger Codepfad XML für verschiedene ZUGFeRD-/XRechnungs-Profile erzeugen.</para>
+/// <para><strong>1. Profile filtering:</strong><br/>
+/// Every XML element and attribute can be associated with a <see cref="Profile"/>.
+/// Elements whose profile does not match the writer's <c>CurrentProfile</c> are
+/// silently suppressed – including all child elements. This allows a single
+/// code path to produce XML for different ZUGFeRD/XRechnung profiles.</para>
 ///
-/// <para><strong>2. Unterdrückung leerer Elemente (verzögertes Schreiben):</strong><br/>
-/// Start-Elemente werden <em>nicht</em> sofort in den zugrundeliegenden
-/// <see cref="XmlWriter"/> geschrieben. Stattdessen speichert
-/// <see cref="WriteStartElement"/> die Element-Informationen (Prefix, lokaler Name,
-/// Profil, Sichtbarkeit) lediglich auf einem internen Stack.
-/// Das eigentliche Start-Tag wird erst dann in die Ausgabe geschrieben, wenn
-/// konkreter Inhalt innerhalb des Elements geschrieben wird – d.h. wenn eine der
-/// folgenden Methoden aufgerufen wird:
+/// <para><strong>2. Suppression of empty elements (deferred writing):</strong><br/>
+/// Start elements are <em>not</em> written to the underlying
+/// <see cref="XmlWriter"/> immediately. Instead,
+/// <see cref="WriteStartElement"/> merely stores the element information (prefix, local name,
+/// profile, visibility) on an internal stack.
+/// The actual start tag is only written to the output once
+/// concrete content is written inside the element – i.e. when one of the
+/// following methods is called:
 /// <list type="bullet">
 ///   <item><see cref="WriteElementString(string, string, string, string, Profile)"/></item>
 ///   <item><see cref="WriteAttributeString(string, string, string, Profile)"/></item>
@@ -60,56 +60,56 @@ internal class StackInfo
 ///   <item><see cref="WriteRawString"/></item>
 ///   <item><see cref="WriteRawIndention"/></item>
 /// </list>
-/// Wird <see cref="WriteEndElement"/> erreicht, ohne dass Inhalt geschrieben wurde,
-/// werden weder Start- noch End-Tag ausgegeben – das leere Element wird damit
-/// vollständig aus der Ausgabe entfernt.</para>
+/// If <see cref="WriteEndElement"/> is reached without any content having been written,
+/// neither the start tag nor the end tag is emitted – the empty element is thus
+/// removed from the output entirely.</para>
 ///
-/// <para><strong>Interne Funktionsweise:</strong><br/>
-/// <see cref="StackInfo.IsWritten"/> verfolgt, ob ein Start-Tag bereits geschrieben
-/// ("geflusht") wurde. Vor dem Schreiben jeglichen Inhalts durchläuft die private
-/// Methode <c>_FlushPendingStartElements()</c> den Stack von der Wurzel bis zum
-/// aktuellen Element und schreibt alle ausstehenden (sichtbaren, noch nicht
-/// geschriebenen) Start-Tags in Dokumentreihenfolge. Dadurch wird sichergestellt,
-/// dass Elternelemente vor ihren Kindelementen geöffnet werden.</para>
+/// <para><strong>Internal operation:</strong><br/>
+/// <see cref="StackInfo.IsWritten"/> tracks whether a start tag has already been written
+/// ("flushed"). Before any content is written, the private
+/// method <c>_FlushPendingStartElements()</c> walks the stack from the root to the
+/// current element and writes all pending (visible, not yet
+/// written) start tags in document order. This ensures
+/// that parent elements are opened before their child elements.</para>
 ///
-/// <para><strong>Beispiele:</strong></para>
+/// <para><strong>Examples:</strong></para>
 ///
-/// <para><em>Beispiel 1 – Leeres Element wird unterdrückt:</em></para>
+/// <para><em>Example 1 – Empty element is suppressed:</em></para>
 /// <code>
 /// writer.WriteStartElement("ram", "PartyName");
-/// // kein Inhalt geschrieben
+/// // no content written
 /// writer.WriteEndElement();
-/// // Ergebnis: es wird nichts in die Ausgabe geschrieben
+/// // Result: nothing is written to the output
 /// </code>
 ///
-/// <para><em>Beispiel 2 – Element mit Inhalt wird normal geschrieben:</em></para>
+/// <para><em>Example 2 – Element with content is written normally:</em></para>
 /// <code>
 /// writer.WriteStartElement("ram", "PartyName");
 ///   writer.WriteElementString("ram", "Name", "Lieferant GmbH");
 /// writer.WriteEndElement();
-/// // Ergebnis: &lt;ram:PartyName&gt;&lt;ram:Name&gt;Lieferant GmbH&lt;/ram:Name&gt;&lt;/ram:PartyName&gt;
+/// // Result: &lt;ram:PartyName&gt;&lt;ram:Name&gt;Lieferant GmbH&lt;/ram:Name&gt;&lt;/ram:PartyName&gt;
 /// </code>
 ///
-/// <para><em>Beispiel 3 – Verschachtelte leere Elemente werden alle unterdrückt:</em></para>
+/// <para><em>Example 3 – Nested empty elements are all suppressed:</em></para>
 /// <code>
 /// writer.WriteStartElement("ram", "SellerTradeParty");
 ///   writer.WriteStartElement("ram", "PostalTradeAddress");
-///     // kein Inhalt
+///     // no content
 ///   writer.WriteEndElement();
 /// writer.WriteEndElement();
-/// // Ergebnis: nichts wird geschrieben – beide Elemente werden unterdrückt,
-/// //           da keines von ihnen Inhalt hat
+/// // Result: nothing is written – both elements are suppressed,
+/// //         since neither of them has content
 /// </code>
 ///
-/// <para><em>Beispiel 4 – Verschachtelte Elemente, bei denen nur das innere Inhalt hat:</em></para>
+/// <para><em>Example 4 – Nested elements where only the inner one has content:</em></para>
 /// <code>
 /// writer.WriteStartElement("ram", "SellerTradeParty");
 ///   writer.WriteStartElement("ram", "PostalTradeAddress");
 ///     writer.WriteElementString("ram", "CityName", "Berlin");
 ///   writer.WriteEndElement();
 /// writer.WriteEndElement();
-/// // Ergebnis: beide Elemente werden geschrieben, weil das innere Element Inhalt hat.
-/// //           Das löst das Flushen aller Vorfahren-Start-Tags aus:
+/// // Result: both elements are written because the inner element has content.
+/// //         This triggers flushing of all ancestor start tags:
 /// // &lt;ram:SellerTradeParty&gt;
 /// //   &lt;ram:PostalTradeAddress&gt;
 /// //     &lt;ram:CityName&gt;Berlin&lt;/ram:CityName&gt;
@@ -117,12 +117,12 @@ internal class StackInfo
 /// // &lt;/ram:SellerTradeParty&gt;
 /// </code>
 ///
-/// <para><em>Beispiel 5 – Element nur mit Attribut wird geschrieben (Attribute zählen als Inhalt):</em></para>
+/// <para><em>Example 5 – Element with only an attribute is written (attributes count as content):</em></para>
 /// <code>
 /// writer.WriteStartElement("ram", "ID");
 ///   writer.WriteAttributeString("schemeID", "0088");
 /// writer.WriteEndElement();
-/// // Ergebnis: &lt;ram:ID schemeID="0088" /&gt;
+/// // Result:&lt;ram:ID schemeID="0088" /&gt;
 /// </code>
 /// </summary>
 internal class ProfileAwareXmlTextWriter

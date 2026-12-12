@@ -164,7 +164,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
 
         // Not supported: SalesAgentTradeParty (BG-X-49) and BuyerTaxRepresentativeTradeParty (BG-X-54), Extended
 
-        // SellerTaxRepresentativeTradeParty STEUERBEVOLLMÄCHTIGTER DES VERKÄUFERS, BG-11
+        // SellerTaxRepresentativeTradeParty SELLER TAX REPRESENTATIVE, BG-11
         retval.SellerTaxRepresentative = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty", nsmgr);
 
         foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
@@ -529,7 +529,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             );
         }
 
-        // BG-X-45 ist eine eigenständige Aufschlüsselung und nicht mit BT-113 gleichzusetzen.
+        // BG-X-45 is a separate breakdown and must not be equated with BT-113.
         foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedAdvancePayment", nsmgr))
         {
             var paidAmount = XmlUtils.NodeAsDecimal(node, "./ram:PaidAmount", nsmgr);
@@ -641,7 +641,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
         var validURIs = new List<string>()
         {
             "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended", // Factur-X 1.03 EXTENDED
-            "urn:cen.eu:en16931:2017",  // Profil EN 16931 (COMFORT)
+            "urn:cen.eu:en16931:2017",  // Profile EN 16931 (COMFORT)
             "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic", // BASIC
             "urn:factur-x.eu:1p0:basicwl", // BASIC WL
             "urn:factur-x.eu:1p0:minimum", // MINIMUM
@@ -857,7 +857,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
             var specifiedTradeSettlementLineMonetarySummationNode = tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeSettlementLineMonetarySummation", nsmgr);
             if (specifiedTradeSettlementLineMonetarySummationNode != null)
             {
-                // Der Reader erhält vorhandene Daten unabhängig von der späteren Profilvalidierung.
+                // The reader preserves existing data regardless of the later profile validation.
                 item.TotalAllowanceChargeAmount = XmlUtils.NodeAsDecimal(specifiedTradeSettlementLineMonetarySummationNode, "./ram:TotalAllowanceChargeAmount", nsmgr);
             }
 
@@ -947,7 +947,7 @@ internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
 
         if (!item.UnitCode.HasValue)
         {
-            // UnitCode alternativ aus BilledQuantity extrahieren
+            // Alternatively extract UnitCode from BilledQuantity
             item.UnitCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:BilledQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>();
         }
 
