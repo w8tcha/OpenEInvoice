@@ -46,6 +46,7 @@
 | VERI\*FACTU billing record (Spain) | any (ignored) | `Verifactu` | yes, the first record of issue (RegistroAlta) | yes, records of issue with the fingerprint; needs `InvoiceFormatOptions.Verifactu` |
 | TicketBAI 1.2 (Spain, Basque Country), unsigned | any (ignored) | `TicketBai` | yes, invoices and corrective invoices | yes, invoices, credit and debit notes; needs `InvoiceFormatOptions.TicketBai` |
 | eSLOG 2.0 (Slovenia), unsigned | any (ignored) | `Eslog` | yes, invoices, credit notes, prepayment and proforma invoices | yes, the same; a Slovenian buyer needs its tax number |
+| TEIF 1.8.8 (Tunisia), unsigned | any (ignored) | `Teif` | yes, invoices and credit notes; also signed TEIF | yes, the same in TND; stamp duty as charge with tax type BOL |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

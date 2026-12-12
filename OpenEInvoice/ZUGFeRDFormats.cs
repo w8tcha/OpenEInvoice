@@ -205,5 +205,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Brazilian consumer invoice NFC-e 4.00 (model 65), written unsigned and without the QR code (infNFeSupl). Written independently of version and profile.
     /// </summary>
-    Nfce
+    Nfce,
+
+    /// <summary>
+    /// Tunisian e-invoice TEIF 1.8.8 of Tunisie TradeNet (El Fatoora), written without the XAdES signature. Written independently of version and profile.
+    /// </summary>
+    Teif
 }

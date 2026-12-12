@@ -67,6 +67,7 @@ Most European formats are national specifications of the European standard EN 16
 | Egypt | [ETA e-invoice](https://www.eta.gov.eg) | JSON or XML, signed | Required for B2B | Yes, JSON, unsigned (`ZUGFeRDFormats.Eta`) |
 | Jordan | [JoFotara](https://www.istd.gov.jo) | UBL 2.1, reported to the ISTD | Required, phased in | Yes, XML (`ZUGFeRDFormats.JoFotara`) |
 | Saudi Arabia | [ZATCA FATOORA](https://zatca.gov.sa/en/E-Invoicing) | UBL 2.1, signed, with QR code | Required, phased in by revenue | Yes, unsigned (`ZUGFeRDFormats.Zatca`) |
+| Tunisia | [TEIF, El Fatoora](https://www.tradenet.com.tn) | own XML, signed (XAdES), through Tunisie TradeNet | Required for B2G and some sectors, being extended to B2B | Yes, unsigned (`ZUGFeRDFormats.Teif`) |
 | United Arab Emirates | [Peppol PINT AE](https://mof.gov.ae) | UBL | Being introduced from 2026/2027 | Yes (`PintAE`) |
 
 ## Americas
@@ -89,7 +90,7 @@ Most European formats are national specifications of the European standard EN 16
 
 ## Formats that need clearance
 
-In Italy, Poland, Saudi Arabia, India, Egypt, Jordan, Turkey and most of Latin America, an invoice is only valid after a government platform has accepted it, and many formats have to be signed or carry a QR code. OpenEInvoice creates and reads the invoice XML; signing and sending it to the platform is left to your application or service provider.
+In Italy, Poland, Saudi Arabia, India, Egypt, Jordan, Tunisia, Turkey and most of Latin America, an invoice is only valid after a government platform has accepted it, and many formats have to be signed or carry a QR code. OpenEInvoice creates and reads the invoice XML; signing and sending it to the platform is left to your application or service provider.
 
 ## Writing a Peppol invoice
 
@@ -1017,3 +1018,29 @@ The file is written without the XAdES signature that the public sector expects: 
 - **Totals:** the totals 79, 259, 260, 389, 176, 388, 113, 366 and 9, and per VAT breakdown the base (125) and amount (124); exemption reasons are written as AGM texts.
 
 The national fields for fiscal verification, the payment purpose code, the reverse charge under article 76a and the VAT in accounting currency are not written. The output is checked against the official schema eSLOG20_INVOIC_v200.xsd (https://epos.si/assets/docs/e-SLOG-2.0-08-2020-EN.zip), and the official example invoices are read and rewritten to the same values.
+
+## Writing a TEIF invoice (Tunisia)
+
+TEIF (Tunisian Electronic Invoice Format) is the e-invoice of Tunisie TradeNet (TTN), which receives, validates and keeps the invoices on its platform El Fatoora; an invoice is valid once TTN has accepted it with its XAdES signature. OpenEInvoice writes and reads TEIF version 1.8.8 for invoices (I-11) and credit notes (factures d'avoir, I-12). Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("FAC-2026-001", DateTime.Today, CurrencyCodes.TND);
+desc.SetSeller("TechnoSoft SARL", "1082", "Tunis", "15 Rue de la Liberté", CountryCodes.TN);
+desc.AddSellerTaxRegistration("1234567/A/P/M/000", TaxRegistrationSchemeID.FC);           // matricule fiscal
+desc.SetBuyer("DataCorp SA", "3000", "Sfax", "Zone Industrielle", CountryCodes.TN);
+desc.AddBuyerTaxRegistration("7654321BDM000", TaxRegistrationSchemeID.FC);
+desc.AddTradeLineItem("1", "Développement", netUnitPrice: 500m, unitCode: QuantityCodes.DAY, billedQuantity: 15m,
+    categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
+desc.AddTradeCharge(null, CurrencyCodes.TND, 1m, "Droit de timbre", TaxTypes.BOL, TaxCategoryCodes.O, 0m);   // stamp duty
+desc.Save("TEIF-FAC-2026-001.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Teif);
+```
+
+The XAdES signature, the transmission to TTN and the TTN reference with its QR code are not part of OpenEInvoice. The mapping:
+
+- **Parties:** the seller (I-62) needs its name and its matricule fiscal (tax registration `FC` or `VA`; slashes, dots and the prefix `TN` are removed), which TTN accepts for the main establishment `000` only. The buyer (I-64) is identified by its matricule fiscal (I-01), the national identity card CIN (8 digits, I-02), the residence permit (9 digits, I-03) or a foreign tax number (I-04); a person with CIN or residence permit is written with the name type `Physical`. Both are also the sender and receiver of the message. Address, contacts (telephone, fax, email) and the trade register number (`SpecifiedLegalOrganization`, I-815) are written.
+- **Lines:** item code (`SellerAssignedID`, else the line number), name, quantity with the UN/ECE unit, VAT rate, unit price (I-183) and net amount (I-171); line allowances are written as one discount (I-151) with its percentage. Line charges are not supported.
+- **Taxes and totals:** amounts in TND with three decimals (millimes). VAT (I-1602) per rate with basis (I-177) and amount (I-178); the stamp duty (droit de timbre, I-1601) is a document charge with tax type `BOL`. The totals are net (I-176), taxable basis (I-182), taxes (I-181) and total including taxes and stamp duty (I-180). Document allowances and other charges are not supported.
+- **References and dates:** referenced invoices (I-89), order (I-83) and despatch advice (I-84) with their dates; invoice date (I-31), billing period (I-36) and due date (I-32) in the format ddMMyy.
+- **Payment:** payment terms, the payment means (cash I-131, cheque I-132, certified cheque I-133, direct debit I-134, transfer I-135, else I-137) and the seller's account (a Tunisian IBAN is written as its 20-digit RIB) with the BIC.
+
+On reading, sellers (I-62, I-63, I-66) and buyers (I-64, I-61, I-65) are recognised, the stamp duty becomes a charge, and invoices that give the line amount before the discount or swap the VAT basis and amount are corrected; a VAT amount calculated by the issuer from prices including VAT is kept when the invoice is written again. The other taxes (FODEC, consumption duty, withholding tax) and sub-lines are not supported. The output is checked against the official TTN schema TEIF 1.8.8 (an XSD 1.1 schema, in its XSD 1.0 form from the MIT-licensed tn-einvoice-validator, https://github.com/ayoubgaouet/tn-einvoice-validator), and the TTN sample invoice is read and written back with the same totals.
