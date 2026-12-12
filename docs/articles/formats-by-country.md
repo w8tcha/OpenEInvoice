@@ -59,6 +59,7 @@ Most European formats are national specifications of the European standard EN 16
 | New Zealand | [Peppol PINT A-NZ](https://www.procurement.govt.nz) | UBL | B2G | Yes (`PintAUNZ`) |
 | Singapore | [InvoiceNow, Peppol PINT SG](https://www.imda.gov.sg/invoicenow) | UBL | B2G; GST-registered businesses being phased in | Yes (`PintSG`) |
 | Taiwan | [E-invoice (MIG 4.1)](https://www.einvoice.nat.gov.tw) | own XML, uploaded through the Turnkey | Required for B2B and B2C (uniform invoices) | Yes, F0401 and G0401 (`ZUGFeRDFormats.MigTaiwan`) |
+| Thailand | [e-Tax Invoice](https://etax.rd.go.th) (ETDA, CII) | UN/CEFACT CII with Thai namespaces, signed (XAdES) | Voluntary, accepted by the Revenue Department instead of paper | Yes, tax invoice and debit/credit notes, unsigned (`ZUGFeRDFormats.ThaiETax`) |
 
 ## Middle East and Africa
 
@@ -1044,3 +1045,29 @@ The XAdES signature, the transmission to TTN and the TTN reference with its QR c
 - **Payment:** payment terms, the payment means (cash I-131, cheque I-132, certified cheque I-133, direct debit I-134, transfer I-135, else I-137) and the seller's account (a Tunisian IBAN is written as its 20-digit RIB) with the BIC.
 
 On reading, sellers (I-62, I-63, I-66) and buyers (I-64, I-61, I-65) are recognised, the stamp duty becomes a charge, and invoices that give the line amount before the discount or swap the VAT basis and amount are corrected; a VAT amount calculated by the issuer from prices including VAT is kept when the invoice is written again. The other taxes (FODEC, consumption duty, withholding tax) and sub-lines are not supported. The output is checked against the official TTN schema TEIF 1.8.8 (an XSD 1.1 schema, in its XSD 1.0 form from the MIT-licensed tn-einvoice-validator, https://github.com/ayoubgaouet/tn-einvoice-validator), and the TTN sample invoice is read and written back with the same totals.
+
+## Writing a Thai e-Tax Invoice (Thailand)
+
+The Thai e-Tax Invoice follows the ETDA standard ขมธอ. 3-2560 (version 2.0), the UN/CEFACT Cross Industry Invoice with Thai namespaces and rules; signed with XAdES, it replaces the paper tax invoice before the Revenue Department. OpenEInvoice writes and reads the tax invoice (ใบกำกับภาษี, 388) and the debit and credit notes (ใบเพิ่มหนี้ 80, ใบลดหนี้ 81). Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("IV2026-1", DateTime.Today, CurrencyCodes.THB);
+desc.SetSeller("Stream I.T. Consulting Ltd.", "10120", "Bangkok", "11 South Sathorn Rd.", CountryCodes.TH);
+desc.Seller.AddressLine3 = "102803";                                  // TISI code of the subdistrict
+desc.AddSellerTaxRegistration("0105541069237", TaxRegistrationSchemeID.VA);
+desc.SetBuyer("Thai Company Ltd.", "10120", "Bangkok", "15 Nonsi Rd.", CountryCodes.TH);
+desc.AddBuyerTaxRegistration("0105551056901", TaxRegistrationSchemeID.VA);
+desc.Buyer.BranchID = "3";                                            // branch 00003, else the head office 00000
+desc.AddTradeLineItem("1", "Inkjet Printer", netUnitPrice: 2000m, unitCode: QuantityCodes.H87, billedQuantity: 2m,
+    categoryCode: TaxCategoryCodes.S, taxPercent: 7m);
+desc.Save("IV2026-1.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.ThaiETax);
+```
+
+The XAdES signature, the PDF/A-3 with the embedded XML and the sending to the Revenue Department are not part of OpenEInvoice. The mapping:
+
+- **Parties:** the tax identification number (13 digits, tax registration `VA` or `FC`) is written as TXID with the branch (`BranchID`, five digits, 00000 for the head office). The seller needs its Thai address with the structured codes the schema requires: the street starts with the house number (`BuildingNumber`), the postcode has five digits and `AddressLine3` holds the TISI code of the subdistrict, whose first four digits are the district (`CityName`) and first two the province (`CountrySubDivisionID`); the city name is written as second address line. A buyer without Thai tax number is written as `OTHR` / `N/A`. Phone numbers are written as +66-21234567.
+- **Lines:** product code, name and description, unit price, quantity with the UN/ECE unit, VAT rate with basis and amount, line allowances and charges, and the net amount with and without VAT.
+- **Taxes and totals:** VAT per rate (7 % and 0 %; zero-rated and exempt lines are both written with rate 0 and read as zero-rated); document allowances and charges are written with their total and reduce or increase the basis of their rate. Amounts are rounded to two decimals.
+- **Debit and credit notes:** refer to the tax invoice they correct (`AddInvoiceReferencedDocument`) with its amount before VAT in `TotalAmount`, which is written as `OriginalInformationAmount`; the lines give the difference (`DifferenceInformationAmount`) and the corrected amount follows from both. The purpose code (`CreditNoteReasonCode`, e.g. CDNG01 or DBNS02) is written if valid, else CDNG99 / DBNG99 with the first note as reason (`Purpose`).
+
+On reading, lines without their own tax get the rate of the document, and document allowances and charges get the rate whose basis differs from its lines. The receipt, the invoice, the abbreviated tax invoice and the cancellation note of the standard are not supported. The output is checked against the ETDA schemas of version 2.0 (from https://github.com/ETDA/XMLValidation, used locally only), and the ETDA sample tax invoices and debit notes are read and written back with the same totals.

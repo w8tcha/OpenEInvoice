@@ -210,5 +210,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Tunisian e-invoice TEIF 1.8.8 of Tunisie TradeNet (El Fatoora), written without the XAdES signature. Written independently of version and profile.
     /// </summary>
-    Teif
+    Teif,
+
+    /// <summary>
+    /// Thai e-Tax Invoice of ETDA (version 2.0): tax invoice and debit and credit notes, written without the XAdES signature. Written independently of version and profile.
+    /// </summary>
+    ThaiETax
 }
