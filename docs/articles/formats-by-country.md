@@ -61,7 +61,7 @@ Most European formats are national specifications of the European standard EN 16
 |---|---|---|---|---|
 | Australia | [Peppol PINT A-NZ](https://www.ato.gov.au/businesses-and-organisations/einvoicing) | UBL | B2G | Yes (`PintAUNZ`) |
 | Azerbaijan | [e-qaimə-faktura](https://www.taxes.gov.az/en/page/e-qaime-faktura) | own XML | Required for VAT payers since 2017 | No |
-| Cambodia | [CamInvoice](https://caminvoice.mef.gov.kh) | UBL 2.1, cleared through CamInvoice | B2G since 2025, B2B phased in from 2026 | No |
+| Cambodia | [CamInvoice](https://caminvoice.mef.gov.kh) | UBL 2.1, cleared through CamInvoice | B2G since 2025, B2B phased in from 2026 | Yes, XML (`ZUGFeRDFormats.CamInvoice`) |
 | China | [Fully digitalised e-fapiao](https://www.chinatax.gov.cn) | XML / OFD through the tax platform | All VAT invoices | No |
 | India | [GST e-invoice](https://einvoice.gst.gov.in) | JSON, registered at an IRP | B2B above a turnover threshold | Yes, before registration (`ZUGFeRDFormats.IndiaGst`) |
 | Indonesia | [Coretax e-Faktur](https://www.pajak.go.id) | XML import file (TaxInvoiceBulk) | Required for VAT-registered businesses since January 2025 | No (no official schema, only an Excel template) |
@@ -1149,6 +1149,40 @@ The signature of the electronic invoice, the codes of the SIN (CUIS, CUFD, the c
 - **Payment:** cash (1), card with its masked number (2), cheque (3), bank transfer (7), else other (5).
 
 On reading, the net prices and amounts are calculated back from the prices including IVA, which are kept for writing the invoice again unchanged. The output is checked against the official schemas of the SIN (https://siatinfo.impuestos.gob.bo, factura compra-venta) except for the signature, the CUF against the example of the SIN, and the official sample invoices are read and written back with the same amounts. Not supported: the other document sectors, the notas de crédito-débito and foreign currencies.
+
+## Writing a CamInvoice (Cambodia)
+
+CamInvoice, the e-invoicing network of the General Department of Taxation (GDT) of Cambodia, takes UBL 2.1 invoices, credit notes and debit notes with the fields of its invoice structure. OpenEInvoice writes and reads them; `InvoiceDescriptor.Load()` recognises them as UBL documents without customization id from a CamInvoice member (`KHUID` endpoint) or with a Cambodian address. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("INV-0000002", new DateTime(2024, 6, 8), CurrencyCodes.KHR);
+desc.Type = InvoiceType.TaxInvoice;                              // 388; Invoice writes 380 (commercial invoice)
+desc.Seller = new Party
+{
+    ID = new GlobalID(null, "KHUID00001234"),                    // CamInvoice ID (EndpointID)
+    Name = "Angkar Battambong",                                  // name registered with the Ministry of Commerce
+    City = "Battambang",
+    Country = CountryCodes.KH,
+    SpecifiedLegalOrganization = new LegalOrganization { ID = new GlobalID(null, "0005000002"), TradingBusinessName = "អង្ករបាត់ដំបង" }
+};
+desc.AddSellerTaxRegistration("K008-0000002", TaxRegistrationSchemeID.VA);   // VATTIN
+desc.Buyer = new Party { Name = "Nom Pang Siem Ream", City = "Siem Reap", Country = CountryCodes.KH };
+var line = desc.AddTradeLineItem("Cigarettes", 10000m, QuantityCodes.H87, billedQuantity: 50m,
+    taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 10m);
+line.AdditionalTaxes.Add(new TradeLineItemTax { TypeCode = TaxTypes.OTH, SchemeName = "SP", Percent = 10m });   // specific tax
+line.AdditionalTaxes.Add(new TradeLineItemTax { TypeCode = TaxTypes.OTH, SchemeName = "PLT", Percent = 5m });   // public lighting tax
+desc.Save("INV-0000002.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CamInvoice);
+```
+
+Submitting the document to the CamInvoice API (OAuth 2.0, through a connected service provider) is not part of OpenEInvoice. The mapping:
+
+- **Documents:** `Invoice` and `TaxInvoice` are written as UBL `Invoice` (type 380 or 388), `CreditNote` and `DebitNote` as UBL `CreditNote` and `DebitNote` with positive amounts. A credit or debit note needs the original invoice (`AddInvoiceReferencedDocument`, with its UUID when known) and its reason as note; notes of an invoice are not written, as the CamInvoice invoice has no note.
+- **Parties:** the CamInvoice ID is `Party.ID` (else the electronic address), the registered name `Party.Name`, the Khmer business name `SpecifiedLegalOrganization.TradingBusinessName`, the Ministry of Commerce single ID `SpecifiedLegalOrganization.ID` (written as `0000` when missing, e.g. for consumers) and the VATTIN the tax registration `VA` (or `FC`). The seller needs its CamInvoice ID, name and VATTIN, the buyer its name.
+- **Taxes:** VAT per line is standard rated (`S`) or zero rated (`Z`). The other taxes of a line are `TradeLineItem.AdditionalTaxes` entries with `SchemeName` `SP` (specific tax), `PLT` (public lighting tax) or `AT` (accommodation tax) and a rate, amount or amount per unit; as in the CamInvoice sample, VAT is charged on the line amount plus these taxes. The tax total holds the VAT subtotals first, then the other taxes.
+- **Amounts:** an invoice in another currency than riel needs the riel rate of the National Bank of Cambodia (`TaxExchangeRate`), written as `TaxExchangeRate` to KHR. Allowances and charges are possible on the lines and on the document; a document allowance or charge changes the VAT basis of its category and rate.
+- **Other:** the first due date and the payment terms text, additional documents with an embedded attachment or a link, the seller's item id, a standard item id (e.g. a GTIN) and the country of origin.
+
+The output follows the invoice structure published at https://doc-caminv.netlify.app and is checked against the UBL 2.1 schemas; the invoice, credit note and debit note samples of that documentation are read and rewritten with the same totals. Other fields of the UBL schema are not written.
 
 ## Writing a UN/EDIFACT INVOIC (EDI)
 

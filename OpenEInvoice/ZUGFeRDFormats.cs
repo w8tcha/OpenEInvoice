@@ -230,5 +230,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// cXML InvoiceDetailRequest, the invoice of the procurement networks such as SAP Business Network (Ariba), also credit and debit memos; the envelope can be set with InvoiceFormatOptions.Cxml. Written independently of version and profile.
     /// </summary>
-    Cxml
+    Cxml,
+
+    /// <summary>
+    /// CamInvoice, the Cambodian e-invoice of the General Department of Taxation (UBL 2.1 invoice, credit note and debit note, with VAT, specific tax, public lighting tax and accommodation tax). Written independently of version and profile.
+    /// </summary>
+    CamInvoice
 }
