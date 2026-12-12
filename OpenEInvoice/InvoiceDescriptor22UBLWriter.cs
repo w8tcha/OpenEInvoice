@@ -96,7 +96,10 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         // BT-23, falls back to the Peppol billing process if none is given
         var defaultBusinessProcess = descriptor.Profile.IsPint() ? ProfileExtensions.PintBusinessProcessIdentifier : "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
         _Writer.WriteElementString("cbc", "ProfileID", string.IsNullOrWhiteSpace(_Descriptor.BusinessProcess) ? defaultBusinessProcess : _Descriptor.BusinessProcess);
-        _Writer.WriteOptionalElementString("cbc", "ProfileExecutionID", _Descriptor.TransactionTypeCode); // BTAE-02
+        if (_Descriptor.Profile != Profile.PintOM)
+        {
+            _Writer.WriteOptionalElementString("cbc", "ProfileExecutionID", _Descriptor.TransactionTypeCode); // BTAE-02
+        }
 
         _Writer.WriteElementString("cbc", "ID", _Descriptor.InvoiceNo); //Rechnungsnummer
         _Writer.WriteOptionalElementString("cbc", "UUID", _Descriptor.UniversallyUniqueIdentifier);
@@ -119,16 +122,13 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             }
         }
 
-        if (isInvoice)
+        _Writer.WriteStartElement("cbc", isInvoice ? "InvoiceTypeCode" : "CreditNoteTypeCode"); // BT-3
+        if ((_Descriptor.Profile == Profile.PintOM) && !string.IsNullOrWhiteSpace(_Descriptor.TransactionTypeCode))
         {
-            _Writer.WriteElementString("cbc", "InvoiceTypeCode",
-                $"{_Descriptor.Type.EnumToString<InvoiceType>()}"); //Code für den Rechnungstyp
+            _Writer.WriteAttributeString("name", _Descriptor.TransactionTypeCode); // BTOM-001, the 20 flags of the transaction type
         }
-        else
-        {
-            _Writer.WriteElementString("cbc", "CreditNoteTypeCode",
-                $"{_Descriptor.Type.EnumToString<InvoiceType>()}"); //Code für den Rechnungstyp
-        }
+        _Writer.WriteValue(_Descriptor.Type.EnumToString<InvoiceType>());
+        _Writer.WriteEndElement(); // !InvoiceTypeCode / CreditNoteTypeCode
 
 
         _writeNotes(_Writer, _Descriptor.Notes);
@@ -195,7 +195,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
 
         // BTAE-03, the UBL invoice has no discrepancy response
-        if (!isInvoice && !string.IsNullOrWhiteSpace(_Descriptor.CreditNoteReasonCode))
+        if (!isInvoice && !string.IsNullOrWhiteSpace(_Descriptor.CreditNoteReasonCode) && (_Descriptor.Profile != Profile.PintOM))
         {
             _Writer.WriteStartElement("cac", "DiscrepancyResponse");
             _Writer.WriteElementString("cbc", "ResponseCode", _Descriptor.CreditNoteReasonCode);
@@ -221,9 +221,18 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             {
                 _Writer.WriteStartElement("cac", "InvoiceDocumentReference", Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
                 _Writer.WriteOptionalElementString("cbc", "ID", invoiceReferencedDocument.ID);
+                if (_Descriptor.Profile == Profile.PintOM)
+                {
+                    _Writer.WriteOptionalElementString("cbc", "UUID", invoiceReferencedDocument.UniversallyUniqueIdentifier); // BTOM-031
+                }
                 if (invoiceReferencedDocument.IssueDateTime.HasValue)
                 {
                     _Writer.WriteElementString("cbc", "IssueDate", _formatDate(invoiceReferencedDocument.IssueDateTime.Value, false, true));
+                }
+                if (_Descriptor.Profile == Profile.PintOM)
+                {
+                    // BTOM-032, the reason of a credit or debit note (CAN, VAT, VAL, QTY, OTH)
+                    _Writer.WriteOptionalElementString("cbc", "DocumentStatusCode", _Descriptor.CreditNoteReasonCode);
                 }
                 _Writer.WriteEndElement(); // !cac:InvoiceDocumentReference
                 break; // only one reference allowed in UBL
@@ -592,7 +601,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
                     _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tax.Percent));
                 }
 
-                if (_AllowsTaxExemptionReason(tax.CategoryCode))
+                if (_AllowsExemptionReason(tax.CategoryCode))
                 {
                     if (tax.ExemptionReasonCode.HasValue)
                     {
@@ -618,7 +627,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteStartElement("cac", "TaxTotal");
             _Writer.WriteStartElement("cbc", "TaxAmount");
             _Writer.WriteAttributeString("currencyID", _Descriptor.TaxCurrency.Value.EnumToString());
-            _Writer.WriteValue(_formatDecimal(_Descriptor.TaxTotalAmountInAccountingCurrency.Value));
+            _Writer.WriteValue(_formatAmount(_Descriptor.TaxTotalAmountInAccountingCurrency.Value));
             _Writer.WriteEndElement(); // !TaxAmount
             _Writer.WriteEndElement(); // !TaxTotal
         }
@@ -789,14 +798,14 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         _Writer.WriteStartElement("cbc", "Amount"); // BT-92 / BT-99
         _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
-        _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.ActualAmount));
+        _Writer.WriteValue(_formatAmount(tradeAllowanceCharge.ActualAmount));
         _Writer.WriteEndElement();
 
         if (tradeAllowanceCharge.BasisAmount != null)
         {
             _Writer.WriteStartElement("cbc", "BaseAmount"); // BT-93 / BT-100
             _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
-            _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.BasisAmount));
+            _Writer.WriteValue(_formatAmount(tradeAllowanceCharge.BasisAmount));
             _Writer.WriteEndElement();
         }
 
@@ -878,7 +887,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
         _Writer.WriteStartElement("cbc", "LineExtensionAmount");
         _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
-        _Writer.WriteValue(_formatDecimal(lineTotalAmount));
+        _Writer.WriteValue(_formatAmount(lineTotalAmount));
         _Writer.WriteEndElement(); // cbc:LineExtensionAmount
 
         // BT-133, cardinality 0..1
@@ -947,7 +956,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         var additionalTaxes = _GetAdditionalTaxes(tradeLineItem);
         if (additionalTaxes.Count > 0)
         {
-            _WriteLineTaxTotal(tradeLineItem, additionalTaxes, Math.Round(lineTotalAmount, 2, MidpointRounding.AwayFromZero));
+            _WriteLineTaxTotal(tradeLineItem, additionalTaxes, Math.Round(lineTotalAmount, _AmountDecimals, MidpointRounding.AwayFromZero));
         }
 
         _Writer.WriteStartElement("cac", "Item");
@@ -992,6 +1001,14 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !AdditionalItemIdentification
         }
 
+        var classifications = tradeLineItem.GetDesignatedProductClassifications();
+        if (_Descriptor.Profile == Profile.PintOM)
+        {
+            _WriteOmanItemCodes(tradeLineItem, classifications);
+            // the ISIC code and the service type are written above, the item classification keeps the HS code (IBR-056-OM)
+            classifications = classifications.Where(c => c.ListID == DesignatedProductClassificationClassCodes.HS).ToList();
+        }
+
         if (tradeLineItem.OriginTradeCountry.HasValue) // BT-159
         {
             _Writer.WriteStartElement("cac", "OriginCountry");
@@ -999,7 +1016,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement(); // !OriginCountry
         }
 
-        _WriteCommodityClassification(_Writer, tradeLineItem.GetDesignatedProductClassifications(), tradeLineItem.NatureCode, tradeLineItem.ItemTypeCode);
+        _WriteCommodityClassification(_Writer, classifications, _Descriptor.Profile == Profile.PintOM ? null : tradeLineItem.NatureCode, tradeLineItem.ItemTypeCode);
 
         //[UBL-SR-48] - Invoice lines shall have one and only one classified tax category.
         _Writer.WriteStartElement("cac", "ClassifiedTaxCategory");
@@ -1009,8 +1026,8 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tradeLineItem.TaxPercent));
         }
 
-        // PINT AE requires the exemption reason on exempt lines (ibr-167-ae); EN 16931 has it on the VAT breakdown only
-        if ((_Descriptor.Profile == Profile.PintAE) && _AllowsTaxExemptionReason(tradeLineItem.TaxCategoryCode))
+        // PINT AE and OM require the exemption reason on exempt lines (ibr-167-ae, CL-05-OM, CL-10-OM); EN 16931 has it on the VAT breakdown only
+        if (_Descriptor.Profile.In(Profile.PintAE, Profile.PintOM) && _AllowsExemptionReason(tradeLineItem.TaxCategoryCode))
         {
             if (tradeLineItem.TaxExemptionReasonCode.HasValue)
             {
@@ -1085,14 +1102,14 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
             _Writer.WriteStartElement("cbc", "Amount"); // BT-147
             _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
-            _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.ActualAmount));
+            _Writer.WriteValue(_formatAmount(tradeAllowanceCharge.ActualAmount));
             _Writer.WriteEndElement();
 
             if (tradeAllowanceCharge.BasisAmount != null) // BT-148 is optional
             {
                 _Writer.WriteStartElement("cbc", "BaseAmount"); // BT-148
                 _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
-                _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.BasisAmount));
+                _Writer.WriteValue(_formatAmount(tradeAllowanceCharge.BasisAmount));
                 _Writer.WriteEndElement();
             }
 
@@ -1107,7 +1124,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
             _WriteTradeLineItem(subTradeLineItem, isInvoice, options);
         }
 
-        _WriteItemPriceExtension(tradeLineItem, Math.Round(lineTotalAmount, 2, MidpointRounding.AwayFromZero));
+        _WriteItemPriceExtension(tradeLineItem, Math.Round(lineTotalAmount, _AmountDecimals, MidpointRounding.AwayFromZero));
 
         _Writer.WriteEndElement(); //!InvoiceLine
     }
@@ -1138,13 +1155,13 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
         _Writer.WriteStartElement("cbc", "Amount");
         _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
-        _Writer.WriteValue(_formatDecimal(specifiedTradeAllowanceCharge.ActualAmount));
+        _Writer.WriteValue(_formatAmount(specifiedTradeAllowanceCharge.ActualAmount));
         _Writer.WriteEndElement(); // !Amount
         if (specifiedTradeAllowanceCharge.BasisAmount.HasValue)
         {
             _Writer.WriteStartElement("cbc", "BaseAmount"); // BT-137, BT-142
             _Writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
-            _Writer.WriteValue(_formatDecimal(specifiedTradeAllowanceCharge.BasisAmount));
+            _Writer.WriteValue(_formatAmount(specifiedTradeAllowanceCharge.BasisAmount));
             _Writer.WriteEndElement(); // !BaseAmount
         }
 
@@ -1269,6 +1286,16 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         {
             _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tax.Percent.Value));
         }
+        if ((_Descriptor.Profile == Profile.PintOM) && _AllowsExemptionReason(tax.CategoryCode))
+        {
+            // exempt and zero rated allowances and charges carry the reason of their VAT breakdown (IBR-062-OM, IBR-064-OM)
+            var breakdown = _Descriptor.Taxes.FirstOrDefault(t => (t.CategoryCode == tax.CategoryCode) && t.ExemptionReasonCode.HasValue);
+            if (breakdown != null)
+            {
+                _Writer.WriteElementString("cbc", "TaxExemptionReasonCode", breakdown.ExemptionReasonCode.Value.EnumToString());
+                _Writer.WriteOptionalElementString("cbc", "TaxExemptionReason", breakdown.ExemptionReason);
+            }
+        }
         _Writer.WriteStartElement("cac", "TaxScheme");
         _Writer.WriteElementString("cbc", "ID", (tax.TypeCode ?? TaxTypes.VAT).EnumToString());
         _Writer.WriteEndElement(); // !TaxScheme
@@ -1276,12 +1303,51 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
     } // !_WriteTaxCategory()
 
 
+    /// <summary>
+    /// PINT OM gives the reason for exempt and zero rated items and breakdowns, never for out of scope ones (IBR-069-OM, IBR-070-OM)
+    /// </summary>
+    private bool _AllowsExemptionReason(TaxCategoryCodes? categoryCode) => _Descriptor.Profile == Profile.PintOM
+        ? categoryCode is TaxCategoryCodes.E or TaxCategoryCodes.Z
+        : _AllowsTaxExemptionReason(categoryCode);
+
+
     private bool _HasNoTaxRate(TaxCategoryCodes? categoryCode)
     {
-        // PINT AE: exempt lines and breakdowns carry no rate (aligned-ibrp-e-05, ibr-119-ae), unlike EN 16931 (BR-E-05)
+        // PINT AE: exempt lines and breakdowns carry no rate (aligned-ibrp-e-05, ibr-119-ae) and PINT OM (ALIGNED-IBRP-E-05-OM), unlike EN 16931 (BR-E-05)
         return categoryCode is TaxCategoryCodes.O or TaxCategoryCodes.TTX
-               || ((categoryCode == TaxCategoryCodes.E) && (_Descriptor.Profile == Profile.PintAE));
+               || ((categoryCode == TaxCategoryCodes.E) && _Descriptor.Profile.In(Profile.PintAE, Profile.PintOM));
     } // !_HasNoTaxRate()
+
+
+    /// <summary>
+    /// The item codes of PINT OM: the ISIC code (BTOM-033, classification CC) and the goods or services flag (BTOM-019, NatureCode G or S)
+    /// with the service type (BTOM-034, classification MP)
+    /// </summary>
+    private void _WriteOmanItemCodes(TradeLineItem tradeLineItem, List<DesignatedProductClassification> classifications)
+    {
+        foreach (var isic in classifications.Where(c => (c.ListID == DesignatedProductClassificationClassCodes.CC) && !string.IsNullOrWhiteSpace(c.ClassCode)))
+        {
+            _Writer.WriteStartElement("cac", "AdditionalItemIdentification");
+            _Writer.WriteStartElement("cbc", "ID");
+            _Writer.WriteAttributeString("schemeName", "CC");
+            _Writer.WriteValue(isic.ClassCode.Trim());
+            _Writer.WriteEndElement(); // !ID
+            _Writer.WriteEndElement(); // !AdditionalItemIdentification
+        }
+
+        var serviceType = classifications.FirstOrDefault(c => (c.ListID == DesignatedProductClassificationClassCodes.MP) && !string.IsNullOrWhiteSpace(c.ClassCode))?.ClassCode.Trim();
+        if (string.IsNullOrWhiteSpace(tradeLineItem.NatureCode) && (serviceType == null))
+        {
+            return;
+        }
+        _Writer.WriteStartElement("cac", "ItemSpecificationDocumentReference");
+        _Writer.WriteStartElement("cbc", "ID");
+        _Writer.WriteAttributeString("schemeName", "MP");
+        _Writer.WriteValue(serviceType ?? OmanNoServiceType);
+        _Writer.WriteEndElement(); // !ID
+        _Writer.WriteOptionalElementString("cbc", "DocumentTypeCode", tradeLineItem.NatureCode?.Trim());
+        _Writer.WriteEndElement(); // !ItemSpecificationDocumentReference
+    } // !_WriteOmanItemCodes()
 
 
     /// <summary>
@@ -1293,18 +1359,19 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         var lineTaxAmount = tradeLineItem.LineTaxAmount;
         var lineTotalAmount = tradeLineItem.LineTotalAmountIncludingTax;
 
-        if (_Descriptor.Profile == Profile.PintAE)
+        if (_Descriptor.Profile.In(Profile.PintAE, Profile.PintOM))
         {
-            // exempt lines have no line tax amount (ibr-163-ae), zero rated and reverse charge lines a zero one (ibr-165-ae, ibr-162-ae)
-            if (tradeLineItem.TaxCategoryCode == TaxCategoryCodes.E)
+            // PINT AE: exempt lines have no line tax amount (ibr-163-ae), zero rated and reverse charge lines a zero one (ibr-165-ae, ibr-162-ae);
+            // PINT OM: every line has one, zero for exempt, zero rated and out of scope lines (IBR-038-OM, IBR-039-OM, IBR-054-OM, IBR-077-OM)
+            if ((tradeLineItem.TaxCategoryCode == TaxCategoryCodes.E) && (_Descriptor.Profile == Profile.PintAE))
             {
                 lineTaxAmount = null;
             }
             else if (!lineTaxAmount.HasValue)
             {
-                lineTaxAmount = tradeLineItem.TaxCategoryCode is TaxCategoryCodes.Z or TaxCategoryCodes.AE or TaxCategoryCodes.O
+                lineTaxAmount = tradeLineItem.TaxCategoryCode is TaxCategoryCodes.Z or TaxCategoryCodes.AE or TaxCategoryCodes.O or TaxCategoryCodes.E
                     ? 0m
-                    : Math.Round(lineNetAmount * tradeLineItem.TaxPercent / 100m, 2, MidpointRounding.AwayFromZero);
+                    : Math.Round(lineNetAmount * tradeLineItem.TaxPercent / 100m, _AmountDecimals, MidpointRounding.AwayFromZero);
             }
 
             lineTotalAmount ??= lineNetAmount + (lineTaxAmount ?? 0m);
@@ -1707,6 +1774,15 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         }
     } // !_writeNotes()
 
+    /// <summary>
+    /// Decimals of the amounts: PINT OM writes the baisa of the Omani rial (IBR-DEC-03-OM), everything else two
+    /// </summary>
+    private int _AmountDecimals => _Descriptor.Profile == Profile.PintOM ? 3 : 2;
+
+
+    private string _formatAmount(decimal? value) => _formatDecimal(value, _AmountDecimals);
+
+
     private void _writeOptionalAmount(ProfileAwareXmlTextWriter writer, string prefix, string tagName, decimal? value, int numDecimals = 2, bool forceCurrency = false, Profile profile = Profile.Unknown)
     {
         if (!value.HasValue)
@@ -1719,7 +1795,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         {
             writer.WriteAttributeString("currencyID", _Descriptor.Currency.EnumToString());
         }
-        writer.WriteValue(_formatDecimal(value.Value, numDecimals));
+        writer.WriteValue(_formatDecimal(value.Value, numDecimals == 2 ? _AmountDecimals : numDecimals));
         writer.WriteEndElement(); // !tagName
     } // !_writeOptionalAmount()
 
@@ -1735,6 +1811,11 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
     /// </summary>
     internal const string CiusPtExemptionReasonCodeProperty = "#TAXEXEMPTIONREASONCODE@CLASSIFIEDTAXCATEGORY#";
     internal const string CiusPtExemptionReasonProperty = "#TAXEXEMPTIONREASON@CLASSIFIEDTAXCATEGORY#";
+
+    /// <summary>
+    /// The service type of PINT OM for goods and services without a service type (BTOM-034, code list CL-12-OM)
+    /// </summary>
+    internal const string OmanNoServiceType = "00000000";
 
 
     private static bool _IsInvoiceAccordingToUBLSpecification(InvoiceType type)

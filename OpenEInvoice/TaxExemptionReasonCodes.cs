@@ -1284,5 +1284,173 @@ public enum TaxExemptionReasonCodes
     /// Saudi Arabia (ZATCA): not subject to VAT (out of scope), the reason is given as text
     /// </summary>
     [EnumStringValue("VATEX-SA-OOS")]
-    VATEX_SA_OOS
+    VATEX_SA_OOS,
+
+    /// <summary>
+    /// Oman (PINT OM): exempt, Qualifying Financial Services
+    /// </summary>
+    [EnumStringValue("VATEX-OM-01")]
+    VATEX_OM_01,
+
+    /// <summary>
+    /// Oman (PINT OM): exempt, Educational Services and Related Goods and Services
+    /// </summary>
+    [EnumStringValue("VATEX-OM-02")]
+    VATEX_OM_02,
+
+    /// <summary>
+    /// Oman (PINT OM): exempt, Healthcare Services and related Goods and Services
+    /// </summary>
+    [EnumStringValue("VATEX-OM-03")]
+    VATEX_OM_03,
+
+    /// <summary>
+    /// Oman (PINT OM): exempt, Rental of properties for residential purposes
+    /// </summary>
+    [EnumStringValue("VATEX-OM-04")]
+    VATEX_OM_04,
+
+    /// <summary>
+    /// Oman (PINT OM): exempt, Local Passenger Transport
+    /// </summary>
+    [EnumStringValue("VATEX-OM-05")]
+    VATEX_OM_05,
+
+    /// <summary>
+    /// Oman (PINT OM): exempt, Undeveloped land (bare land)
+    /// </summary>
+    [EnumStringValue("VATEX-OM-06")]
+    VATEX_OM_06,
+
+    /// <summary>
+    /// Oman (PINT OM): exempt, Resale of residential properties
+    /// </summary>
+    [EnumStringValue("VATEX-OM-07")]
+    VATEX_OM_07,
+
+    /// <summary>
+    /// Oman (PINT OM): exempt, Imported goods supplied to diplomatic and consular bodies, international organizations, and the heads and members of diplomatic and consular bodies
+    /// </summary>
+    [EnumStringValue("VATEX-OM-08")]
+    VATEX_OM_08,
+
+    /// <summary>
+    /// Oman (PINT OM): exempt, Imports for the Armed Forces and Internal Security Forces
+    /// </summary>
+    [EnumStringValue("VATEX-OM-09")]
+    VATEX_OM_09,
+
+    /// <summary>
+    /// Oman (PINT OM): exempt, Imported supplies for non-profit charities
+    /// </summary>
+    [EnumStringValue("VATEX-OM-10")]
+    VATEX_OM_10,
+
+    /// <summary>
+    /// Oman (PINT OM): exempt, Import of returned goods
+    /// </summary>
+    [EnumStringValue("VATEX-OM-11")]
+    VATEX_OM_11,
+
+    /// <summary>
+    /// Oman (PINT OM): exempt, Imported Goods in cases where the supply of such Goods is exempted from Tax or subject to Tax at a rate of zero percent in the Final Destination Point of Entry
+    /// </summary>
+    [EnumStringValue("VATEX-OM-12")]
+    VATEX_OM_12,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Qualifying Supply of Food items specified by a decision from the Chairman
+    /// </summary>
+    [EnumStringValue("VATZR-OM-01")]
+    VATZR_OM_01,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Qualifying Supply of Medicines and medical equipment
+    /// </summary>
+    [EnumStringValue("VATZR-OM-02")]
+    VATZR_OM_02,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Supply of investment gold, silver, and platinum
+    /// </summary>
+    [EnumStringValue("VATZR-OM-03")]
+    VATZR_OM_03,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Supplies of international and intra GCC transport of Goods or passengers
+    /// </summary>
+    [EnumStringValue("VATZR-OM-04")]
+    VATZR_OM_04,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Supply of Services related to International and Intra GCC transportation of Goods or passengers
+    /// </summary>
+    [EnumStringValue("VATZR-OM-05")]
+    VATZR_OM_05,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Supply of qualifying air, sea and land means of transport
+    /// </summary>
+    [EnumStringValue("VATZR-OM-06")]
+    VATZR_OM_06,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Supply of rescue planes, and rescue and assistance boats
+    /// </summary>
+    [EnumStringValue("VATZR-OM-07")]
+    VATZR_OM_07,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Supply of oil, oil derivatives and natural gas
+    /// </summary>
+    [EnumStringValue("VATZR-OM-08")]
+    VATZR_OM_08,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Export of service
+    /// </summary>
+    [EnumStringValue("VATZR-OM-09")]
+    VATZR_OM_09,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Direct export of goods
+    /// </summary>
+    [EnumStringValue("VATZR-OM-10")]
+    VATZR_OM_10,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Indirect export of goods
+    /// </summary>
+    [EnumStringValue("VATZR-OM-11")]
+    VATZR_OM_11,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Re-export of goods
+    /// </summary>
+    [EnumStringValue("VATZR-OM-12")]
+    VATZR_OM_12,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Supply from a Special Zone to a Special Zone, or within a Special Zone
+    /// </summary>
+    [EnumStringValue("VATZR-OM-13")]
+    VATZR_OM_13,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Supply from Mainland to Special Zone
+    /// </summary>
+    [EnumStringValue("VATZR-OM-14")]
+    VATZR_OM_14,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Customs Duty Suspension Statuses to a Special Zone
+    /// </summary>
+    [EnumStringValue("VATZR-OM-15")]
+    VATZR_OM_15,
+
+    /// <summary>
+    /// Oman (PINT OM): zero rated, Special Zone to Customs Duty Suspension Statuses
+    /// </summary>
+    [EnumStringValue("VATZR-OM-16")]
+    VATZR_OM_16
 }

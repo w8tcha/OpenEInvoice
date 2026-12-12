@@ -149,7 +149,13 @@ public enum Profile
     /// HR-CIUS 2025 with the Croatian extension (cius-2025 / ext-2025), the Croatian core invoice usage specification of EN 16931
     /// for Fiscalization 2.0. Written like the EN 16931 profile with its own specification identifier, in UBL only.
     /// </summary>
-    HRCIUS = 524288
+    HRCIUS = 524288,
+
+    /// <summary>
+    /// Peppol PINT OM, the billing specification of Oman (https://docs.peppol.eu/poac/om/pint-om/), reported to the Oman Tax Authority.
+    /// Only the UBL syntax is supported.
+    /// </summary>
+    PintOM = 1048576
 }
 
 
@@ -171,6 +177,7 @@ public static class ProfileExtensions
     internal const string PintSGSpecificationIdentifier = "urn:peppol:pint:billing-1@sg-1";
     internal const string PintMYSpecificationIdentifier = "urn:peppol:pint:billing-1@my-1";
     internal const string PintAESpecificationIdentifier = "urn:peppol:pint:billing-1@ae-1";
+    internal const string PintOMSpecificationIdentifier = "urn:peppol:pint:billing-1@om-1";
 
     /// <summary>
     /// Specification identifiers (BT-24) of national core invoice usage specifications (CIUS) of EN 16931
@@ -233,6 +240,7 @@ public static class ProfileExtensions
                 { PintSGSpecificationIdentifier, Profile.PintSG },
                 { PintMYSpecificationIdentifier, Profile.PintMY },
                 { PintAESpecificationIdentifier, Profile.PintAE },
+                { PintOMSpecificationIdentifier, Profile.PintOM },
                 { NLCIUSSpecificationIdentifier, Profile.NLCIUS },
                 { CIUSROSpecificationIdentifier, Profile.CIUSRO },
                 { CIUSPTSpecificationIdentifier, Profile.CIUSPT },
@@ -310,6 +318,7 @@ public static class ProfileExtensions
                         case Profile.PintSG: return PintSGSpecificationIdentifier;
                         case Profile.PintMY: return PintMYSpecificationIdentifier;
                         case Profile.PintAE: return PintAESpecificationIdentifier;
+                        case Profile.PintOM: return PintOMSpecificationIdentifier;
                         case Profile.NLCIUS: return NLCIUSSpecificationIdentifier;
                         case Profile.CIUSRO: return CIUSROSpecificationIdentifier;
                         case Profile.CIUSPT: return CIUSPTSpecificationIdentifier;
@@ -346,7 +355,7 @@ public static class ProfileExtensions
         /// </summary>
         internal bool IsPint()
         {
-            return _.In(Profile.PintAUNZ, Profile.PintJP, Profile.PintSG, Profile.PintMY, Profile.PintAE);
+            return _.In(Profile.PintAUNZ, Profile.PintJP, Profile.PintSG, Profile.PintMY, Profile.PintAE, Profile.PintOM);
         }
 
         /// <summary>

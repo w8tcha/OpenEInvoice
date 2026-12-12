@@ -17,8 +17,10 @@
  * under the License.
  */
 
+using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 
 namespace OpenEInvoice;
@@ -633,6 +635,10 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
                 error = "PINT AE requires a unique identifier (UniversallyUniqueIdentifier, BTAE-07) (ibr-193-ae).";
             }
         }
+        else if (descriptor.Profile == Profile.PintOM)
+        {
+            error = _ValidatePintOM(descriptor);
+        }
 
         if (error == null)
         {
@@ -642,4 +648,111 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
         if (throwExceptions) { throw new MissingDataException(error); }
         return false;
     } // !_ValidatePint()
+
+
+    private static readonly string[] _OmanNoteReasons = ["CAN", "VAT", "VAL", "QTY", "OTH"];
+
+
+    /// <summary>
+    /// The rules of PINT OM the descriptor has to meet, from the Schematron of the specification
+    /// </summary>
+    private static string _ValidatePintOM(InvoiceDescriptor descriptor)
+    {
+        static bool matches(string value, string pattern) => Regex.IsMatch(value ?? string.Empty, pattern, RegexOptions.None, TimeSpan.FromSeconds(1));
+
+        var transactionType = descriptor.TransactionTypeCode?.Trim() ?? string.Empty;
+        if (!matches(transactionType, "^[01]{20}$") || ((transactionType[0] == '1') == (transactionType[1] == '1')))
+        {
+            return "PINT OM requires the transaction type (TransactionTypeCode, BTOM-001): 20 flags 0 or 1 with either the first (full tax invoice) or the second (simplified tax invoice) set, e.g. \"10000000000000000000\" (ALIGNED-IBRP-000-OM, CL-03-OM).";
+        }
+        if (!matches(descriptor.UniversallyUniqueIdentifier, "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"))
+        {
+            return "PINT OM requires a UUID of version 5 (UniversallyUniqueIdentifier, BTOM-002) (IBR-002-OM).";
+        }
+        if (string.IsNullOrWhiteSpace(descriptor.InvoiceIssueTime))
+        {
+            return "PINT OM requires the issue time (InvoiceIssueTime, IBT-168) (ALIGNED-IBRP-016-OM).";
+        }
+        if ((descriptor.Currency != CurrencyCodes.OMR) && (descriptor.TaxCurrency != CurrencyCodes.OMR))
+        {
+            return "An invoice in another currency than OMR requires the VAT accounting currency OMR (TaxCurrency, IBT-006) (IBR-034-OM, ALIGNED-IBRP-003-OM).";
+        }
+        var seller = descriptor.Seller;
+        if (string.IsNullOrWhiteSpace(seller?.Street) || string.IsNullOrWhiteSpace(seller.Street2) || string.IsNullOrWhiteSpace(seller.AddressLine3)
+            || string.IsNullOrWhiteSpace(seller.City) || string.IsNullOrWhiteSpace(seller.Postcode))
+        {
+            return "PINT OM requires the seller address with Street, Street2, AddressLine3, City and Postcode (IBR-010-OM).";
+        }
+        if (string.IsNullOrWhiteSpace(descriptor.SellerContact?.PhoneNo))
+        {
+            return "PINT OM requires the phone number of the seller contact (IBT-042) (IBR-011-OM).";
+        }
+        if (descriptor.SellerTaxRegistration.Concat(descriptor.BuyerTaxRegistration)
+            .Any(r => (r.SchemeID == TaxRegistrationSchemeID.VA) && !matches(r.No, "^OM[0-9]{10}$")))
+        {
+            return "The VAT identifiers of seller and buyer (IBT-031, IBT-048) are 'OM' followed by 10 digits (IBR-003-OM).";
+        }
+        if ((transactionType[0] == '1') && string.IsNullOrWhiteSpace(descriptor.Buyer?.ID?.ID)
+            && !descriptor.BuyerTaxRegistration.Any(r => (r.SchemeID == TaxRegistrationSchemeID.VA) && !string.IsNullOrWhiteSpace(r.No)))
+        {
+            return "A full tax invoice requires the buyer identifier (IBT-046) or the buyer VAT identifier (IBT-048) (IBR-016-OM).";
+        }
+
+        if (descriptor.Type.EnumToString() is "381" or "383" or "261")
+        {
+            var reference = descriptor.GetInvoiceReferencedDocuments().FirstOrDefault();
+            if (!_OmanNoteReasons.Contains(descriptor.CreditNoteReasonCode?.Trim()))
+            {
+                return "A credit or debit note requires its reason (CreditNoteReasonCode, BTOM-032): CAN, VAT, VAL, QTY or OTH (IBR-023-OM, CL-02-OM).";
+            }
+            if (string.IsNullOrWhiteSpace(reference?.ID) || !reference.IssueDateTime.HasValue || string.IsNullOrWhiteSpace(reference.UniversallyUniqueIdentifier))
+            {
+                return "A credit or debit note requires the preceding invoice with number, date and UUID (InvoiceReferencedDocument, BTOM-031) (IBR-032-OM).";
+            }
+        }
+
+        // exempt breakdowns take a VATEX-OM and zero rated ones a VATZR-OM code, required on the breakdown and checked where given on a line
+        static bool omanReason(TaxCategoryCodes? category, TaxExemptionReasonCodes? code) => (code?.EnumToString() ?? string.Empty)
+            .StartsWith(category == TaxCategoryCodes.E ? "VATEX-OM-" : "VATZR-OM-", StringComparison.Ordinal);
+        if (descriptor.Taxes.Any(t => (t.CategoryCode is TaxCategoryCodes.E or TaxCategoryCodes.Z) && !omanReason(t.CategoryCode, t.ExemptionReasonCode)))
+        {
+            return "Exempt VAT breakdowns require a VATEX-OM and zero rated ones a VATZR-OM exemption reason code (IBR-069-OM, CL-05-OM, CL-10-OM).";
+        }
+
+        var simplified = transactionType[1] == '1';
+        // import of services (RCM), profit margin self-invoice and import of goods need no ISIC code (IBR-081-OM)
+        var needsIsic = (transactionType[8] != '1') && (transactionType[10] != '1') && (transactionType[12] != '1');
+        foreach (var line in descriptor.GetTradeLineItems())
+        {
+            var classifications = line.GetDesignatedProductClassifications();
+            var lineId = line.AssociatedDocument?.LineID;
+            if ((line.TaxCategoryCode == TaxCategoryCodes.S) && (line.TaxPercent != 5m))
+            {
+                return $"Line {lineId}: the standard VAT rate of Oman is 5 % (ALIGNED-IBRP-S-05-OM).";
+            }
+            if ((line.TaxCategoryCode is TaxCategoryCodes.E or TaxCategoryCodes.Z) && line.TaxExemptionReasonCode.HasValue
+                && !omanReason(line.TaxCategoryCode, line.TaxExemptionReasonCode))
+            {
+                return $"Line {lineId}: the exemption reason code of an exempt line is a VATEX-OM and of a zero rated line a VATZR-OM code (CL-05-OM, CL-10-OM).";
+            }
+            if (simplified)
+            {
+                continue;
+            }
+            var nature = line.NatureCode?.Trim();
+            if (nature is not ("G" or "S"))
+            {
+                return $"Line {lineId}: PINT OM requires goods (G) or services (S) as NatureCode (BTOM-019) (IBR-078-OM, CL-07-OM).";
+            }
+            if ((nature == "G") && !classifications.Any(c => (c.ListID == DesignatedProductClassificationClassCodes.HS) && matches(c.ClassCode, "^[0-9]{12}$")))
+            {
+                return $"Line {lineId}: goods require the 12 digit Oman HS code as product classification HS (IBR-079-OM, IBR-080-OM).";
+            }
+            if (needsIsic && !classifications.Any(c => (c.ListID == DesignatedProductClassificationClassCodes.CC) && matches(c.ClassCode, "^[0-9]{6}$")))
+            {
+                return $"Line {lineId}: PINT OM requires the 6 digit ISIC code (BTOM-033) as product classification CC (IBR-081-OM).";
+            }
+        }
+        return null;
+    } // !_ValidatePintOM()
 }

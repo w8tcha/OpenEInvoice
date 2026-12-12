@@ -76,6 +76,7 @@ Which profile can be written with which version and syntax:
 | `PintSG` | Peppol PINT SG (Singapore) | – | – | – | yes |
 | `PintMY` | Peppol PINT MY (Malaysia) | – | – | – | yes |
 | `PintAE` | Peppol PINT AE (United Arab Emirates) | – | – | – | yes |
+| `PintOM` | Peppol PINT OM (Oman) | – | – | – | yes |
 | `NLCIUS` | NLCIUS (Netherlands) | – | – | yes | yes |
 | `CIUSRO` | CIUS-RO (Romania, e-Factura) | – | – | yes | yes |
 | `CIUSPT` | CIUS-PT (Portugal) | – | – | yes | yes |

@@ -74,7 +74,8 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             Profile = _ReadProfile(XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:CustomizationID", nsmgr)),
             InvoiceNo = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:ID", nsmgr),
             UniversallyUniqueIdentifier = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:UUID", nsmgr),
-            TransactionTypeCode = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:ProfileExecutionID", nsmgr), // BTAE-02
+            TransactionTypeCode = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:ProfileExecutionID", nsmgr, null) // BTAE-02
+                ?? _ReadOmanTransactionType(doc, nsmgr) ?? string.Empty, // BTOM-001
             CreditNoteReasonCode = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:DiscrepancyResponse/cbc:ResponseCode", nsmgr), // BTAE-03
             TaxExchangeRate = XmlUtils.NodeAsDecimal(doc.DocumentElement, "/*/cac:TaxExchangeRate/cbc:CalculationRate", nsmgr), // BTAE-04
             BeneficiaryID = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cac:BuyerCustomerParty/cac:Party/cac:PartyIdentification/cbc:ID", nsmgr), // BTAE-01
@@ -349,6 +350,13 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
                 XmlUtils.NodeAsString(invoiceReferencedDocumentNodes, "./cbc:ID", nsmgr),
                 XmlUtils.NodeAsDateTime(invoiceReferencedDocumentNodes, "./cbc:IssueDate", nsmgr)
             );
+            var references = retval.GetInvoiceReferencedDocuments();
+            references[references.Count - 1].UniversallyUniqueIdentifier = XmlUtils.NodeAsString(invoiceReferencedDocumentNodes, "./cbc:UUID", nsmgr, null); // BTOM-031
+            // PINT OM: the reason of a credit or debit note (BTOM-032)
+            if (string.IsNullOrEmpty(retval.CreditNoteReasonCode))
+            {
+                retval.CreditNoteReasonCode = XmlUtils.NodeAsString(invoiceReferencedDocumentNodes, "./cbc:DocumentStatusCode", nsmgr);
+            }
             break; // only one occurrence allowed in UBL
         }
 
@@ -520,6 +528,16 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
 
     /// <summary>
+    /// The transaction type of PINT OM (BTOM-001): the 20 flags in the name of the invoice or credit note type code
+    /// </summary>
+    private static string _ReadOmanTransactionType(XmlDocument doc, XmlNamespaceManager nsmgr)
+    {
+        var name = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:InvoiceTypeCode/@name | /*/cbc:CreditNoteTypeCode/@name", nsmgr)?.Trim();
+        return Regex.IsMatch(name ?? string.Empty, "^[01]{20}$", RegexOptions.None, TimeSpan.FromSeconds(1)) ? name : null;
+    } // !_ReadOmanTransactionType()
+
+
+    /// <summary>
     /// Maps the specification identifier (BT-24) to a profile: Peppol BIS Billing (including national
     /// Peppol specifications), a Peppol PINT specification, a national CIUS, or XRechnung for everything else, which keeps
     /// the invoice writable as UBL.
@@ -665,6 +683,27 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
                     commodityClassification.InnerText,
                     string.Empty // no name in Peppol Billing!
                 );
+            }
+        }
+
+        // PINT OM: the ISIC code (BTOM-033), the goods or services flag (BTOM-019) and the service type (BTOM-034)
+        foreach (XmlNode isic in tradeLineItem.SelectNodes("cac:Item/cac:AdditionalItemIdentification/cbc:ID[@schemeName='CC']", nsmgr))
+        {
+            item._AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.CC, null, isic.InnerText.Trim(), string.Empty);
+        }
+        var specification = tradeLineItem.SelectSingleNode("cac:Item/cac:ItemSpecificationDocumentReference[cbc:ID/@schemeName='MP']", nsmgr);
+        if (specification != null)
+        {
+            // the goods or services flag of PINT OM is the one its rules check (IBR-078-OM), it wins over a nature code
+            var goodsOrServices = XmlUtils.NodeAsString(specification, "./cbc:DocumentTypeCode", nsmgr);
+            if (!string.IsNullOrEmpty(goodsOrServices))
+            {
+                item.NatureCode = goodsOrServices;
+            }
+            var serviceType = XmlUtils.NodeAsString(specification, "./cbc:ID", nsmgr)?.Trim();
+            if (!string.IsNullOrEmpty(serviceType) && (serviceType != InvoiceDescriptor22UBLWriter.OmanNoServiceType))
+            {
+                item._AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.MP, null, serviceType, string.Empty);
             }
         }
 
