@@ -21,6 +21,7 @@
 | OIOUBL 2.1 (Denmark) | any (ignored) | `OioUbl` | yes, OIOUBL 2.0 and 2.1 | yes, invoice, proforma, factored and del credere invoice and credit note |
 | CFDI 4.0 (Mexico), written unsigned | any (ignored) | `Cfdi` | yes, CFDI 3.3 and 4.0, payment receipts (P, Pagos 2.0) | yes, invoice (I), credit note (E) and payment receipt (P) |
 | NF-e 4.00 (Brazil), written unsigned | any (ignored) | `Nfe` | yes, NF-e 4.00 and nfeProc | yes, invoice, return (credit note) and complementary NF-e (debit note) |
+| NFC-e 4.00 (Brazil, model 65), written unsigned | any (ignored) | `Nfce` | yes, read like NF-e | yes, sales to consumers, without QR code |
 | DIAN invoice (Colombia, UBL 2.1 with the DIAN extensions), written unsigned | any (ignored) | `Dian` | yes, invoice and credit note | yes, invoice, export invoice and credit note |
 | ZATCA invoice (Saudi Arabia, FATOORA UBL 2.1), written unsigned | any (ignored) | `Zatca` | yes, invoice, credit note and debit note | yes, standard and simplified invoice, credit note, debit note, prepayment and self-billed invoice |
 | GST e-invoice (India, JSON schema INV-01 1.1), written before registration | any (ignored) | `IndiaGst` | yes | yes, invoice, credit note and debit note |

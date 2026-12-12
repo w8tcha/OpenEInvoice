@@ -258,6 +258,74 @@ public class NfeTests : TestBase
     } // !TestAccessKeyCheckDigit()
 
 
+    [TestMethod]
+    public void TestConsumerInvoice()
+    {
+        var doc = _Save(_CreateConsumerInvoice(), ZUGFeRDFormats.Nfce);
+        Assert.AreEqual(string.Empty, string.Join(Environment.NewLine, _Validate(doc)));
+
+        Assert.AreEqual("65", _Value(doc, "//n:ide/n:mod"));
+        Assert.AreEqual("4", _Value(doc, "//n:ide/n:tpImp"), "DANFE NFC-e");
+        Assert.AreEqual("1", _Value(doc, "//n:ide/n:idDest"));
+        Assert.AreEqual("1", _Value(doc, "//n:ide/n:indFinal"));
+        Assert.AreEqual("1", _Value(doc, "//n:ide/n:indPres"), "sale in person");
+        Assert.IsNull(_Value(doc, "//n:dest"), "an anonymous consumer is not written");
+        Assert.IsNull(_Value(doc, "//n:cobr"));
+        Assert.AreEqual("01", _Value(doc, "//n:detPag/n:tPag"));
+        Assert.AreEqual("37.80", _Value(doc, "//n:ICMSTot/n:vNF"));
+
+        var key = _Value(doc, "//n:infNFe/@Id")!.Substring(3);
+        Assert.AreEqual("65", key.Substring(20, 2), "the model is part of the access key");
+        Assert.AreEqual(key.Substring(35, 8), _Value(doc, "//n:ide/n:cNF"));
+
+        var loaded = _Load(doc);
+        Assert.AreEqual(2, loaded.GetTradeLineItems().Count);
+        Assert.AreEqual(doc.OuterXml, _Save(loaded, ZUGFeRDFormats.Nfce).OuterXml, "the NFC-e is written again unchanged");
+    } // !TestConsumerInvoice()
+
+
+    [TestMethod]
+    public void TestConsumerInvoiceWithCpfInTestEnvironment()
+    {
+        var invoice = _CreateConsumerInvoice();
+        invoice.TestEnvironment = true;
+        invoice.SetBuyer("Maria da Silva", string.Empty, string.Empty, string.Empty, CountryCodes.BR);
+        invoice.AddBuyerTaxRegistration("529.982.247-25", TaxRegistrationSchemeID.FC);
+
+        var doc = _Save(invoice, ZUGFeRDFormats.Nfce);
+        Assert.AreEqual(string.Empty, string.Join(Environment.NewLine, _Validate(doc)));
+        Assert.AreEqual("52998224725", _Value(doc, "//n:dest/n:CPF"));
+        Assert.AreEqual("NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL", _Value(doc, "//n:dest/n:xNome"));
+        Assert.IsNull(_Value(doc, "//n:dest/n:enderDest"), "an incomplete address is left out");
+        Assert.AreEqual("9", _Value(doc, "//n:dest/n:indIEDest"));
+        Assert.AreEqual("NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL", _Value(doc, "//n:det[@nItem='1']/n:prod/n:xProd"));
+        Assert.AreEqual("Pao frances", _Value(doc, "//n:det[@nItem='2']/n:prod/n:xProd"));
+
+        var other = _CreateConsumerInvoice();
+        other.Type = InvoiceType.CreditNote;
+        Assert.ThrowsExactly<MissingDataException>(() => _Save(other, ZUGFeRDFormats.Nfce), "returns are NF-e");
+        Assert.ThrowsExactly<MissingDataException>(() => _Save(_CreateConsumerInvoice()), "NF-e needs the buyer");
+    } // !TestConsumerInvoiceWithCpfInTestEnvironment()
+
+
+    private static InvoiceDescriptor _CreateConsumerInvoice()
+    {
+        var desc = InvoiceDescriptor.CreateInvoice("1-2001", new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.BRL);
+        desc.InvoiceIssueTime = "18:40:00";
+        desc.SetSeller("Padaria Exemplo Ltda", "01310-100", "São Paulo", "Avenida Paulista, 1000", CountryCodes.BR);
+        desc.Seller.AddressLine3 = "Bela Vista";
+        desc.Seller.CityCode = "3550308";
+        desc.Seller.CountrySubdivisionName = "SP";
+        desc.AddSellerTaxRegistration("11.222.333/0001-81", TaxRegistrationSchemeID.FC);
+        desc.AddSellerTaxRegistration("110042490114", TaxRegistrationSchemeID.VA);
+        desc.SellerTaxRegime = "1";
+        desc.AddTradeLineItem("Bolo de chocolate", netUnitPrice: 30m, unitCode: QuantityCodes.H87, billedQuantity: 1m, categoryCode: TaxCategoryCodes.S, taxPercent: 0m);
+        desc.AddTradeLineItem("Pao frances", netUnitPrice: 0.78m, unitCode: QuantityCodes.H87, billedQuantity: 10m, categoryCode: TaxCategoryCodes.S, taxPercent: 0m);
+        desc.SetPaymentMeans(PaymentMeansTypeCodes.InCash);
+        return desc;
+    } // !_CreateConsumerInvoice()
+
+
     private static InvoiceDescriptor _CreateBrazilianInvoice()
     {
         var desc = InvoiceDescriptor.CreateInvoice("1-1042", new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.BRL);
@@ -293,10 +361,10 @@ public class NfeTests : TestBase
     } // !_CreateBrazilianInvoice()
 
 
-    private static XmlDocument _Save(InvoiceDescriptor desc)
+    private static XmlDocument _Save(InvoiceDescriptor desc, ZUGFeRDFormats format = ZUGFeRDFormats.Nfe)
     {
         using var stream = new MemoryStream();
-        desc.Save(stream, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Nfe);
+        desc.Save(stream, ZUGFeRDVersion.Version23, Profile.Comfort, format);
         var doc = new XmlDocument();
         doc.Load(stream);
         return doc;

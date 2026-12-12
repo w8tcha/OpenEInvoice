@@ -2710,6 +2710,11 @@ public class InvoiceDescriptor
             return new InvoiceDescriptorNfeWriter();
         }
 
+        if (format == ZUGFeRDFormats.Nfce)
+        {
+            return new InvoiceDescriptorNfeWriter(consumer: true);
+        }
+
         if (format == ZUGFeRDFormats.Dian)
         {
             return new InvoiceDescriptorDianWriter();

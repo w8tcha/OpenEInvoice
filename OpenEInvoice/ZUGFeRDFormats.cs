@@ -200,5 +200,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Slovenian e-invoice eSLOG 2.0 (INVOIC, urn:eslog:2.00) of GZS, without signature
     /// </summary>
-    Eslog
+    Eslog,
+
+    /// <summary>
+    /// Brazilian consumer invoice NFC-e 4.00 (model 65), written unsigned and without the QR code (infNFeSupl). Written independently of version and profile.
+    /// </summary>
+    Nfce
 }

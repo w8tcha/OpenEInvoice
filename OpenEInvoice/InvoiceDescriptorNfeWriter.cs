@@ -31,7 +31,7 @@ using System.Xml;
 namespace OpenEInvoice;
 
 /// <summary>
-/// Writes the Brazilian electronic invoice NF-e 4.00 (Nota Fiscal Eletrônica, model 55) before signing and authorisation
+/// Writes the Brazilian electronic invoice NF-e 4.00 (Nota Fiscal Eletrônica, model 55) and the consumer invoice NFC-e (model 65) before signing and authorisation
 /// </summary>
 internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
 {
@@ -62,6 +62,14 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
 
     private static readonly Regex _Digits = new("[^0-9]", RegexOptions.None, TimeSpan.FromSeconds(1));
     private XmlWriter _Writer;
+    private readonly bool _Consumer;
+
+
+    /// <param name="consumer">true for the consumer invoice NFC-e (model 65), false for NF-e (model 55)</param>
+    public InvoiceDescriptorNfeWriter(bool consumer = false)
+    {
+        _Consumer = consumer;
+    } // !InvoiceDescriptorNfeWriter()
 
 
     /// <summary>
@@ -94,9 +102,9 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
             throw new IllegalStreamException("Cannot write to stream");
         }
 
-        if (format != ZUGFeRDFormats.Nfe)
+        if (format != (_Consumer ? ZUGFeRDFormats.Nfce : ZUGFeRDFormats.Nfe))
         {
-            throw new UnsupportedException($"The NF-e writer only writes format {ZUGFeRDFormats.Nfe}");
+            throw new UnsupportedException($"This writer only writes format {(_Consumer ? ZUGFeRDFormats.Nfce : ZUGFeRDFormats.Nfe)}");
         }
 
         Validate(descriptor, true);
@@ -107,13 +115,14 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
         var number = Number(d.InvoiceNo).Value;
         var sellerID = PartyID(d.Seller, d.SellerTaxRegistration);
         var buyerID = PartyID(d.Buyer, d.BuyerTaxRegistration);
-        var foreign = (d.Buyer.Country != null) && (d.Buyer.Country != CountryCodes.BR);
+        var foreign = (d.Buyer?.Country != null) && (d.Buyer.Country != CountryCodes.BR);
+        var model = _Consumer ? "65" : "55";
         var sellerState = d.Seller.CountrySubdivisionName.Trim().ToUpperInvariant();
-        var destination = foreign ? "3" : (string.Equals(d.Buyer.CountrySubdivisionName?.Trim(), sellerState, StringComparison.OrdinalIgnoreCase) ? "1" : "2");
+        var destination = _Consumer ? "1" : foreign ? "3" : (string.Equals(d.Buyer.CountrySubdivisionName?.Trim(), sellerState, StringComparison.OrdinalIgnoreCase) ? "1" : "2");
         var isReturn = d.Type == InvoiceType.CreditNote;
-        var finalConsumer = foreign || string.IsNullOrEmpty(StateRegistration(d.BuyerTaxRegistration));
+        var finalConsumer = _Consumer || foreign || string.IsNullOrEmpty(StateRegistration(d.BuyerTaxRegistration));
         var simples = SimplesNacional(d);
-        var key = AccessKey(d, sellerID, number.Series, number.No);
+        var key = AccessKey(d, sellerID, number.Series, number.No, model);
         var vProd = items.Sum(i => i.Gross);
         var vDesc = items.Sum(i => i.Discount);
         var vOutro = items.Sum(i => i.Other);
@@ -142,20 +151,20 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
             _Element("cUF", States[sellerState]);
             _Element("cNF", key.Substring(35, 8));
             _Element("natOp", isReturn ? "Devolucao de venda" : (d.Type == InvoiceType.DebitNote ? "Complemento de valor" : "Venda"));
-            _Element("mod", "55");
+            _Element("mod", model);
             _Element("serie", number.Series);
             _Element("nNF", number.No);
             _Element("dhEmi", _DateTime(d));
             _Element("tpNF", isReturn ? "0" : "1");
             _Element("idDest", destination);
             _Element("cMunFG", d.Seller.CityCode.Trim());
-            _Element("tpImp", "1");
+            _Element("tpImp", _Consumer ? "4" : "1");
             _Element("tpEmis", "1");
             _Element("cDV", key.Substring(43, 1));
             _Element("tpAmb", d.TestEnvironment ? "2" : "1");
             _Element("finNFe", isReturn ? "4" : (d.Type == InvoiceType.DebitNote ? "2" : "1"));
             _Element("indFinal", finalConsumer ? "1" : "0");
-            _Element("indPres", "9");
+            _Element("indPres", _Consumer ? "1" : "9");
             _Element("indIntermed", "0");
             _Element("procEmi", "0");
             _Element("verProc", "OpenEInvoice");
@@ -175,31 +184,17 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
             _Element("CRT", simples ? (d.SellerTaxRegime.Trim() == "4" ? "4" : "1") : "3");
             _Writer.WriteEndElement(); // !emit
 
-            _Writer.WriteStartElement("dest", Namespace);
-            if (foreign)
+            // NFC-e: the consumer is optional and identified only by CPF, CNPJ or a foreign id
+            if (!_Consumer || ((d.Buyer != null) && (foreign ? ForeignID(d) != null : buyerID != null)))
             {
-                var foreignID = d.BuyerTaxRegistration?.Select(t => t.No?.Trim()).FirstOrDefault(n => !string.IsNullOrEmpty(n)) ?? string.Empty;
-                _Writer.WriteElementString("idEstrangeiro", Namespace, Regex.Replace(foreignID, "[^0-9A-Za-z.:/-]", string.Empty, RegexOptions.None, TimeSpan.FromSeconds(1)));
+                _WriteBuyer(d, foreign, buyerID);
             }
-            else
-            {
-                _Element(buyerID.Length == 14 ? "CNPJ" : "CPF", buyerID);
-            }
-            _Element("xNome", d.TestEnvironment ? "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL" : _Text(d.Buyer.Name, 60));
-            _WriteAddress("enderDest", d.Buyer, foreign);
-            var buyerIE = foreign ? null : StateRegistration(d.BuyerTaxRegistration);
-            _Element("indIEDest", buyerIE == null ? "9" : (buyerIE == "ISENTO" ? "2" : "1"));
-            if ((buyerIE != null) && (buyerIE != "ISENTO"))
-            {
-                _Element("IE", buyerIE);
-            }
-            _Writer.WriteEndElement(); // !dest
 
             var no = 0;
             foreach (var item in items)
             {
                 no++;
-                _WriteItem(no, item, destination, isReturn, simples);
+                _WriteItem(no, item, destination, isReturn, simples, d.TestEnvironment);
             }
 
             _Writer.WriteStartElement("total", Namespace);
@@ -228,7 +223,7 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
             _Element("modFrete", "9");
             _Writer.WriteEndElement();
 
-            if ((dueDates.Count > 0) && !isReturn)
+            if ((dueDates.Count > 0) && !isReturn && !_Consumer)
             {
                 _Writer.WriteStartElement("cobr", Namespace);
                 _Writer.WriteStartElement("fat", Namespace);
@@ -288,9 +283,48 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
     } // !Save()
 
 
+    private void _WriteBuyer(InvoiceDescriptor d, bool foreign, string buyerID)
+    {
+        _Writer.WriteStartElement("dest", Namespace);
+        if (foreign)
+        {
+            _Writer.WriteElementString("idEstrangeiro", Namespace, ForeignID(d) ?? string.Empty);
+        }
+        else
+        {
+            _Element(buyerID.Length == 14 ? "CNPJ" : "CPF", buyerID);
+        }
+        if (!string.IsNullOrWhiteSpace(d.Buyer.Name) || d.TestEnvironment)
+        {
+            _Element("xNome", d.TestEnvironment ? "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL" : _Text(d.Buyer.Name, 60));
+        }
+        if (!_Consumer || (_AddressError(d.Buyer, "buyer", foreign) == null))
+        {
+            _WriteAddress("enderDest", d.Buyer, foreign);
+        }
+        var buyerIE = foreign || _Consumer ? null : StateRegistration(d.BuyerTaxRegistration);
+        _Element("indIEDest", buyerIE == null ? "9" : (buyerIE == "ISENTO" ? "2" : "1"));
+        if ((buyerIE != null) && (buyerIE != "ISENTO"))
+        {
+            _Element("IE", buyerIE);
+        }
+        _Writer.WriteEndElement(); // !dest
+    } // !_WriteBuyer()
+
+
+    /// <summary>
+    /// Identification of a foreign buyer (idEstrangeiro): its first tax registration, null if there is none
+    /// </summary>
+    internal static string ForeignID(InvoiceDescriptor d)
+    {
+        var value = d.BuyerTaxRegistration?.Select(t => t.No?.Trim()).FirstOrDefault(n => !string.IsNullOrEmpty(n));
+        return value == null ? null : Regex.Replace(value, "[^0-9A-Za-z.:/-]", string.Empty, RegexOptions.None, TimeSpan.FromSeconds(1));
+    } // !ForeignID()
+
+
     internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
     {
-        var error = _Check(descriptor);
+        var error = _Check(descriptor, _Consumer);
         if (error == null)
         {
             return true;
@@ -304,8 +338,12 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
     } // !Validate()
 
 
-    private static string _Check(InvoiceDescriptor d)
+    private static string _Check(InvoiceDescriptor d, bool consumer)
     {
+        if (consumer && (d.Type != InvoiceType.Invoice))
+        {
+            return $"NFC-e supports only sales to consumers ({InvoiceType.Invoice}), not {d.Type}; returns and complements are NF-e.";
+        }
         if (d.Type is not (InvoiceType.Invoice or InvoiceType.CreditNote or InvoiceType.DebitNote))
         {
             return $"NF-e supports the invoice types {InvoiceType.Invoice}, {InvoiceType.CreditNote} (written as return, finNFe 4) and {InvoiceType.DebitNote} (complementary NF-e), not {d.Type}.";
@@ -332,6 +370,11 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
             return addressError;
         }
         var foreign = (d.Buyer?.Country != null) && (d.Buyer.Country != CountryCodes.BR);
+        if (consumer)
+        {
+            // the consumer is optional; without CPF, CNPJ or foreign id it is not written
+            return _CheckLines(d);
+        }
         if (string.IsNullOrWhiteSpace(d.Buyer?.Name))
         {
             return "The buyer needs a name.";
@@ -345,6 +388,12 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
         {
             return addressError;
         }
+        return _CheckLines(d);
+    } // !_Check()
+
+
+    private static string _CheckLines(InvoiceDescriptor d)
+    {
         var lines = d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
         if ((lines.Count == 0) || (lines.Count > 990))
         {
@@ -365,7 +414,7 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
             return "Further line taxes must be PIS, COFINS or IPI (TradeLineItemTax.SchemeName) with a rate.";
         }
         return null;
-    } // !_Check()
+    } // !_CheckLines()
 
 
     private static string _AddressError(Party party, string role, bool foreign)
@@ -454,7 +503,7 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
     /// <summary>
     /// The 44 digit access key: state, year and month, CNPJ, model, series, number, emission type, code and check digit
     /// </summary>
-    internal static string AccessKey(InvoiceDescriptor d, string sellerID, string series, string no)
+    internal static string AccessKey(InvoiceDescriptor d, string sellerID, string series, string no, string model = "55")
     {
         using var sha = SHA256.Create();
         var hash = sha.ComputeHash(Encoding.UTF8.GetBytes($"NFe|{sellerID}|{series}|{no}|{d.InvoiceDate:yyyy-MM-dd}"));
@@ -464,7 +513,7 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
             code = ((BitConverter.ToUInt32(hash, 4) % 99999999u) + 1u).ToString("00000000", CultureInfo.InvariantCulture);
         }
         var key = States[d.Seller.CountrySubdivisionName.Trim().ToUpperInvariant()] + d.InvoiceDate.Value.ToString("yyMM", CultureInfo.InvariantCulture)
-            + sellerID.PadLeft(14, '0') + "55" + series.PadLeft(3, '0') + no.PadLeft(9, '0') + "1" + code;
+            + sellerID.PadLeft(14, '0') + model + series.PadLeft(3, '0') + no.PadLeft(9, '0') + "1" + code;
         return key + CheckDigit(key);
     } // !AccessKey()
 
@@ -571,7 +620,7 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
     } // !Items()
 
 
-    private void _WriteItem(int no, Item item, string destination, bool isReturn, bool simples)
+    private void _WriteItem(int no, Item item, string destination, bool isReturn, bool simples, bool test)
     {
         var line = item.Line;
         _Writer.WriteStartElement("det", Namespace);
@@ -580,7 +629,8 @@ internal class InvoiceDescriptorNfeWriter : IInvoiceDescriptorWriter
         _Element("cProd", _Text(item.Code, 60));
         var gtin = (line.GlobalID?.SchemeID == GlobalIDSchemeIdentifiers.EAN) && Regex.IsMatch(line.GlobalID.ID ?? string.Empty, "^([0-9]{8}|[0-9]{12,14})$", RegexOptions.None, TimeSpan.FromSeconds(1)) ? line.GlobalID.ID : "SEM GTIN";
         _Element("cEAN", gtin);
-        _Element("xProd", _Text(item.Name, 120));
+        // NFC-e: in the test environment the first item has a fixed description
+        _Element("xProd", _Consumer && test && (no == 1) ? "NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL" : _Text(item.Name, 120));
         var ncm = line.DesignatedProductClassifications?.FirstOrDefault(c => (c.ListID == DesignatedProductClassificationClassCodes.HS) && Regex.IsMatch(c.ClassCode ?? string.Empty, "^([0-9]{2}|[0-9]{8})$", RegexOptions.None, TimeSpan.FromSeconds(1)))?.ClassCode;
         _Element("NCM", ncm ?? "00");
         var cfop = Regex.IsMatch(line.FiscalOperationCode?.Trim() ?? string.Empty, "^[123567][0-9]{3}$", RegexOptions.None, TimeSpan.FromSeconds(1)) ? line.FiscalOperationCode.Trim()

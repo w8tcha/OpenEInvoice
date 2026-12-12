@@ -73,7 +73,7 @@ Most European formats are national specifications of the European standard EN 16
 
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
-| Brazil | [NF-e](https://www.nfe.fazenda.gov.br), [NFS-e Nacional](https://www.gov.br/nfse) | own XML, signed | Required | NF-e: Yes, unsigned (`ZUGFeRDFormats.Nfe`); NFS-e: Yes, DPS 1.02, unsigned (`ZUGFeRDFormats.Nfse`) |
+| Brazil | [NF-e, NFC-e](https://www.nfe.fazenda.gov.br), [NFS-e Nacional](https://www.gov.br/nfse) | own XML, signed | Required | NF-e: Yes, unsigned (`ZUGFeRDFormats.Nfe`); NFC-e: Yes, unsigned, without QR code (`ZUGFeRDFormats.Nfce`); NFS-e: Yes, DPS 1.02, unsigned (`ZUGFeRDFormats.Nfse`) |
 | Chile | [DTE](https://www.sii.cl) | own XML, signed | Required | Yes, XML without stamp and signature (`ZUGFeRDFormats.SiiDte`) |
 | Colombia | [DIAN e-invoice](https://www.dian.gov.co) | UBL 2.1 with extensions, signed | Required | Yes, unsigned (`ZUGFeRDFormats.Dian`) |
 | Costa Rica | [Comprobantes electrónicos](https://www.hacienda.go.cr) | own XML, signed (XAdES) | Required | Yes, XML 4.4, unsigned (`ZUGFeRDFormats.HaciendaCR`) |
@@ -341,7 +341,23 @@ Signing, sending to SEFAZ and the DANFE are not part of OpenEInvoice; service in
 - **Document types:** `CreditNote` is written as a return (`finNFe` 4, inbound) referencing the original NF-e by its access key, `DebitNote` as a complementary NF-e (`finNFe` 2).
 - **Payment:** the payment means as `tPag` (cash, cheque, card, bank transfer, otherwise other); payment terms with due dates as instalments (`cobr/dup`).
 
-The output is checked against the official NF-e 4.00 schemas (package PL_010 v1.30) with a placeholder signature, as the schema requires a signature. The SEFAZ business rules beyond the schema (for example the check digits of CNPJ and IE or the tax calculation per state) are not checked. Not supported: ICMS tax substitution (ST), the interstate ICMS difference (DIFAL), the fields of the tax reform (IBS, CBS, IS), transport details, NFC-e (model 65), import declarations and the other ICMS situations.
+The output is checked against the official NF-e 4.00 schemas (package PL_010 v1.30) with a placeholder signature, as the schema requires a signature. The SEFAZ business rules beyond the schema (for example the check digits of CNPJ and IE or the tax calculation per state) are not checked. Not supported: ICMS tax substitution (ST), the interstate ICMS difference (DIFAL), the fields of the tax reform (IBS, CBS, IS), transport details, import declarations and the other ICMS situations.
+
+### Consumer invoices (NFC-e, model 65)
+
+Sales to final consumers in shops are documented with the NFC-e (Nota Fiscal de Consumidor Eletrônica, model 65) instead of a paper receipt. It has the layout of the NF-e and is written from the same descriptor with `ZUGFeRDFormats.Nfce`:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("1-2001", DateTime.Now, CurrencyCodes.BRL);           // series-number
+// seller as for the NF-e; the consumer is optional
+desc.SetBuyer("Maria da Silva", string.Empty, string.Empty, string.Empty, CountryCodes.BR);
+desc.AddBuyerTaxRegistration("529.982.247-25", TaxRegistrationSchemeID.FC);                      // CPF, if the consumer asks for it
+desc.AddTradeLineItem("Pao frances", netUnitPrice: 0.78m, unitCode: QuantityCodes.H87, billedQuantity: 10m, categoryCode: TaxCategoryCodes.S, taxPercent: 0m);
+desc.SetPaymentMeans(PaymentMeansTypeCodes.InCash);
+desc.Save("NFCe-2001.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Nfce);
+```
+
+The differences to the NF-e: model 65 in the header and the access key, the DANFE NFC-e as print format (`tpImp` 4), always a final consumer present in the shop (`indFinal` 1, `indPres` 1) and an operation within the state (`idDest` 1). The consumer is written only when it has a CPF, CNPJ or foreign id, without state registration and with its address only when it is complete. There are no instalments (`cobr`), and only sales (`Invoice`) are supported; returns are NF-e. In the test environment the first item is named as the SEFAZ requires. The QR code and the URL of the consultation (`infNFeSupl`) depend on the CSC token of the issuer and the state's web services and are not written. The output is checked against the NF-e 4.00 schema, and example NFC-e of the sped-nfe and sped-da projects (used locally only) are read and written back with the same values, apart from the approximate tax total (`vTotTrib`) and the loyalty points payment type.
 
 ## Writing a DIAN invoice (Colombia)
 
