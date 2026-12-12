@@ -52,7 +52,7 @@ Most European formats are national specifications of the European standard EN 16
 | Spain (Basque Country) | [TicketBAI](https://www.euskadi.eus/ticketbai) | own XML, signed with XAdES, sent to the provincial treasury | Required in Araba, Bizkaia and Gipuzkoa for every invoice | Yes, unsigned (`ZUGFeRDFormats.TicketBai`) |
 | Sweden | [Peppol BIS Billing 3.0](https://www.digg.se) | UBL | Required for B2G | Yes (`Peppol`) |
 | Turkey | [UBL-TR (e-Fatura, e-Arşiv)](https://ebelge.gib.gov.tr) | UBL with national extensions | Required above revenue thresholds | Yes, e-Fatura and e-Arşiv, unsigned (`ZUGFeRDFormats.UblTr`) |
-| Ukraine | [Tax invoice (податкова накладна)](https://tax.gov.ua) | own XML (J1201016), registered in the ERPN | Required for VAT payers | No |
+| Ukraine | [Tax invoice (податкова накладна)](https://tax.gov.ua) | own XML (J1201016), registered in the ERPN | Required for VAT payers | Yes, XML (`ZUGFeRDFormats.PnUa`) |
 | United Kingdom | Peppol BIS Billing 3.0 | UBL | No mandate; used e.g. by the NHS | Yes (`Peppol`) |
 
 ## Asia-Pacific
@@ -1243,6 +1243,35 @@ Signing (JWS with the certificate of the Ministry) and transmission are not part
 - **Other:** notes are written as observations; payment terms make the operation a credit sale (`condicionOperacion` 2). Contingency, third party sales, appendix, related documents of a factura, payments and the amount in words are written empty (null).
 
 The output is checked locally against the JSON schemas of the DTE normativa 2.0 of the Ministerio de Hacienda (factura v2, comprobante de crédito fiscal, nota de crédito and nota de débito v4), published at https://factura.gob.sv. The catalogue codes (departments, municipalities, districts, activities, units) are not checked.
+
+## Writing a tax invoice (Ukraine)
+
+The tax invoice (податкова накладна) of Ukraine is an XML document in the form J1201016 of the State Tax Service (DPS), encoded in windows-1251, signed and registered in the Unified Register of Tax Invoices (ERPN). OpenEInvoice writes and reads it; `InvoiceDescriptor.Load()` recognises it by its form code. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("125", new DateTime(2026, 12, 10), CurrencyCodes.UAH);
+desc.Seller = new Party { Name = "ТОВ «Приклад»",
+    SpecifiedLegalOrganization = new LegalOrganization { ID = new GlobalID(null, "12345678") } };  // EDRPOU
+desc.AddSellerTaxRegistration("123456789012", TaxRegistrationSchemeID.VA);                     // VAT payer number (IPN)
+desc.SellerContact = new Contact { Name = "Іваненко Галина" };                                  // who draws it up
+desc.Buyer = new Party { Name = "ПП «Покупець»",
+    SpecifiedLegalOrganization = new LegalOrganization { ID = new GlobalID(null, "87654321") } };
+desc.AddBuyerTaxRegistration("210987654321", TaxRegistrationSchemeID.VA);
+var line = desc.AddTradeLineItem("Ноутбук", 25000m, QuantityCodes.H87, billedQuantity: 2m,
+    taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 20m);
+line.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.HS, null, "8471300000");  // UKTZED
+
+var options = InvoiceOptionsBuilder.Create().UsePnUa(new PnUaSettings { TaxOfficeCode = "2650", SignerTaxNumber = "2345678901" }).Build();
+desc.Save("J1201016.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.PnUa, options);
+```
+
+Signing and registration in the ERPN are not part of OpenEInvoice. The mapping:
+
+- **Document:** the invoice number is the number of the tax invoice (up to seven digits, optionally with a special code, e.g. `125/7`), the invoice date is its date and the reporting period. Amounts are in UAH. The tax office (`TaxOfficeCode`) and the tax number of the person who draws up the tax invoice (`SignerTaxNumber`, ten digits) are set in `PnUaSettings`; the name of that person is `SignerName` or the seller contact.
+- **Parties:** the VAT payer number (IPN, tax registration `VA`, twelve digits) and the EDRPOU code or tax number (`SpecifiedLegalOrganization.ID`). A buyer without IPN gets the tax invoice that is not given to the buyer, reason 02, with the name «Неплатник» and the conditional number 100000000000; an export (category `G`) gets reason 07 with 300000000000 and the contract (`SetContractReferencedDocument`). Corrections (form J1201216) are not supported.
+- **Lines:** VAT at 20 %, 7 % or 14 % (category `S`), 0 % in Ukraine (`Z`, rate code 902), export (`G`, 901) or exempt (`E`, 903, with the benefit code 99999999 unless the product characteristic `benefitCode` gives one, and `TaxExemptionReason` as the legal basis). The UKTZED code is the HS classification, the DKPP code of a service the product characteristic `DKPP`. Common units are written with their KSPOVO code (piece 2009, kilogram 0301, litre 0138, hour 0175 and others); for other units give the product characteristics `KSPOVO` and `unitName`. Line discounts reduce the amount of the line; charges and document level allowances or charges are not supported.
+
+The output is checked locally against the XSD J1201016 and `common_types.xsd` of the DPS (https://tax.gov.ua, structure of electronic documents).
 
 ## Writing a UN/EDIFACT INVOIC (EDI)
 

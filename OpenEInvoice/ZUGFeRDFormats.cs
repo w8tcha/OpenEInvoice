@@ -245,5 +245,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Documento Tributario Electrónico (DTE) of El Salvador (Ministerio de Hacienda, JSON): factura, comprobante de crédito fiscal, nota de crédito and nota de débito (normativa 2.0); environment, establishment and point of sale can be set with InvoiceFormatOptions.DteSv. Written independently of version and profile.
     /// </summary>
-    DteSv
+    DteSv,
+
+    /// <summary>
+    /// Tax invoice (podatkova nakladna, form J1201016) of Ukraine as XML for the State Tax Service (DPS); tax office and signer are set with InvoiceFormatOptions.PnUa. Written independently of version and profile.
+    /// </summary>
+    PnUa
 }

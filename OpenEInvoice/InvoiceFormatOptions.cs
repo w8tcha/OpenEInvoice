@@ -66,6 +66,10 @@ public sealed class InvoiceFormatOptions
     /// The environment, establishment and point of sale for <see cref="ZUGFeRDFormats.DteSv"/>
     /// </summary>
     public DteSvSettings DteSv { get; set; }
+    /// <summary>
+    /// The tax office and signer for <see cref="ZUGFeRDFormats.PnUa"/>
+    /// </summary>
+    public PnUaSettings PnUa { get; set; }
 
 
     internal InvoiceFormatOptions Clone()
@@ -81,7 +85,8 @@ public sealed class InvoiceFormatOptions
             Edifact = Edifact,
             Cxml = Cxml,
             FbrDi = FbrDi,
-            DteSv = DteSv
+            DteSv = DteSv,
+            PnUa = PnUa
         };
     } // !Clone()
 }

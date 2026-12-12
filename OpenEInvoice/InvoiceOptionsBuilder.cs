@@ -214,4 +214,15 @@ public sealed class InvoiceOptionsBuilder
         _options.DteSv = settings;
         return this;
     } // !UseDteSv()
+
+
+    /// <summary>
+    /// Sets the tax office and signer for writing a Ukrainian tax invoice
+    /// </summary>
+    /// <param name="settings">The settings</param>
+    public InvoiceOptionsBuilder UsePnUa(PnUaSettings settings)
+    {
+        _options.PnUa = settings;
+        return this;
+    } // !UsePnUa()
 }
