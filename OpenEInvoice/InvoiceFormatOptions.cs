@@ -54,6 +54,10 @@ public sealed class InvoiceFormatOptions
     /// The interchange envelope for <see cref="ZUGFeRDFormats.Edifact"/>
     /// </summary>
     public EdifactSettings Edifact { get; set; }
+    /// <summary>
+    /// The envelope (From, To, Sender, payload ID) for <see cref="ZUGFeRDFormats.Cxml"/>
+    /// </summary>
+    public CxmlSettings Cxml { get; set; }
 
 
     internal InvoiceFormatOptions Clone()
@@ -66,7 +70,8 @@ public sealed class InvoiceFormatOptions
             Verifactu = Verifactu,
             TicketBai = TicketBai,
             Siat = Siat,
-            Edifact = Edifact
+            Edifact = Edifact,
+            Cxml = Cxml
         };
     } // !Clone()
 }

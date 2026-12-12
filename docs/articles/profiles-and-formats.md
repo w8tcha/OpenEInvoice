@@ -50,6 +50,7 @@
 | Thai e-Tax Invoice (ETDA 2.0), unsigned | any (ignored) | `ThaiETax` | yes, tax invoices (388, T02 to T04) and debit and credit notes | yes, tax invoices and debit and credit notes; the seller needs the TISI address codes |
 | SIAT factura compra-venta (Bolivia), electronic unsigned or computerised | any (ignored) | `Siat` | yes, electronic and computerised | yes, with `SiatSettings` (CUFD, legend, user) |
 | UN/EDIFACT INVOIC D.96A (EDI, also EANCOM on reading) | any (ignored) | `Edifact` | yes, the first INVOIC message of an interchange | yes, invoices, credit and debit notes in an interchange; `EdifactSettings` for its header |
+| cXML InvoiceDetailRequest (procurement networks such as SAP Business Network) | any (ignored) | `Cxml` | yes, versions 1.2, line and header level | yes, version 1.2.069, invoices and line-level credit and debit memos; `CxmlSettings` for its header |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

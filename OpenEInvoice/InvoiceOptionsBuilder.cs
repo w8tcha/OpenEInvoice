@@ -181,4 +181,15 @@ public sealed class InvoiceOptionsBuilder
         _options.Edifact = settings;
         return this;
     } // !UseEdifact()
+
+
+    /// <summary>
+    /// Sets the envelope (From, To, Sender, payload ID) for writing a cXML InvoiceDetailRequest
+    /// </summary>
+    /// <param name="settings">The settings</param>
+    public InvoiceOptionsBuilder UseCxml(CxmlSettings settings)
+    {
+        _options.Cxml = settings;
+        return this;
+    } // !UseCxml()
 }

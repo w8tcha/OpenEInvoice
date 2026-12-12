@@ -97,7 +97,7 @@ In Italy, Poland, Saudi Arabia, India, Egypt, Jordan, Tunisia, Turkey and most o
 
 ## EDI between trading partners
 
-Independent of the country, many retailers, carmakers and their suppliers exchange invoices as UN/EDIFACT INVOIC messages (EDIFACT D.96A or its GS1 subset EANCOM). OpenEInvoice writes and reads them as `ZUGFeRDFormats.Edifact`, see [Writing a UN/EDIFACT INVOIC](#writing-a-unedifact-invoic-edi). ANSI X12 (810), the EDI standard of North America, is not supported, because its specification is not freely available.
+Independent of the country, many retailers, carmakers and their suppliers exchange invoices as UN/EDIFACT INVOIC messages (EDIFACT D.96A or its GS1 subset EANCOM). OpenEInvoice writes and reads them as `ZUGFeRDFormats.Edifact`, see [Writing a UN/EDIFACT INVOIC](#writing-a-unedifact-invoic-edi). Suppliers of buyers that purchase through a procurement network such as SAP Business Network (Ariba) send cXML invoices instead, see [Writing a cXML invoice](#writing-a-cxml-invoice-procurement-networks). ANSI X12 (810), the EDI standard of North America, is not supported, because its specification is not freely available.
 
 ## Writing a Peppol invoice
 
@@ -1140,3 +1140,29 @@ The mapping:
 - **Totals:** line total (MOA 79), allowances (260), charges (259), taxable amount (125), VAT (176), invoice amount (77), prepaid (113), rounding (165) and the amount due (9), and the VAT breakdown (TAX 7 with MOA 125 and 124).
 
 Codes are written as the library has them. D.96A is older than EN 16931, so its code lists lack a few codes; reverse charge (`AE`), for example, is written as AE, while B (transferred VAT) of D.96A is read as AE. Your trading partners usually prescribe a subset (a message implementation guideline) with their own rules on which segments to send; check the output against it. The writer releases the separators with `?` and replaces characters outside of ISO 8859-1 with a space. The output was checked by writing and reading it again; sample INVOIC interchanges of suppliers (EANCOM, D.96A) are read with their parties, lines, line charges and totals. Not supported: other messages (ORDERS, DESADV), several messages in one interchange on reading, the structured addresses and dates of other directories, and the transfer by AS2 or VAN.
+
+## Writing a cXML invoice (procurement networks)
+
+Buyers that purchase through a procurement network such as SAP Business Network (Ariba) or Coupa often receive invoices as cXML `InvoiceDetailRequest`. OpenEInvoice writes it in cXML version 1.2.069 and reads it in all 1.2 versions, at line level and at header level. Version and profile are ignored for this format; the envelope of the document comes from the options:
+
+```csharp
+var options = InvoiceOptionsBuilder.Create().UseCxml(new CxmlSettings
+{
+    FromIdentity = "AN01000000001",   // the network ID of the supplier, default its GLN or VAT ID
+    ToIdentity = "AN01000000002",     // the network ID of the buyer
+    SharedSecret = "...",             // if the network requires it
+    Test = false                      // deploymentMode test or production
+}).Build();
+desc.OrderNo = "PO-4711";             // a cXML invoice refers to the purchase order
+desc.Save("invoice.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Cxml, options);
+```
+
+The mapping:
+
+- **Header:** invoice number and date, purpose `standard` for invoices (self-billed ones with `isERS`), `lineLevelCreditMemo` for credit notes, which carry negative quantities and amounts, and `lineLevelDebitMemo` for debit notes; the preceding invoice (`InvoiceIDInfo`), payment terms in days with the cash discount, the billing period, notes (`Comments`) and the payment reference (`IdReference` creditorRefID).
+- **Partners:** seller (`from`), bank account (`remitTo` with ibanID, swiftID and accountName), buyer (`billTo`, or `soldTo` next to an invoicee as `billTo`), each with address, e-mail, phone, GLN (`addressID` in domain ILN), VAT ID (vatID) and tax number (supplierTaxID); ship-from and ship-to with the delivery date (`InvoiceDetailShipping`).
+- **Orders and lines:** the lines are grouped by their purchase order (`OrderIDInfo`, the order of the invoice or of the line); per line quantity, unit, price with its basis quantity, the order line, supplier and buyer part number, name and description, GTIN (`EANID`), subtotal, tax and allowances and charges (`InvoiceItemModifications`).
+- **Taxes:** VAT per line and in the summary as `TaxDetail` with rate, taxable and tax amount; exempt (E) and zero-rated (Z) categories with `exemptDetail`, reverse charge (AE), intra-community supplies (K), exports (G) and outside the scope (O) as exempt with the VATEX code of the category in `TaxExemption`.
+- **Summary:** subtotal, tax, document allowances and charges (`InvoiceHeaderModifications` with their tax), total charges and allowances, amount without tax, total (`NetAmount`), deposit and the amount due.
+
+On reading, invoices at header level become one line per order, and a tax given only as total amount yields its rate; shipping and special handling become charges and the discount an allowance if the total contains them, and a difference between the amount due and the total is read as rounding. Networks prescribe further rules of their own (for example which identifiers and extrinsics a buyer expects); check the output against them. The output is checked against the DTD of cXML 1.2.069 (http://xml.cxml.org/schemas/cXML/1.2.069/InvoiceDetail.dtd, apart from its signature part), and the examples of the cXML specification and sample invoices of an e-invoicing service provider are read with consistent totals and written again valid. Not supported: the signature, attachments, accounting distributions, the industry extensions apart from the GTIN, and other cXML documents (orders, ship notices).

@@ -225,5 +225,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// UN/EDIFACT INVOIC D.96A, the classic EDI invoice (also credit and debit notes); the envelope can be set with InvoiceFormatOptions.Edifact. Written independently of version and profile.
     /// </summary>
-    Edifact
+    Edifact,
+
+    /// <summary>
+    /// cXML InvoiceDetailRequest, the invoice of the procurement networks such as SAP Business Network (Ariba), also credit and debit memos; the envelope can be set with InvoiceFormatOptions.Cxml. Written independently of version and profile.
+    /// </summary>
+    Cxml
 }
