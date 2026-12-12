@@ -343,4 +343,32 @@ public sealed class PdfEngineTests
         Assert.IsFalse(result.ContainsKey("OpenAction"), "actions of the source are dropped");
         Assert.IsNotNull(result.GetArray("AF"));
     } // !SaveKeepsStructureTreeOfTaggedSource()
+
+
+    [TestMethod]
+    public async Task SaveDisablesImageInterpolation()
+    {
+        var bytes = _WriteSample(out _);
+        var file = PdfFile.Open(bytes);
+        PdfDictionary Image(string name) => new() { ["Type"] = new PdfName("XObject"), ["Subtype"] = new PdfName("Image"), ["Width"] = new PdfInteger(1), ["Height"] = new PdfInteger(1), ["ColorSpace"] = new PdfName("DeviceGray"), ["BitsPerComponent"] = new PdfInteger(8), ["Interpolate"] = PdfBoolean.True, ["Name"] = new PdfName(name), StreamData = [0] };
+        var mask = Image("Mask");
+        var direct = Image("Direct");
+        direct["SMask"] = PdfReference.To(mask);
+        var nested = Image("Nested");
+        var form = new PdfDictionary { ["Type"] = new PdfName("XObject"), ["Subtype"] = new PdfName("Form"), ["BBox"] = new PdfArray([new PdfInteger(0), new PdfInteger(0), new PdfInteger(1), new PdfInteger(1)]), ["Resources"] = new PdfDictionary { ["XObject"] = new PdfDictionary { ["I1"] = PdfReference.To(nested) } }, StreamData = [] };
+        var page = file.GetPages()[0];
+        page["Resources"] = new PdfDictionary { ["XObject"] = new PdfDictionary { ["I0"] = PdfReference.To(direct), ["F0"] = PdfReference.To(form) } };
+        var source = PdfWriter.Write(file.Catalog, file.Info, new byte[16]);
+
+        using var output = new MemoryStream();
+        await InvoicePdfProcessor.SaveToPdfAsync(output, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, new MemoryStream(source), InvoiceProvider.CreateInvoice());
+
+        var xObjects = PdfFile.Open(output.ToArray()).GetPages()[0].GetDictionary("Resources").GetDictionary("XObject");
+        var savedDirect = xObjects.GetDictionary("I0");
+        var savedNested = xObjects.GetDictionary("F0").GetDictionary("Resources").GetDictionary("XObject").GetDictionary("I1");
+        foreach (var image in new[] { savedDirect, savedDirect.GetDictionary("SMask"), savedNested })
+        {
+            Assert.IsFalse(((PdfBoolean)image.Get("Interpolate")).Value, image.GetName("Name"));
+        }
+    } // !SaveDisablesImageInterpolation()
 }

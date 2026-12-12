@@ -315,9 +315,101 @@ internal static class InvoiceDescriptorPdfSaver
         catalog["OutputIntents"] = new PdfArray([PdfReference.To(outputIntent)]);
 
         _EmbedFonts(source);
+        _DisableImageInterpolation(source);
 
         return PdfWriter.Write(catalog, info, _NewFileId());
     } // !_CreateFacturXBytes()
+
+
+    /// <summary>
+    /// PDF/A forbids image interpolation (ISO 19005-3, 6.2.8): /Interpolate true of the image XObjects is set to false.
+    /// Covers the resources of the pages, of their annotation appearances and, recursively, of form XObjects and patterns.
+    /// Inline images in content streams are not changed.
+    /// </summary>
+    private static void _DisableImageInterpolation(PdfFile document)
+    {
+        var visited = new HashSet<PdfObject>(PdfIdentityComparer.Instance);
+
+        foreach (var page in document.GetPages())
+        {
+            _DisableImageInterpolationInResources(PdfFile.GetInheritedAttribute(page, "Resources") as PdfDictionary, visited);
+
+            var annotations = page.GetArray("Annots");
+            for (var i = 0; annotations != null && i < annotations.Items.Count; i++)
+            {
+                var appearances = (annotations.Get(i) as PdfDictionary)?.GetDictionary("AP");
+                foreach (var key in new[] { "N", "R", "D" })
+                {
+                    var appearance = appearances?.Get(key) as PdfDictionary;
+                    if (appearance == null)
+                    {
+                        continue;
+                    }
+
+                    if (appearance.IsStream)
+                    {
+                        _DisableImageInterpolationInXObject(appearance, visited);
+                    }
+                    else
+                    {
+                        // appearance subdictionary with one stream per state
+                        foreach (var state in appearance.Keys.ToList())
+                        {
+                            _DisableImageInterpolationInXObject(appearance.Get(state) as PdfDictionary, visited);
+                        }
+                    }
+                }
+            }
+        }
+    } // !_DisableImageInterpolation()
+
+
+    private static void _DisableImageInterpolationInResources(PdfDictionary resources, HashSet<PdfObject> visited)
+    {
+        if (resources == null || !visited.Add(resources))
+        {
+            return;
+        }
+
+        foreach (var category in new[] { "XObject", "Pattern" })
+        {
+            var entries = resources.GetDictionary(category);
+            if (entries == null)
+            {
+                continue;
+            }
+
+            foreach (var key in entries.Keys.ToList())
+            {
+                _DisableImageInterpolationInXObject(entries.Get(key) as PdfDictionary, visited);
+            }
+        }
+    } // !_DisableImageInterpolationInResources()
+
+
+    private static void _DisableImageInterpolationInXObject(PdfDictionary xObject, HashSet<PdfObject> visited)
+    {
+        if (xObject == null || !visited.Add(xObject))
+        {
+            return;
+        }
+
+        if (xObject.GetName("Subtype") == "Image")
+        {
+            if (xObject.Get("Interpolate") != null)
+            {
+                xObject["Interpolate"] = PdfBoolean.False;
+            }
+
+            // soft mask and explicit mask are images, too
+            _DisableImageInterpolationInXObject(xObject.Get("SMask") as PdfDictionary, visited);
+            _DisableImageInterpolationInXObject(xObject.Get("Mask") as PdfDictionary, visited);
+            return;
+        }
+
+        // form XObjects and tiling patterns carry their own resources
+        _DisableImageInterpolationInResources(xObject.GetDictionary("Resources"), visited);
+    } // !_DisableImageInterpolationInXObject()
 
 
     /// <summary>The producer written to /Producer and pdf:Producer, which PDF/A requires to be identical</summary>
