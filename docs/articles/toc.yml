@@ -1,5 +1,7 @@
 - name: Getting started
   href: getting-started.md
+- name: Migrating from ZUGFeRD-csharp
+  href: migration.md
 - name: Profiles and formats
   href: profiles-and-formats.md
 - name: Formats by country
