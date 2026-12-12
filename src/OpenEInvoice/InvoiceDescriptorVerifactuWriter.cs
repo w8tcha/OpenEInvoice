@@ -370,7 +370,11 @@ internal class InvoiceDescriptorVerifactuWriter : IInvoiceDescriptorWriter
 
 
     internal static List<InvoiceReferencedDocument> Corrected(InvoiceDescriptor d) => d.Type == OpenEInvoice.InvoiceType.Invoice ? []
-        : d.GetInvoiceReferencedDocuments().Where(r => !string.IsNullOrWhiteSpace(r.ID) && r.IssueDateTime.HasValue).ToList();
+        :
+        [
+            .. d.GetInvoiceReferencedDocuments()
+                .Where(r => !string.IsNullOrWhiteSpace(r.ID) && r.IssueDateTime.HasValue)
+        ];
 
 
     /// <summary>
@@ -433,7 +437,10 @@ internal class InvoiceDescriptorVerifactuWriter : IInvoiceDescriptorWriter
 
     private static bool _HasBuyer(InvoiceDescriptor d) => !string.IsNullOrWhiteSpace(d.Buyer?.Name);
     private static bool _IsNif(string value) => Regex.IsMatch(value ?? string.Empty, "^[0-9A-Z]{9}$", RegexOptions.None, TimeSpan.FromSeconds(1));
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     private void _Element(string name, string value)

@@ -60,7 +60,7 @@ internal sealed record ValidationScenario(
         ["urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic"] = InvoiceSpecification.FacturXBasic,
         ["urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:basic"] = InvoiceSpecification.FacturXBasic,
         ["urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended"] = InvoiceSpecification.FacturXExtended,
-        ["urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended"] = InvoiceSpecification.FacturXExtended,
+        ["urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended"] = InvoiceSpecification.FacturXExtended
     };
 
     /// <summary>

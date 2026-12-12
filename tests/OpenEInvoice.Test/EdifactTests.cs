@@ -158,7 +158,7 @@ public class EdifactTests : TestBase
         Assert.AreEqual(270m, read.Taxes[1].BasisAmount);
         Assert.AreEqual(7m, read.Taxes[1].Percent);
 
-        CollectionAssert.AreEqual(data, _Save(read, _Settings()), "what is read is written the same again");
+        Assert.AreSequenceEqual(data, _Save(read, _Settings()), "what is read is written the same again");
     } // !TestInvoiceIsReadAndWrittenAgain()
 
 

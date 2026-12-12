@@ -30,7 +30,7 @@ namespace OpenEInvoice;
 internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 {
     // BT-21 as prefix of the note text: #ADU#text
-    private static readonly Regex _NoteSubjectCodePrefix = new Regex("^#([A-Za-z0-9]{3})#(.*)$", RegexOptions.Singleline, TimeSpan.FromSeconds(1));
+    private static readonly Regex _NoteSubjectCodePrefix = new("^#([A-Za-z0-9]{3})#(.*)$", RegexOptions.Singleline, TimeSpan.FromSeconds(1));
 
     /// <summary>
     /// Parses the ZUGFeRD invoice from the given stream.

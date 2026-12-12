@@ -338,26 +338,35 @@ internal class InvoiceDescriptorMigTaiwanWriter : IInvoiceDescriptorWriter
     /// <summary>
     /// The lines with their amounts: net for businesses and allowances, including the 5 % business tax for consumers
     /// </summary>
-    internal static List<Line> Lines(InvoiceDescriptor d, bool consumer) => _Items(d).Select(item =>
-    {
-        var type = _TaxType(item) ?? "1";
-        var price = item.NetUnitPrice / (item.NetQuantity is > 0m ? item.NetQuantity.Value : 1m);
-        var discount = item.SpecifiedTradeAllowanceCharges.Where(a => !a.ChargeIndicator).Sum(a => a.ActualAmount);
-        var net = Math.Round((price * item.BilledQuantity) - discount, 7, MidpointRounding.AwayFromZero);
-        var factor = consumer && (type == "1") ? 1.05m : 1m;
-        var unitPrice = Math.Round((discount == 0m ? price : net / item.BilledQuantity) * factor, 7, MidpointRounding.AwayFromZero);
-        return new Line
+    internal static List<Line> Lines(InvoiceDescriptor d, bool consumer) =>
+    [
+        .. _Items(d).Select(item =>
         {
-            Item = item,
-            TaxType = type,
-            UnitPrice = unitPrice,
-            Amount = factor == 1m ? net : Math.Round(unitPrice * item.BilledQuantity, 7, MidpointRounding.AwayFromZero),
-            Net = net
-        };
-    }).ToList();
+            var type = _TaxType(item) ?? "1";
+            var price = item.NetUnitPrice / (item.NetQuantity is > 0m ? item.NetQuantity.Value : 1m);
+            var discount = item.SpecifiedTradeAllowanceCharges.Where(a => !a.ChargeIndicator).Sum(a => a.ActualAmount);
+            var net = Math.Round((price * item.BilledQuantity) - discount, 7, MidpointRounding.AwayFromZero);
+            var factor = consumer && (type == "1") ? 1.05m : 1m;
+            var unitPrice = Math.Round((discount == 0m ? price : net / item.BilledQuantity) * factor, 7,
+                MidpointRounding.AwayFromZero);
+            return new Line
+            {
+                Item = item,
+                TaxType = type,
+                UnitPrice = unitPrice,
+                Amount = factor == 1m
+                    ? net
+                    : Math.Round(unitPrice * item.BilledQuantity, 7, MidpointRounding.AwayFromZero),
+                Net = net
+            };
+        })
+    ];
 
 
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     /// <summary>

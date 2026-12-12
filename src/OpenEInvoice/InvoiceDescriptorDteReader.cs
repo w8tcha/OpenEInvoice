@@ -58,7 +58,7 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
             stream.CopyTo(buffer);
             var bytes = buffer.ToArray();
             var head = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 200));
-            if (Regex.IsMatch(head, @"encoding=.(ISO-8859-1|ISO8859-1|LATIN1|WINDOWS-1252)", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)))
+            if (Regex.IsMatch(head, "encoding=.(ISO-8859-1|ISO8859-1|LATIN1|WINDOWS-1252)", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)))
             {
                 // SII documents are ISO-8859-1; Windows-1252 is not available on .NET without the code pages provider, read it as Latin-1
                 var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };

@@ -374,7 +374,10 @@ internal class InvoiceDescriptorSunatWriter : IInvoiceDescriptorWriter
 
 
     internal static List<AbstractTradeAllowanceCharge> DocumentCharges(InvoiceDescriptor d) =>
-        d.GetTradeAllowances().Cast<AbstractTradeAllowanceCharge>().Concat(d.GetTradeCharges()).Where(c => c.ActualAmount != 0m).ToList();
+    [
+        .. d.GetTradeAllowances().Cast<AbstractTradeAllowanceCharge>().Concat(d.GetTradeCharges())
+            .Where(c => c.ActualAmount != 0m)
+    ];
 
 
     /// <summary>

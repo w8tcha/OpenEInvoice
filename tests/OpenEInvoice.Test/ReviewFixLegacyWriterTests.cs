@@ -130,13 +130,13 @@ public class ReviewFixLegacyWriterTests : TestBase
         {
             expected.Add("FormattedIssueDateTime");
         }
-        CollectionAssert.AreEqual(expected, childNames);
+        Assert.AreSequenceEqual(expected, childNames);
 
         var loaded = InvoiceDescriptor.Load(_toStream(doc));
         Assert.HasCount(1, loaded.AdditionalReferencedDocuments);
         Assert.AreEqual("ADD-1", loaded.AdditionalReferencedDocuments[0].ID);
         Assert.AreEqual(ReferenceTypeCodes.AAB, loaded.AdditionalReferencedDocuments[0].ReferenceTypeCode);
-        CollectionAssert.AreEqual(data, loaded.AdditionalReferencedDocuments[0].AttachmentBinaryObject);
+        Assert.AreSequenceEqual(data, loaded.AdditionalReferencedDocuments[0].AttachmentBinaryObject);
     } // !TestVersion20HeaderAdditionalReferencedDocumentOrder()
 
 
@@ -262,7 +262,8 @@ public class ReviewFixLegacyWriterTests : TestBase
         var nsmgr = _createNamespaceManager(doc);
         var node = doc.SelectSingleNode("//ram:ApplicableSupplyChainTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);
         Assert.IsNotNull(node);
-        CollectionAssert.AreEqual(new[] { "IssueDateTime", "TypeCode", "ID", "ReferenceTypeCode" }, node.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToArray());
+        Assert.AreSequenceEqual(["IssueDateTime", "TypeCode", "ID", "ReferenceTypeCode"],
+            [.. node.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName)]);
         Assert.AreEqual("ADD-1", node.SelectSingleNode("ram:ID", nsmgr)?.InnerText);
     } // !TestVersion1HeaderAdditionalReferencedDocumentOrder()
 

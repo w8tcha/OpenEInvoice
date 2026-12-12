@@ -1583,13 +1583,13 @@ namespace OpenEInvoice.Test
         [GeneratedRegex(@"<cac:TaxRepresentativeParty>\s*<cac:Party>")]
         private static partial Regex TaxRepresentativePartyWithPartyRegex();
 
-        [GeneratedRegex(@"<cac:PaymentMandate.*>.*<cbc:Name.*>.*</cac:PaymentMandate>", RegexOptions.Singleline)]
+        [GeneratedRegex("<cac:PaymentMandate.*>.*<cbc:Name.*>.*</cac:PaymentMandate>", RegexOptions.Singleline)]
         private static partial Regex PaymentMandateWithNameRegex();
 
         [GeneratedRegex("<cac:PaymentMandate.*>.*<cac:FinancialInstitutionBranch.*></cac:PaymentMandate>", RegexOptions.Singleline)]
         private static partial Regex PaymentMandateWithFinancialInstitutionBranchRegex();
 
-        [GeneratedRegex(@"<cac:PaymentMeans.*>.*<cac:PaymentMandate.*>.*<cbc:ID.*>REF A-123</cbc:ID.*>.*</cac:PaymentMandate>", RegexOptions.Singleline)]
+        [GeneratedRegex("<cac:PaymentMeans.*>.*<cac:PaymentMandate.*>.*<cbc:ID.*>REF A-123</cbc:ID.*>.*</cac:PaymentMandate>", RegexOptions.Singleline)]
         private static partial Regex PaymentMandateWithIdRegex();
     }
 }

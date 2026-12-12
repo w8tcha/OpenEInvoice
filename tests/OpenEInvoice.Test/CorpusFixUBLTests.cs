@@ -238,7 +238,8 @@ namespace OpenEInvoice.Test
             Assert.AreEqual("4. OG", address.SelectSingleNode("cbc:AdditionalStreetName", nsmgr)?.InnerText);
             Assert.AreEqual("Hintereingang", address.SelectSingleNode("cac:AddressLine/cbc:Line", nsmgr)?.InnerText);
             var childNames = address.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
-            CollectionAssert.AreEqual(new[] { "StreetName", "AdditionalStreetName", "CityName", "PostalZone", "AddressLine", "Country" }, childNames);
+            Assert.AreSequenceEqual(["StreetName", "AdditionalStreetName", "CityName", "PostalZone", "AddressLine", "Country"
+            ], childNames);
 
             var desc2 = _RoundTrip(desc);
             Assert.AreEqual("4. OG", desc2.ShipTo.Street2);
@@ -386,7 +387,7 @@ namespace OpenEInvoice.Test
 
             var doc = _SaveAsUBL(desc, out var nsmgr);
             var indicators = doc.SelectNodes("/*/cac:AllowanceCharge/cbc:ChargeIndicator", nsmgr)!.Cast<XmlNode>().Select(n => n.InnerText).ToList();
-            CollectionAssert.AreEqual(new[] { "true", "false" }, indicators);
+            Assert.AreSequenceEqual(["true", "false"], indicators);
 
             var desc2 = _RoundTrip(desc);
             Assert.IsInstanceOfType<TradeCharge>(desc2.TradeAllowanceCharges[0]);
@@ -464,7 +465,7 @@ namespace OpenEInvoice.Test
             Assert.AreEqual("DE999999999", taxRep.SelectSingleNode("cac:PartyTaxScheme[cac:TaxScheme/cbc:ID='VAT']/cbc:CompanyID", nsmgr)?.InnerText); // BR-56
             Assert.IsNull(taxRep.SelectSingleNode("cac:PartyLegalEntity", nsmgr));
             var names = taxRep.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
-            CollectionAssert.AreEqual(new[] { "PartyName", "PostalAddress", "PartyTaxScheme" }, names);
+            Assert.AreSequenceEqual(["PartyName", "PostalAddress", "PartyTaxScheme"], names);
 
             var desc2 = _RoundTrip(desc);
             Assert.AreEqual("Tax Rep GmbH", desc2.SellerTaxRepresentative.Name);

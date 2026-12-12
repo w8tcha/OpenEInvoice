@@ -86,18 +86,20 @@ public class CoreProfileTests
 
     private static InvoiceDescriptor LoadCii(string guideline)
     {
-        var xml = $@"<?xml version=""1.0"" encoding=""utf-8""?>
-<rsm:CrossIndustryInvoice xmlns:rsm=""urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"" xmlns:ram=""urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"" xmlns:udt=""urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100"">
-  <rsm:ExchangedDocumentContext>
-    <ram:GuidelineSpecifiedDocumentContextParameter>
-      <ram:ID>{guideline}</ram:ID>
-    </ram:GuidelineSpecifiedDocumentContextParameter>
-  </rsm:ExchangedDocumentContext>
-  <rsm:ExchangedDocument>
-    <ram:ID>471102</ram:ID>
-    <ram:TypeCode>380</ram:TypeCode>
-  </rsm:ExchangedDocument>
-</rsm:CrossIndustryInvoice>";
+        var xml = $"""
+                   <?xml version="1.0" encoding="utf-8"?>
+                   <rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
+                     <rsm:ExchangedDocumentContext>
+                       <ram:GuidelineSpecifiedDocumentContextParameter>
+                         <ram:ID>{guideline}</ram:ID>
+                       </ram:GuidelineSpecifiedDocumentContextParameter>
+                     </rsm:ExchangedDocumentContext>
+                     <rsm:ExchangedDocument>
+                       <ram:ID>471102</ram:ID>
+                       <ram:TypeCode>380</ram:TypeCode>
+                     </rsm:ExchangedDocument>
+                   </rsm:CrossIndustryInvoice>
+                   """;
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml));
         return InvoiceDescriptor.Load(stream);
     }

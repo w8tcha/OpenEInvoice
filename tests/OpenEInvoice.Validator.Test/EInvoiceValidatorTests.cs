@@ -18,6 +18,7 @@
  */
 
 using System.Text;
+
 using OpenEInvoice.Pdf;
 using OpenEInvoice.Test;
 
@@ -57,9 +58,9 @@ public class EInvoiceValidatorTests
         Assert.AreEqual(InvoiceSyntax.Cii, report.Syntax);
         Assert.AreEqual("urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0", report.SpecificationIdentifier);
         Assert.IsFalse(report.FromPdf);
-        CollectionAssert.AreEqual(
-            new[] { "XML schema CrossIndustryInvoice_100pD16B.xsd", "Schematron EN16931-CII-validation.xsl", "Schematron XRechnung-CII-validation.xsl" },
-            report.Steps.Select(s => s.Name).ToArray());
+        Assert.AreSequenceEqual(
+            ["XML schema CrossIndustryInvoice_100pD16B.xsd", "Schematron EN16931-CII-validation.xsl", "Schematron XRechnung-CII-validation.xsl"
+            ], [.. report.Steps.Select(s => s.Name)]);
     }
 
     [TestMethod]
@@ -69,8 +70,8 @@ public class EInvoiceValidatorTests
         var xml = Encoding.UTF8.GetString(content);
 
         // drop the buyer reference (BR-DE-15) and break the payable amount (BR-CO-16)
-        xml = System.Text.RegularExpressions.Regex.Replace(xml, @"<cbc:BuyerReference>[^<]*</cbc:BuyerReference>", "");
-        xml = System.Text.RegularExpressions.Regex.Replace(xml, @"(<cbc:PayableAmount currencyID=""EUR"">)[^<]*", "${1}1.00");
+        xml = System.Text.RegularExpressions.Regex.Replace(xml, "<cbc:BuyerReference>[^<]*</cbc:BuyerReference>", "");
+        xml = System.Text.RegularExpressions.Regex.Replace(xml, """(<cbc:PayableAmount currencyID="EUR">)[^<]*""", "${1}1.00");
 
         var report = TestSetup.Validator.Validate(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
 
@@ -104,7 +105,7 @@ public class EInvoiceValidatorTests
     [TestMethod]
     public void MalformedXmlIsInvalid()
     {
-        var report = TestSetup.Validator.Validate(new MemoryStream(Encoding.UTF8.GetBytes("<Invoice><unclosed></Invoice>")));
+        var report = TestSetup.Validator.Validate(new MemoryStream([.. "<Invoice><unclosed></Invoice>"u8]));
         Assert.AreEqual(ValidationStatus.Invalid, report.Status);
         Assert.AreEqual("XML", report.Errors.Single().RuleId);
     }
@@ -178,7 +179,7 @@ public class EInvoiceValidatorTests
     [TestMethod]
     public void BrokenPdfIsInvalid()
     {
-        var report = TestSetup.Validator.Validate(new MemoryStream(Encoding.ASCII.GetBytes("%PDF-1.7\nthis is not a pdf")));
+        var report = TestSetup.Validator.Validate(new MemoryStream([.. "%PDF-1.7\nthis is not a pdf"u8]));
         Assert.AreEqual(ValidationStatus.Invalid, report.Status);
         Assert.AreEqual("PDF-READ", report.Errors.Single().RuleId);
     }
@@ -260,7 +261,7 @@ public class EInvoiceValidatorTests
     public void UnknownSpecificationIsSchemaCheckedOnly()
     {
         var (_, content) = TestSetup.TestSuiteInstances().First(i => i.Name.EndsWith("01.01a-INVOICE_ubl.xml", StringComparison.Ordinal));
-        var xml = System.Text.RegularExpressions.Regex.Replace(Encoding.UTF8.GetString(content), @"<cbc:CustomizationID>[^<]*</cbc:CustomizationID>", "<cbc:CustomizationID>urn:example:other</cbc:CustomizationID>");
+        var xml = System.Text.RegularExpressions.Regex.Replace(Encoding.UTF8.GetString(content), "<cbc:CustomizationID>[^<]*</cbc:CustomizationID>", "<cbc:CustomizationID>urn:example:other</cbc:CustomizationID>");
 
         var report = TestSetup.Validator.Validate(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
 
@@ -274,7 +275,7 @@ public class EInvoiceValidatorTests
     public void OtherCiusIsCheckedAgainstEn16931()
     {
         var (_, content) = TestSetup.TestSuiteInstances().First(i => i.Name.EndsWith("01.01a-INVOICE_ubl.xml", StringComparison.Ordinal));
-        var xml = System.Text.RegularExpressions.Regex.Replace(Encoding.UTF8.GetString(content), @"<cbc:CustomizationID>[^<]*</cbc:CustomizationID>", "<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:example:cius</cbc:CustomizationID>");
+        var xml = System.Text.RegularExpressions.Regex.Replace(Encoding.UTF8.GetString(content), "<cbc:CustomizationID>[^<]*</cbc:CustomizationID>", "<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:example:cius</cbc:CustomizationID>");
 
         var report = TestSetup.Validator.Validate(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
 

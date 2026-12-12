@@ -323,24 +323,32 @@ internal class InvoiceDescriptorEsfWriter : IInvoiceDescriptorWriter
     internal static List<Line> Lines(InvoiceDescriptor d)
     {
         var sign = d.Type == InvoiceType.CreditNote ? -1m : 1m;
-        return _Items(d).Select(item =>
-        {
-            var price = item.NetUnitPrice / (item.NetQuantity is > 0m ? item.NetQuantity.Value : 1m);
-            var discount = item.SpecifiedTradeAllowanceCharges.Where(a => !a.ChargeIndicator).Sum(a => a.ActualAmount);
-            var net = Math.Round((price * item.BilledQuantity) - discount, 2, MidpointRounding.AwayFromZero);
-            return new Line
+        return
+        [
+            .. _Items(d).Select(item =>
             {
-                Item = item,
-                Quantity = sign * item.BilledQuantity,
-                UnitPrice = Math.Round(discount == 0m ? price : net / item.BilledQuantity, 6, MidpointRounding.AwayFromZero),
-                Net = sign * net,
-                Vat = sign * Math.Round(net * item.TaxPercent / 100m, 2, MidpointRounding.AwayFromZero)
-            };
-        }).ToList();
+                var price = item.NetUnitPrice / (item.NetQuantity is > 0m ? item.NetQuantity.Value : 1m);
+                var discount = item.SpecifiedTradeAllowanceCharges.Where(a => !a.ChargeIndicator)
+                    .Sum(a => a.ActualAmount);
+                var net = Math.Round((price * item.BilledQuantity) - discount, 2, MidpointRounding.AwayFromZero);
+                return new Line
+                {
+                    Item = item,
+                    Quantity = sign * item.BilledQuantity,
+                    UnitPrice = Math.Round(discount == 0m ? price : net / item.BilledQuantity, 6,
+                        MidpointRounding.AwayFromZero),
+                    Net = sign * net,
+                    Vat = sign * Math.Round(net * item.TaxPercent / 100m, 2, MidpointRounding.AwayFromZero)
+                };
+            })
+        ];
     } // !Lines()
 
 
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     private static string _Address(Party party)

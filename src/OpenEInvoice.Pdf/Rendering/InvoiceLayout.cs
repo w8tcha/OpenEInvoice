@@ -585,7 +585,7 @@ internal sealed class InvoiceLayout
             rows.Add((_labels.Card, _Join(", ", card.Id, card.CardholderName)));
         }
 
-        rows = rows.Where(r => !string.IsNullOrWhiteSpace(r.Value)).ToList();
+        rows = [.. rows.Where(r => !string.IsNullOrWhiteSpace(r.Value))];
         if (rows.Count == 0)
         {
             return;

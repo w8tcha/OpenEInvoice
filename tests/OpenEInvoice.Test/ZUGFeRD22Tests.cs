@@ -644,7 +644,7 @@ public class ZUGFeRD22Tests : TestBase
 
         Stream ms = new MemoryStream();
         originalDesc.Save(ms, ZUGFeRDVersion.Version23, Profile.Basic);
-        originalDesc.Save(@"zugferd_2p1_BASIC_Einfach-factur-x_Result.xml", ZUGFeRDVersion.Version23);
+        originalDesc.Save("zugferd_2p1_BASIC_Einfach-factur-x_Result.xml", ZUGFeRDVersion.Version23);
 
         var desc = InvoiceDescriptor.Load(ms);
 
@@ -1230,7 +1230,7 @@ public class ZUGFeRD22Tests : TestBase
         // item attributes (BG-32) exist from EN 16931 on, the Basic schema does not allow them
         using var memoryStream = new MemoryStream();
         originalInvoiceDescriptor.Save(memoryStream, ZUGFeRDVersion.Version23, Profile.Comfort);
-        originalInvoiceDescriptor.Save(@"xrechnung with trade line settlement filled.xml", ZUGFeRDVersion.Version23);
+        originalInvoiceDescriptor.Save("xrechnung with trade line settlement filled.xml", ZUGFeRDVersion.Version23);
 
         // Load Invoice and compare to expected
         var invoiceDescriptor = InvoiceDescriptor.Load(memoryStream);
@@ -1278,7 +1278,7 @@ public class ZUGFeRD22Tests : TestBase
 
         using var memoryStream = new MemoryStream();
         originalInvoiceDescriptor.Save(memoryStream, ZUGFeRDVersion.Version23, Profile.Basic);
-        originalInvoiceDescriptor.Save(@"xrechnung with trade line settlement filled.xml", ZUGFeRDVersion.Version23);
+        originalInvoiceDescriptor.Save("xrechnung with trade line settlement filled.xml", ZUGFeRDVersion.Version23);
 
         // Load Invoice and compare to expected
         var invoiceDescriptor = InvoiceDescriptor.Load(memoryStream);
@@ -1315,7 +1315,7 @@ public class ZUGFeRD22Tests : TestBase
 
         using var memoryStream = new MemoryStream();
         originalInvoiceDescriptor.Save(memoryStream, ZUGFeRDVersion.Version23, Profile.Basic);
-        originalInvoiceDescriptor.Save(@"xrechnung with trade line settlement filled.xml", ZUGFeRDVersion.Version23);
+        originalInvoiceDescriptor.Save("xrechnung with trade line settlement filled.xml", ZUGFeRDVersion.Version23);
 
         // Load Invoice and compare to expected
         var invoiceDescriptor = InvoiceDescriptor.Load(memoryStream);
@@ -1343,7 +1343,7 @@ public class ZUGFeRD22Tests : TestBase
 
         using var memoryStream = new MemoryStream();
         originalInvoiceDescriptor.Save(memoryStream, ZUGFeRDVersion.Version23, Profile.Extended);
-        originalInvoiceDescriptor.Save(@"xrechnung with trade line settlement filled.xml", ZUGFeRDVersion.Version23, Profile.Extended);
+        originalInvoiceDescriptor.Save("xrechnung with trade line settlement filled.xml", ZUGFeRDVersion.Version23, Profile.Extended);
 
         // Load Invoice and compare to expected
         var invoiceDescriptor = InvoiceDescriptor.Load(memoryStream);
@@ -1372,7 +1372,7 @@ public class ZUGFeRD22Tests : TestBase
 
         using var memoryStream = new MemoryStream();
         originalInvoiceDescriptor.Save(memoryStream, ZUGFeRDVersion.Version23, Profile.Basic);
-        originalInvoiceDescriptor.Save(@"xrechnung with trade line settlement filled.xml", ZUGFeRDVersion.Version23);
+        originalInvoiceDescriptor.Save("xrechnung with trade line settlement filled.xml", ZUGFeRDVersion.Version23);
 
         // Load Invoice and compare to expected
         var invoiceDescriptor = InvoiceDescriptor.Load(memoryStream);
@@ -1400,10 +1400,10 @@ public class ZUGFeRD22Tests : TestBase
 
         using var memoryStream = new MemoryStream();
         originalInvoiceDescriptor.Save(memoryStream, ZUGFeRDVersion.Version23, Profile.Basic);
-        originalInvoiceDescriptor.Save(@"xrechnung with trade line settlement filled.xml", ZUGFeRDVersion.Version23);
+        originalInvoiceDescriptor.Save("xrechnung with trade line settlement filled.xml", ZUGFeRDVersion.Version23);
 
         // Load Invoice and compare to expected
-        var invoiceDescriptor = InvoiceDescriptor.Load(@"xrechnung with trade line settlement filled.xml");
+        var invoiceDescriptor = InvoiceDescriptor.Load("xrechnung with trade line settlement filled.xml");
 
         var firstTradeLineItem = invoiceDescriptor.TradeLineItems[0];
         Assert.AreEqual("2", firstTradeLineItem.AssociatedDocument.LineID);
@@ -3350,7 +3350,6 @@ public class ZUGFeRD22Tests : TestBase
 
         var insidePaymentTerms = false;
         var insideDescription = false;
-        var noteIndentation = -1;
 
         foreach (var line in lines)
         {
@@ -3371,7 +3370,7 @@ public class ZUGFeRD22Tests : TestBase
             if (!insideDescription && trimmedLine.StartsWith("<ram:Description>", StringComparison.OrdinalIgnoreCase))
             {
                 insideDescription = true;
-                noteIndentation = line.TakeWhile(char.IsWhiteSpace).Count();
+                var noteIndentation = line.TakeWhile(char.IsWhiteSpace).Count();
                 Assert.IsGreaterThanOrEqualTo(0, noteIndentation, "Indentation for <ram:Description> should be non-negative.");
                 Assert.AreEqual("<ram:Description>#SKONTO#TAGE=14#PROZENT=2.25#", trimmedLine);
 

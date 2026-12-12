@@ -488,7 +488,7 @@ internal class InvoiceDescriptorEdifactWriter : IInvoiceDescriptorWriter
     private static string _ControlReference(EdifactSettings settings, InvoiceDescriptor d)
     {
         var reference = string.IsNullOrWhiteSpace(settings.ControlReference) ? d.InvoiceNo : settings.ControlReference;
-        reference = new string(reference.Where(char.IsLetterOrDigit).ToArray());
+        reference = new string([.. reference.Where(char.IsLetterOrDigit)]);
         if (reference.Length == 0)
         {
             reference = "1";

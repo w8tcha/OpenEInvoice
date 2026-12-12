@@ -41,7 +41,7 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
         var buffer = new byte[4096];
         var read = stream.Read(buffer, 0, buffer.Length);
         stream.Position = oldStreamPosition;
-        var data = _Decode(buffer.Take(read).ToArray());
+        var data = _Decode([.. buffer.Take(read)]);
         return data.Contains("<Файл") && data.Contains(InvoiceDescriptorUpdRuWriter.FilePrefix + "_") && data.Contains("ВерсФорм=\"5.03\"");
     } // !IsReadableByThisReaderVersion()
 

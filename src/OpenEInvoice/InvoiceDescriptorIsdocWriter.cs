@@ -228,7 +228,7 @@ internal class InvoiceDescriptorIsdocWriter : IInvoiceDescriptorWriter
         var seller = _Descriptor.SellerTaxRegistration.FirstOrDefault()?.No ?? _Descriptor.Seller.Name;
         using var sha = SHA256.Create();
         var hash = sha.ComputeHash(Encoding.UTF8.GetBytes($"{seller}|{_Descriptor.InvoiceNo}|{_Date(_Descriptor.InvoiceDate)}"));
-        return new Guid(hash.Take(16).ToArray()).ToString().ToUpperInvariant();
+        return new Guid([.. hash.Take(16)]).ToString().ToUpperInvariant();
     } // !_Uuid()
 
 
@@ -618,7 +618,7 @@ internal class InvoiceDescriptorIsdocWriter : IInvoiceDescriptorWriter
         {
             return reference;
         }
-        var digits = new string(_Descriptor.InvoiceNo.Where(c => c >= '0' && c <= '9').ToArray()).TrimStart('0');
+        var digits = new string([.. _Descriptor.InvoiceNo.Where(c => c >= '0' && c <= '9')]).TrimStart('0');
         return digits.Length > 10 ? digits.Substring(digits.Length - 10) : digits;
     } // !_VariableSymbol()
 

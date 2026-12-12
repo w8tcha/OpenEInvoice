@@ -25,19 +25,21 @@ public class Format616DateTests
 {
     private static InvoiceDescriptor LoadWeek(string coded)
     {
-        var xml = $@"<?xml version=""1.0"" encoding=""utf-8""?>
-<rsm:CrossIndustryInvoice xmlns:rsm=""urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"" xmlns:ram=""urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"" xmlns:udt=""urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100"">
-  <rsm:ExchangedDocumentContext>
-    <ram:GuidelineSpecifiedDocumentContextParameter>
-      <ram:ID>urn:factur-x.eu:1p0:minimum</ram:ID>
-    </ram:GuidelineSpecifiedDocumentContextParameter>
-  </rsm:ExchangedDocumentContext>
-  <rsm:ExchangedDocument>
-    <ram:IssueDateTime>
-      <udt:DateTimeString format=""616"">{coded}</udt:DateTimeString>
-    </ram:IssueDateTime>
-  </rsm:ExchangedDocument>
-</rsm:CrossIndustryInvoice>";
+        var xml = $"""
+                   <?xml version="1.0" encoding="utf-8"?>
+                   <rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
+                     <rsm:ExchangedDocumentContext>
+                       <ram:GuidelineSpecifiedDocumentContextParameter>
+                         <ram:ID>urn:factur-x.eu:1p0:minimum</ram:ID>
+                       </ram:GuidelineSpecifiedDocumentContextParameter>
+                     </rsm:ExchangedDocumentContext>
+                     <rsm:ExchangedDocument>
+                       <ram:IssueDateTime>
+                         <udt:DateTimeString format="616">{coded}</udt:DateTimeString>
+                       </ram:IssueDateTime>
+                     </rsm:ExchangedDocument>
+                   </rsm:CrossIndustryInvoice>
+                   """;
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
         return InvoiceDescriptor.Load(stream);
     }

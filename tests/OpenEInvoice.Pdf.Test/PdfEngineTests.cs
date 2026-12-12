@@ -47,7 +47,7 @@ public sealed class PdfEngineTests
     public void ParsesHexStringWithWhitespaceAndOddLength()
     {
         var value = (PdfString)_Parse("<48 65 6C\n6C 6F7>");
-        CollectionAssert.AreEqual(new byte[] { 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x70 }, value.Value);
+        Assert.AreSequenceEqual(new byte[] { 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x70 }, value.Value);
         Assert.IsTrue(value.IsHex);
     } // !ParsesHexStringWithWhitespaceAndOddLength()
 
@@ -84,14 +84,14 @@ public sealed class PdfEngineTests
     [TestMethod]
     public void RejectsDataWithoutPdfHeader()
     {
-        Assert.ThrowsExactly<PdfFormatException>(() => PdfFile.Open(Encoding.ASCII.GetBytes("this is not a PDF file")));
+        Assert.ThrowsExactly<PdfFormatException>(() => PdfFile.Open([.. "this is not a PDF file"u8]));
     } // !RejectsDataWithoutPdfHeader()
 
 
     [TestMethod]
     public void TextStringsUseUtf16ForNonAscii()
     {
-        CollectionAssert.AreEqual(Encoding.ASCII.GetBytes("Invoice"), PdfText.Encode("Invoice"));
+        Assert.AreSequenceEqual([.. "Invoice"u8], PdfText.Encode("Invoice"));
         var encoded = PdfText.Encode(Title);
         Assert.AreEqual(0xFE, encoded[0]);
         Assert.AreEqual(0xFF, encoded[1]);
@@ -105,20 +105,20 @@ public sealed class PdfEngineTests
     public void FlateRoundTripAndPredictor()
     {
         var data = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("factur-x ", 200)));
-        CollectionAssert.AreEqual(data, PdfFilters.Inflate(PdfFilters.Deflate(data)));
+        Assert.AreSequenceEqual(data, PdfFilters.Inflate(PdfFilters.Deflate(data)));
 
         // PNG "Up" predictor, 2 columns: rows [1 2], [1 2] + [3 4] = [4 6]
         var predicted = PdfFilters.Deflate([2, 1, 2, 2, 3, 4]);
         var parms = new PdfDictionary { ["Predictor"] = new PdfInteger(12), ["Columns"] = new PdfInteger(2) };
-        CollectionAssert.AreEqual(new byte[] { 1, 2, 4, 6 }, PdfFilters.Decode("FlateDecode", predicted, parms));
+        Assert.AreSequenceEqual(new byte[] { 1, 2, 4, 6 }, PdfFilters.Decode("FlateDecode", predicted, parms));
     } // !FlateRoundTripAndPredictor()
 
 
     [TestMethod]
     public void AsciiFiltersDecode()
     {
-        CollectionAssert.AreEqual(Encoding.ASCII.GetBytes("Hello"), PdfFilters.Decode("ASCIIHexDecode", Encoding.ASCII.GetBytes("48656c6c6f>"), null));
-        CollectionAssert.AreEqual(Encoding.ASCII.GetBytes("Hello"), PdfFilters.Decode("ASCII85Decode", Encoding.ASCII.GetBytes("87cURDZ~>"), null));
+        Assert.AreSequenceEqual([.. "Hello"u8], PdfFilters.Decode("ASCIIHexDecode", [.. "48656c6c6f>"u8], null));
+        Assert.AreSequenceEqual([.. "Hello"u8], PdfFilters.Decode("ASCII85Decode", [.. "87cURDZ~>"u8], null));
     } // !AsciiFiltersDecode()
 
 
@@ -134,7 +134,7 @@ public sealed class PdfEngineTests
             {
                 // only reachable through a stream dictionary, like the /Resources of a form XObject
                 ["OnlyFromStream"] = PdfReference.To(new PdfDictionary { ["Marker"] = new PdfName("Found") }),
-                StreamData = Encoding.ASCII.GetBytes("0 0 m 10 10 l S")
+                StreamData = [.. "0 0 m 10 10 l S"u8]
             }),
             ["A"] = sharedReference,
             ["B"] = sharedReference
@@ -223,7 +223,7 @@ public sealed class PdfEngineTests
     public void ReadsFileWithGarbageBeforeHeader()
     {
         var bytes = _WriteSample(out _);
-        var prefixed = Encoding.ASCII.GetBytes("garbage\n").Concat(bytes).ToArray();
+        var prefixed = "garbage\n"u8.ToArray().Concat(bytes).ToArray();
 
         _AssertSample(PdfFile.Open(prefixed));
     } // !ReadsFileWithGarbageBeforeHeader()

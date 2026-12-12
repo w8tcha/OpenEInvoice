@@ -772,18 +772,21 @@ internal class InvoiceDescriptorCfdiWriter : IInvoiceDescriptorWriter
     /// </summary>
     private static List<PaidTax> _PaidTaxes(ReceivedPayment payment)
     {
-        return payment.Documents.SelectMany(doc => doc.Taxes.Select(t => (Key: _PaidTaxKey(t), t.Withheld, Base: t.BasisAmount / _Equivalence(doc), Amount: (t.TaxAmount ?? 0m) / _Equivalence(doc))))
-            .GroupBy(t => (t.Key.Tax, t.Key.Factor, t.Key.Rate, t.Withheld))
-            .Select(g => new PaidTax
-            {
-                Tax = g.Key.Tax,
-                Factor = g.Key.Factor,
-                Rate = g.Key.Rate,
-                Withheld = g.Key.Withheld,
-                Base = Math.Round(g.Sum(t => t.Base), 6, MidpointRounding.AwayFromZero),
-                Amount = Math.Round(g.Sum(t => t.Amount), 6, MidpointRounding.AwayFromZero)
-            })
-            .ToList();
+        return
+        [
+            .. payment.Documents.SelectMany(doc => doc.Taxes.Select(t => (Key: _PaidTaxKey(t), t.Withheld,
+                    Base: t.BasisAmount / _Equivalence(doc), Amount: (t.TaxAmount ?? 0m) / _Equivalence(doc))))
+                .GroupBy(t => (t.Key.Tax, t.Key.Factor, t.Key.Rate, t.Withheld))
+                .Select(g => new PaidTax
+                {
+                    Tax = g.Key.Tax,
+                    Factor = g.Key.Factor,
+                    Rate = g.Key.Rate,
+                    Withheld = g.Key.Withheld,
+                    Base = Math.Round(g.Sum(t => t.Base), 6, MidpointRounding.AwayFromZero),
+                    Amount = Math.Round(g.Sum(t => t.Amount), 6, MidpointRounding.AwayFromZero)
+                })
+        ];
     } // !_PaidTaxes()
 
 

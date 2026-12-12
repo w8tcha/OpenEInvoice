@@ -125,7 +125,7 @@ public sealed class FontEmbeddingTests
         Assert.IsNotNull(fontFile, "font program was not embedded");
         var expected = await File.ReadAllBytesAsync(installedFont.FilePath);
         Assert.AreEqual(expected.Length, fontFile.Elements.GetInteger("/Length1"));
-        CollectionAssert.AreEqual(expected, fontFile.Stream.UnfilteredValue);
+        Assert.AreSequenceEqual(expected, fontFile.Stream.UnfilteredValue);
     } // !EmbedsInstalledFontProgramIntoDescriptor()
 
 
@@ -169,7 +169,7 @@ public sealed class FontEmbeddingTests
 
         var embedded = _GetDescriptor(result, 0, "/Embedded").Elements.GetDictionary("/FontFile2");
         Assert.IsNotNull(embedded);
-        CollectionAssert.AreEqual(new byte[] { 0, 1, 2, 3 }, embedded.Stream.Value);
+        Assert.AreSequenceEqual(new byte[] { 0, 1, 2, 3 }, embedded.Stream.Value);
 
         Assert.IsFalse(_GetDescriptor(result, 0, "/Unknown").Elements.ContainsKey("/FontFile2"));
 

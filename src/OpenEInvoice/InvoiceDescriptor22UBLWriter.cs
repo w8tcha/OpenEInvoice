@@ -1006,7 +1006,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
         {
             _WriteOmanItemCodes(tradeLineItem, classifications);
             // the ISIC code and the service type are written above, the item classification keeps the HS code (IBR-056-OM)
-            classifications = classifications.Where(c => c.ListID == DesignatedProductClassificationClassCodes.HS).ToList();
+            classifications = [.. classifications.Where(c => c.ListID == DesignatedProductClassificationClassCodes.HS)];
         }
 
         if (tradeLineItem.OriginTradeCountry.HasValue) // BT-159
@@ -1221,9 +1221,9 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
     {
         if (!_Descriptor.Profile.IsPint() || (tradeLineItem.AdditionalTaxes == null))
         {
-            return new List<TradeLineItemTax>();
+            return [];
         }
-        return tradeLineItem.AdditionalTaxes.Where(t => t?.CategoryCode != null).ToList();
+        return [.. tradeLineItem.AdditionalTaxes.Where(t => t?.CategoryCode != null)];
     } // !_GetAdditionalTaxes()
 
 

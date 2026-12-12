@@ -742,7 +742,7 @@ public class InvoiceDescriptor
     /// If you add a SellerOrderReferencedDocument you must set the property "ID".
     /// The property "IssueDateTime" is optional an only used in profile "Extended"
     /// </summary>
-    public SellerOrderReferencedDocument SellerOrderReferencedDocument { get; set; } = new SellerOrderReferencedDocument();
+    public SellerOrderReferencedDocument SellerOrderReferencedDocument { get; set; } = new();
 
     /// <summary>
     /// The code specifying the mode, such as air, sea, rail, road or inland waterway, for this logistics transport movement.

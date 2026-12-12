@@ -37,7 +37,7 @@ public sealed class LoadTests : TestBase
     [TestMethod]
     public async Task BasicLoadNonExistingFile()
     {
-        var path = @"doesnotexist.pdf";
+        var path = "doesnotexist.pdf";
         path = _makeSurePathIsCrossPlatformCompatible(path);
         await Assert.ThrowsExactlyAsync<FileNotFoundException>(() => InvoicePdfProcessor.LoadFromPdfAsync(path));
     } // !BasicLoadNonExistingFile()

@@ -410,7 +410,10 @@ internal class InvoiceDescriptorDbnaWriter : IInvoiceDescriptorWriter
 
 
     private static List<AbstractTradeAllowanceCharge> _DocumentAllowanceCharges(InvoiceDescriptor d) =>
-        d.GetTradeAllowances().Cast<AbstractTradeAllowanceCharge>().Concat(d.GetTradeCharges()).Where(a => a.ActualAmount != 0m).ToList();
+    [
+        .. d.GetTradeAllowances().Cast<AbstractTradeAllowanceCharge>().Concat(d.GetTradeCharges())
+            .Where(a => a.ActualAmount != 0m)
+    ];
 
 
     private void _WriteParty(string role, Party party, Contact contact, List<TaxRegistration> registrations)

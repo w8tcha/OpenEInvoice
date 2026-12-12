@@ -43,7 +43,7 @@ public sealed class PdfSaveStructureTests : TestBase
     {
         descriptor ??= InvoiceProvider.CreateInvoice();
         using var output = new MemoryStream();
-        using (var source = File.OpenRead(sourcePath ?? _dummyPdfPath))
+        await using (var source = File.OpenRead(sourcePath ?? _dummyPdfPath))
         {
             await InvoicePdfProcessor.SaveToPdfAsync(output, version, profile, ZUGFeRDFormats.CII, source, descriptor);
         }
@@ -147,7 +147,7 @@ public sealed class PdfSaveStructureTests : TestBase
         var embeddedBytes = embeddedFile.Stream.UnfilteredValue;
         using var expectedXml = new MemoryStream();
         descriptor.Save(expectedXml, version, profile, ZUGFeRDFormats.CII);
-        CollectionAssert.AreEqual(expectedXml.ToArray(), embeddedBytes);
+        Assert.AreSequenceEqual(expectedXml.ToArray(), embeddedBytes);
 
         var parameters = embeddedFile.Elements.GetDictionary("/Params");
         Assert.IsNotNull(parameters);
@@ -319,7 +319,7 @@ public sealed class PdfSaveStructureTests : TestBase
     public async Task SaveWithNullDescriptorThrowsArgumentNullException()
     {
         using var output = new MemoryStream();
-        using var source = File.OpenRead(_dummyPdfPath);
+        await using var source = File.OpenRead(_dummyPdfPath);
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() =>
             InvoicePdfProcessor.SaveToPdfAsync(output, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, source, null!));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() =>
@@ -332,7 +332,7 @@ public sealed class PdfSaveStructureTests : TestBase
     public async Task SaveWithSourceThatIsNoPdfThrowsSaveFailedException()
     {
         using var output = new MemoryStream();
-        using var source = new MemoryStream(System.Text.Encoding.ASCII.GetBytes("this is not a PDF file"));
+        using var source = new MemoryStream([.. "this is not a PDF file"u8]);
 
         var ex = await Assert.ThrowsExactlyAsync<SaveFailedException>(() =>
             InvoicePdfProcessor.SaveToPdfAsync(output, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, source, InvoiceProvider.CreateInvoice()));
@@ -345,7 +345,7 @@ public sealed class PdfSaveStructureTests : TestBase
     public async Task SaveWithWrongPasswordThrowsSaveFailedException()
     {
         using var output = new MemoryStream();
-        using var source = File.OpenRead(_makeSurePathIsCrossPlatformCompatible(@"..\..\..\PDFWithPassword.pdf"));
+        await using var source = File.OpenRead(_makeSurePathIsCrossPlatformCompatible(@"..\..\..\PDFWithPassword.pdf"));
 
         await Assert.ThrowsExactlyAsync<SaveFailedException>(() =>
             InvoicePdfProcessor.SaveToPdfAsync(output, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, source, InvoiceProvider.CreateInvoice(), password: "wrong password"));
@@ -359,7 +359,7 @@ public sealed class PdfSaveStructureTests : TestBase
     public async Task SaveVersion1WithProfileUnknownToZugferd1Throws(Profile profile)
     {
         using var output = new MemoryStream();
-        using var source = File.OpenRead(_dummyPdfPath);
+        await using var source = File.OpenRead(_dummyPdfPath);
 
         await Assert.ThrowsExactlyAsync<UnsupportedException>(() =>
             InvoicePdfProcessor.SaveToPdfAsync(output, ZUGFeRDVersion.Version1, profile, ZUGFeRDFormats.CII, source, InvoiceProvider.CreateInvoice()));

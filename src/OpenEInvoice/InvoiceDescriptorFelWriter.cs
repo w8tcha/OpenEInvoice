@@ -337,7 +337,10 @@ internal class InvoiceDescriptorFelWriter : IInvoiceDescriptorWriter
     } // !Buyer()
 
 
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     private static bool? _IsExempt(TradeLineItem item) => (item.TaxCategoryCode ?? TaxCategoryCodes.S) switch
@@ -412,7 +415,7 @@ internal class InvoiceDescriptorFelWriter : IInvoiceDescriptorWriter
         {
             return [];
         }
-        return process.Split(' ').Select(p => p.Split('-')).Select(p => (p[0], p[1])).ToList();
+        return [.. process.Split(' ').Select(p => p.Split('-')).Select(p => (p[0], p[1]))];
     } // !_GivenPhrases()
 
 

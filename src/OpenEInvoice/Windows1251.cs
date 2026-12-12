@@ -82,7 +82,7 @@ internal static class Windows1251
                 bytes.AddRange(Encoding.ASCII.GetBytes("&#" + code.ToString(CultureInfo.InvariantCulture) + ";"));
             }
         }
-        return bytes.ToArray();
+        return [.. bytes];
     } // !Encode()
 
 

@@ -43,7 +43,7 @@ public class TradeLineItem(string lineId)
     ///
     /// BT-157
     /// </summary>
-    public GlobalID GlobalID { get; set; } = new GlobalID();
+    public GlobalID GlobalID { get; set; } = new();
 
     /// <summary>
     /// An identification of the item assigned by the seller.
@@ -287,7 +287,7 @@ public class TradeLineItem(string lineId)
     ///
     /// BT-126
     /// </summary>
-    public AssociatedDocument AssociatedDocument { get; internal set; } = new AssociatedDocument(lineId);
+    public AssociatedDocument AssociatedDocument { get; internal set; } = new(lineId);
 
     /// <summary>
     /// Detailed information about the actual Delivery
@@ -432,7 +432,7 @@ public class TradeLineItem(string lineId)
     /// Further taxes on this line besides the main tax category (TaxCategoryCode, TaxPercent),
     /// e.g. the Malaysian tourism tax. Only written for Peppol PINT, see <see cref="TradeLineItemTax"/>.
     /// </summary>
-    public List<TradeLineItemTax> AdditionalTaxes { get; set; } = new List<TradeLineItemTax>();
+    public List<TradeLineItemTax> AdditionalTaxes { get; set; } = [];
 
     /// <summary>
     /// Fiscal operation code of the line, e.g. the Brazilian CFOP (NF-e, four digits such as 5102 for the sale of goods within the state).

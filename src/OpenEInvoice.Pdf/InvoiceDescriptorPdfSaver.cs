@@ -106,11 +106,11 @@ internal static class InvoiceDescriptorPdfSaver
             throw new ArgumentNullException(nameof(descriptor));
         }
 
-        using var pdfSourceStream = File.OpenRead(pdfSourcePath);
+        await using var pdfSourceStream = File.OpenRead(pdfSourcePath);
         using var targetStream = new MemoryStream();
         await SaveAsync(targetStream, version, profile, format, pdfSourceStream, descriptor, password);
         targetStream.Seek(0, SeekOrigin.Begin);
-        using var fileStream = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true);
+        await using var fileStream = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true);
         await targetStream.CopyToAsync(fileStream);
     } // !SaveAsync()
 

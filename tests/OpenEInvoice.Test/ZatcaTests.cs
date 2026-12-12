@@ -102,7 +102,8 @@ public class ZatcaTests : TestBase
             Assert.AreEqual(values.Count + 1, tlv[i]);
             values.Add(System.Text.Encoding.UTF8.GetString(tlv, i + 2, tlv[i + 1]));
         }
-        CollectionAssert.AreEqual(new[] { "Example Trading Co. LTD", "399999999900003", "2026-12-10T10:15:00", "7100.50", "880.50" }, values);
+        Assert.AreSequenceEqual(["Example Trading Co. LTD", "399999999900003", "2026-12-10T10:15:00", "7100.50", "880.50"
+        ], values);
     } // !TestQrCodeContent()
 
 

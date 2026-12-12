@@ -146,7 +146,7 @@ public sealed class PdfAttachmentLoadTests : TestBase
     {
         using var pdf = _CreatePdf(
             new Attachment("picture.png", [0x89, 0x50, 0x4E, 0x47]),
-            new Attachment("appendix.pdf", System.Text.Encoding.ASCII.GetBytes("%PDF-1.7")),
+            new Attachment("appendix.pdf", [.. "%PDF-1.7"u8]),
             new Attachment("xrechnung.xml", _InvoiceXml(ZUGFeRDVersion.Version23, Profile.XRechnung)));
 
         var desc = await InvoicePdfProcessor.LoadFromPdfAsync(pdf);
@@ -252,7 +252,7 @@ public sealed class PdfAttachmentLoadTests : TestBase
     [TestMethod]
     public async Task LoadThrowsForStreamThatIsNoPdf()
     {
-        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<?xml version=\"1.0\"?><root/>"));
+        using var stream = new MemoryStream([.. "<?xml version=\"1.0\"?><root/>"u8]);
 
         await Assert.ThrowsAsync<Exception>(() => InvoicePdfProcessor.LoadFromPdfAsync(stream));
     } // !LoadThrowsForStreamThatIsNoPdf()

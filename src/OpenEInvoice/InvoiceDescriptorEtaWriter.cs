@@ -37,10 +37,14 @@ internal class InvoiceDescriptorEtaWriter : IInvoiceDescriptorWriter
     /// <summary>
     /// Unit types of the ETA code table (UN/ECE recommendation 20 codes)
     /// </summary>
-    internal static readonly HashSet<string> UnitTypes = new(("2Z 4K 4O 5I A87 A93 A94 AE AMP ANN B22 B4 B49 B75 B78 B84 BAR BB BBL BD BE BG BK BL BO BOX C10 C39 C41 C45 C62 CA CH CMK CMQ CMT CR CS CT CTL "
-        + "D10 D33 D41 DAA DAY DMT DRM DTN DZN EA FAR FOT FP FTK FTQ G42 GL GLL GM GPT GRM H63 HHP HLT HMT HTZ HUR IE INH INK INQ JOB KG KGM KHZ KMH KMK KMQ KMT KSM KTM KVT KWT "
-        + "LB LO LTR LVL MAN MAW MGM MHZ MIN MLT MMK MMQ MMT MON MT MTK MTQ NA NAR NC NE NMP NPL NV OHM ONZ PA PAL PF PG PK PL PR PT RL RO SET SK SMI ST STK T3 TC TK TN TNE TON "
-        + "TTS UC VI VLT VQ WEE WTT X03 YDK YDQ YRD Z3").Split(' '));
+    internal static readonly HashSet<string> UnitTypes =
+    [
+        .. (
+            "2Z 4K 4O 5I A87 A93 A94 AE AMP ANN B22 B4 B49 B75 B78 B84 BAR BB BBL BD BE BG BK BL BO BOX C10 C39 C41 C45 C62 CA CH CMK CMQ CMT CR CS CT CTL "
+            + "D10 D33 D41 DAA DAY DMT DRM DTN DZN EA FAR FOT FP FTK FTQ G42 GL GLL GM GPT GRM H63 HHP HLT HMT HTZ HUR IE INH INK INQ JOB KG KGM KHZ KMH KMK KMQ KMT KSM KTM KVT KWT "
+            + "LB LO LTR LVL MAN MAW MGM MHZ MIN MLT MMK MMQ MMT MON MT MTK MTQ NA NAR NC NE NMP NPL NV OHM ONZ PA PAL PF PG PK PL PR PT RL RO SET SK SMI ST STK T3 TC TK TN TNE TON "
+            + "TTS UC VI VLT VQ WEE WTT X03 YDK YDQ YRD Z3").Split(' ')
+    ];
 
     private static readonly Regex _Withholding = new("^W0(0[1-9]|1[0-6])$", RegexOptions.None, TimeSpan.FromSeconds(1));
     private JsonOutput _Json;

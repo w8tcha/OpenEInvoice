@@ -198,7 +198,7 @@ public class ReviewFixReaderTests : TestBase
         // schema conform D16B structure
         var xml = _save(desc, ZUGFeRDVersion.Version20, Profile.Extended);
         xml = System.Text.RegularExpressions.Regex.Replace(xml,
-            @"<ram:DeliveryNoteReferencedDocument>.*?</ram:DeliveryNoteReferencedDocument>",
+            "<ram:DeliveryNoteReferencedDocument>.*?</ram:DeliveryNoteReferencedDocument>",
             "<ram:DeliveryNoteReferencedDocument><ram:IssuerAssignedID>DN-2</ram:IssuerAssignedID><ram:FormattedIssueDateTime><qdt:DateTimeString format=\"102\">20240305</qdt:DateTimeString></ram:FormattedIssueDateTime></ram:DeliveryNoteReferencedDocument>",
             System.Text.RegularExpressions.RegexOptions.Singleline);
         Assert.Contains("DN-2", xml);

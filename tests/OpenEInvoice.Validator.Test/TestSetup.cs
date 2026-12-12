@@ -61,7 +61,8 @@ public static class TestSetup
         {
             try
             {
-                using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+                using var client = new HttpClient();
+                client.Timeout = TimeSpan.FromSeconds(60);
                 Store.RestoreAsync(RulePackId.PeppolBis, client, context.CancellationToken).GetAwaiter().GetResult();
             }
             catch (RulePackException ex)

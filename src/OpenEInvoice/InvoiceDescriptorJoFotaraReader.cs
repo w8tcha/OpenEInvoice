@@ -34,7 +34,9 @@ namespace OpenEInvoice;
 /// </summary>
 internal class InvoiceDescriptorJoFotaraReader : IInvoiceDescriptorReader
 {
-    private static readonly Regex _TypeName = new(@"InvoiceTypeCode\s+name=""0[12][123]""", RegexOptions.None, TimeSpan.FromSeconds(1));
+    private static readonly Regex _TypeName = new("""
+                                                  InvoiceTypeCode\s+name="0[12][123]"
+                                                  """, RegexOptions.None, TimeSpan.FromSeconds(1));
 
 
     public override bool IsReadableByThisReaderVersion(Stream stream)

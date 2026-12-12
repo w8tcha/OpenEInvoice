@@ -350,7 +350,10 @@ internal class InvoiceDescriptorDteSvWriter : IInvoiceDescriptorWriter
     };
 
 
-    internal static List<TradeLineItem> Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    internal static List<TradeLineItem> Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     internal static InvoiceReferencedDocument Reference(InvoiceDescriptor d) => d.GetInvoiceReferencedDocuments().FirstOrDefault(r => !string.IsNullOrWhiteSpace(r.ID));

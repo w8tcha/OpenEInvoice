@@ -18,6 +18,7 @@
  */
 
 // Members of newer .NET versions that the tests use, for the .NET Framework test run
+
 #if NETFRAMEWORK
 using System.Text;
 

@@ -48,10 +48,14 @@ internal class InvoiceDescriptorUblTrWriter : IInvoiceDescriptorWriter
     /// <summary>
     /// The withholding codes (KDV tevkifatı) of the GIB code list with their allowed shares of the VAT in percent
     /// </summary>
-    private static readonly HashSet<string> _Withholdings = new(
-        ("60130,60140,60290,60350,60370,60450,60550,60690,60790,60890,60950,60970,61090,61190,61270,61290,61370,61390,61450,61550,61570,61650,61770,61870,61970,62070," +
-         "62190,62290,62350,62420,62530,62620,65090,65050,65070,65020,65030,62740,62750")
-        .Split(',').Concat(Enumerable.Range(801, 25).Select(c => c.ToString(CultureInfo.InvariantCulture) + "100")));
+    private static readonly HashSet<string> _Withholdings =
+    [
+
+        .. (
+            "60130,60140,60290,60350,60370,60450,60550,60690,60790,60890,60950,60970,61090,61190,61270,61290,61370,61390,61450,61550,61570,61650,61770,61870,61970,62070," +
+            "62190,62290,62350,62420,62530,62620,65090,65050,65070,65020,65030,62740,62750")
+        .Split(',').Concat(Enumerable.Range(801, 25).Select(c => c.ToString(CultureInfo.InvariantCulture) + "100"))
+    ];
 
     private static readonly Regex _InvoiceNo = new("^[A-Z0-9]{3}20[0-9]{2}[0-9]{9}$", RegexOptions.None, TimeSpan.FromSeconds(1));
     private static readonly Regex _Uuid = new("^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$", RegexOptions.None, TimeSpan.FromSeconds(1));
@@ -488,8 +492,15 @@ internal class InvoiceDescriptorUblTrWriter : IInvoiceDescriptorWriter
                 Vat = vat,
                 ReasonCode = reason?.Code,
                 ReasonText = reason?.Text,
-                Withholdings = (item.AdditionalTaxes ?? []).Where(t => t.Withheld && t.Percent.HasValue)
-                    .Select(t => new Withholding { Code = t.SchemeName.Trim(), Percent = t.Percent.Value, Basis = vat, Amount = _Round(vat * t.Percent.Value / 100m) }).ToList()
+                Withholdings =
+                [
+                    .. (item.AdditionalTaxes ?? []).Where(t => t.Withheld && t.Percent.HasValue)
+                    .Select(t => new Withholding
+                    {
+                        Code = t.SchemeName.Trim(), Percent = t.Percent.Value, Basis = vat,
+                        Amount = _Round(vat * t.Percent.Value / 100m)
+                    })
+                ]
             });
         }
         return lines;

@@ -423,8 +423,8 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 // Only Extended allows several price allowances and price charges. EN 16931 knows a single item
                 // price discount (BT-147), so the other profiles get the first price allowance only.
                 List<AbstractTradeAllowanceCharge> priceAllowanceCharges = descriptor.Profile == Profile.Extended
-                    ? tradeLineItem.GetTradeAllowanceCharges().ToList()
-                    : tradeLineItem.GetTradeAllowances().Take(1).Cast<AbstractTradeAllowanceCharge>().ToList();
+                    ? [.. tradeLineItem.GetTradeAllowanceCharges()]
+                    : [.. tradeLineItem.GetTradeAllowances().Take(1).Cast<AbstractTradeAllowanceCharge>()];
                 bool hasGrossUnitPrice = tradeLineItem.GrossUnitPrice.HasValue;
                 bool hasAllowanceCharges = priceAllowanceCharges.Count > 0;
 

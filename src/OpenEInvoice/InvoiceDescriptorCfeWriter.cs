@@ -411,7 +411,10 @@ internal class InvoiceDescriptorCfeWriter : IInvoiceDescriptorWriter
     private static string _Department(Party party) => string.IsNullOrWhiteSpace(party?.CountrySubdivisionName) ? party?.City : party.CountrySubdivisionName;
 
 
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     /// <summary>
@@ -452,10 +455,14 @@ internal class InvoiceDescriptorCfeWriter : IInvoiceDescriptorWriter
     } // !Lines()
 
 
-    internal static List<(bool Charge, string Reason, decimal Amount, string Indicator)> DocumentCharges(InvoiceDescriptor d) => d.GetTradeAllowances()
-        .Cast<AbstractTradeAllowanceCharge>().Concat(d.GetTradeCharges()).Where(c => c.ActualAmount != 0m)
-        .Select(c => (c.ChargeIndicator, string.IsNullOrWhiteSpace(c.Reason) ? (c.ChargeIndicator ? "Recargo" : "Descuento") : c.Reason,
-            _Round(c.ActualAmount), Indicator(c.Tax?.CategoryCode, c.Tax?.Percent ?? 0m))).ToList();
+    internal static List<(bool Charge, string Reason, decimal Amount, string Indicator)> DocumentCharges(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeAllowances()
+            .Cast<AbstractTradeAllowanceCharge>().Concat(d.GetTradeCharges()).Where(c => c.ActualAmount != 0m)
+            .Select(c => (c.ChargeIndicator,
+                string.IsNullOrWhiteSpace(c.Reason) ? (c.ChargeIndicator ? "Recargo" : "Descuento") : c.Reason,
+                _Round(c.ActualAmount), Indicator(c.Tax?.CategoryCode, c.Tax?.Percent ?? 0m)))
+    ];
 
 
     /// <summary>

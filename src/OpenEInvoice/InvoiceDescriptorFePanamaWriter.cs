@@ -449,7 +449,10 @@ internal class InvoiceDescriptorFePanamaWriter : IInvoiceDescriptorWriter
     } // !PaymentForm()
 
 
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     private static bool _HasLocation(Party party) => Regex.IsMatch(party?.AddressLine3?.Trim() ?? string.Empty, "^[0-9]{1,2}-[0-9]{1,2}-[0-9]{1,2}$", RegexOptions.None, TimeSpan.FromSeconds(1))
@@ -485,22 +488,26 @@ internal class InvoiceDescriptorFePanamaWriter : IInvoiceDescriptorWriter
     };
 
 
-    internal static List<Line> Lines(InvoiceDescriptor d) => _Items(d).Select(item =>
-    {
-        var price = Math.Round(item.NetUnitPrice / (item.NetQuantity is > 0m ? item.NetQuantity.Value : 1m), 6, MidpointRounding.AwayFromZero);
-        var discount = item.SpecifiedTradeAllowanceCharges.Where(a => !a.ChargeIndicator).Sum(a => a.ActualAmount);
-        var unitDiscount = Math.Round(discount / item.BilledQuantity, 6, MidpointRounding.AwayFromZero);
-        var net = Math.Round((price - unitDiscount) * item.BilledQuantity, 2, MidpointRounding.AwayFromZero);
-        return new Line
+    internal static List<Line> Lines(InvoiceDescriptor d) =>
+    [
+        .. _Items(d).Select(item =>
         {
-            Item = item,
-            RateCode = _RateCode(item) ?? "00",
-            Price = price,
-            UnitDiscount = unitDiscount,
-            Net = net,
-            Vat = Math.Round(net * item.TaxPercent / 100m, 2, MidpointRounding.AwayFromZero)
-        };
-    }).ToList();
+            var price = Math.Round(item.NetUnitPrice / (item.NetQuantity is > 0m ? item.NetQuantity.Value : 1m), 6,
+                MidpointRounding.AwayFromZero);
+            var discount = item.SpecifiedTradeAllowanceCharges.Where(a => !a.ChargeIndicator).Sum(a => a.ActualAmount);
+            var unitDiscount = Math.Round(discount / item.BilledQuantity, 6, MidpointRounding.AwayFromZero);
+            var net = Math.Round((price - unitDiscount) * item.BilledQuantity, 2, MidpointRounding.AwayFromZero);
+            return new Line
+            {
+                Item = item,
+                RateCode = _RateCode(item) ?? "00",
+                Price = price,
+                UnitDiscount = unitDiscount,
+                Net = net,
+                Vat = Math.Round(net * item.TaxPercent / 100m, 2, MidpointRounding.AwayFromZero)
+            };
+        })
+    ];
 
 
     private void _WriteRuc(string name, (string Type, string Number, string Check) ruc)

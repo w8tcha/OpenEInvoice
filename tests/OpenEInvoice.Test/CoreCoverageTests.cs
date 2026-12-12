@@ -47,7 +47,7 @@ public class CoreCoverageTests
 
         Assert.IsTrue(options.IncludeXmlComments);
         Assert.IsTrue(options.AutomaticallyCleanInvalidCharacters);
-        CollectionAssert.AreEqual(new[] { "first", "second", "third" }, options.XmlHeaderComments);
+        Assert.AreSequenceEqual(["first", "second", "third"], options.XmlHeaderComments);
     }
 
 
@@ -72,9 +72,9 @@ public class CoreCoverageTests
         Assert.AreNotSame(original, copy);
         Assert.IsTrue(copy.IncludeXmlComments);
         Assert.IsTrue(copy.AutomaticallyCleanInvalidCharacters);
-        CollectionAssert.AreEqual(new[] { "original", "added" }, copy.XmlHeaderComments);
+        Assert.AreSequenceEqual(["original", "added"], copy.XmlHeaderComments);
         // the original is not changed
-        CollectionAssert.AreEqual(new[] { "original" }, original.XmlHeaderComments);
+        Assert.AreSequenceEqual(["original"], original.XmlHeaderComments);
         Assert.IsFalse(original.AutomaticallyCleanInvalidCharacters);
     }
 
@@ -179,8 +179,8 @@ public class CoreCoverageTests
         Assert.HasCount(4, item.GetTradeAllowanceCharges());
         var allowances = item.GetTradeAllowances();
         var charges = item.GetTradeCharges();
-        CollectionAssert.AreEqual(new[] { 10m, 5m }, allowances.Select(a => a.ActualAmount).ToArray());
-        CollectionAssert.AreEqual(new[] { 3m, 2m }, charges.Select(c => c.ActualAmount).ToArray());
+        Assert.AreSequenceEqual([10m, 5m], [.. allowances.Select(a => a.ActualAmount)]);
+        Assert.AreSequenceEqual([3m, 2m], [.. charges.Select(c => c.ActualAmount)]);
         Assert.AreEqual(AllowanceReasonCodes.Discount, allowances[0].ReasonCode);
         Assert.AreEqual(5m, allowances[1].ChargePercentage);
         Assert.AreEqual(ChargeReasonCodes.Packing, charges[0].ReasonCode);

@@ -422,7 +422,10 @@ internal class InvoiceDescriptorSifenWriter : IInvoiceDescriptorWriter
         {
             return code is >= 1 and <= 20 ? code : 0;
         }
-        var plain = new string(text.Normalize(NormalizationForm.FormD).Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
+        var plain = new string([
+            .. text.Normalize(NormalizationForm.FormD)
+                .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+        ]);
         return Array.IndexOf(Departments, plain) + 1;
     } // !Department()
 
@@ -459,7 +462,10 @@ internal class InvoiceDescriptorSifenWriter : IInvoiceDescriptorWriter
         .FirstOrDefault(r => Regex.IsMatch(r ?? string.Empty, "^[0-9]{44}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
 
 
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     private static bool _IsForeign(InvoiceDescriptor d) => (d.Buyer?.Country != null) && (d.Buyer.Country != CountryCodes.PY);

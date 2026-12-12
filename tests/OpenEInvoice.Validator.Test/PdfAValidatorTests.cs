@@ -18,6 +18,7 @@
  */
 
 using System.Text;
+
 using OpenEInvoice.Pdf;
 using OpenEInvoice.Test;
 
@@ -117,7 +118,7 @@ public class PdfAValidatorTests
     [TestMethod]
     public async Task NonPdfIsRejected()
     {
-        var report = await _BuiltInOnly.ValidateAsync(new MemoryStream(Encoding.UTF8.GetBytes("<Invoice/>")));
+        var report = await _BuiltInOnly.ValidateAsync(new MemoryStream([.. "<Invoice/>"u8]));
         Assert.AreEqual("PDF-READ", report.Errors.Single().RuleId);
     }
 

@@ -29,10 +29,10 @@ public static class Program
 
         var set = new OptionSet
         {
-            { "?|help|h", "Outputs help", m => options.Help = true },
+            { "?|help|h", "Outputs help", _ => options.Help = true },
             { "i|inputfile=", "ZUGFeRD input file. Might also be a file pattern", i => options.InputFile = i },
             { "o|outputfile=", "Excel output file", o => options.OutputFile = o },
-            { "r|recursive", "In case you pass a pattern as inputfile, recursive determines if sub directories are recursively iterated", c => options.Recursive = true }
+            { "r|recursive", "In case you pass a pattern as inputfile, recursive determines if sub directories are recursively iterated", _ => options.Recursive = true }
         };
 
         List<string> unknownArguments;

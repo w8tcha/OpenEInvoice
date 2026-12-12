@@ -51,7 +51,8 @@ namespace OpenEInvoice.Test
             Assert.IsNotNull(address);
 
             var childNames = address.ChildNodes.OfType<XmlElement>().Select(e => e.LocalName).ToList();
-            CollectionAssert.AreEqual(new[] { "StreetName", "CityName", "PostalZone", "CountrySubentity", "AddressLine", "Country" }, childNames);
+            Assert.AreSequenceEqual(["StreetName", "CityName", "PostalZone", "CountrySubentity", "AddressLine", "Country"
+            ], childNames);
             Assert.AreEqual("Building 7", address.SelectSingleNode("cac:AddressLine/cbc:Line", nsmgr)?.InnerText);
         } // !TestAddressLineIsWrittenDirectlyBeforeCountry()
 
@@ -161,7 +162,8 @@ namespace OpenEInvoice.Test
             var desc = InvoiceProvider.CreateInvoice();
             desc.AdditionalReferencedDocuments.Clear();
             desc.AddAdditionalReferencedDocument("LINK-1", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, name: "Timesheet", uriID: "https://example.com/timesheet.pdf");
-            desc.AddAdditionalReferencedDocument("BOTH-1", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, attachmentBinaryObject: new byte[] { 1, 2, 3 }, filename: "data.pdf", uriID: "https://example.com/data.pdf");
+            desc.AddAdditionalReferencedDocument("BOTH-1", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, attachmentBinaryObject:
+                [1, 2, 3], filename: "data.pdf", uriID: "https://example.com/data.pdf");
 
             var doc = _SaveAsUBL(desc, out var nsmgr);
 
@@ -182,7 +184,7 @@ namespace OpenEInvoice.Test
             Assert.IsNull(linkDocument.AttachmentBinaryObject);
             var bothDocument = loaded.AdditionalReferencedDocuments.Single(d => d.ID == "BOTH-1");
             Assert.AreEqual("https://example.com/data.pdf", bothDocument.URIID);
-            CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, bothDocument.AttachmentBinaryObject);
+            Assert.AreSequenceEqual(new byte[] { 1, 2, 3 }, bothDocument.AttachmentBinaryObject);
         } // !TestExternalDocumentLocationIsWrittenAndRead()
     }
 }

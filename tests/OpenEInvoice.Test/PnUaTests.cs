@@ -90,7 +90,7 @@ public class PnUaTests : TestBase
         Assert.AreEqual(4, read.Taxes.Count);
         Assert.AreEqual(1000m, read.GetTradeLineItems()[0].GetSpecifiedTradeAllowances()[0].ActualAmount);
 
-        CollectionAssert.AreEqual(first, _Bytes(read), "reading and writing again gives the same document");
+        Assert.AreSequenceEqual(first, _Bytes(read), "reading and writing again gives the same document");
     } // !TestReadAndWriteAgain()
 
 
@@ -125,7 +125,7 @@ public class PnUaTests : TestBase
         var read = InvoiceDescriptor.Load(new MemoryStream(bytes));
         Assert.AreEqual("126/7", read.InvoiceNo);
         Assert.AreEqual(TaxCategoryCodes.G, read.GetTradeLineItems()[0].TaxCategoryCode);
-        CollectionAssert.AreEqual(bytes, _Bytes(read));
+        Assert.AreSequenceEqual(bytes, _Bytes(read));
     } // !TestNonPayerAndExport()
 
 
@@ -201,7 +201,7 @@ public class PnUaTests : TestBase
         Assert.AreEqual("125/7", read.GetInvoiceReferencedDocuments()[0].ID);
         Assert.AreEqual(50720.83m, read.LineTotalAmount);
         Assert.AreEqual(9812.66m, read.TaxTotalAmount);
-        CollectionAssert.AreEqual(bytes, _Bytes(read), "reading and writing again gives the same document");
+        Assert.AreSequenceEqual(bytes, _Bytes(read), "reading and writing again gives the same document");
     } // !TestCreditNoteCorrection()
 
 
@@ -219,7 +219,7 @@ public class PnUaTests : TestBase
 
         var read = InvoiceDescriptor.Load(new MemoryStream(bytes));
         Assert.AreEqual(InvoiceType.DebitNote, read.Type);
-        CollectionAssert.AreEqual(bytes, _Bytes(read));
+        Assert.AreSequenceEqual(bytes, _Bytes(read));
     } // !TestDebitNoteCorrection()
 
 

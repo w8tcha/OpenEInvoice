@@ -242,7 +242,10 @@ internal class InvoiceDescriptorFbrDiWriter : IInvoiceDescriptorWriter
     private static bool _MissingParty(Party party) => string.IsNullOrWhiteSpace(party?.Name) || string.IsNullOrWhiteSpace(party.CountrySubdivisionName) || (Address(party) == null);
 
 
-    internal static List<TradeLineItem> Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    internal static List<TradeLineItem> Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     internal static InvoiceReferencedDocument Reference(InvoiceDescriptor d) => d.GetInvoiceReferencedDocuments().FirstOrDefault(r => !string.IsNullOrWhiteSpace(r.ID));

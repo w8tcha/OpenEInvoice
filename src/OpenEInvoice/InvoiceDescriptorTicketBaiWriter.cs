@@ -453,7 +453,10 @@ internal class InvoiceDescriptorTicketBaiWriter : IInvoiceDescriptorWriter
     private static decimal _Tax(TaxCategoryCodes category, decimal percent, decimal basis) => category == TaxCategoryCodes.S ? _Round(basis * percent / 100m) : 0m;
     private static decimal _Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
     private static bool _HasBuyer(InvoiceDescriptor d) => !string.IsNullOrWhiteSpace(d.Buyer?.Name);
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
     private static bool _IsTicketBaiNif(string value) => Regex.IsMatch(value ?? string.Empty, "^(([A-Z]\\d{7}[A-Z])|(\\d{8}[A-Z])|([A-Z]\\d{8}))$", RegexOptions.None, TimeSpan.FromSeconds(1));
 
 

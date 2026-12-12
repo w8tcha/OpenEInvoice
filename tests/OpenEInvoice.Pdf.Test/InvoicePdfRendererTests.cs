@@ -147,8 +147,8 @@ public sealed class InvoicePdfRendererTests
         var logo = file.GetPages()[0].GetDictionary("Resources").GetDictionary("XObject").GetDictionary("Im1");
         Assert.AreEqual(2, logo.GetInteger("Width"));
         Assert.AreEqual("DeviceRGB", logo.GetName("ColorSpace"));
-        CollectionAssert.AreEqual(new byte[] { 255, 0 }, logo.GetDictionary("SMask").DecodeStream(), "alpha of both pixels");
-        CollectionAssert.AreEqual(new byte[] { 255, 0, 0, 0, 0, 255 }, logo.DecodeStream());
+        Assert.AreSequenceEqual(new byte[] { 255, 0 }, logo.GetDictionary("SMask").DecodeStream(), "alpha of both pixels");
+        Assert.AreSequenceEqual(new byte[] { 255, 0, 0, 0, 0, 255 }, logo.DecodeStream());
 
         // a JPEG is embedded unchanged
         var jpeg = new byte[] { 0xFF, 0xD8, 0xFF, 0xC0, 0, 11, 8, 0, 3, 0, 4, 3, 1, 0x22, 0, 0xFF, 0xD9 };
@@ -157,7 +157,9 @@ public sealed class InvoicePdfRendererTests
         Assert.AreEqual("DCTDecode", image.XObject.GetName("Filter"));
         Assert.AreSame(jpeg, image.XObject.StreamData);
 
-        Assert.ThrowsExactly<ArgumentException>(() => InvoicePdfRenderer.Render(InvoiceProvider.CreateInvoice(), new InvoiceRenderOptions { Logo = Encoding.ASCII.GetBytes("GIF89a....") }));
+        Assert.ThrowsExactly<ArgumentException>(() => InvoicePdfRenderer.Render(InvoiceProvider.CreateInvoice(), new InvoiceRenderOptions { Logo =
+            [.. "GIF89a...."u8]
+        }));
     } // !ShowsPngLogoWithTransparencyAndJpegLogo()
 
 
@@ -234,9 +236,12 @@ public sealed class InvoicePdfRendererTests
         }
 
         var content = Encoding.ASCII.GetString(page.GetDictionary("Contents").DecodeStream());
-        return Regex.Matches(content, @"/(F\d+) [\d.]+ Tf [-\d.]+ [-\d.]+ Td <([0-9A-F]*)> Tj")
-            .Select(m => string.Concat(Enumerable.Range(0, m.Groups[2].Value.Length / 4).Select(i => maps[m.Groups[1].Value][m.Groups[2].Value.Substring(i * 4, 4)])))
-            .ToList();
+        return
+        [
+            .. Regex.Matches(content, @"/(F\d+) [\d.]+ Tf [-\d.]+ [-\d.]+ Td <([0-9A-F]*)> Tj")
+                .Select(m => string.Concat(Enumerable.Range(0, m.Groups[2].Value.Length / 4)
+                    .Select(i => maps[m.Groups[1].Value][m.Groups[2].Value.Substring(i * 4, 4)])))
+        ];
     } // !_ExtractText()
 
 

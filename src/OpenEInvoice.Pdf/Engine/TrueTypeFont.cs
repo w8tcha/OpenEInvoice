@@ -358,7 +358,7 @@ internal sealed class TrueTypeFont
             var text = platform == 3 || platform == 0
                 ? Encoding.BigEndianUnicode.GetString(_data, offset, length)
                 : Encoding.ASCII.GetString(_data, offset, length);
-            return new string(text.Where(c => c > ' ' && c < 127 && "[](){}<>/%".IndexOf(c) < 0).ToArray());
+            return new string([.. text.Where(c => c > ' ' && c < 127 && "[](){}<>/%".IndexOf(c) < 0)]);
         }
 
         return null;

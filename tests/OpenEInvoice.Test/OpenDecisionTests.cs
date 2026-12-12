@@ -136,9 +136,9 @@ public class OpenDecisionTests : TestBase
 
         builder.AddHeaderXmlComment("second").EnableXmlComments();
 
-        CollectionAssert.AreEqual(new List<string> { "first" }, built.XmlHeaderComments);
+        Assert.AreSequenceEqual(new List<string> { "first" }, built.XmlHeaderComments);
         Assert.IsFalse(built.IncludeXmlComments);
-        CollectionAssert.AreEqual(new List<string> { "first", "second" }, builder.Build().XmlHeaderComments);
+        Assert.AreSequenceEqual(new List<string> { "first", "second" }, builder.Build().XmlHeaderComments);
     } // !TestInvoiceOptionsBuilderBuildReturnsIndependentOptions()
 
 
@@ -150,7 +150,7 @@ public class OpenDecisionTests : TestBase
             .AddHeaderXmlComment(["valid", "", "   ", null])
             .Build();
 
-        CollectionAssert.AreEqual(new List<string> { "valid" }, options.XmlHeaderComments);
+        Assert.AreSequenceEqual(new List<string> { "valid" }, options.XmlHeaderComments);
     } // !TestInvoiceOptionsBuilderListOverloadIgnoresNullAndBlankComments()
 
 
@@ -188,7 +188,7 @@ public class OpenDecisionTests : TestBase
             System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
             var german = InvoiceValidator.Validate(desc, ZUGFeRDVersion.Version23).Messages;
 
-            CollectionAssert.AreEqual(invariant, german);
+            Assert.AreSequenceEqual(invariant, german);
             Assert.IsTrue(german.Any(m => System.Text.RegularExpressions.Regex.IsMatch(m, @"\d\.\d{4}")), "amounts use '.' as decimal separator");
         }
         finally

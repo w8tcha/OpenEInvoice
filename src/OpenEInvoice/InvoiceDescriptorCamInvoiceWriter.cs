@@ -317,7 +317,10 @@ internal class InvoiceDescriptorCamInvoiceWriter : IInvoiceDescriptorWriter
     };
 
 
-    internal static List<TradeLineItem> Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    internal static List<TradeLineItem> Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     internal static InvoiceReferencedDocument Reference(InvoiceDescriptor d) => d.GetInvoiceReferencedDocuments().FirstOrDefault(r => !string.IsNullOrWhiteSpace(r.ID));
@@ -430,12 +433,21 @@ internal class InvoiceDescriptorCamInvoiceWriter : IInvoiceDescriptorWriter
 
 
     private static List<AbstractTradeAllowanceCharge> _DocumentAllowanceCharges(InvoiceDescriptor d) =>
-        d.GetTradeAllowances().Cast<AbstractTradeAllowanceCharge>().Concat(d.GetTradeCharges()).Where(a => a.ActualAmount != 0m).ToList();
+    [
+        .. d.GetTradeAllowances().Cast<AbstractTradeAllowanceCharge>().Concat(d.GetTradeCharges())
+            .Where(a => a.ActualAmount != 0m)
+    ];
 
 
-    private static List<LineTax> _VatGroups(List<Line> lines) => lines.GroupBy(l => (l.Vat.Category, l.Vat.Percent))
-        .Select(g => new LineTax { Scheme = "VAT", Category = g.Key.Category, Percent = g.Key.Percent, Basis = g.Sum(l => l.Vat.Basis), Amount = g.Sum(l => l.Vat.Amount) })
-        .ToList();
+    private static List<LineTax> _VatGroups(List<Line> lines) =>
+    [
+        .. lines.GroupBy(l => (l.Vat.Category, l.Vat.Percent))
+            .Select(g => new LineTax
+            {
+                Scheme = "VAT", Category = g.Key.Category, Percent = g.Key.Percent, Basis = g.Sum(l => l.Vat.Basis),
+                Amount = g.Sum(l => l.Vat.Amount)
+            })
+    ];
 
 
     /// <summary>

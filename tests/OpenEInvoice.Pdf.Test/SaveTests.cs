@@ -32,9 +32,9 @@ public sealed class SaveTests : TestBase
         var sourcePath = @"..\..\..\dummy.pdf";
         sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
 
-        var targetPath = @"output.pdf";
+        var targetPath = "output.pdf";
         targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
-            
+
         var descriptor = InvoiceProvider.CreateInvoice();
         await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
 
@@ -61,7 +61,7 @@ public sealed class SaveTests : TestBase
         var sourcePath = @"..\..\..\not-embedded.pdf";
         sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
 
-        var targetPath = @"output-embedded.pdf";
+        var targetPath = "output-embedded.pdf";
         targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
         var descriptor = InvoiceProvider.CreateInvoice();
@@ -107,9 +107,9 @@ public sealed class SaveTests : TestBase
                 fontAppeareanceCount[fontName] = ++value1;
             }
 
-            if (fontDescriptor.Elements.ContainsKey("/FontFile2"))
+            if (fontDescriptor.Elements.TryGetValue("/FontFile2", out var element))
             {
-                var fontFileRef = fontDescriptor.Elements["/FontFile2"] as PdfReference;
+                var fontFileRef = element as PdfReference;
                 Assert.IsNotNull(fontFileRef);
 
                 var fontObjectNumber = fontFileRef.ObjectNumber;
@@ -134,7 +134,7 @@ public sealed class SaveTests : TestBase
         var sourcePath = @"..\..\..\not-embedded.pdf";
         sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
 
-        var targetPath = @"output-embedded.pdf";
+        var targetPath = "output-embedded.pdf";
         targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
         var descriptor = InvoiceProvider.CreateInvoice();
@@ -206,7 +206,7 @@ public sealed class SaveTests : TestBase
         var descriptor = InvoiceProvider.CreateInvoice();
 
         var targetStream = new MemoryStream();
-        using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read);
+        await using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read);
         await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
 
         await _AssertEmbeddedInvoiceAsync(targetStream, descriptor);
@@ -216,10 +216,10 @@ public sealed class SaveTests : TestBase
     [TestMethod]
     public async Task BasicSaveFromNonExistingPdfFile()
     {
-        var sourcePath = @"doesnotexist.pdf";
+        var sourcePath = "doesnotexist.pdf";
         sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
 
-        var targetPath = @"output.pdf";            
+        var targetPath = "output.pdf";            
         targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
         var descriptor = InvoiceProvider.CreateInvoice();
@@ -233,7 +233,7 @@ public sealed class SaveTests : TestBase
         var sourcePath = @"..\..\..\PDFWithPassword.pdf";
         sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
 
-        var targetPath = @"output.pdf";
+        var targetPath = "output.pdf";
         targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
         var descriptor = InvoiceProvider.CreateInvoice();
@@ -273,7 +273,7 @@ public sealed class SaveTests : TestBase
             
         var descriptor = InvoiceProvider.CreateInvoice();
         var targetStream = new MemoryStream();
-        using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
+        await using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
         {
             await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version1, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
         }            
@@ -295,7 +295,7 @@ public sealed class SaveTests : TestBase
             
         var descriptor = InvoiceProvider.CreateInvoice();
         var targetStream = new MemoryStream();
-        using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
+        await using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
         {
             await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version20, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
         }            
@@ -317,7 +317,7 @@ public sealed class SaveTests : TestBase
             
         var descriptor = InvoiceProvider.CreateInvoice();
         var targetStream = new MemoryStream();
-        using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
+        await using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
         {
             await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
         }            
@@ -339,7 +339,7 @@ public sealed class SaveTests : TestBase
             
         var descriptor = InvoiceProvider.CreateInvoice();
         var targetStream = new MemoryStream();
-        using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
+        await using (var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
         {
             await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.CII, sourceStream, descriptor);
         }            
@@ -361,7 +361,7 @@ public sealed class SaveTests : TestBase
             
         var descriptor = InvoiceProvider.CreateInvoice();
         var targetStream = new MemoryStream();
-        using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read);
+        await using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read);
         // no exception shall be thrown here, even if the source PDF is missing the BaseFont entry in its font definitions. The save process should be able to handle this gracefully and embed the necessary fonts as needed.
         await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Extended, ZUGFeRDFormats.CII, sourceStream, descriptor);
 

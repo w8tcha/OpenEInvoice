@@ -327,7 +327,10 @@ internal class InvoiceDescriptorNfseWriter : IInvoiceDescriptorWriter
     } // !Description()
 
 
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     private static DateTime _Competence(InvoiceDescriptor d) => (d.ActualDeliveryDate ?? d.InvoiceDate.Value).Date;

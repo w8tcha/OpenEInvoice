@@ -460,7 +460,10 @@ internal class InvoiceDescriptorDteWriter : IInvoiceDescriptorWriter
     } // !_WriteBoletaHeader()
 
 
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     /// <summary>

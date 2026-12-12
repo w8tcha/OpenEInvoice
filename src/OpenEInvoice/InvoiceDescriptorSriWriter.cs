@@ -360,7 +360,10 @@ internal class InvoiceDescriptorSriWriter : IInvoiceDescriptorWriter
         : string.Join(", ", new[] { party.Street, party.Street2, party.AddressLine3, party.City }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()));
 
 
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     /// <summary>
@@ -399,8 +402,11 @@ internal class InvoiceDescriptorSriWriter : IInvoiceDescriptorWriter
     } // !Lines()
 
 
-    private static List<(string Code, decimal Rate, decimal Net, decimal Vat)> _Groups(List<Line> lines) => lines.GroupBy(l => l.PercentageCode)
-        .Select(g => (g.Key, g.First().Rate, g.Sum(l => l.Net), g.Sum(l => l.Vat))).ToList();
+    private static List<(string Code, decimal Rate, decimal Net, decimal Vat)> _Groups(List<Line> lines) =>
+    [
+        .. lines.GroupBy(l => l.PercentageCode)
+            .Select(g => (g.Key, g.First().Rate, g.Sum(l => l.Net), g.Sum(l => l.Vat)))
+    ];
 
 
     /// <summary>

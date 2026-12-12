@@ -750,7 +750,7 @@ internal class InvoiceDescriptorCxmlWriter : IInvoiceDescriptorWriter
 
     private static string _PayloadId(InvoiceDescriptor d, DateTimeOffset timestamp)
     {
-        var number = new string(d.InvoiceNo.Where(char.IsLetterOrDigit).ToArray());
+        var number = new string([.. d.InvoiceNo.Where(char.IsLetterOrDigit)]);
         return $"{timestamp:yyyyMMddHHmmss}.{number}.{Guid.NewGuid():N}@openeinvoice";
     } // !_PayloadId()
 

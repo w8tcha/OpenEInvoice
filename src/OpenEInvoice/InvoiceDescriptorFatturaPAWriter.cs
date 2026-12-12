@@ -294,7 +294,7 @@ internal class InvoiceDescriptorFatturaPAWriter : IInvoiceDescriptorWriter
     /// </summary>
     private string _TransmissionNo()
     {
-        var chars = new string(_Descriptor.InvoiceNo.Where(c => (c < 128) && char.IsLetterOrDigit(c)).ToArray());
+        var chars = new string([.. _Descriptor.InvoiceNo.Where(c => (c < 128) && char.IsLetterOrDigit(c))]);
         if (chars.Length == 0)
         {
             return "1";
@@ -648,7 +648,7 @@ internal class InvoiceDescriptorFatturaPAWriter : IInvoiceDescriptorWriter
 
     private static string _Ascii(string value, int maxLength)
     {
-        var text = new string(Latin(value, int.MaxValue).Select(c => c < 128 ? c : '?').ToArray());
+        var text = new string([.. Latin(value, int.MaxValue).Select(c => c < 128 ? c : '?')]);
         return text.Length > maxLength ? text.Substring(0, maxLength) : text;
     } // !_Ascii()
 

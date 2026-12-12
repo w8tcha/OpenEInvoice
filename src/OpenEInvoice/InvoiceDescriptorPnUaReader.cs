@@ -40,7 +40,7 @@ internal class InvoiceDescriptorPnUaReader : IInvoiceDescriptorReader
         var buffer = new byte[4096];
         var read = stream.Read(buffer, 0, buffer.Length);
         stream.Position = oldStreamPosition;
-        var data = Windows1251.Decode(buffer.Take(read).ToArray());
+        var data = Windows1251.Decode([.. buffer.Take(read)]);
         return data.Contains("<DECLAR") && data.Contains("<C_DOC>J12</C_DOC>") && (data.Contains("<C_DOC_SUB>010</C_DOC_SUB>") || data.Contains("<C_DOC_SUB>012</C_DOC_SUB>"));
     } // !IsReadableByThisReaderVersion()
 

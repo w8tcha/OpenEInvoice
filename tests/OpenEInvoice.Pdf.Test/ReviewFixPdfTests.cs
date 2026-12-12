@@ -71,7 +71,7 @@ public sealed class ReviewFixPdfTests : TestBase
     public async Task PeppolCannotBeEmbedded(Profile profile)
     {
         var sourcePath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\dummy.pdf");
-        using var source = File.OpenRead(sourcePath);
+        await using var source = File.OpenRead(sourcePath);
 
         await Assert.ThrowsExactlyAsync<UnsupportedException>(() => InvoicePdfProcessor.SaveToPdfAsync(new MemoryStream(), ZUGFeRDVersion.Version23,
             profile, ZUGFeRDFormats.UBL, source, InvoiceProvider.CreateInvoice()));
@@ -82,7 +82,7 @@ public sealed class ReviewFixPdfTests : TestBase
     public async Task KsefFa3CannotBeEmbedded()
     {
         var sourcePath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\dummy.pdf");
-        using var source = File.OpenRead(sourcePath);
+        await using var source = File.OpenRead(sourcePath);
 
         await Assert.ThrowsExactlyAsync<UnsupportedException>(() => InvoicePdfProcessor.SaveToPdfAsync(new MemoryStream(), ZUGFeRDVersion.Version23,
             Profile.Comfort, ZUGFeRDFormats.KsefFa3, source, InvoiceProvider.CreateInvoice()));
@@ -170,7 +170,7 @@ public sealed class ReviewFixPdfTests : TestBase
             new() { FamilyName = "Times New Roman", FilePath = "times.ttf" },
             new() { FamilyName = "Times New Roman Bold", FilePath = "timesbd.ttf" },
             new() { FamilyName = "Courier New", FilePath = "cour.ttf" },
-            new() { FamilyName = "Courier New Bold", FilePath = "courbd.ttf" },
+            new() { FamilyName = "Courier New Bold", FilePath = "courbd.ttf" }
         };
 
         var match = InvoiceDescriptorPdfSaver._FindInstalledFont(installedFonts, baseFont, (PdfFontStyle)style);
@@ -186,7 +186,7 @@ public sealed class ReviewFixPdfTests : TestBase
         configure?.Invoke(descriptor);
 
         using var output = new MemoryStream();
-        using (var source = File.OpenRead(sourcePath))
+        await using (var source = File.OpenRead(sourcePath))
         {
             await InvoicePdfProcessor.SaveToPdfAsync(output, version, profile, ZUGFeRDFormats.CII, source, descriptor);
         }

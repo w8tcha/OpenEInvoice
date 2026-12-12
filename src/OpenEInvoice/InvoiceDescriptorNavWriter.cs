@@ -300,7 +300,10 @@ internal class InvoiceDescriptorNavWriter : IInvoiceDescriptorWriter
     internal static decimal Rate(InvoiceDescriptor d) => d.Currency == CurrencyCodes.HUF ? 1m : d.TaxExchangeRate ?? 0m;
 
 
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     /// <summary>
@@ -590,7 +593,7 @@ internal class InvoiceDescriptorNavWriter : IInvoiceDescriptorWriter
             _Writer.WriteEndElement();
         }
         var codes = item.GetDesignatedProductClassifications().Where(c => c.ListID == DesignatedProductClassificationClassCodes.HS)
-            .Select(c => Regex.Replace(c.ClassCode ?? string.Empty, @"[^0-9A-Z]", string.Empty, RegexOptions.None, TimeSpan.FromSeconds(1)))
+            .Select(c => Regex.Replace(c.ClassCode ?? string.Empty, "[^0-9A-Z]", string.Empty, RegexOptions.None, TimeSpan.FromSeconds(1)))
             .Where(c => c.Length is >= 2 and <= 30).Select(c => ("VTSZ", c)).ToList();
         if (!string.IsNullOrWhiteSpace(item.SellerAssignedID))
         {

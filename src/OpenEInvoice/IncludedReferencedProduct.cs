@@ -50,7 +50,7 @@ public class IncludedReferencedProduct
     ///
     /// GlobalID of Included Item
     /// </summary>
-    public GlobalID GlobalID { get; set; } = new GlobalID();
+    public GlobalID GlobalID { get; set; } = new();
 
     /// <summary>
     /// Included Item Seller's identifier

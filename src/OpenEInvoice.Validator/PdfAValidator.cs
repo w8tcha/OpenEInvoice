@@ -67,7 +67,7 @@ public sealed class PdfAValidator
     /// <returns>The report</returns>
     public async Task<PdfAReport> ValidateAsync(string path, CancellationToken cancellationToken = default)
     {
-        using var stream = File.OpenRead(path);
+        await using var stream = File.OpenRead(path);
         return await ValidateAsync(stream, cancellationToken).ConfigureAwait(false);
     } // !ValidateAsync()
 

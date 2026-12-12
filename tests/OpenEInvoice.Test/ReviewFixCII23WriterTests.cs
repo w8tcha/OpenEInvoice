@@ -235,7 +235,7 @@ public class ReviewFixCII23WriterTests : TestBase
     public void TestAdditionalReferencedDocumentElementOrder(Profile profile)
     {
         var desc = InvoiceProvider.CreateInvoice();
-        var data = System.Text.Encoding.UTF8.GetBytes("%PDF-1.4 dummy");
+        var data = "%PDF-1.4 dummy"u8.ToArray();
         desc.AddAdditionalReferencedDocument("OBJ1", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, null, null, ReferenceTypeCodes.AAB, data, "a.pdf");
         desc.TradeLineItems[0].AddAdditionalReferencedDocument("REF1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, null, "Some name", ReferenceTypeCodes.AAB, data, "b.pdf");
 
@@ -259,7 +259,7 @@ public class ReviewFixCII23WriterTests : TestBase
         var loadedInvoice = InvoiceDescriptor.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(doc.OuterXml)));
         var loadedDoc = loadedInvoice.AdditionalReferencedDocuments.Single(d => d.ID == "OBJ1");
         Assert.AreEqual(ReferenceTypeCodes.AAB, loadedDoc.ReferenceTypeCode);
-        CollectionAssert.AreEqual(data, loadedDoc.AttachmentBinaryObject);
+        Assert.AreSequenceEqual(data, loadedDoc.AttachmentBinaryObject);
     } // !TestAdditionalReferencedDocumentElementOrder()
 
     [TestMethod]

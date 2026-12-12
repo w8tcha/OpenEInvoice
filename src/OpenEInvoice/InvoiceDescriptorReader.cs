@@ -78,7 +78,7 @@ internal abstract class IInvoiceDescriptorReader
         using (var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
         {
             // the identifier may be surrounded by any white space, including line breaks and tabs
-            var data = new string(reader.ReadToEnd().Where(c => !char.IsWhiteSpace(c)).ToArray());
+            var data = new string([.. reader.ReadToEnd().Where(c => !char.IsWhiteSpace(c))]);
             foreach (var validURI in validURIs)
             {
                 if (data.IndexOf($">{validURI}<", StringComparison.OrdinalIgnoreCase) >= 0)

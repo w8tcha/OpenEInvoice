@@ -16,6 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
+
 using System.Text;
 using System.Xml;
 
@@ -54,7 +55,7 @@ public class CoreXmlWriterTests
     private static string Compact(string xml)
     {
         const string declaration = "<?xml version=\"1.0\" encoding=\"utf-8\"?>";
-        var compact = string.Concat(xml.Split(new[] { '\r', '\n' }, StringSplitOptions.None).Select(l => l.Trim()));
+        var compact = string.Concat(xml.Split(['\r', '\n'], StringSplitOptions.None).Select(l => l.Trim()));
         return compact.StartsWith(declaration, StringComparison.Ordinal) ? compact[declaration.Length..] : compact;
     }
 
@@ -296,7 +297,7 @@ public class CoreXmlWriterTests
         doc.LoadXml(f.Output());
         var text = doc.DocumentElement!.FirstChild!.InnerText;
         var lines = text.Split('\n').Select(l => l.Trim()).ToArray();
-        CollectionAssert.AreEqual(new[] { "line1", "line2" }, lines);
+        Assert.AreSequenceEqual(["line1", "line2"], lines);
     }
 
 

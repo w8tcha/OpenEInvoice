@@ -97,7 +97,7 @@ public sealed class FontNameReaderTests
         var nameTableOffset = (uint)(12 + (tableCount * 16));
         for (var i = 0; i < extraTables; i++)
         {
-            font.AddRange(Encoding.ASCII.GetBytes("head"));
+            font.AddRange([.. "head"u8]);
             _WriteUInt32(font, 0); // checksum
             _WriteUInt32(font, nameTableOffset);
             _WriteUInt32(font, 0);
@@ -123,7 +123,7 @@ public sealed class FontNameReaderTests
     [TestMethod]
     public void ReadsMacRomanName()
     {
-        var path = _WriteFontFile(_BuildFont([new NameRecord(1, 0, 4, Encoding.ASCII.GetBytes("Test Sans Bold"))]));
+        var path = _WriteFontFile(_BuildFont([new NameRecord(1, 0, 4, [.. "Test Sans Bold"u8])]));
 
         Assert.AreEqual("Test Sans Bold", FontInfoProvider.TryGetFullFontName(path));
     } // !ReadsMacRomanName()

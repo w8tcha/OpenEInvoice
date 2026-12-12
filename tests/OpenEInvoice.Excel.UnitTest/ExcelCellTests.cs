@@ -46,8 +46,8 @@ public class ExcelCellTests
         new ExcelCell(sheet, "B12").setText("merged").joinColumns("D");
         new ExcelCell(sheet, "A", 3).joinColumns("C");
 
-        var ranges = sheet.MergedRanges.Select(r => r.RangeAddress.ToString()).OrderBy(r => r).ToList();
-        CollectionAssert.AreEqual(new[] { "A3:C3", "B12:D12" }, ranges);
+        var ranges = sheet.MergedRanges.Select(r => r.RangeAddress.ToString()).OrderBy(r => r, StringComparer.Ordinal).ToList();
+        Assert.AreSequenceEqual(["A3:C3", "B12:D12"], ranges);
     } // !JoinColumnsMergesWithinTheRowOfTheCell()
 
 

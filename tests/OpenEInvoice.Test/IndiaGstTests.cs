@@ -192,7 +192,7 @@ public class IndiaGstTests : TestBase
     [TestMethod]
     public void TestXmlIsNotTakenForTheGstInvoice()
     {
-        using var xml = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<Invoice><TranDtls/><DocDtls/><ItemList/></Invoice>"));
+        using var xml = new MemoryStream([.. "<Invoice><TranDtls/><DocDtls/><ItemList/></Invoice>"u8]);
         Assert.IsFalse(new InvoiceDescriptorIndiaGstReader().IsReadableByThisReaderVersion(xml));
     } // !TestXmlIsNotTakenForTheGstInvoice()
 

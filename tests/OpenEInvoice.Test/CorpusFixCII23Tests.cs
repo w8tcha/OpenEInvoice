@@ -160,7 +160,7 @@ public class CorpusFixCII23Tests : TestBase
         Assert.AreEqual("Betriebskostenabrechnung", doc.Name);
         Assert.AreEqual("Betriebskostenabrechnung.pdf", doc.Filename);
         Assert.AreEqual("application/pdf", doc.MimeType);
-        CollectionAssert.AreEqual(data, doc.AttachmentBinaryObject);
+        Assert.AreSequenceEqual(data, doc.AttachmentBinaryObject);
     } // !TestHeaderAdditionalReferencedDocumentAttachmentIsKept()
 
 
@@ -393,7 +393,8 @@ public class CorpusFixCII23Tests : TestBase
         desc.AddTradeCharge(null, CurrencyCodes.EUR, 1m, "Verpackung", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
 
         var loaded = _RoundTrip(desc, profile);
-        CollectionAssert.AreEqual(new[] { "Fracht", "Rabatt", "Verpackung" }, loaded.TradeAllowanceCharges.Select(t => t.Reason).ToArray());
+        Assert.AreSequenceEqual(["Fracht", "Rabatt", "Verpackung"],
+            [.. loaded.TradeAllowanceCharges.Select(t => t.Reason)]);
         Assert.IsInstanceOfType<TradeCharge>(loaded.TradeAllowanceCharges[0]);
         Assert.IsInstanceOfType<TradeAllowance>(loaded.TradeAllowanceCharges[1]);
     } // !TestDocumentLevelAllowanceChargeOrderIsKept()

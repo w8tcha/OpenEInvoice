@@ -58,7 +58,7 @@ public class CoreValidatorTests
         var result = InvoiceValidator.Validate(null!, ZUGFeRDVersion.Version23);
 
         Assert.IsFalse(result.IsValid);
-        CollectionAssert.AreEqual(new[] { "Invalid invoice descriptor" }, result.Messages);
+        Assert.AreSequenceEqual(["Invalid invoice descriptor"], result.Messages);
     }
 
 
@@ -227,7 +227,7 @@ public class CoreValidatorTests
             var expected = InvoiceValidator.Validate(CreateBalancedInvoice(), ZUGFeRDVersion.Version23).Messages;
             Assert.AreEqual(string.Join("\n", expected), File.ReadAllText(path));
             var printed = console.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-            CollectionAssert.AreEqual(expected.Concat(expected).ToArray(), printed);
+            Assert.AreSequenceEqual([.. expected, .. expected], printed);
         }
         finally
         {

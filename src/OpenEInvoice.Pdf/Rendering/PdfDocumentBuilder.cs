@@ -222,7 +222,7 @@ internal sealed class PdfDocumentBuilder
         {
             var line = string.Empty;
             // runs of spaces would indent the wrapped lines
-            foreach (var word in paragraph.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var word in paragraph.Split([' '], StringSplitOptions.RemoveEmptyEntries))
             {
                 var candidate = line.Length == 0 ? word : line + " " + word;
                 if (font.Measure(candidate, size) <= width)

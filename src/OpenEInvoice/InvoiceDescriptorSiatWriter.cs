@@ -363,7 +363,10 @@ internal class InvoiceDescriptorSiatWriter : IInvoiceDescriptorWriter
     } // !CardNumber()
 
 
-    internal static List<TradeLineItem> Lines(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    internal static List<TradeLineItem> Lines(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     /// <summary>

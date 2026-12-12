@@ -417,7 +417,10 @@ internal class InvoiceDescriptorEcfWriter : IInvoiceDescriptorWriter
     private static bool _HasBuyer(InvoiceDescriptor d) => !string.IsNullOrWhiteSpace(d.Buyer?.Name) || (Rnc(d.BuyerTaxRegistration) != null) || (Foreign(d) != null);
 
 
-    private static List<TradeLineItem> _Items(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    private static List<TradeLineItem> _Items(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     /// <summary>
@@ -434,10 +437,13 @@ internal class InvoiceDescriptorEcfWriter : IInvoiceDescriptorWriter
     };
 
 
-    private static List<(AbstractTradeAllowanceCharge Charge, string Indicator)> _Adjustments(InvoiceDescriptor d) => d.GetTradeAllowances().Cast<AbstractTradeAllowanceCharge>()
-        .Concat(d.GetTradeCharges())
-        .Select(c => (c, Indicator(c.Tax?.CategoryCode, c.Tax?.Percent) is { } indicator && indicator != "0" ? indicator : null))
-        .ToList();
+    private static List<(AbstractTradeAllowanceCharge Charge, string Indicator)> _Adjustments(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeAllowances().Cast<AbstractTradeAllowanceCharge>()
+            .Concat(d.GetTradeCharges())
+            .Select(c => (c,
+                Indicator(c.Tax?.CategoryCode, c.Tax?.Percent) is { } indicator && indicator != "0" ? indicator : null))
+    ];
 
 
     /// <summary>

@@ -35,7 +35,9 @@ namespace OpenEInvoice;
 /// </summary>
 internal class InvoiceDescriptorMyInvoisReader : IInvoiceDescriptorReader
 {
-    private static readonly Regex _Version = new(@"InvoiceTypeCode\s+listVersionID=""1\.[01]""", RegexOptions.None, TimeSpan.FromSeconds(1));
+    private static readonly Regex _Version = new("""
+                                                 InvoiceTypeCode\s+listVersionID="1\.[01]"
+                                                 """, RegexOptions.None, TimeSpan.FromSeconds(1));
 
 
     public override bool IsReadableByThisReaderVersion(Stream stream)

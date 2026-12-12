@@ -46,17 +46,19 @@ public class CoreInvoiceDescriptorTests
     }
 
 
-    private const string MinimalCii = @"<?xml version=""1.0"" encoding=""utf-8""?>
-<rsm:CrossIndustryInvoice xmlns:rsm=""urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"" xmlns:ram=""urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"">
-  <rsm:ExchangedDocumentContext>
-    <ram:GuidelineSpecifiedDocumentContextParameter>
-      <ram:ID>urn:factur-x.eu:1p0:minimum</ram:ID>
-    </ram:GuidelineSpecifiedDocumentContextParameter>
-  </rsm:ExchangedDocumentContext>
-  <rsm:ExchangedDocument>
-    <ram:ID>R-1</ram:ID>
-  </rsm:ExchangedDocument>
-</rsm:CrossIndustryInvoice>";
+    private const string MinimalCii = """
+                                      <?xml version="1.0" encoding="utf-8"?>
+                                      <rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100">
+                                        <rsm:ExchangedDocumentContext>
+                                          <ram:GuidelineSpecifiedDocumentContextParameter>
+                                            <ram:ID>urn:factur-x.eu:1p0:minimum</ram:ID>
+                                          </ram:GuidelineSpecifiedDocumentContextParameter>
+                                        </rsm:ExchangedDocumentContext>
+                                        <rsm:ExchangedDocument>
+                                          <ram:ID>R-1</ram:ID>
+                                        </rsm:ExchangedDocument>
+                                      </rsm:CrossIndustryInvoice>
+                                      """;
 
 
     /// <summary>
@@ -239,7 +241,7 @@ public class CoreInvoiceDescriptorTests
         descriptor.AddInvoiceeTaxRegistration("DE5", TaxRegistrationSchemeID.FC);
 
         Assert.AreEqual("DE1", descriptor.GetBuyerTaxRegistration().Single().No);
-        CollectionAssert.AreEqual(new[] { "DE2", "201/113/40209" }, descriptor.GetSellerTaxRegistration().Select(t => t.No).ToArray());
+        Assert.AreSequenceEqual(["DE2", "201/113/40209"], [.. descriptor.GetSellerTaxRegistration().Select(t => t.No)]);
         Assert.AreEqual(TaxRegistrationSchemeID.FC, descriptor.GetSellerTaxRegistration()[1].SchemeID);
         Assert.AreEqual("DE3", descriptor.GetSellerTaxRepresentativeTaxRegistration().Single().No);
         Assert.AreEqual("DE4", descriptor.GetShipToTaxRegistration().Single().No);
@@ -386,7 +388,7 @@ public class CoreInvoiceDescriptorTests
         Assert.AreEqual(ReferenceTypeCodes.AAB, additional.ReferenceTypeCode);
         Assert.AreEqual("sheet.pdf", additional.Filename);
         Assert.AreEqual("https://example.org", additional.URIID);
-        CollectionAssert.AreEqual(new byte[] { 1, 2 }, additional.AttachmentBinaryObject);
+        Assert.AreSequenceEqual(new byte[] { 1, 2 }, additional.AttachmentBinaryObject);
     }
 
 

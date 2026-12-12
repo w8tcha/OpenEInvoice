@@ -109,7 +109,7 @@ internal class InvoiceDescriptorThaiETaxWriter : IInvoiceDescriptorWriter
                 if ((notes.Count > 0) || purpose.EndsWith("99", StringComparison.Ordinal))
                 {
                     _Element("Purpose", _Cut(notes.FirstOrDefault(), 256));
-                    notes = notes.Skip(1).ToList();
+                    notes = [.. notes.Skip(1)];
                 }
                 _Element("PurposeCode", purpose);
             }
@@ -530,7 +530,10 @@ internal class InvoiceDescriptorThaiETaxWriter : IInvoiceDescriptorWriter
     } // !PhoneNumber()
 
 
-    internal static List<TradeLineItem> Lines(InvoiceDescriptor d) => d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null).ToList();
+    internal static List<TradeLineItem> Lines(InvoiceDescriptor d) =>
+    [
+        .. d.GetTradeLineItems().Where(l => l.AssociatedDocument?.ParentLineID == null)
+    ];
 
 
     internal sealed class Amounts

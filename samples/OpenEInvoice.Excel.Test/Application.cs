@@ -32,10 +32,11 @@ internal static class Application
             }
 
             var searchPattern = Path.GetFileName(options.InputFile);
-            foreach (var inputPath in Directory.GetFiles(baseDirectory, searchPattern, options.Recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly))
+            foreach (var inputPath in Directory.GetFiles(baseDirectory, searchPattern,
+                         options.Recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly))
             {
                 var outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty,
-                    $"{Path.GetFileNameWithoutExtension(inputPath)}.{"xlsx"}");
+                    $"{Path.GetFileNameWithoutExtension(inputPath)}.xlsx");
                 InvoiceConverter.ToExcel(inputPath, outputPath);
             }
         }
@@ -50,10 +51,10 @@ internal static class Application
             if (string.IsNullOrEmpty(outputFile))
             {
                 outputFile = Path.Combine(Path.GetDirectoryName(options.InputFile) ?? string.Empty,
-                    $"{Path.GetFileNameWithoutExtension(options.InputFile)}.{"xlsx"}");
+                    $"{Path.GetFileNameWithoutExtension(options.InputFile)}.xlsx");
             }
 
             InvoiceConverter.ToExcel(options.InputFile, outputFile);
         }
-    }        
+    }
 }

@@ -43,7 +43,7 @@ public sealed class RulePackStore
 
     private const int MaxNestedZipDepth = 2;
 
-    private readonly object _verifyLock = new();
+    private readonly Lock _verifyLock = new();
     private readonly HashSet<RulePackId> _verified = [];
 
     /// <summary>
@@ -177,7 +177,7 @@ public sealed class RulePackStore
                 throw new RulePackException(id, $"The download of {pack.Name} is larger than {MaxFileSize} bytes");
             }
 
-            using var body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            await using var body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
             var bytes = await _ReadLimitedAsync(body, id, cancellationToken).ConfigureAwait(false);
             var hash = _Sha256(bytes);
             if (!string.Equals(hash, pack.DownloadSha256, StringComparison.Ordinal))
@@ -185,7 +185,7 @@ public sealed class RulePackStore
                 throw new RulePackException(id, $"The download of {pack.Name} from {pack.DownloadUri} has the SHA-256 hash {hash}, expected {pack.DownloadSha256}");
             }
 
-            using var zip = new ZipArchive(new MemoryStream(bytes, writable: false), ZipArchiveMode.Read);
+            await using var zip = new ZipArchive(new MemoryStream(bytes, writable: false), ZipArchiveMode.Read);
             _Install(pack, _CollectFromZip(zip, 0));
         }
         catch (HttpRequestException ex)

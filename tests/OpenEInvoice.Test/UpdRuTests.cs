@@ -95,7 +95,7 @@ public class UpdRuTests : TestBase
         Assert.AreEqual(100799.44m, read.LineTotalAmount);
         Assert.AreEqual(21809.94m, read.TaxTotalAmount);
         Assert.AreEqual(122609.38m, read.GrandTotalAmount);
-        CollectionAssert.AreEqual(bytes, _Bytes(read), "reading and writing again gives the same document");
+        Assert.AreSequenceEqual(bytes, _Bytes(read), "reading and writing again gives the same document");
     } // !TestReadWrittenDocument()
 
 

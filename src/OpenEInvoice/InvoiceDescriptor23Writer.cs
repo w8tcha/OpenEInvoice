@@ -255,12 +255,16 @@ internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
     /// <summary>
     /// ISO 3166-2:RO codes of the Romanian counties, required as country subdivision of Romanian addresses (BR-RO-110)
     /// </summary>
-    private static readonly System.Collections.Generic.HashSet<string> _RomanianCountyCodes = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal)
-    {
-        "RO-AB", "RO-AG", "RO-AR", "RO-B", "RO-BC", "RO-BH", "RO-BN", "RO-BR", "RO-BT", "RO-BV", "RO-BZ", "RO-CJ", "RO-CL", "RO-CS",
-        "RO-CT", "RO-CV", "RO-DB", "RO-DJ", "RO-GJ", "RO-GL", "RO-GR", "RO-HD", "RO-HR", "RO-IF", "RO-IL", "RO-IS", "RO-MH", "RO-MM",
-        "RO-MS", "RO-NT", "RO-OT", "RO-PH", "RO-SB", "RO-SJ", "RO-SM", "RO-SV", "RO-TL", "RO-TM", "RO-TR", "RO-VL", "RO-VN", "RO-VS"
-    };
+    private static readonly System.Collections.Generic.HashSet<string> _RomanianCountyCodes =
+    [
+        with(System.StringComparer.Ordinal),
+        "RO-AB", "RO-AG", "RO-AR", "RO-B", "RO-BC", "RO-BH", "RO-BN", "RO-BR", "RO-BT", "RO-BV", "RO-BZ", "RO-CJ",
+        "RO-CL", "RO-CS",
+        "RO-CT", "RO-CV", "RO-DB", "RO-DJ", "RO-GJ", "RO-GL", "RO-GR", "RO-HD", "RO-HR", "RO-IF", "RO-IL", "RO-IS",
+        "RO-MH", "RO-MM",
+        "RO-MS", "RO-NT", "RO-OT", "RO-PH", "RO-SB", "RO-SJ", "RO-SM", "RO-SV", "RO-TL", "RO-TM", "RO-TR", "RO-VL",
+        "RO-VN", "RO-VS"
+    ];
 
 
     /// <summary>
