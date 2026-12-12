@@ -9,7 +9,7 @@ Many countries prescribe the format of electronic invoices. This page lists the 
 
 - **Yes**: OpenEInvoice reads and writes the format. The `Profile` to use, or for a national XML format the `ZUGFeRDFormats` value, is given in brackets.
 - **Read**: the format is an EN 16931 UBL or CII invoice with national rules. OpenEInvoice reads its EN 16931 content (national extensions are ignored) and writes it only as Peppol BIS or XRechnung, without the national specification identifier.
-- **No**: not supported yet.
+- **No**: not supported yet. *API only* means that the tax authority receives the invoice data through its own interface and there is no invoice document that a library could create; *no public schema* means that the authority has not published a format to build on.
 
 Most European formats are national specifications of the European standard EN 16931, so one invoice model covers them. Peppol BIS Billing 3.0 also contains the national rules of Germany, Denmark, Greece, Italy, the Netherlands, Norway, Slovakia and Sweden. OpenEInvoice writes the structure; the data has to meet those national rules.
 
@@ -17,11 +17,16 @@ Most European formats are national specifications of the European standard EN 16
 
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
+| Albania | [e-invoice (fiscalisation)](https://www.tatime.gov.al) | UBL 2.1 or CII based on EN 16931, cleared through the CIS | Required for B2B and B2G since 2021 | No |
 | Austria | [ebInterface](https://www.erechnung.gv.at), Peppol BIS Billing 3.0 | own XML, UBL | Required for invoices to the federal government | Peppol: Yes (`Peppol`); ebInterface: Yes (`ZUGFeRDFormats.EbInterface`) |
+| Belarus | [ESCHF (electronic VAT invoice)](https://www.nalog.gov.by) | own XML, uploaded to the portal of the tax ministry | Required for VAT payers since 2016 | No (no public schema) |
 | Belgium | [Peppol BIS Billing 3.0](https://einvoice.belgium.be) | UBL | Required for B2B invoices since 1 January 2026, and for B2G | Yes (`Peppol`) |
+| Bosnia and Herzegovina | Fiscalisation (Federation of BiH) | not yet defined | Law in force since February 2026, dates from 2027 still open | No (no public schema) |
+| Bulgaria | B2B e-invoicing (draft) | not yet defined | Draft law published in September 2026, planned from 2028 | No (no public schema) |
 | Croatia | [EN 16931 with Croatian rules (HR-CIUS)](https://porezna-uprava.gov.hr) | UBL, CII | Required for B2B and B2G under Fiscalization 2.0 since 1 January 2026 | UBL: Yes (`HRCIUS`); CII: Read |
 | Czechia | [ISDOC](https://isdoc.cz) | own XML | Common national format, voluntary | Yes (`ZUGFeRDFormats.Isdoc`) |
 | Denmark | [OIOUBL](https://www.nemhandel.dk), Peppol BIS Billing 3.0 | UBL | Required for B2G | Peppol: Yes (`Peppol`); OIOUBL: Yes (`ZUGFeRDFormats.OioUbl`) |
+| Estonia | EN 16931, Peppol BIS Billing 3.0 | UBL | B2G; since July 2025 the buyer can demand an EN 16931 invoice | Yes (`Peppol`) |
 | Finland | [Finvoice](https://www.finanssiala.fi/en/topics/finvoice/), Peppol BIS Billing 3.0 | own XML, UBL | B2G; B2B on the buyer's request | Peppol: Yes (`Peppol`); Finvoice: Yes (`ZUGFeRDFormats.Finvoice`) |
 | France | [Factur-X](https://fnfe-mpe.org/factur-x/), UBL or CII with French rules, [e-reporting](https://www.impots.gouv.fr/professionnel/je-passe-la-facturation-electronique) | PDF/A-3 + CII, UBL, CII | Receiving required for all businesses since September 2026; issuing for large and mid-sized companies since September 2026, for small companies from September 2027 | Factur-X: Yes (`Minimum` to `Extended`); e-reporting: Yes (`EReporting`); French UBL/CII: Read |
 | Germany | [XRechnung](https://xeinkauf.de/xrechnung/), [ZUGFeRD](https://www.ferd-net.de) | CII, UBL, PDF/A-3 + CII | Required for B2G; B2B: receiving since 2025, issuing from 2027 (turnover above EUR 800,000) and 2028 (all) | Yes (`XRechnung`, `Comfort`, `Extended`) |
@@ -29,12 +34,16 @@ Most European formats are national specifications of the European standard EN 16
 | Hungary | [Online Számla](https://onlineszamla.nav.gov.hu) | own XML (reporting) | Real-time reporting of all invoices | Yes, XML (`ZUGFeRDFormats.NavOnlineInvoice`) |
 | Ireland | Peppol BIS Billing 3.0 | UBL | B2G | Yes (`Peppol`) |
 | Italy | [FatturaPA](https://www.fatturapa.gov.it) | own XML | Required for B2B, B2G and B2C through the SDI since 2019 | Yes (`ZUGFeRDFormats.FatturaPA`) |
+| Latvia | EN 16931, Peppol BIS Billing 3.0 | UBL | B2G; B2B planned from 2028 | Yes (`Peppol`) |
+| Lithuania | [E.sąskaita](https://www.esaskaita.eu), [i.SAF](https://www.vmi.lt) | UBL (EN 16931), own XML (reporting) | E-invoices for B2G; i.SAF reporting of the VAT invoice register | E-invoice: Yes (`Peppol`); i.SAF: No |
 | Luxembourg | Peppol BIS Billing 3.0 | UBL | Required for B2G | Yes (`Peppol`) |
 | Netherlands | [Peppol BIS Billing 3.0, NLCIUS](https://www.peppol.nl) | UBL, CII | Required for B2G | Yes (`Peppol`, `NLCIUS`) |
+| North Macedonia | E-invoicing (draft) | expected to follow EN 16931 | Draft law of August 2026: voluntary first, then required from 2027 | No (no public schema) |
 | Norway | [EHF / Peppol BIS Billing 3.0](https://anskaffelser.no) | UBL | Required for B2G | Yes (`Peppol`) |
 | Poland | [KSeF, structure FA(3)](https://ksef.podatki.gov.pl) | own XML | Required for B2B since 2026: large companies from February, most others from April | Yes (`ZUGFeRDFormats.KsefFa3`) |
 | Portugal | [CIUS-PT](https://www.espap.gov.pt) | UBL, CII | B2G | Yes (`CIUSPT`) |
 | Romania | [RO e-Factura, CIUS-RO](https://www.anaf.ro) | UBL, CII | Required for B2B and B2G | Yes (`CIUSRO`) |
+| Russia | [UPD (universal transfer document)](https://www.nalog.gov.ru) | own XML (FNS format 5.03), exchanged through EDI operators | Voluntary for B2B; required for goods subject to labelling and traceability | No |
 | Serbia | [SEF, EN 16931 with Serbian rules](https://www.efaktura.gov.rs) | UBL | Required for B2B and B2G | Yes (`SRBDT`) |
 | Slovakia | [Peppol BIS Billing 3.0](https://www.financnasprava.sk) | UBL | B2B e-invoicing being introduced over Peppol; Slovak rules were added in Peppol BIS 3.1.0 (November 2026) | Yes (`Peppol`) |
 | Slovenia | [eSLOG 2.0](https://www.epos.si/eslog), Peppol BIS Billing 3.0 | own XML (EN 16931 with national extensions), UBL | Required for B2G through UJP; B2B e-invoicing announced | eSLOG: Yes, unsigned (`ZUGFeRDFormats.Eslog`); Peppol: Yes (`Peppol`) |
@@ -43,6 +52,7 @@ Most European formats are national specifications of the European standard EN 16
 | Spain (Basque Country) | [TicketBAI](https://www.euskadi.eus/ticketbai) | own XML, signed with XAdES, sent to the provincial treasury | Required in Araba, Bizkaia and Gipuzkoa for every invoice | Yes, unsigned (`ZUGFeRDFormats.TicketBai`) |
 | Sweden | [Peppol BIS Billing 3.0](https://www.digg.se) | UBL | Required for B2G | Yes (`Peppol`) |
 | Turkey | [UBL-TR (e-Fatura, e-Arşiv)](https://ebelge.gib.gov.tr) | UBL with national extensions | Required above revenue thresholds | Yes, e-Fatura and e-Arşiv, unsigned (`ZUGFeRDFormats.UblTr`) |
+| Ukraine | [Tax invoice (податкова накладна)](https://tax.gov.ua) | own XML (J1201016), registered in the ERPN | Required for VAT payers | No |
 | United Kingdom | Peppol BIS Billing 3.0 | UBL | No mandate; used e.g. by the NHS | Yes (`Peppol`) |
 
 ## Asia-Pacific
@@ -50,32 +60,53 @@ Most European formats are national specifications of the European standard EN 16
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
 | Australia | [Peppol PINT A-NZ](https://www.ato.gov.au/businesses-and-organisations/einvoicing) | UBL | B2G | Yes (`PintAUNZ`) |
+| Azerbaijan | [e-qaimə-faktura](https://www.taxes.gov.az/en/page/e-qaime-faktura) | own XML | Required for VAT payers since 2017 | No |
+| Cambodia | [CamInvoice](https://caminvoice.mef.gov.kh) | UBL 2.1, cleared through CamInvoice | B2G since 2025, B2B phased in from 2026 | No |
 | China | [Fully digitalised e-fapiao](https://www.chinatax.gov.cn) | XML / OFD through the tax platform | All VAT invoices | No |
 | India | [GST e-invoice](https://einvoice.gst.gov.in) | JSON, registered at an IRP | B2B above a turnover threshold | Yes, before registration (`ZUGFeRDFormats.IndiaGst`) |
+| Indonesia | [Coretax e-Faktur](https://www.pajak.go.id) | XML import file (TaxInvoiceBulk) | Required for VAT-registered businesses since January 2025 | No (no official schema, only an Excel template) |
 | Japan | [Peppol PINT JP](https://www.digital.go.jp) | UBL | Voluntary, used for qualified invoices | Yes (`PintJP`) |
 | Kazakhstan | [Electronic invoice (ESF)](https://esf.gov.kz) | own XML (InvoiceV2), signed and uploaded to the IS ESF | Required for VAT payers and for certain goods | Yes, InvoiceV2 (`ZUGFeRDFormats.EsfKazakhstan`) |
 | Malaysia | [MyInvois](https://www.hasil.gov.my) | UBL 2.1 (XML or JSON) | Required, phased in by revenue | Yes, XML, unsigned (`ZUGFeRDFormats.MyInvois`) |
 | Malaysia | [Peppol PINT MY](https://docs.peppol.eu/poac/my/pint-my/) | UBL | Exchange over the Peppol network | Yes (`PintMY`) |
+| Mongolia | [eBarimt](https://ebarimt.mn) | API (PosAPI 3.0) | Required for receipts and invoices | No (API only) |
 | New Zealand | [Peppol PINT A-NZ](https://www.procurement.govt.nz) | UBL | B2G | Yes (`PintAUNZ`) |
+| Pakistan | [FBR Digital Invoicing](https://www.fbr.gov.pk/technical-documentation-di/163085/173959) | JSON through an API | Required for sales tax registered persons, phased in | No |
+| Philippines | [EIS (Electronic Invoicing System)](https://eis-cert.bir.gov.ph) | JSON through an API, signed | Large taxpayers and e-commerce by the end of 2026 | No (API only) |
 | Singapore | [InvoiceNow, Peppol PINT SG](https://www.imda.gov.sg/invoicenow) | UBL | B2G; GST-registered businesses being phased in | Yes (`PintSG`) |
+| South Korea | [Electronic tax invoice](https://www.nts.go.kr) | XML (KEC standard 3.0, UN/CEFACT based) | Required for corporations since 2011 and for individuals above a threshold | No (schema only for certified providers) |
+| Sri Lanka | [RAMIS web API](https://www.ird.gov.lk) | API | Being phased in | No (API only, specification not public) |
 | Taiwan | [E-invoice (MIG 4.1)](https://www.einvoice.nat.gov.tw) | own XML, uploaded through the Turnkey | Required for B2B and B2C (uniform invoices) | Yes, F0401 and G0401 (`ZUGFeRDFormats.MigTaiwan`) |
 | Thailand | [e-Tax Invoice](https://etax.rd.go.th) (ETDA, CII) | UN/CEFACT CII with Thai namespaces, signed (XAdES) | Voluntary, accepted by the Revenue Department instead of paper | Yes, tax invoice and debit/credit notes, unsigned (`ZUGFeRDFormats.ThaiETax`) |
+| Uzbekistan | [Electronic invoice](https://soliq.uz) | own format through accredited operators | Required since 2020 | No (no public schema) |
+| Vietnam | [E-invoice (hóa đơn điện tử)](https://hoadondientu.gdt.gov.vn) | own XML | Required since July 2022 (Decree 254/2026 since July 2026) | No (no public schema) |
 
 ## Middle East and Africa
 
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
+| Algeria | E-invoicing platform | not yet defined | Voluntary B2G pilot; the start planned for 2026 was postponed | No (no public schema) |
+| Côte d'Ivoire | [FNE (standardised e-invoice)](https://www.dgi.gouv.ci) | API of the tax platform | Required since June 2025 | No (API only) |
 | Egypt | [ETA e-invoice](https://www.eta.gov.eg) | JSON or XML, signed | Required for B2B | Yes, JSON, unsigned (`ZUGFeRDFormats.Eta`) |
+| Ghana | [E-VAT](https://gra.gov.gh) | API | Phased in since 2023 | No (API only) |
+| Israel | [Invoices model, allocation numbers](https://www.gov.il/en/service/request-assignment-number-for-tax-invoice) | API (allocation number per invoice) | B2B invoices above NIS 5,000 since June 2026 | No (API only) |
 | Jordan | [JoFotara](https://www.istd.gov.jo) | UBL 2.1, reported to the ISTD | Required, phased in | Yes, XML (`ZUGFeRDFormats.JoFotara`) |
+| Kenya | [eTIMS](https://www.kra.go.ke) | API (OSCU, VSCU) | Required for all businesses | No (API only) |
+| Morocco | E-invoicing (planned) | UBL 2.1 announced | Planned; decree not yet published | No (no public schema) |
+| Nigeria | [FIRS e-invoicing (MBS)](https://einvoice.firs.gov.ng) | JSON based on UBL / Peppol BIS through an API | Large taxpayers since November 2025, others phased in | No (API only) |
 | Oman | [Peppol PINT OM](https://docs.peppol.eu/poac/om/pint-om/) | UBL, reported to the Oman Tax Authority | Pilot from August 2026, then phased in from April 2027 | Yes (`PintOM`) |
+| Rwanda | [EBM](https://www.rra.gov.rw) | API (VSDC) | Required | No (API only) |
 | Saudi Arabia | [ZATCA FATOORA](https://zatca.gov.sa/en/E-Invoicing) | UBL 2.1, signed, with QR code | Required, phased in by revenue | Yes, unsigned (`ZUGFeRDFormats.Zatca`) |
 | Tunisia | [TEIF, El Fatoora](https://www.tradenet.com.tn) | own XML, signed (XAdES), through Tunisie TradeNet | Required for B2G and some sectors, being extended to B2B | Yes, unsigned (`ZUGFeRDFormats.Teif`) |
 | United Arab Emirates | [Peppol PINT AE](https://mof.gov.ae) | UBL | Being introduced from 2026/2027 | Yes (`PintAE`) |
+| Zambia | [Smart Invoice](https://www.zra.org.zm) | API (VSDC) | Required for all sales | No (API only) |
+| Zimbabwe | [FDMS fiscalisation](https://www.zimra.co.zw) | API | Required for VAT-registered businesses | No (API only) |
 
 ## Americas
 
 | Country | Format | Syntax | Where it is used | Support |
 |---|---|---|---|---|
+| Argentina | [Factura electrónica](https://www.afip.gob.ar/fe/) | web service (WSFEv1 and others); the invoice itself is printed or a PDF | Required | No (API only) |
 | Bolivia | [SIAT, facturación en línea](https://siatinfo.impuestos.gob.bo) | own XML, electronic (signed) or computerised, sent online to the SIN | Required, by groups of taxpayers | Yes, factura compra-venta, unsigned (`ZUGFeRDFormats.Siat`) |
 | Brazil | [NF-e, NFC-e](https://www.nfe.fazenda.gov.br), [NFS-e Nacional](https://www.gov.br/nfse) | own XML, signed | Required | NF-e: Yes, unsigned (`ZUGFeRDFormats.Nfe`); NFC-e: Yes, unsigned, without QR code (`ZUGFeRDFormats.Nfce`); NFS-e: Yes, DPS 1.02, unsigned (`ZUGFeRDFormats.Nfse`) |
 | Chile | [DTE, boleta electrónica](https://www.sii.cl) | own XML, signed | Required for invoices; boletas for sales to consumers | Yes, XML without stamp and signature (`ZUGFeRDFormats.SiiDte`) |
@@ -83,13 +114,16 @@ Most European formats are national specifications of the European standard EN 16
 | Costa Rica | [Comprobantes electrónicos](https://www.hacienda.go.cr) | own XML, signed (XAdES) | Required | Yes, XML 4.4, unsigned (`ZUGFeRDFormats.HaciendaCR`) |
 | Dominican Republic | [e-CF](https://dgii.gov.do/cicloContribuyente/facturacion/comprobantesFiscalesElectronicosE-CF/) | own XML, signed | Required (phased in for large, medium and small taxpayers) | Yes, XML, unsigned (`ZUGFeRDFormats.EcfDominicanRepublic`) |
 | Ecuador | [Comprobantes electrónicos](https://www.sri.gob.ec) | own XML, signed (XAdES-BES) | Required | Yes, XML, unsigned (`ZUGFeRDFormats.SriEcuador`) |
+| El Salvador | [DTE](https://factura.gob.sv) | JSON, signed | Required, phased in since 2023; version 2.0 since 1 December 2026 | No |
 | Guatemala | [FEL](https://portal.sat.gob.gt/portal/factura-electronica-fel/) | own XML, signed and certified | Required | Yes, XML, unsigned and uncertified (`ZUGFeRDFormats.FelGuatemala`) |
+| Honduras | E-invoicing (planned) | not yet defined | Electronic modality optional, mandate being designed | No (no public schema) |
 | Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned, with payment receipts (`ZUGFeRDFormats.Cfdi`) |
 | Panama | [Factura electrónica](https://dgi.mef.gob.pa) | own XML, signed, authorized by a PAC | Required (phased in by taxpayer groups) | Yes, XML, unsigned (`ZUGFeRDFormats.FePanama`) |
 | Paraguay | [SIFEN (e-Kuatia)](https://www.dnit.gov.py/web/e-kuatia) | own XML, signed | Required (phased in by taxpayer groups) | Yes, XML, unsigned (`ZUGFeRDFormats.SifenParaguay`) |
 | Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.Sunat`) |
 | United States | Peppol BIS Billing 3.0, [DBNAlliance](https://www.dbnalliance.org) | UBL | No mandate | Peppol: Yes (`Peppol`) |
 | Uruguay | [CFE](https://www.gub.uy/direccion-general-impositiva) | own XML, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.CfeUruguay`) |
+| Venezuela | Digital invoices by authorised printers | no structured format | Required for special taxpayers through authorised providers | No (no structured format) |
 
 ## Formats that need clearance
 
