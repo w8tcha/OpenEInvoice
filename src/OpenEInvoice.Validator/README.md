@@ -4,7 +4,7 @@
 
 Validation for [OpenEInvoice](https://www.nuget.org/packages/OpenEInvoice): checks an e-invoice XML file or a ZUGFeRD / Factur-X PDF against the XML schema and the official Schematron rules, the same rules the KoSIT validator and the receiving platforms apply.
 
-- **XML rules:** EN 16931 (CII and UBL), XRechnung, Peppol BIS Billing 3.0 and the Factur-X / ZUGFeRD profiles, run with SaxonCS-HE. The rule set is chosen from the specification identifier of the invoice.
+- **XML rules:** EN 16931 (CII and UBL), XRechnung, Peppol BIS Billing 3.0 and the Factur-X / ZUGFeRD profiles, run with Saxon-HE 10 on .NET Framework and SaxonCS-HE on .NET 10 and later. The rule set is chosen from the specification identifier of the invoice.
 - **PDF/A conformance:** `PdfAValidator` checks the PDF of a hybrid invoice: XMP metadata, the embedded XML, output intent, fonts, encryption; optionally the full check with veraPDF.
 - **Rule packs on demand:** the rule files are not bundled. They are downloaded once (or imported) and checked against pinned SHA-256 hashes. The validator does not access the network on its own.
 
@@ -14,7 +14,7 @@ Validation for [OpenEInvoice](https://www.nuget.org/packages/OpenEInvoice): chec
 dotnet add package OpenEInvoice.Validator
 ```
 
-Targets .NET 10 and .NET 11.
+Targets .NET Framework 4.6.2 and 4.8 (with Saxon-HE 10), .NET 10 and .NET 11 (with SaxonCS-HE). .NET 8 and 9 are not supported, because no Saxon build runs on them.
 
 ## Quick start
 
@@ -70,4 +70,4 @@ Without veraPDF only the built-in checks run, a subset of PDF/A-3 that covers wh
 
 ## License
 
-Apache License 2.0. Uses SaxonCS-HE (MPL-2.0). OpenEInvoice is a community-maintained fork of ZUGFeRD-csharp by Stephan Stapel and is not affiliated with STwo Industries GmbH.
+Apache License 2.0. Uses Saxon-HE 10 and SaxonCS-HE (both MPL-2.0). OpenEInvoice is a community-maintained fork of ZUGFeRD-csharp by Stephan Stapel and is not affiliated with STwo Industries GmbH.

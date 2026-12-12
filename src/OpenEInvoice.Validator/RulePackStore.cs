@@ -424,7 +424,7 @@ public sealed class RulePackStore
         int read;
         while ((read = await body.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
         {
-            await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+            await buffer.WriteAsync(chunk, 0, read, cancellationToken).ConfigureAwait(false);
             if (buffer.Length > MaxFileSize)
             {
                 throw new RulePackException(id, $"The download is larger than {MaxFileSize} bytes");

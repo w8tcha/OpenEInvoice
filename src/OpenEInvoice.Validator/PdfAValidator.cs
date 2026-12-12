@@ -67,7 +67,7 @@ public sealed class PdfAValidator
     /// <returns>The report</returns>
     public async Task<PdfAReport> ValidateAsync(string path, CancellationToken cancellationToken = default)
     {
-        await using var stream = File.OpenRead(path);
+        using var stream = File.OpenRead(path);
         return await ValidateAsync(stream, cancellationToken).ConfigureAwait(false);
     } // !ValidateAsync()
 
@@ -137,7 +137,7 @@ public sealed class PdfAValidator
         int read;
         while ((read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
         {
-            await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+            await buffer.WriteAsync(chunk, 0, read, cancellationToken).ConfigureAwait(false);
             if (buffer.Length > Options.MaxDocumentSize)
             {
                 throw new InvalidDataException($"The document is larger than {Options.MaxDocumentSize} bytes");

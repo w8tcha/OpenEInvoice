@@ -352,7 +352,11 @@ public sealed partial class EInvoiceValidator
         {
             transformer.ApplyTemplates(input, destination);
         }
+#if NETFRAMEWORK
+        catch (DynamicError ex)
+#else
         catch (SaxonApiException ex)
+#endif
         {
             report.FindingList.Add(new ValidationFinding
             {
@@ -381,7 +385,7 @@ public sealed partial class EInvoiceValidator
                 id = match.Success ? match.Groups[1].Value : "";
             }
 
-            id = id.Trim();
+            id = id?.Trim() ?? "";
             var severity = scenario.CustomLevels.TryGetValue(id, out var customLevel) ? customLevel : _Severity((string?)element.Attribute("flag"));
 
             report.FindingList.Add(new ValidationFinding
@@ -402,7 +406,11 @@ public sealed partial class EInvoiceValidator
         var uri = new Uri(stylesheetPath);
         compiler.BaseUri = uri;
         using var stream = File.OpenRead(stylesheetPath);
+#if NETFRAMEWORK
+        return compiler.Compile(stream);
+#else
         return compiler.Compile(stream, uri);
+#endif
     } // !_Compile()
 
     private static FindingSeverity _Severity(string? flag)
@@ -461,11 +469,21 @@ public sealed partial class EInvoiceValidator
         return bytes.AsSpan(0, limit).IndexOf(marker) >= 0;
     } // !_IsPdf()
 
+#if NET7_0_OR_GREATER
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
+#else
+    private static Regex Whitespace() => WhitespaceRegex;
+    private static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.Compiled, Regex.InfiniteMatchTimeout);
+#endif
 
+#if NET7_0_OR_GREATER
     [GeneratedRegex(@"^\[([A-Za-z0-9\-_.]+)\]")]
     private static partial Regex RuleIdInText();
+#else
+    private static Regex RuleIdInText() => RuleIdInTextRegex;
+    private static readonly Regex RuleIdInTextRegex = new(@"^\[([A-Za-z0-9\-_.]+)\]", RegexOptions.Compiled, Regex.InfiniteMatchTimeout);
+#endif
 
     /// <summary>
     /// Resolves schema includes and imports only inside the rule pack

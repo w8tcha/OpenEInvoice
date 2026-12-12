@@ -26,7 +26,7 @@ OpenEInvoice is a community-maintained fork of [ZUGFeRD-csharp](https://github.c
   - Asia, Middle East and Africa: ZATCA, GST e-invoice (India), ETA (Egypt), UBL-TR, MyInvois, JoFotara, Taiwan MIG, ESF Kazakhstan, e-Tax (Thailand), TEIF (Tunisia), CamInvoice, FBR Digital Invoicing, tax invoice of Ukraine, UPD (Russia).
 - **EDI:** UN/EDIFACT INVOIC D.96A and cXML.
 - **Checks:** saving checks the data the chosen profile or format requires and rejects unknown codes, so invalid data fails early instead of producing a rejected invoice; `InvoiceValidator.Validate()` also checks the calculation rules of EN 16931.
-- **Validation:** `OpenEInvoice.Validator` checks XML files and ZUGFeRD / Factur-X PDFs against the official schemas and Schematron rules of EN 16931, XRechnung, Peppol BIS Billing 3.0 and the Factur-X profiles (.NET 10 and later). `PdfAValidator` checks the PDF/A-3 conformance of hybrid PDFs, with built-in checks and optionally veraPDF.
+- **Validation:** `OpenEInvoice.Validator` checks XML files and ZUGFeRD / Factur-X PDFs against the official schemas and Schematron rules of EN 16931, XRechnung, Peppol BIS Billing 3.0 and the Factur-X profiles (.NET Framework 4.6.2+, .NET 10+). `PdfAValidator` checks the PDF/A-3 conformance of hybrid PDFs, with built-in checks and optionally veraPDF.
 - **Add-ons:** hybrid PDF/A-3 invoices, a PDF view of any invoice, also as complete ZUGFeRD PDF from an XRechnung (`OpenEInvoice.Pdf`), and Excel export with calculation checks (`OpenEInvoice.Excel`).
 
 OpenEInvoice writes and reads the documents. Signing, QR codes and the submission to government platforms are not part of it. [Formats by country](https://w8tcha.github.io/OpenEInvoice/articles/formats-by-country.html) lists which format each country requires and how far it is supported.
@@ -37,13 +37,13 @@ OpenEInvoice writes and reads the documents. Signing, QR codes and the submissio
 |---|---|---|---|
 | [OpenEInvoice](https://www.nuget.org/packages/OpenEInvoice) | [![NuGet](https://img.shields.io/nuget/v/OpenEInvoice.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/OpenEInvoice) | [![Downloads](https://img.shields.io/nuget/dt/OpenEInvoice.svg?style=flat)](https://www.nuget.org/packages/OpenEInvoice) | Reading and writing invoices |
 | [OpenEInvoice.Pdf](https://www.nuget.org/packages/OpenEInvoice.Pdf) | [![NuGet](https://img.shields.io/nuget/v/OpenEInvoice.Pdf.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/OpenEInvoice.Pdf) | [![Downloads](https://img.shields.io/nuget/dt/OpenEInvoice.Pdf.svg?style=flat)](https://www.nuget.org/packages/OpenEInvoice.Pdf) | Hybrid PDF/A-3 invoices (ZUGFeRD / Factur-X), PDF rendering of an invoice |
-| [OpenEInvoice.Validator](https://www.nuget.org/packages/OpenEInvoice.Validator) | [![NuGet](https://img.shields.io/nuget/v/OpenEInvoice.Validator.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/OpenEInvoice.Validator) | [![Downloads](https://img.shields.io/nuget/dt/OpenEInvoice.Validator.svg?style=flat)](https://www.nuget.org/packages/OpenEInvoice.Validator) | Validation against the official schemas and Schematron rules (.NET 10+) |
+| [OpenEInvoice.Validator](https://www.nuget.org/packages/OpenEInvoice.Validator) | [![NuGet](https://img.shields.io/nuget/v/OpenEInvoice.Validator.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/OpenEInvoice.Validator) | [![Downloads](https://img.shields.io/nuget/dt/OpenEInvoice.Validator.svg?style=flat)](https://www.nuget.org/packages/OpenEInvoice.Validator) | Validation against the official schemas and Schematron rules (.NET Framework 4.6.2+, .NET 10+) |
 | [OpenEInvoice.Excel](https://www.nuget.org/packages/OpenEInvoice.Excel) | [![NuGet](https://img.shields.io/nuget/v/OpenEInvoice.Excel.svg?style=flat&logo=nuget)](https://www.nuget.org/packages/OpenEInvoice.Excel) | [![Downloads](https://img.shields.io/nuget/dt/OpenEInvoice.Excel.svg?style=flat)](https://www.nuget.org/packages/OpenEInvoice.Excel) | Export of an invoice to an Excel workbook |
 
 ```
 dotnet add package OpenEInvoice
 dotnet add package OpenEInvoice.Pdf         # only for hybrid PDF invoices and PDF rendering
-dotnet add package OpenEInvoice.Validator   # only for validation against the official rules (.NET 10+)
+dotnet add package OpenEInvoice.Validator   # only for validation against the official rules (.NET Framework 4.6.2+, .NET 10+)
 dotnet add package OpenEInvoice.Excel       # only for the Excel export
 ```
 

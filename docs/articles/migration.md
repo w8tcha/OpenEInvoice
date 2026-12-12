@@ -39,6 +39,7 @@ A search and replace of `s2industries.ZUGFeRD.PDF` with `OpenEInvoice.Pdf`, then
 | OpenEInvoice | .NET Standard 2.0 and 2.1, .NET Framework 4.6.1 and 4.8, .NET 8 | .NET Standard 2.0 and 2.1, .NET Framework 4.8, .NET 10, .NET 11 |
 | OpenEInvoice.Pdf | .NET Standard 2.0 and 2.1, .NET Framework 4.6.2 and 4.8, .NET 8 | .NET Standard 2.0 and 2.1, .NET Framework 4.6.2 and 4.8, .NET 10, .NET 11 |
 | OpenEInvoice.Excel | .NET Standard 2.0 | .NET Standard 2.0 |
+| OpenEInvoice.Validator | (new) | .NET Framework 4.6.2 and 4.8, .NET 10, .NET 11 |
 
 Applications on .NET 8 or 9 use the .NET Standard 2.1 build and applications on .NET Framework 4.6.1 to 4.7.2 the .NET Standard 2.0 build; .NET Framework 4.8 is recommended.
 

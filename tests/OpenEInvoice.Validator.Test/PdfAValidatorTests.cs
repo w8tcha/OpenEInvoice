@@ -87,7 +87,7 @@ public class PdfAValidatorTests
     {
         // same length, so the cross-reference offsets stay valid
         var pdf = Encoding.Latin1.GetString(_HybridPdf(Profile.Comfort))
-            .Replace("<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>", "<fx:ConformanceLevel>EXTENDED</fx:ConformanceLevel>", StringComparison.Ordinal);
+            .Replace("<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>", "<fx:ConformanceLevel>EXTENDED</fx:ConformanceLevel>");
 
         var report = await _BuiltInOnly.ValidateAsync(new MemoryStream(Encoding.Latin1.GetBytes(pdf)));
 
@@ -191,7 +191,9 @@ public class PdfAValidatorTests
             {
                 script = Path.Combine(folder, "verapdf");
                 await File.WriteAllTextAsync(script, $"#!/bin/sh\ncat \"$(dirname \"$0\")/report.xml\"\nexit {exitCode}\n");
+#if NET
                 File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+#endif
             }
 
             var validator = new PdfAValidator(new PdfAValidatorOptions { VeraPdfPath = script });

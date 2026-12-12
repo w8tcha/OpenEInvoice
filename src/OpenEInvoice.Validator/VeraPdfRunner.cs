@@ -52,7 +52,7 @@ internal static partial class VeraPdfRunner
 
         var names = OperatingSystem.IsWindows() ? new[] { "verapdf.bat", "verapdf.cmd", "verapdf.exe" } : new[] { "verapdf" };
         var path = Environment.GetEnvironmentVariable("PATH") ?? "";
-        foreach (var folder in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var folder in path.Split(Path.PathSeparator).Select(f => f.Trim()).Where(f => f.Length > 0))
         {
             foreach (var name in names)
             {
@@ -81,11 +81,16 @@ internal static partial class VeraPdfRunner
                 RedirectStandardError = true,
                 CreateNoWindow = true
             };
+#if NETFRAMEWORK
+            // the file name is our own temp path and contains no quotes
+            start.Arguments = "--format xml --defaultflavour 3b \"" + file + "\"";
+#else
             start.ArgumentList.Add("--format");
             start.ArgumentList.Add("xml");
             start.ArgumentList.Add("--defaultflavour");
             start.ArgumentList.Add("3b");
             start.ArgumentList.Add(file);
+#endif
 
             using var process = Process.Start(start) ?? throw new InvalidOperationException("veraPDF could not be started");
             var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
@@ -149,7 +154,7 @@ internal static partial class VeraPdfRunner
             }
 
             var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
-            using var reader = XmlReader.Create(new StringReader(output[start..]), settings);
+            using var reader = XmlReader.Create(new StringReader(output.Substring(start)), settings);
             document = XDocument.Load(reader);
         }
         catch (XmlException ex)
@@ -231,11 +236,16 @@ internal static partial class VeraPdfRunner
     private static string _Excerpt(string text)
     {
         var normalized = _Normalize(text);
-        return normalized.Length > 500 ? normalized[..500] + "..." : normalized;
+        return normalized.Length > 500 ? normalized.Substring(0, 500) + "..." : normalized;
     } // !_Excerpt()
 
     private static string _Normalize(string text) => Whitespace().Replace(text, " ").Trim();
 
+#if NET7_0_OR_GREATER
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
+#else
+    private static Regex Whitespace() => WhitespaceRegex;
+    private static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.Compiled, Regex.InfiniteMatchTimeout);
+#endif
 }

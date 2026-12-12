@@ -449,7 +449,7 @@ internal static partial class HybridPdfChecks
         // properties may be written as elements or as attributes of rdf:Description
         var value = xmp.Descendants(name).Select(e => e.Value).FirstOrDefault()
             ?? xmp.Descendants(Rdf + "Description").Select(d => (string?)d.Attribute(name)).FirstOrDefault(v => v != null);
-        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        return value is { } text && !string.IsNullOrWhiteSpace(text) ? text.Trim() : null;
     } // !_XmpValue()
 
     internal static PdfObject? Deref(PdfObject? item) => item?.Resolve();
@@ -474,10 +474,20 @@ internal static partial class HybridPdfChecks
         report.FindingList.Add(new ValidationFinding { Severity = severity, RuleId = ruleId, Message = message, Step = Step });
     } // !_Add()
 
+#if NET7_0_OR_GREATER
     [GeneratedRegex(@"/ID\s*\[")]
     private static partial Regex FileIdentifier();
+#else
+    private static Regex FileIdentifier() => FileIdentifierRegex;
+    private static readonly Regex FileIdentifierRegex = new(@"/ID\s*\[", RegexOptions.Compiled, Regex.InfiniteMatchTimeout);
+#endif
 
     // the /Encrypt entry of the trailer or cross-reference stream: an indirect reference or a direct dictionary
+#if NET7_0_OR_GREATER
     [GeneratedRegex(@"/Encrypt\s*(\d+\s+\d+\s+R|<<)")]
     private static partial Regex EncryptEntry();
+#else
+    private static Regex EncryptEntry() => EncryptEntryRegex;
+    private static readonly Regex EncryptEntryRegex = new(@"/Encrypt\s*(\d+\s+\d+\s+R|<<)", RegexOptions.Compiled, Regex.InfiniteMatchTimeout);
+#endif
 }

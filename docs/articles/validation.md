@@ -6,7 +6,7 @@
 dotnet add package OpenEInvoice.Validator
 ```
 
-The package targets .NET 10 and .NET 11. It uses [SaxonCS-HE](https://www.nuget.org/packages/SaxonCS-HE) (Mozilla Public License 2.0) as its XSLT 3.0 engine, because .NET itself only supports XSLT 1.0.
+The package targets .NET Framework 4.6.2 and 4.8, .NET 10 and .NET 11. It needs an XSLT 3.0 engine to run the official Schematron rules, because .NET itself only supports XSLT 1.0: on .NET Framework it uses [Saxon-HE 10](https://www.nuget.org/packages/Saxon-HE), on .NET 10 and later [SaxonCS-HE](https://www.nuget.org/packages/SaxonCS-HE) (both Mozilla Public License 2.0). Both run the same rule files and give the same results. There is no Saxon build for .NET Standard, so applications on .NET 8 or 9 cannot use the validator.
 
 ## Checks in the main package
 
