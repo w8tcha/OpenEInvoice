@@ -250,5 +250,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Tax invoice (podatkova nakladna, form J1201016) of Ukraine as XML for the State Tax Service (DPS); tax office and signer are set with InvoiceFormatOptions.PnUa. Written independently of version and profile.
     /// </summary>
-    PnUa
+    PnUa,
+
+    /// <summary>
+    /// Core Invoice and Credit Note of the Digital Business Networks Alliance (DBNAlliance, United States): UBL 2.3 with X12 code lists for units, payment means and tax types; the business process can be set with InvoiceFormatOptions.Dbna. Written independently of version and profile.
+    /// </summary>
+    Dbna
 }

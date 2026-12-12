@@ -121,7 +121,7 @@ Most European formats are national specifications of the European standard EN 16
 | Panama | [Factura electrónica](https://dgi.mef.gob.pa) | own XML, signed, authorized by a PAC | Required (phased in by taxpayer groups) | Yes, XML, unsigned (`ZUGFeRDFormats.FePanama`) |
 | Paraguay | [SIFEN (e-Kuatia)](https://www.dnit.gov.py/web/e-kuatia) | own XML, signed | Required (phased in by taxpayer groups) | Yes, XML, unsigned (`ZUGFeRDFormats.SifenParaguay`) |
 | Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.Sunat`) |
-| United States | Peppol BIS Billing 3.0, [DBNAlliance](https://www.dbnalliance.org) | UBL | No mandate | Peppol: Yes (`Peppol`) |
+| United States | Peppol BIS Billing 3.0, [DBNAlliance](https://www.dbnalliance.org) | UBL | No mandate | Peppol: Yes (`Peppol`); DBNAlliance: Yes (`Dbna`) |
 | Uruguay | [CFE](https://www.gub.uy/direccion-general-impositiva) | own XML, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.CfeUruguay`) |
 | Venezuela | Digital invoices by authorised printers | no structured format | Required for special taxpayers through authorised providers | No (no structured format) |
 
@@ -1272,6 +1272,34 @@ Signing and registration in the ERPN are not part of OpenEInvoice. The mapping:
 - **Lines:** VAT at 20 %, 7 % or 14 % (category `S`), 0 % in Ukraine (`Z`, rate code 902), export (`G`, 901) or exempt (`E`, 903, with the benefit code 99999999 unless the product characteristic `benefitCode` gives one, and `TaxExemptionReason` as the legal basis). The UKTZED code is the HS classification, the DKPP code of a service the product characteristic `DKPP`. Common units are written with their KSPOVO code (piece 2009, kilogram 0301, litre 0138, hour 0175 and others); for other units give the product characteristics `KSPOVO` and `unitName`. Line discounts reduce the amount of the line; charges and document level allowances or charges are not supported.
 
 The output is checked locally against the XSD J1201016 and `common_types.xsd` of the DPS (https://tax.gov.ua, structure of electronic documents).
+
+## Writing a DBNAlliance invoice (United States)
+
+The Digital Business Networks Alliance (DBNAlliance) runs the US business e-invoicing network. Its Core Invoice and Credit Note are UBL 2.3 documents that use X12 code lists for units of measure, payment means and tax types. OpenEInvoice writes and reads both; `InvoiceDescriptor.Load()` recognises them by their customization id. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("INV-10004", new DateTime(2026, 12, 10), CurrencyCodes.USD);
+desc.Seller = new Party { Name = "Gadgets R Us, Inc.", Street = "24 Willie Mays Plz", City = "San Francisco",
+    Postcode = "94107", CountrySubdivisionName = "CA", Country = CountryCodes.US };
+desc.AddSellerTaxRegistration("22-4466889", TaxRegistrationSchemeID.FC);         // EIN
+desc.Buyer = new Party { Name = "ACME Corp.", City = "Cleveland", CountrySubdivisionName = "OH", Country = CountryCodes.US,
+    GlobalID = new GlobalID(GlobalIDSchemeIdentifiers.GLN, "9977554433221") };
+desc.AddTradePaymentTerms("Net 30", new DateTime(2027, 1, 9));
+var line = desc.AddTradeLineItem("Widget", 25m, QuantityCodes.H87, billedQuantity: 10m,
+    taxType: TaxTypes.SIT, categoryCode: TaxCategoryCodes.S, taxPercent: 6.25m);    // state sales tax
+line.AdditionalTaxes.Add(new TradeLineItemTax { SchemeName = "LT", Percent = 1.5m }); // local sales tax
+
+desc.Save("invoice.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Dbna);
+```
+
+Sending the document through a DBNAlliance access point is not part of OpenEInvoice. The mapping:
+
+- **Documents:** an invoice (`Invoice`, `TaxInvoice`) is written as Core Invoice, a `CreditNote` as Credit Note with its invoice as billing reference. The business process (ProfileID) is `bdx:noprocess` unless `DbnaSettings.ProfileID` sets another.
+- **Parties:** the identifier is the global id with scheme DUNS, GLN or LEI, else the federal employer identification number (tax registration `FC`, written as `US:EIN` without dashes). The legal entity carries the legal organization id or the EIN; the trading name of the legal organization is the party name. Every party needs its address with country.
+- **Taxes:** the tax of a taxed line (category `S`) is written with its X12 tax type: `SIT` state sales tax as ST, `LOC` local sales tax as LT, `FET` as FT, `VAT` as VA, `GST` as GS, `OTH` as OT. Further taxes of the line are `TradeLineItem.AdditionalTaxes` with the X12 code as `SchemeName` (e.g. CT county tax) and a rate or amount. Lines without tax (`E`, `O`, `Z`) carry no tax total. The tax category is written with the scheme `X12TaxType`, because the profile names none.
+- **Other:** units are converted from UN/ECE to X12 (piece EA, hour HR, kilogram KG, pound LB, gallon GA and others; other units are written without unit code). Payment means keep their UN/ECE code where the profile's list has it, else ZZ; the account number and the routing number (`Bankleitzahl`, else BIC) form the payee account. Document allowances and charges are written without tax.
+
+The output is checked locally against the UBL 2.3 schemas of OASIS and the code lists of the DBNAlliance schematron (https://github.com/dbnalliance/published-documents). Its list of tax types separates the codes with non-breaking spaces, so the optional `TaxTypeCode` is not written.
 
 ## Writing a UN/EDIFACT INVOIC (EDI)
 

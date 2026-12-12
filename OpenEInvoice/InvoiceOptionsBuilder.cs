@@ -225,4 +225,15 @@ public sealed class InvoiceOptionsBuilder
         _options.PnUa = settings;
         return this;
     } // !UsePnUa()
+
+
+    /// <summary>
+    /// Sets the business process for writing a DBNAlliance invoice or credit note
+    /// </summary>
+    /// <param name="settings">The settings</param>
+    public InvoiceOptionsBuilder UseDbna(DbnaSettings settings)
+    {
+        _options.Dbna = settings;
+        return this;
+    } // !UseDbna()
 }

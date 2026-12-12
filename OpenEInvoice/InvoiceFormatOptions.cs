@@ -70,6 +70,10 @@ public sealed class InvoiceFormatOptions
     /// The tax office and signer for <see cref="ZUGFeRDFormats.PnUa"/>
     /// </summary>
     public PnUaSettings PnUa { get; set; }
+    /// <summary>
+    /// The business process for <see cref="ZUGFeRDFormats.Dbna"/>
+    /// </summary>
+    public DbnaSettings Dbna { get; set; }
 
 
     internal InvoiceFormatOptions Clone()
@@ -86,7 +90,8 @@ public sealed class InvoiceFormatOptions
             Cxml = Cxml,
             FbrDi = FbrDi,
             DteSv = DteSv,
-            PnUa = PnUa
+            PnUa = PnUa,
+            Dbna = Dbna
         };
     } // !Clone()
 }

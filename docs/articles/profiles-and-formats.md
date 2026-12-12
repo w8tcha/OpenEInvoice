@@ -55,6 +55,7 @@
 | FBR Digital Invoicing (Pakistan, JSON) | any (ignored) | `FbrDi` | yes, sale invoices and debit notes | yes, sale invoices and debit notes (specification v1.12); `FbrDiSettings` for the sandbox scenario |
 | DTE (El Salvador, JSON) | any (ignored) | `DteSv` | yes, factura, comprobante de crédito fiscal, notas de crédito and débito | yes, factura (v2), comprobante de crédito fiscal, notas de crédito and débito (v4); `DteSvSettings` for environment, establishment and point of sale |
 | Tax invoice J1201016 (Ukraine, windows-1251) | any (ignored) | `PnUa` | yes, tax invoice | yes, tax invoice incl. non-payer (02) and export (07); `PnUaSettings` for tax office and signer |
+| DBNAlliance Core Invoice and Credit Note (United States, UBL 2.3) | any (ignored) | `Dbna` | yes, invoice and credit note | yes, invoice and credit note with X12 units, payment means and tax types; `DbnaSettings` for the business process |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 
