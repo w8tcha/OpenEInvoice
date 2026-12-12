@@ -37,6 +37,7 @@ Most European formats are national specifications of the European standard EN 16
 | Romania | [RO e-Factura, CIUS-RO](https://www.anaf.ro) | UBL, CII | Required for B2B and B2G | Yes (`CIUSRO`) |
 | Serbia | [SEF, EN 16931 with Serbian rules](https://www.efaktura.gov.rs) | UBL | Required for B2B and B2G | Yes (`SRBDT`) |
 | Slovakia | [Peppol BIS Billing 3.0](https://www.financnasprava.sk) | UBL | B2B e-invoicing being introduced over Peppol; Slovak rules were added in Peppol BIS 3.1.0 (November 2026) | Yes (`Peppol`) |
+| Slovenia | [eSLOG 2.0](https://www.epos.si/eslog), Peppol BIS Billing 3.0 | own XML (EN 16931 with national extensions), UBL | Required for B2G through UJP; B2B e-invoicing announced | eSLOG: Yes, unsigned (`ZUGFeRDFormats.Eslog`); Peppol: Yes (`Peppol`) |
 | Spain | [Facturae](https://www.facturae.gob.es) | own XML | Required for B2G through FACe; B2B e-invoicing announced | Yes (`ZUGFeRDFormats.Facturae`) |
 | Spain | [VERI\*FACTU billing records](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu.html) | own XML, sent to the AEAT | Required for invoicing software (outside the SII, the Basque Country and Navarre), phased in from 2027 | Yes, records of issue (`ZUGFeRDFormats.Verifactu`) |
 | Spain (Basque Country) | [TicketBAI](https://www.euskadi.eus/ticketbai) | own XML, signed with XAdES, sent to the provincial treasury | Required in Araba, Bizkaia and Gipuzkoa for every invoice | Yes, unsigned (`ZUGFeRDFormats.TicketBai`) |
@@ -941,3 +942,31 @@ The file is written without the XAdES signature that the schema requires: sign i
 - **Reading:** the lines take the category of the breakdown group that matches their rate, or for lines without tax the untaxed group whose base they fit.
 
 The equivalence surcharge, substitutive corrective invoices, invoices issued by third parties and several recipients are not written. The output is checked against the official schema ticketBaiV1-2-2.xsd (https://www.batuz.eus/fitxategiak/batuz/ticketbai/ticketBaiV1-2-2.xsd), which reports only the missing signature, and the official example invoices are read and rewritten to the same values.
+
+## Writing an eSLOG 2.0 invoice (Slovenia)
+
+eSLOG 2.0 is the Slovenian e-invoice of the Chamber of Commerce (GZS): the EN 16931 invoice in an XML form of the EDIFACT message INVOIC D.01B, extended by a few national fields. It is prescribed for invoices to the public sector, which are received by the UJP. OpenEInvoice writes and reads eSLOG 2.0 (`urn:eslog:2.00`, version of August 2020); `InvoiceDescriptor.Load()` recognises it automatically. The invoice is built as for the other EN 16931 formats, with totals and VAT breakdown:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("2026-1", DateTime.Today, CurrencyCodes.EUR);
+desc.SetSeller("Prodajalec d.o.o.", "1000", "Ljubljana", "Dunajska 1", CountryCodes.SI);
+desc.AddSellerTaxRegistration("SI12345678", TaxRegistrationSchemeID.VA);
+desc.AddCreditorFinancialAccount("SI56 1910 0000 0123 438", "BAKOSI2X");
+desc.SetBuyer("Kupec d.d.", "2000", "Maribor", "Glavni trg 2", CountryCodes.SI);
+desc.AddBuyerTaxRegistration("87654321", TaxRegistrationSchemeID.FC);                            // the tax number (davčna številka)
+desc.AddTradePaymentTerms("Plačilo v 30 dneh", DateTime.Today.AddDays(30));
+desc.AddTradeLineItem("1", "Svetovanje", netUnitPrice: 100m, unitCode: QuantityCodes.HUR, billedQuantity: 2m, lineTotalAmount: 200m,
+    taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 22m);
+desc.AddApplicableTradeTax(200m, 22m, 44m, TaxTypes.VAT, TaxCategoryCodes.S);
+desc.SetTotals(lineTotalAmount: 200m, taxBasisAmount: 200m, taxTotalAmount: 44m, grandTotalAmount: 244m, duePayableAmount: 244m);
+desc.Save("eslog.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Eslog);
+```
+
+The file is written without the XAdES signature that the public sector expects: sign it with the certificate of the issuer. The sending through the UJP or an exchange service is not part of OpenEInvoice. The mapping:
+
+- **Header:** invoice number in UNH and BGM, type 380, 381, 386 or 325, the dates 137 (issue), 35 (delivery) and 167/168 (billing period), notes (GEN), payment terms (AAB) and the specification identifier `urn:cen.eu:en16931:2017`. The national payment method (PAI, NBT-041) is 0 (to be paid), 1 for a direct debit or 2 when the invoice is fully prepaid.
+- **Parties:** buyer (BY), seller (SE), payee (PE), deliver-to (DP) and tax representative (LC) with address, global and legal identifier, contact and the seller's account (FII RB). The VAT number is written as VA, and the tax number (FC registration, or the VAT number) as AHP; for a Slovenian buyer the tax number (NBT-013) is mandatory. The buyer reference, SEPA mandate and creditor identifier are references of the buyer.
+- **Lines, allowances and charges:** each line has its net amount (203), the amount including VAT (38, NBT-031), the net and gross price, the VAT category and rate with base and VAT amount, and its allowances and charges; document level allowances and charges carry their VAT category.
+- **Totals:** the totals 79, 259, 260, 389, 176, 388, 113, 366 and 9, and per VAT breakdown the base (125) and amount (124); exemption reasons are written as AGM texts.
+
+The national fields for fiscal verification, the payment purpose code, the reverse charge under article 76a and the VAT in accounting currency are not written. The output is checked against the official schema eSLOG20_INVOIC_v200.xsd (https://epos.si/assets/docs/e-SLOG-2.0-08-2020-EN.zip), and the official example invoices are read and rewritten to the same values.

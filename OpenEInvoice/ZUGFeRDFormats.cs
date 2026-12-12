@@ -195,5 +195,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// TicketBAI invoice of the Basque provinces (Araba, Bizkaia, Gipuzkoa), version 1.2, without the XAdES signature; needs InvoiceFormatOptions.TicketBai
     /// </summary>
-    TicketBai
+    TicketBai,
+
+    /// <summary>
+    /// Slovenian e-invoice eSLOG 2.0 (INVOIC, urn:eslog:2.00) of GZS, without signature
+    /// </summary>
+    Eslog
 }
