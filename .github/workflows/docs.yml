@@ -24,7 +24,7 @@ jobs:
           fetch-depth: 0 # docfx uses the git history for "view source" links
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
 
