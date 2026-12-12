@@ -170,4 +170,15 @@ public sealed class InvoiceOptionsBuilder
         _options.Siat = settings;
         return this;
     } // !UseSiat()
+
+
+    /// <summary>
+    /// Sets the interchange envelope (sender, recipient, control reference) for writing a UN/EDIFACT INVOIC
+    /// </summary>
+    /// <param name="settings">The settings</param>
+    public InvoiceOptionsBuilder UseEdifact(EdifactSettings settings)
+    {
+        _options.Edifact = settings;
+        return this;
+    } // !UseEdifact()
 }

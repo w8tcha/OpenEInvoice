@@ -95,6 +95,10 @@ Most European formats are national specifications of the European standard EN 16
 
 In Italy, Poland, Saudi Arabia, India, Egypt, Jordan, Tunisia, Turkey and most of Latin America, an invoice is only valid after a government platform has accepted it, and many formats have to be signed or carry a QR code. OpenEInvoice creates and reads the invoice XML; signing and sending it to the platform is left to your application or service provider.
 
+## EDI between trading partners
+
+Independent of the country, many retailers, carmakers and their suppliers exchange invoices as UN/EDIFACT INVOIC messages (EDIFACT D.96A or its GS1 subset EANCOM). OpenEInvoice writes and reads them as `ZUGFeRDFormats.Edifact`, see [Writing a UN/EDIFACT INVOIC](#writing-a-unedifact-invoic-edi). ANSI X12 (810), the EDI standard of North America, is not supported, because its specification is not freely available.
+
 ## Writing a Peppol invoice
 
 ```csharp
@@ -1111,3 +1115,28 @@ The signature of the electronic invoice, the codes of the SIN (CUIS, CUFD, the c
 - **Payment:** cash (1), card with its masked number (2), cheque (3), bank transfer (7), else other (5).
 
 On reading, the net prices and amounts are calculated back from the prices including IVA, which are kept for writing the invoice again unchanged. The output is checked against the official schemas of the SIN (https://siatinfo.impuestos.gob.bo, factura compra-venta) except for the signature, the CUF against the example of the SIN, and the official sample invoices are read and written back with the same amounts. Not supported: the other document sectors, the notas de crédito-débito and foreign currencies.
+
+## Writing a UN/EDIFACT INVOIC (EDI)
+
+Many retailers, carmakers and their suppliers exchange invoices by EDI rather than as e-invoices of a country: UN/EDIFACT INVOIC messages, most often of directory D.96A and its GS1 subset EANCOM. OpenEInvoice writes the INVOIC message of directory D.96A (syntax UNOC, version 3, ISO 8859-1) in an interchange and reads the first INVOIC message of an interchange, also EANCOM and other directories. Version and profile are ignored for this format; the interchange header comes from the options:
+
+```csharp
+var options = InvoiceOptionsBuilder.Create().UseEdifact(new EdifactSettings
+{
+    SenderId = "4000001123452", SenderQualifier = "14",        // default: the GLN of the seller
+    RecipientId = "4000001987658", RecipientQualifier = "14",  // default: the GLN of the buyer
+    ControlReference = "4711",                                 // default: the invoice number
+    Test = false
+}).Build();
+desc.Save("invoice.edi", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Edifact, options);
+```
+
+The mapping:
+
+- **Header:** document type in BGM (380, 381, 383, 384, 386, 389 and the others of the invoice types), invoice date (DTM 137), delivery date (DTM 35), billing period (DTM 263), notes (FTX with the subject code, else AAI), payment terms text (FTX AAB).
+- **References:** order (RFF ON), seller order (VN), buyer reference (CR), contract (CT), despatch advice (AAK), preceding invoices (IV) and payment reference (PQ), each with its date in DTM 171.
+- **Parties:** seller (NAD SU), buyer (BY), ship-to (DP), invoicee (IV) and payee (PE) with GLN (agency 9) or ID, name, address and country; VAT and tax numbers (RFF VA, FC), legal registration (XA), contact (CTA, COM) and the bank account of the seller (FII RB with IBAN and BIC).
+- **Lines:** GTIN (LIN, EN), seller and buyer item numbers (PIA SA, IN), name (IMD), quantity and unit (QTY 47), line amount (MOA 203), net and gross price (PRI AAA, AAB) with the basis quantity, order line (RFF ON), VAT (TAX 7) and allowances and charges (ALC with PCD and MOA).
+- **Totals:** line total (MOA 79), allowances (260), charges (259), taxable amount (125), VAT (176), invoice amount (77), prepaid (113), rounding (165) and the amount due (9), and the VAT breakdown (TAX 7 with MOA 125 and 124).
+
+Codes are written as the library has them. D.96A is older than EN 16931, so its code lists lack a few codes; reverse charge (`AE`), for example, is written as AE, while B (transferred VAT) of D.96A is read as AE. Your trading partners usually prescribe a subset (a message implementation guideline) with their own rules on which segments to send; check the output against it. The writer releases the separators with `?` and replaces characters outside of ISO 8859-1 with a space. The output was checked by writing and reading it again; sample INVOIC interchanges of suppliers (EANCOM, D.96A) are read with their parties, lines, line charges and totals. Not supported: other messages (ORDERS, DESADV), several messages in one interchange on reading, the structured addresses and dates of other directories, and the transfer by AS2 or VAN.

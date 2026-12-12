@@ -220,5 +220,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Bolivian SIAT factura compra-venta of the SIN, electronic (without signature) or computerised; needs InvoiceFormatOptions.Siat. Written independently of version and profile.
     /// </summary>
-    Siat
+    Siat,
+
+    /// <summary>
+    /// UN/EDIFACT INVOIC D.96A, the classic EDI invoice (also credit and debit notes); the envelope can be set with InvoiceFormatOptions.Edifact. Written independently of version and profile.
+    /// </summary>
+    Edifact
 }

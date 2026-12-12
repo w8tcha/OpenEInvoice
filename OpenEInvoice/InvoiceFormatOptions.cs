@@ -50,6 +50,10 @@ public sealed class InvoiceFormatOptions
     /// The CUFD, the point of sale and the legend for <see cref="ZUGFeRDFormats.Siat"/>
     /// </summary>
     public SiatSettings Siat { get; set; }
+    /// <summary>
+    /// The interchange envelope for <see cref="ZUGFeRDFormats.Edifact"/>
+    /// </summary>
+    public EdifactSettings Edifact { get; set; }
 
 
     internal InvoiceFormatOptions Clone()
@@ -61,7 +65,8 @@ public sealed class InvoiceFormatOptions
             AutomaticallyCleanInvalidCharacters = AutomaticallyCleanInvalidCharacters,
             Verifactu = Verifactu,
             TicketBai = TicketBai,
-            Siat = Siat
+            Siat = Siat,
+            Edifact = Edifact
         };
     } // !Clone()
 }
