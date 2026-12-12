@@ -99,12 +99,12 @@ public class PintTests : TestBase
         var desc = _CreateInvoice(Profile.PintJP);
         desc.BuyerElectronicAddress = null;
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, "ibr-080");
+        Assert.Contains("ibr-080", ex.Message);
 
         desc = _CreateInvoice(Profile.PintJP);
         desc.SellerElectronicAddress = null;
         ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, "ibr-081");
+        Assert.Contains("ibr-081", ex.Message);
     } // !TestElectronicAddressesAreRequired()
 
 
@@ -181,7 +181,7 @@ public class PintTests : TestBase
         var desc = _CreateGstInvoice(Profile.PintSG, TaxCategoryCodes.SR);
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, "BR-108-GST-SG");
+        Assert.Contains("BR-108-GST-SG", ex.Message);
     } // !TestSingaporeGstNeedsUuid()
 
 
@@ -193,7 +193,7 @@ public class PintTests : TestBase
         desc.SellerTaxRegistration.RemoveAll(r => r.SchemeID == TaxRegistrationSchemeID.VA);
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, "BR-105-GST-SG");
+        Assert.Contains("BR-105-GST-SG", ex.Message);
     } // !TestSingaporeGstNeedsSellerGstIdentifier()
 
 
@@ -275,7 +275,7 @@ public class PintTests : TestBase
         desc.TransactionTypeCode = transactionTypeCode;
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, rule);
+        Assert.Contains(rule, ex.Message);
     } // !TestUaeTransactionTypeIsRequired()
 
 
@@ -286,7 +286,7 @@ public class PintTests : TestBase
         desc.UniversallyUniqueIdentifier = null;
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, "ibr-193-ae");
+        Assert.Contains("ibr-193-ae", ex.Message);
     } // !TestUaeUuidIsRequired()
 
 

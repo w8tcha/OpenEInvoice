@@ -128,7 +128,7 @@ public class PeppolTests : TestBase
         var desc = InvoiceProvider.CreateInvoice();
 
         var ex = Assert.ThrowsExactly<UnsupportedException>(() => desc.Save(new MemoryStream(), ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.UBL));
-        StringAssert.Contains(ex.Message, nameof(Profile.Peppol));
+        Assert.Contains(nameof(Profile.Peppol), ex.Message);
     } // !TestUblWithOtherProfileIsNotSupported()
 
 
@@ -140,7 +140,7 @@ public class PeppolTests : TestBase
         desc.OrderNo = null;
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, "PEPPOL-EN16931-R003");
+        Assert.Contains("PEPPOL-EN16931-R003", ex.Message);
 
         desc.OrderNo = "PO-4711";
         _SaveAsUbl(desc); // the purchase order reference is enough
@@ -152,11 +152,11 @@ public class PeppolTests : TestBase
     {
         var desc = _CreatePeppolInvoice();
         desc.BuyerElectronicAddress = null;
-        StringAssert.Contains(Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc)).Message, "PEPPOL-EN16931-R010");
+        Assert.Contains("PEPPOL-EN16931-R010", Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc)).Message);
 
         desc = _CreatePeppolInvoice();
         desc.SellerElectronicAddress = null;
-        StringAssert.Contains(Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc)).Message, "PEPPOL-EN16931-R020");
+        Assert.Contains("PEPPOL-EN16931-R020", Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc)).Message);
     } // !TestElectronicAddressesAreRequired()
 
 
@@ -168,7 +168,7 @@ public class PeppolTests : TestBase
         _SaveAsUbl(desc); // seller and buyer of the test invoice are German
 
         desc.Buyer.Country = CountryCodes.NL;
-        StringAssert.Contains(Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc)).Message, "PEPPOL-EN16931-R002");
+        Assert.Contains("PEPPOL-EN16931-R002", Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc)).Message);
     } // !TestSeveralNotesOnlyBetweenGermanParties()
 
 
@@ -178,7 +178,7 @@ public class PeppolTests : TestBase
         var desc = _CreatePeppolInvoice();
         desc.SetPaymentMeans(PaymentMeansTypeCodes.SEPADirectDebit, "Lastschrift");
 
-        StringAssert.Contains(Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc)).Message, "PEPPOL-EN16931-R061");
+        Assert.Contains("PEPPOL-EN16931-R061", Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc)).Message);
 
         desc.SetPaymentMeansSepaDirectDebit("DE98ZZZ09999999999", "REF-1");
         _SaveAsUbl(desc);

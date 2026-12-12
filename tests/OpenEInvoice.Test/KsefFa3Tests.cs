@@ -176,7 +176,7 @@ public class KsefFa3Tests : TestBase
         desc.AddSellerTaxRegistration("DE123456789", TaxRegistrationSchemeID.VA);
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _Save(desc));
-        StringAssert.Contains(ex.Message, "NIP");
+        Assert.Contains("NIP", ex.Message);
     } // !TestRejectsSellerWithoutNip()
 
 
@@ -187,7 +187,7 @@ public class KsefFa3Tests : TestBase
         desc.GetTradeLineItems()[0].TaxPercent = 19m;
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _Save(desc));
-        StringAssert.Contains(ex.Message, "19");
+        Assert.Contains("19", ex.Message);
     } // !TestRejectsUnknownPolishRate()
 
 
@@ -198,7 +198,7 @@ public class KsefFa3Tests : TestBase
         desc.Type = InvoiceType.CreditNote;
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _Save(desc));
-        StringAssert.Contains(ex.Message, "DaneFaKorygowanej");
+        Assert.Contains("DaneFaKorygowanej", ex.Message);
     } // !TestCorrectionNeedsCorrectedInvoice()
 
 

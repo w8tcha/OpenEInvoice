@@ -61,7 +61,7 @@ public class InvoiceDescriptorHtmlRendererTests
 
     private static int _Count(string html, string value)
     {
-        return Regex.Matches(html, Regex.Escape(value)).Count;
+        return Regex.Count(html, Regex.Escape(value));
     } // !_Count()
 
 
@@ -70,35 +70,35 @@ public class InvoiceDescriptorHtmlRendererTests
     {
         var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(_CreateInvoice());
 
-        StringAssert.StartsWith(html.TrimStart('﻿'), "<!doctype html>");
-        StringAssert.Contains(html, "<title>Invoice RE-2024-001</title>");
-        StringAssert.Contains(html, "<h1>Invoice RE-2024-001, 2024-03-05</h1>");
+        Assert.StartsWith("<!doctype html>", html.TrimStart('﻿'));
+        Assert.Contains("<title>Invoice RE-2024-001</title>", html);
+        Assert.Contains("<h1>Invoice RE-2024-001, 2024-03-05</h1>", html);
 
-        StringAssert.Contains(html, "Kunden AG");
-        StringAssert.Contains(html, "69876 Frankfurt");
-        StringAssert.Contains(html, "Lieferant GmbH");
-        StringAssert.Contains(html, "80333 Muenchen");
+        Assert.Contains("Kunden AG", html);
+        Assert.Contains("69876 Frankfurt", html);
+        Assert.Contains("Lieferant GmbH", html);
+        Assert.Contains("80333 Muenchen", html);
 
         // one table row per line item in the item table, one per tax in the tax table
         Assert.AreEqual(2 + 1 + 2 + 1, _Count(html, "<tr>"));
-        StringAssert.Contains(html, "Trennblaetter A4");
-        StringAssert.Contains(html, "TB100A4");
-        StringAssert.Contains(html, "Buyer assigned id: B-7");
-        StringAssert.Contains(html, "11.00");
-        StringAssert.Contains(html, "9.90");
-        StringAssert.Contains(html, "198.00");
-        StringAssert.Contains(html, "Joghurt Banane");
+        Assert.Contains("Trennblaetter A4", html);
+        Assert.Contains("TB100A4", html);
+        Assert.Contains("Buyer assigned id: B-7", html);
+        Assert.Contains("11.00", html);
+        Assert.Contains("9.90", html);
+        Assert.Contains("198.00", html);
+        Assert.Contains("Joghurt Banane", html);
 
-        StringAssert.Contains(html, "<b>37.62</b>");
-        StringAssert.Contains(html, "<b>19.25</b>");
+        Assert.Contains("<b>37.62</b>", html);
+        Assert.Contains("<b>19.25</b>", html);
 
-        StringAssert.Contains(html, "<dd>473.00</dd>");
-        StringAssert.Contains(html, "<dd>56.87</dd>");
-        StringAssert.Contains(html, "<dd>1,529.87</dd>");
-        StringAssert.Contains(html, "Due Payable");
+        Assert.Contains("<dd>473.00</dd>", html);
+        Assert.Contains("<dd>56.87</dd>", html);
+        Assert.Contains("<dd>1,529.87</dd>", html);
+        Assert.Contains("Due Payable", html);
         Assert.DoesNotContain("Prepaid Amount", html);
 
-        StringAssert.Contains(html, "<p>Rechnung gemaess Bestellung</p>");
+        Assert.Contains("<p>Rechnung gemaess Bestellung</p>", html);
     } // !RendersHeaderPartiesItemsTaxesTotalsAndNotes()
 
 
@@ -111,8 +111,8 @@ public class InvoiceDescriptorHtmlRendererTests
 
         var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(_CreateInvoice());
 
-        StringAssert.Contains(html, "<dd>1,529.87</dd>");
-        StringAssert.Contains(html, "<h1>Invoice RE-2024-001, 2024-03-05</h1>");
+        Assert.Contains("<dd>1,529.87</dd>", html);
+        Assert.Contains("<h1>Invoice RE-2024-001, 2024-03-05</h1>", html);
     } // !AmountsDoNotDependOnCurrentCulture()
 
 
@@ -126,9 +126,9 @@ public class InvoiceDescriptorHtmlRendererTests
         var with = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
 
         Assert.DoesNotContain("Delivery Note", without);
-        StringAssert.Contains(with, "Delivery Note");
-        StringAssert.Contains(with, "No: LS-4711");
-        StringAssert.Contains(with, "Date: 2024-03-01");
+        Assert.Contains("Delivery Note", with);
+        Assert.Contains("No: LS-4711", with);
+        Assert.Contains("Date: 2024-03-01", with);
     } // !DeliveryNoteIsOnlyRenderedIfPresent()
 
 
@@ -140,8 +140,8 @@ public class InvoiceDescriptorHtmlRendererTests
 
         var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
 
-        StringAssert.Contains(html, "<dt>Prepaid Amount</dt>");
-        StringAssert.Contains(html, "<dd>500.00</dd>");
+        Assert.Contains("<dt>Prepaid Amount</dt>", html);
+        Assert.Contains("<dd>500.00</dd>", html);
     } // !PrepaidAmountIsRenderedIfPresent()
 
 
@@ -152,9 +152,9 @@ public class InvoiceDescriptorHtmlRendererTests
 
         var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
 
-        StringAssert.Contains(html, "<h1>Invoice MIN-1, 2024-01-01</h1>");
+        Assert.Contains("<h1>Invoice MIN-1, 2024-01-01</h1>", html);
         Assert.AreEqual(0, _Count(html, "<tr>") - 2, "only the two table header rows are expected");
-        StringAssert.EndsWith(html.TrimEnd(), "</html>");
+        Assert.EndsWith("</html>", html.TrimEnd());
     } // !MinimalInvoiceRendersWithoutPartiesItemsAndTotals()
 
 
@@ -176,10 +176,10 @@ public class InvoiceDescriptorHtmlRendererTests
         var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
 
         Assert.DoesNotContain("<script>", html);
-        StringAssert.Contains(html, "Seller &amp; Sons");
+        Assert.Contains("Seller &amp; Sons", html);
         foreach (var prefix in new[] { "No", "Buyer", "PC", "City", "Street", "ShipTo", "ShipFrom", "DN", "Item", "Desc", "SID", "BID", "GID", "Note" })
         {
-            StringAssert.Contains(html, $"{prefix} &lt;script&gt;alert(1)&lt;/script&gt;");
+            Assert.Contains($"{prefix} &lt;script&gt;alert(1)&lt;/script&gt;", html);
         }
     } // !InvoiceTextIsHtmlEscaped()
 
@@ -194,8 +194,8 @@ public class InvoiceDescriptorHtmlRendererTests
 
         var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
 
-        StringAssert.Contains(html, "HS 8471: Computers");
-        StringAssert.Contains(html, "ZZZ X-1: Custom");
+        Assert.Contains("HS 8471: Computers", html);
+        Assert.Contains("ZZZ X-1: Custom", html);
         Assert.DoesNotContain("DesignatedProductClassification", html);
     } // !ProductClassificationsShowCodeAndName()
 
@@ -210,7 +210,7 @@ public class InvoiceDescriptorHtmlRendererTests
 
         var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
 
-        StringAssert.Contains(html, "<small>EAN: 4012345001235</small>");
+        Assert.Contains("<small>EAN: 4012345001235</small>", html);
         Assert.DoesNotContain("<small>: </small>", html);
         Assert.DoesNotContain("<small></small>", html);
         Assert.DoesNotContain("Buyer assigned id", html);
@@ -225,8 +225,8 @@ public class InvoiceDescriptorHtmlRendererTests
 
         var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(desc);
 
-        StringAssert.Contains(html, $"Invoice {desc.InvoiceNo}");
-        StringAssert.Contains(html, desc.GetTradeLineItems()[0].SellerAssignedID);
-        StringAssert.Contains(html, "1,021.91");
+        Assert.Contains($"Invoice {desc.InvoiceNo}", html);
+        Assert.Contains(desc.GetTradeLineItems()[0].SellerAssignedID, html);
+        Assert.Contains("1,021.91", html);
     } // !RendersDemoInvoiceFile()
 }

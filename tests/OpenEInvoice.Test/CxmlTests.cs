@@ -34,7 +34,7 @@ public class CxmlTests : TestBase
         var data = _Save(_CreateInvoice(), _Settings());
         var doc = _Document(data);
 
-        StringAssert.Contains(Encoding.UTF8.GetString(data), "<!DOCTYPE cXML SYSTEM \"http://xml.cxml.org/schemas/cXML/1.2.069/InvoiceDetail.dtd\">");
+        Assert.Contains("<!DOCTYPE cXML SYSTEM \"http://xml.cxml.org/schemas/cXML/1.2.069/InvoiceDetail.dtd\">", Encoding.UTF8.GetString(data));
         Assert.AreEqual("1@test", _Value(doc, "/cXML/@payloadID"));
         Assert.AreEqual("2026-12-01T10:30:00+01:00", _Value(doc, "/cXML/@timestamp"));
         Assert.AreEqual("AN01000000001", _Value(doc, "/cXML/Header/From/Credential[@domain='NetworkId']/Identity"));
@@ -295,7 +295,7 @@ public class CxmlTests : TestBase
         Assert.AreEqual("4000001987658", _Value(doc, "/cXML/Header/To/Credential/Identity"));
         Assert.AreEqual("4000001123452", _Value(doc, "/cXML/Header/Sender/Credential/Identity"));
         Assert.AreEqual("test", _Value(doc, "/cXML/Request/@deploymentMode"));
-        StringAssert.EndsWith(_Value(doc, "/cXML/@payloadID"), "@openeinvoice");
+        Assert.EndsWith("@openeinvoice", _Value(doc, "/cXML/@payloadID"));
     } // !TestHeaderDefaultsWithoutSettings()
 
 

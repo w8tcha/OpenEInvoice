@@ -180,7 +180,7 @@ public class DteSvTests : TestBase
     {
         using var stream = new MemoryStream();
         var exception = Assert.ThrowsExactly<MissingDataException>(() => desc.Save(stream, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.DteSv));
-        StringAssert.Contains(exception.Message, expected);
+        Assert.Contains(expected, exception.Message);
     } // !_AssertRejected()
 
 

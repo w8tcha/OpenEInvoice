@@ -64,7 +64,7 @@ public class RulePackStoreTests
             var validator = new EInvoiceValidator(store);
             var xml = _MinimumInvoice();
             var ex = Assert.ThrowsExactly<RulePackException>(() => validator.Validate(new MemoryStream(Encoding.UTF8.GetBytes(xml))));
-            StringAssert.Contains(ex.Message, "FACTUR-X_MINIMUM.xslt");
+            Assert.Contains("FACTUR-X_MINIMUM.xslt", ex.Message);
         }
         finally
         {
@@ -79,7 +79,7 @@ public class RulePackStoreTests
         var validator = new EInvoiceValidator(store);
         var ex = Assert.ThrowsExactly<RulePackException>(() => validator.Validate(new MemoryStream(Encoding.UTF8.GetBytes(_MinimumInvoice()))));
         Assert.AreEqual(RulePackId.FacturX, ex.Pack);
-        StringAssert.Contains(ex.Message, "Import");
+        Assert.Contains("Import", ex.Message);
     }
 
     [TestMethod]
@@ -87,7 +87,7 @@ public class RulePackStoreTests
     {
         var store = new RulePackStore(Path.Combine(Path.GetTempPath(), "OpenEInvoice.Validator.Test", "wrong-" + Guid.NewGuid().ToString("N")));
         var ex = Assert.ThrowsExactly<RulePackException>(() => store.Import(RulePackId.FacturX, Path.Combine(TestSetup.RepositoryRoot, "documentation", "zugferd20")));
-        StringAssert.Contains(ex.Message, "incomplete");
+        Assert.Contains("incomplete", ex.Message);
         Assert.IsFalse(Directory.Exists(store.Directory) && Directory.EnumerateFileSystemEntries(store.Directory).Any());
     }
 

@@ -162,7 +162,7 @@ public class IsdocTests : TestBase
         desc.Type = InvoiceType.CreditNote;
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _Save(desc));
-        StringAssert.Contains(ex.Message, "OriginalDocumentReference");
+        Assert.Contains("OriginalDocumentReference", ex.Message);
     } // !TestCreditNoteRequiresOriginal()
 
 

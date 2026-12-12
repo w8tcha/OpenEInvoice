@@ -94,7 +94,7 @@ public class PdfAValidatorTests
         Assert.AreEqual("EXTENDED", report.InvoiceConformanceLevel);
         var error = report.Errors.Single();
         Assert.AreEqual("FX-XMP-CONFORMANCE", error.RuleId);
-        StringAssert.Contains(error.Message, "urn:cen.eu:en16931:2017");
+        Assert.Contains("urn:cen.eu:en16931:2017", error.Message);
     }
 
     [TestMethod]
@@ -103,7 +103,7 @@ public class PdfAValidatorTests
         var report = await _BuiltInOnly.ValidateAsync(_PdfTestFile("not-embedded.pdf"));
         var fonts = report.Errors.Where(e => e.RuleId == "PDFA-FONT").ToList();
         Assert.IsNotEmpty(fonts, string.Join(Environment.NewLine, report.Findings));
-        StringAssert.Contains(fonts[0].Message, "is not embedded");
+        Assert.Contains("is not embedded", fonts[0].Message);
     }
 
     [TestMethod]
@@ -155,9 +155,9 @@ public class PdfAValidatorTests
         Assert.AreEqual(ValidationStatus.Invalid, report.Status);
         var finding = report.Errors.Single(f => f.Step == "veraPDF");
         Assert.AreEqual("6.2.11.4.1-1", finding.RuleId);
-        StringAssert.Contains(finding.Message, "ISO 19005-3:2012 6.2.11.4.1");
-        StringAssert.Contains(finding.Message, "font programs");
-        StringAssert.Contains(finding.Message, "(2 occurrences)");
+        Assert.Contains("ISO 19005-3:2012 6.2.11.4.1", finding.Message);
+        Assert.Contains("font programs", finding.Message);
+        Assert.Contains("(2 occurrences)", finding.Message);
         Assert.AreEqual("root/document[0]/pages[0](3 0 obj PDPage)/contentStream[0]/operators[2]/font[0](Arial)", finding.Location);
         Assert.AreEqual("fontFile_size == 1", finding.Test);
     }

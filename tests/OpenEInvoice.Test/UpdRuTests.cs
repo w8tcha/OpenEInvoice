@@ -117,7 +117,7 @@ public class UpdRuTests : TestBase
         var other = file.SelectSingleNode("Документ/СвСчФакт/СвПокуп/ИдСв/СвИнНеУч")!;
         Assert.AreEqual("398", _Attribute(other, "КодСтр"));
         Assert.AreEqual("Казахстан", _Attribute(other, "НаимСтран"));
-        StringAssert.StartsWith(_Attribute(file, "ИдФайл"), "ON_NSCHFDOPPR_0_7712345678771201001_");
+        Assert.StartsWith("ON_NSCHFDOPPR_0_7712345678771201001_", _Attribute(file, "ИдФайл"));
     } // !TestEntrepreneurAndForeignBuyer()
 
 
@@ -177,7 +177,7 @@ public class UpdRuTests : TestBase
     {
         using var stream = new MemoryStream();
         var exception = Assert.ThrowsExactly<MissingDataException>(() => desc.Save(stream, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.UpdRu, _Options));
-        StringAssert.Contains(exception.Message, expected);
+        Assert.Contains(expected, exception.Message);
     } // !_AssertRejected()
 
 

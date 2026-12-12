@@ -157,9 +157,9 @@ public class ReviewFixLegacyWriterTests : TestBase
         Assert.IsNull(doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:ApplicableTradePaymentPenaltyTerms", nsmgr));
         var description = doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:Description", nsmgr)?.InnerText;
         Assert.IsNotNull(description);
-        StringAssert.Contains(description, "3% Skonto");
-        StringAssert.Contains(description, "#VERZUG#TAGE=30#PROZENT=5.00#");
-        StringAssert.Contains(description, "30 Tage netto");
+        Assert.Contains("3% Skonto", description);
+        Assert.Contains("#VERZUG#TAGE=30#PROZENT=5.00#", description);
+        Assert.Contains("30 Tage netto", description);
         Assert.AreEqual("20180315", doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:DueDateDateTime/udt:DateTimeString", nsmgr)?.InnerText);
     } // !TestVersion20ComfortTypedPaymentTerms()
 

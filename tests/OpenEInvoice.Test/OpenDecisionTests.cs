@@ -171,7 +171,7 @@ public class OpenDecisionTests : TestBase
     public void TestUnsupportedProfileMessageNamesVersion()
     {
         var ex = Assert.ThrowsExactly<UnsupportedException>(() => Profile.Unknown.EnumToString(ZUGFeRDVersion.Version23));
-        StringAssert.Contains(ex.Message, "2.3");
+        Assert.Contains("2.3", ex.Message);
     } // !TestUnsupportedProfileMessageNamesVersion()
 
 

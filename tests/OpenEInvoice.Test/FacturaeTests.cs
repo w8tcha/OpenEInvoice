@@ -185,7 +185,7 @@ public class FacturaeTests : TestBase
         desc.BuyerTaxRegistration.Clear();
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _Save(desc));
-        StringAssert.Contains(ex.Message, "TaxIdentificationNumber");
+        Assert.Contains("TaxIdentificationNumber", ex.Message);
     } // !TestRequiresBuyerTaxID()
 
 
@@ -196,7 +196,7 @@ public class FacturaeTests : TestBase
         desc.Type = InvoiceType.CreditNote;
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _Save(desc));
-        StringAssert.Contains(ex.Message, "Corrective");
+        Assert.Contains("Corrective", ex.Message);
     } // !TestCreditNoteRequiresCorrectedInvoice()
 
 

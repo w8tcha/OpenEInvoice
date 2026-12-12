@@ -147,7 +147,7 @@ public class EbInterfaceTests : TestBase
         desc.Type = InvoiceType.Correction;
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _Save(desc));
-        StringAssert.Contains(ex.Message, "ebInterface supports");
+        Assert.Contains("ebInterface supports", ex.Message);
     } // !TestRejectsUnsupportedType()
 
 

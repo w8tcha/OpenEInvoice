@@ -153,7 +153,7 @@ public sealed class PdfSaveStructureTests : TestBase
         Assert.IsNotNull(parameters);
         Assert.AreEqual(embeddedBytes.Length, parameters.Elements.GetInteger("/Size"));
         var expectedChecksum = Convert.ToHexString(MD5.HashData(embeddedBytes));
-        StringAssert.Contains(parameters.Elements["/CheckSum"]!.ToString()!.ToUpperInvariant(), expectedChecksum);
+        Assert.Contains(expectedChecksum, parameters.Elements["/CheckSum"]!.ToString()!.ToUpperInvariant());
 
         // --- name tree: the same file specification is listed as embedded file ---
         var names = document.Internals.Catalog.Elements.GetDictionary("/Names")?.Elements.GetDictionary("/EmbeddedFiles")?.Elements.GetArray("/Names");
@@ -185,8 +185,8 @@ public sealed class PdfSaveStructureTests : TestBase
         Assert.AreEqual("/XML", metadata.Elements.GetName("/Subtype"));
         Assert.IsFalse(metadata.Elements.ContainsKey("/Filter"));
         var xmpText = System.Text.Encoding.UTF8.GetString(metadata.Stream.Value);
-        StringAssert.StartsWith(xmpText, "<?xpacket begin=");
-        StringAssert.EndsWith(xmpText.TrimEnd(), "<?xpacket end=\"w\"?>");
+        Assert.StartsWith("<?xpacket begin=", xmpText);
+        Assert.EndsWith("<?xpacket end=\"w\"?>", xmpText.TrimEnd());
 
         // sRGB output intent
         var outputIntents = catalog.GetArray("/OutputIntents");

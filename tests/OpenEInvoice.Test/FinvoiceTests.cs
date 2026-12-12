@@ -107,10 +107,10 @@ public class FinvoiceTests : TestBase
         var data = _SaveBytes(desc);
 
         var head = System.Text.Encoding.ASCII.GetString(data, 0, 60);
-        StringAssert.StartsWith(head, "<?xml version=\"1.0\" encoding=\"ISO-8859-15\"?>");
+        Assert.StartsWith("<?xml version=\"1.0\" encoding=\"ISO-8859-15\"?>", head);
         CollectionAssert.Contains(data, (byte)0xA4); // €
         CollectionAssert.Contains(data, (byte)0xA6); // Š
-        StringAssert.Contains(System.Text.Encoding.ASCII.GetString(data), "&#x2013;"); // en dash is not part of ISO-8859-15
+        Assert.Contains("&#x2013;", System.Text.Encoding.ASCII.GetString(data)); // en dash is not part of ISO-8859-15
         Assert.AreEqual("Hinta 5 € – kiitos tilauksesta, Šibenik", InvoiceDescriptor.Load(new MemoryStream(data)).Notes[0].Content);
     } // !TestEncodingIsIso885915()
 
@@ -215,12 +215,12 @@ public class FinvoiceTests : TestBase
         var desc = _CreateFinnishInvoice();
         desc.CreditorBankAccounts.Clear();
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _Save(desc));
-        StringAssert.Contains(ex.Message, "EpiAccountID");
+        Assert.Contains("EpiAccountID", ex.Message);
 
         desc = _CreateFinnishInvoice();
         desc.InvoiceNo = "LASKU-2026-0000000042";
         ex = Assert.ThrowsExactly<MissingDataException>(() => _Save(desc));
-        StringAssert.Contains(ex.Message, "20 characters");
+        Assert.Contains("20 characters", ex.Message);
     } // !TestRejectsMissingBankAccountAndLongInvoiceNumber()
 
 

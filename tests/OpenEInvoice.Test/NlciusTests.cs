@@ -79,7 +79,7 @@ public class NlciusTests : TestBase
         desc.Seller.SpecifiedLegalOrganization = new LegalOrganization(GlobalIDSchemeIdentifiers.GLN, "4000001123452");
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, "BR-NL-1");
+        Assert.Contains("BR-NL-1", ex.Message);
     } // !TestDutchSellerNeedsKvkOrOin()
 
 
@@ -92,7 +92,7 @@ public class NlciusTests : TestBase
         desc.GetTradeLineItems()[0].BuyerOrderReferencedDocument = null;
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, "BR-NL-2");
+        Assert.Contains("BR-NL-2", ex.Message);
     } // !TestDutchSellerNeedsBuyerOrOrderReference()
 
 
@@ -103,7 +103,7 @@ public class NlciusTests : TestBase
         desc.Buyer.SpecifiedLegalOrganization = null;
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, "BR-NL-10");
+        Assert.Contains("BR-NL-10", ex.Message);
     } // !TestDutchBuyerNeedsKvkOrOin()
 
 
@@ -114,7 +114,7 @@ public class NlciusTests : TestBase
         desc.SetPaymentMeans(PaymentMeansTypeCodes.InCash);
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, "BR-NL-12");
+        Assert.Contains("BR-NL-12", ex.Message);
     } // !TestDutchPaymentMeans()
 
 
@@ -126,7 +126,7 @@ public class NlciusTests : TestBase
         desc.OrderNo = null;
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, "BR-NL-13");
+        Assert.Contains("BR-NL-13", ex.Message);
     } // !TestOrderLineReferenceNeedsOrderReference()
 
 

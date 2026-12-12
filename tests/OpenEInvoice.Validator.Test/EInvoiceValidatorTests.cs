@@ -83,7 +83,7 @@ public class EInvoiceValidatorTests
         Assert.AreEqual("Schematron XRechnung-UBL-validation.xsl", finding.Step);
         Assert.IsFalse(string.IsNullOrEmpty(finding.Location));
         Assert.IsFalse(string.IsNullOrEmpty(finding.Test));
-        StringAssert.Contains(finding.Message, "BT-10");
+        Assert.Contains("BT-10", finding.Message);
     }
 
     [TestMethod]
@@ -125,7 +125,7 @@ public class EInvoiceValidatorTests
         var report = TestSetup.Validator.Validate(path);
         Assert.AreEqual(ValidationStatus.NotCovered, report.Status);
         Assert.AreEqual(InvoiceSyntax.Unknown, report.Syntax);
-        StringAssert.Contains(report.Findings.Single().Message, "ZUGFeRD 1.0");
+        Assert.Contains("ZUGFeRD 1.0", report.Findings.Single().Message);
     }
 
     [TestMethod]
@@ -298,6 +298,6 @@ public class EInvoiceValidatorTests
         using var stream = File.OpenRead(pdf);
         var xml = InvoicePdfProcessor.ExtractInvoiceXml(stream);
         Assert.IsNotNull(xml);
-        StringAssert.Contains(Encoding.UTF8.GetString(xml), "CrossIndustryInvoice");
+        Assert.Contains("CrossIndustryInvoice", Encoding.UTF8.GetString(xml));
     }
 }

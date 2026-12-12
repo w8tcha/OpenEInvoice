@@ -142,7 +142,7 @@ public class FePanamaTests : TestBase
         credit.AddTradeLineItem("Producto", netUnitPrice: 10m, unitCode: QuantityCodes.C62, billedQuantity: 1m, categoryCode: TaxCategoryCodes.S, taxPercent: 7m);
         doc = _Save(credit);
         Assert.AreEqual("04", _Value(doc, "//p:gDGen/p:iDoc"));
-        StringAssert.StartsWith(_Value(doc, "/p:rFE/p:dId"), "FE04");
+        Assert.StartsWith("FE04", _Value(doc, "/p:rFE/p:dId"));
         Assert.AreEqual("155596713-2-2015", _Value(doc, "//p:gDFRef/p:gRucEmDFRef/p:dRuc"));
         Assert.AreEqual("2026-12-11T10:30:00-05:00", _Value(doc, "//p:gDFRef/p:dFechaDFRef"));
         Assert.AreEqual(_Cufe, _Value(doc, "//p:gDFRef/p:gDFRefNum/p:gDFRefFE/p:dCUFERef"));

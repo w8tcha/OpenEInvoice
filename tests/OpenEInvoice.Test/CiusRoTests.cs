@@ -114,7 +114,7 @@ public class CiusRoTests : TestBase
     private static void _AssertRule(InvoiceDescriptor desc, string rule)
     {
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _SaveAsUbl(desc));
-        StringAssert.Contains(ex.Message, rule);
+        Assert.Contains(rule, ex.Message);
     } // !_AssertRule()
 
 

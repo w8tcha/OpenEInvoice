@@ -139,7 +139,7 @@ public class FatturaPATests : TestBase
         desc.InvoiceNo = "FT/2026/000000000000123";
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _Save(desc));
-        StringAssert.Contains(ex.Message, "20");
+        Assert.Contains("20", ex.Message);
     } // !TestRejectsLongInvoiceNumber()
 
 
@@ -151,7 +151,7 @@ public class FatturaPATests : TestBase
         desc.Taxes[1].ExemptionReasonCode = null;
 
         var ex = Assert.ThrowsExactly<MissingDataException>(() => _Save(desc));
-        StringAssert.Contains(ex.Message, "Natura");
+        Assert.Contains("Natura", ex.Message);
     } // !TestRejectsZeroRateWithoutNature()
 
 

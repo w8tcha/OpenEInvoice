@@ -377,7 +377,7 @@ public class CorpusFixCII23Tests : TestBase
 
         var doc = _SaveAndLoadXml(desc, Profile.XRechnung, out var nsmgr);
         var text = doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:Description", nsmgr)?.InnerText.Replace("\r\n", "\n");
-        StringAssert.EndsWith(text, "#SKONTO#TAGE=14#PROZENT=2.00#\n"); // BR-DE-18
+        Assert.EndsWith("#SKONTO#TAGE=14#PROZENT=2.00#\n", text); // BR-DE-18
     } // !TestXRechnungSkontoPaymentTermsEndWithLineBreak()
 
 
@@ -498,7 +498,7 @@ public class CorpusFixCII23Tests : TestBase
         desc.AddTradePaymentTerms("Verzug", paymentTermsType: PaymentTermsType.Verzug, dueDays: 30, percentage: 5m, baseAmount: 123.45m);
 
         var doc = _SaveAndLoadXml(desc, Profile.XRechnung, out var nsmgr);
-        StringAssert.Contains(doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:Description", nsmgr)?.InnerText, "#VERZUG#TAGE=30#PROZENT=5.00#BASISBETRAG=123.45#");
+        Assert.Contains("#VERZUG#TAGE=30#PROZENT=5.00#BASISBETRAG=123.45#", doc.SelectSingleNode("//ram:SpecifiedTradePaymentTerms/ram:Description", nsmgr)?.InnerText);
 
         var loaded = _RoundTrip(desc, Profile.XRechnung);
         var verzug = loaded.GetTradePaymentTerms().Single(t => t.PaymentTermsType == PaymentTermsType.Verzug);

@@ -80,7 +80,7 @@ public class DianTests : TestBase
         Assert.AreEqual("SETP", _Value(doc, "//sts:InvoiceControl/sts:AuthorizedInvoices/sts:Prefix"));
         Assert.AreEqual(InvoiceDescriptorDianWriter.Sha384("56f2ae4e-9812-4fad-9255-08fcfcd5ccb0" + "12345" + "SETP990000042"), _Value(doc, "//sts:SoftwareSecurityCode"));
         Assert.AreEqual("4", _Value(doc, "//sts:AuthorizationProvider/sts:AuthorizationProviderID/@schemeID"));
-        StringAssert.StartsWith(_Value(doc, "//sts:QRCode"), "https://catalogo-vpfe-hab.dian.gov.co/document/searchqr?documentkey=");
+        Assert.StartsWith("https://catalogo-vpfe-hab.dian.gov.co/document/searchqr?documentkey=", _Value(doc, "//sts:QRCode"));
         Assert.AreEqual("900373115", _Value(doc, "//cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme/cbc:CompanyID"));
         Assert.AreEqual("3", _Value(doc, "//cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme/cbc:CompanyID/@schemeID"), "check digit of the NIT");
         Assert.AreEqual("O-13", _Value(doc, "//cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme/cbc:TaxLevelCode"));

@@ -359,7 +359,7 @@ public class InvoiceConverterContentTests
         using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
         {
             var ex = Assert.ThrowsExactly<IOException>(() => InvoiceConverter.ToExcel(_EmptyInvoice(), path));
-            StringAssert.Contains(ex.Message, "could not be deleted");
+            Assert.Contains("could not be deleted", ex.Message);
         }
         Assert.AreEqual("locked", File.ReadAllText(path));
     } // !LockedOutputFileIsReported()
