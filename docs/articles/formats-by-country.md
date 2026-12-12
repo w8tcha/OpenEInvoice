@@ -1246,7 +1246,7 @@ The output is checked locally against the JSON schemas of the DTE normativa 2.0 
 
 ## Writing a tax invoice (Ukraine)
 
-The tax invoice (податкова накладна) of Ukraine is an XML document in the form J1201016 of the State Tax Service (DPS), encoded in windows-1251, signed and registered in the Unified Register of Tax Invoices (ERPN). OpenEInvoice writes and reads it; `InvoiceDescriptor.Load()` recognises it by its form code. Version and profile are ignored for this format:
+The tax invoice (податкова накладна) of Ukraine is an XML document in the form J1201016 of the State Tax Service (DPS), encoded in windows-1251, signed and registered in the Unified Register of Tax Invoices (ERPN). OpenEInvoice writes and reads it and its correction (розрахунок коригування, form J1201216); `InvoiceDescriptor.Load()` recognises them by their form code. Version and profile are ignored for this format:
 
 ```csharp
 var desc = InvoiceDescriptor.CreateInvoice("125", new DateTime(2026, 12, 10), CurrencyCodes.UAH);
@@ -1268,10 +1268,11 @@ desc.Save("J1201016.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDForm
 Signing and registration in the ERPN are not part of OpenEInvoice. The mapping:
 
 - **Document:** the invoice number is the number of the tax invoice (up to seven digits, optionally with a special code, e.g. `125/7`), the invoice date is its date and the reporting period. Amounts are in UAH. The tax office (`TaxOfficeCode`) and the tax number of the person who draws up the tax invoice (`SignerTaxNumber`, ten digits) are set in `PnUaSettings`; the name of that person is `SignerName` or the seller contact.
-- **Parties:** the VAT payer number (IPN, tax registration `VA`, twelve digits) and the EDRPOU code or tax number (`SpecifiedLegalOrganization.ID`). A buyer without IPN gets the tax invoice that is not given to the buyer, reason 02, with the name «Неплатник» and the conditional number 100000000000; an export (category `G`) gets reason 07 with 300000000000 and the contract (`SetContractReferencedDocument`). Corrections (form J1201216) are not supported.
+- **Parties:** the VAT payer number (IPN, tax registration `VA`, twelve digits) and the EDRPOU code or tax number (`SpecifiedLegalOrganization.ID`). A buyer without IPN gets the tax invoice that is not given to the buyer, reason 02, with the name «Неплатник» and the conditional number 100000000000; an export (category `G`) gets reason 07 with 300000000000 and the contract (`SetContractReferencedDocument`).
 - **Lines:** VAT at 20 %, 7 % or 14 % (category `S`), 0 % in Ukraine (`Z`, rate code 902), export (`G`, 901) or exempt (`E`, 903, with the benefit code 99999999 unless the product characteristic `benefitCode` gives one, and `TaxExemptionReason` as the legal basis). The UKTZED code is the HS classification, the DKPP code of a service the product characteristic `DKPP`. Common units are written with their KSPOVO code (piece 2009, kilogram 0301, litre 0138, hour 0175 and others); for other units give the product characteristics `KSPOVO` and `unitName`. Line discounts reduce the amount of the line; charges and document level allowances or charges are not supported.
+- **Corrections:** a `CreditNote` or `DebitNote` is written as correction J1201216 of the tax invoice in its first `AddInvoiceReferencedDocument` (number and date). The lines carry the differences as positive amounts; the form shows them negative for a credit note. The reason of a line is 103 (return) for a credit note and 102 (change of quantity) for a debit note, or the product characteristic `reasonCode`; with 101 (change of price) the price of the line is the change of the price for its quantity. The row of the corrected tax invoice is the line id of an invoice referenced by the line (`TradeLineItem.AddInvoiceReferencedDocument(..., lineID)`), else the position of the line. A decrease to a VAT payer is registered by the buyer, any other correction by the seller.
 
-The output is checked locally against the XSD J1201016 and `common_types.xsd` of the DPS (https://tax.gov.ua, structure of electronic documents).
+The output is checked locally against the XSDs J1201016, J1201216 and `common_types.xsd` of the DPS (https://tax.gov.ua, structure of electronic documents).
 
 ## Writing a DBNAlliance invoice (United States)
 

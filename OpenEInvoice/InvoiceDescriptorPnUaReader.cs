@@ -30,7 +30,7 @@ using System.Xml;
 namespace OpenEInvoice;
 
 /// <summary>
-/// Reads the tax invoice (podatkova nakladna) of Ukraine, form J1201016
+/// Reads the tax invoice (podatkova nakladna) of Ukraine, form J1201016, and its correction, form J1201216
 /// </summary>
 internal class InvoiceDescriptorPnUaReader : IInvoiceDescriptorReader
 {
@@ -41,7 +41,7 @@ internal class InvoiceDescriptorPnUaReader : IInvoiceDescriptorReader
         var read = stream.Read(buffer, 0, buffer.Length);
         stream.Position = oldStreamPosition;
         var data = Windows1251.Decode(buffer.Take(read).ToArray());
-        return data.Contains("<DECLAR") && data.Contains("<C_DOC>J12</C_DOC>") && data.Contains("<C_DOC_SUB>010</C_DOC_SUB>");
+        return data.Contains("<DECLAR") && data.Contains("<C_DOC>J12</C_DOC>") && (data.Contains("<C_DOC_SUB>010</C_DOC_SUB>") || data.Contains("<C_DOC_SUB>012</C_DOC_SUB>"));
     } // !IsReadableByThisReaderVersion()
 
 
@@ -70,7 +70,10 @@ internal class InvoiceDescriptorPnUaReader : IInvoiceDescriptorReader
             return string.IsNullOrEmpty(content) ? null : content;
         }
 
-        static decimal number(string text) => decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? result : 0m;
+        // a correction (J1201216) carries signed differences, which the descriptor holds as positive amounts of a credit or debit note
+        var correction = doc.DocumentElement.SelectSingleNode("DECLARHEAD/C_DOC_SUB")?.InnerText.Trim() == "012";
+
+        decimal number(string text) => decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? (correction ? Math.Abs(result) : result) : 0m;
 
         static DateTime? date(string text) => DateTime.TryParseExact(text, "ddMMyyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var result) ? result : null;
 
@@ -78,6 +81,16 @@ internal class InvoiceDescriptorPnUaReader : IInvoiceDescriptorReader
         var desc = InvoiceDescriptor.CreateInvoice(no, date(value("HFILL")) ?? DateTime.MinValue, CurrencyCodes.UAH);
         desc.Profile = Profile.Comfort;
         desc.Type = InvoiceType.Invoice;
+        var sign = 1m;
+        if (correction)
+        {
+            var differences = body.ChildNodes.Cast<XmlNode>().Where(n => n.Name is "RXXXXG010" or "R001G03")
+                .Sum(n => decimal.TryParse(n.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out var amount) ? amount : 0m);
+            sign = differences < 0m ? -1m : 1m;
+            desc.Type = sign < 0m ? InvoiceType.CreditNote : InvoiceType.DebitNote;
+            var corrected = value("HPODNUM") + (value("HPODNUM1") is { } correctedSpecial ? "/" + correctedSpecial : string.Empty);
+            desc.AddInvoiceReferencedDocument(corrected, date(value("HPODFILL")));
+        }
 
         desc.Seller = _Party(value("HNAMESEL"), value("HTINSEL"));
         if (value("HKSEL") is { } sellerVat)
@@ -128,10 +141,12 @@ internal class InvoiceDescriptorPnUaReader : IInvoiceDescriptorReader
             var unitCode = cell("G105_2S");
             var unitName = cell("G4S");
             var known = InvoiceDescriptorPnUaWriter.Units.Where(u => u.Code == unitCode).Select(u => (QuantityCodes?)u.Unit).FirstOrDefault();
+            // a price change gives the change of the price (graph 9) and its quantity (graph 10)
+            var priceChange = cell("G7") != null;
             var line = desc.AddTradeLineItem(row.Key.ToString(CultureInfo.InvariantCulture), cell("G3S") ?? string.Empty,
-                netUnitPrice: number(cell("G6")),
+                netUnitPrice: number(cell(priceChange ? "G7" : "G6")),
                 unitCode: known ?? QuantityCodes.C62,
-                billedQuantity: number(cell("G5")),
+                billedQuantity: number(cell(priceChange ? "G8" : "G5")),
                 lineTotalAmount: number(cell("G010")),
                 taxType: TaxTypes.VAT,
                 categoryCode: category,
@@ -142,6 +157,17 @@ internal class InvoiceDescriptorPnUaReader : IInvoiceDescriptorReader
                 if (unitName != null)
                 {
                     line.AddApplicableProductCharacteristic(InvoiceDescriptorPnUaWriter.UnitName, unitName);
+                }
+            }
+            if (correction)
+            {
+                if ((cell("G21") is { } reason) && (reason != InvoiceDescriptorPnUaWriter.ReasonCodeOf(line, sign)))
+                {
+                    line.AddApplicableProductCharacteristic(InvoiceDescriptorPnUaWriter.ReasonCode, reason);
+                }
+                if ((cell("G001") is { } correctedRow) && (correctedRow != row.Key.ToString(CultureInfo.InvariantCulture)))
+                {
+                    line.AddInvoiceReferencedDocument(desc.GetInvoiceReferencedDocuments()[0].ID, desc.GetInvoiceReferencedDocuments()[0].IssueDateTime, null, correctedRow);
                 }
             }
             if (cell("G4") is { } uktzed)
@@ -166,6 +192,30 @@ internal class InvoiceDescriptorPnUaReader : IInvoiceDescriptorReader
             {
                 line.AddSpecifiedTradeAllowance(CurrencyCodes.UAH, null, discount, null, null);
             }
+        }
+
+        if (correction)
+        {
+            var taxes = new Dictionary<string, string> { ["20"] = "R02G9", ["7"] = "R02G111", ["14"] = "R03G14" };
+            foreach (var (code, basisName) in InvoiceDescriptorPnUaWriter.CorrectionBases)
+            {
+                if (value(basisName) is { } basis)
+                {
+                    var (category, percent) = code switch
+                    {
+                        "901" => (TaxCategoryCodes.G, 0m),
+                        "902" => (TaxCategoryCodes.Z, 0m),
+                        "903" => (TaxCategoryCodes.E, 0m),
+                        _ => (TaxCategoryCodes.S, number(code))
+                    };
+                    desc.AddApplicableTradeTax(number(basis), percent, taxes.TryGetValue(code, out var taxName) ? number(value(taxName)) : 0m, TaxTypes.VAT, category);
+                }
+            }
+            var correctedTotal = desc.GetTradeLineItems().Sum(l => l.LineTotalAmount ?? 0m);
+            var correctedTax = number(value("R001G03"));
+            desc.SetTotals(lineTotalAmount: correctedTotal, taxBasisAmount: correctedTotal, taxTotalAmount: correctedTax, grandTotalAmount: correctedTotal + correctedTax,
+                duePayableAmount: correctedTotal + correctedTax);
+            return desc;
         }
 
         foreach (var (code, basisName, taxName) in InvoiceDescriptorPnUaWriter.Rates)

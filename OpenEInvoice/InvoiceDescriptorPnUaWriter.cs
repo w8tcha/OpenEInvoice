@@ -58,6 +58,27 @@ internal class InvoiceDescriptorPnUaWriter : IInvoiceDescriptorWriter
     internal const string UnitName = "unitName";
 
     /// <summary>
+    /// The product characteristic with the reason of the correction of a line, and the reasons: 101 change of price, 102 change of quantity, 103 return of goods or advance payments
+    /// </summary>
+    internal const string ReasonCode = "reasonCode";
+    internal const string PriceChange = "101";
+    internal const string QuantityReason = "102";
+    internal const string ReturnReason = "103";
+
+    /// <summary>
+    /// The rates with the elements of their corrected supply in section A of a correction
+    /// </summary>
+    internal static readonly (string Code, string Basis)[] CorrectionBases =
+    [
+        ("20", "R01G9"),
+        ("7", "R01G111"),
+        ("14", "R01G14"),
+        ("901", "R006G03"),
+        ("902", "R007G03"),
+        ("903", "R01G11")
+    ];
+
+    /// <summary>
     /// The units of measure with their code (KSPOVO, DK 011-96) and Ukrainian name
     /// </summary>
     internal static readonly (QuantityCodes Unit, string Code, string Name)[] Units =
@@ -133,6 +154,9 @@ internal class InvoiceDescriptorPnUaWriter : IInvoiceDescriptorWriter
         var (number, special) = NumberOf(d.InvoiceNo);
         var office = int.Parse(settings.TaxOfficeCode.Trim(), NumberStyles.None, CultureInfo.InvariantCulture);
         var sellerId = LegalId(d.Seller);
+        // a credit or debit note is a correction (form J1201216) with the differences signed
+        var correction = IsCorrection(d);
+        var sign = d.Type == InvoiceType.CreditNote ? -1m : 1m;
 
         var text = new StringBuilder();
         var xmlSettings = new XmlWriterSettings { OmitXmlDeclaration = true, Indent = true, IndentChars = "  ", NewLineChars = "\r\n" };
@@ -140,12 +164,12 @@ internal class InvoiceDescriptorPnUaWriter : IInvoiceDescriptorWriter
         {
             writer.WriteStartElement("DECLAR");
             writer.WriteAttributeString("xmlns", "xsi", null, "http://www.w3.org/2001/XMLSchema-instance");
-            writer.WriteAttributeString("xsi", "noNamespaceSchemaLocation", "http://www.w3.org/2001/XMLSchema-instance", "J1201016.xsd");
+            writer.WriteAttributeString("xsi", "noNamespaceSchemaLocation", "http://www.w3.org/2001/XMLSchema-instance", correction ? "J1201216.xsd" : "J1201016.xsd");
 
             writer.WriteStartElement("DECLARHEAD");
             writer.WriteElementString("TIN", sellerId);
             writer.WriteElementString("C_DOC", "J12");
-            writer.WriteElementString("C_DOC_SUB", "010");
+            writer.WriteElementString("C_DOC_SUB", correction ? "012" : "010");
             writer.WriteElementString("C_DOC_VER", "16");
             writer.WriteElementString("C_DOC_TYPE", "0");
             writer.WriteElementString("C_DOC_CNT", number);
@@ -164,6 +188,11 @@ internal class InvoiceDescriptorPnUaWriter : IInvoiceDescriptorWriter
             writer.WriteEndElement(); // !DECLARHEAD
 
             writer.WriteStartElement("DECLARBODY");
+            if (correction)
+            {
+                // a decrease to a VAT payer is registered by the buyer, any other correction by the seller
+                writer.WriteElementString((sign < 0m) && (reason == null) ? "HERPN" : "HERPN0", "1");
+            }
             if (reason != null)
             {
                 writer.WriteElementString("HORIG1", "1");
@@ -180,6 +209,17 @@ internal class InvoiceDescriptorPnUaWriter : IInvoiceDescriptorWriter
             {
                 writer.WriteElementString("HNUM1", special);
             }
+            if (correction)
+            {
+                var corrected = InvoiceDescriptorDteSvWriter.Reference(d);
+                var (correctedNumber, correctedSpecial) = NumberOf(corrected.ID);
+                writer.WriteElementString("HPODFILL", corrected.IssueDateTime.Value.ToString("ddMMyyyy", CultureInfo.InvariantCulture));
+                writer.WriteElementString("HPODNUM", correctedNumber);
+                if (correctedSpecial != null)
+                {
+                    writer.WriteElementString("HPODNUM1", correctedSpecial);
+                }
+            }
             writer.WriteElementString("HNAMESEL", d.Seller.Name.Trim());
             writer.WriteElementString("HNAMEBUY", reason == "02" ? NonPayerName : d.Buyer.Name.Trim());
             writer.WriteElementString("HKSEL", VatNumber(d.SellerTaxRegistration));
@@ -193,30 +233,14 @@ internal class InvoiceDescriptorPnUaWriter : IInvoiceDescriptorWriter
                 writer.WriteElementString("HKB", IdKind(buyerId));
             }
 
-            var tax = Rates.Where(r => r.Tax != null).Sum(r => _Round(lines.Where(l => l.Rate == r.Code).Sum(l => l.Tax)));
-            writer.WriteElementString("R04G11", _Amount(lines.Sum(l => l.Basis) + tax));
-            writer.WriteElementString("R03G11", _Amount(tax));
-            foreach (var rate in Rates.Where(r => r.Tax != null && lines.Any(l => l.Rate == r.Code)))
+            if (correction)
             {
-                writer.WriteElementString(rate.Tax, _Amount(lines.Where(l => l.Rate == rate.Code).Sum(l => l.Tax)));
+                _WriteCorrection(writer, lines, sign);
             }
-            foreach (var rate in Rates.Where(r => lines.Any(l => l.Rate == r.Code)))
+            else
             {
-                writer.WriteElementString(rate.Basis, _Amount(lines.Where(l => l.Rate == rate.Code).Sum(l => l.Basis)));
+                _WriteInvoice(writer, lines);
             }
-
-            // the table is written by columns, in the order of the schema
-            _Column(writer, "RXXXXG3S", lines, l => string.IsNullOrWhiteSpace(l.Item.Name) ? l.Item.Description.Trim() : l.Item.Name.Trim());
-            _Column(writer, "RXXXXG4", lines, l => InvoiceDescriptorFbrDiWriter.HsCode(l.Item));
-            _Column(writer, "RXXXXG33", lines, l => InvoiceDescriptorFbrDiWriter.Characteristic(l.Item, DkppCode));
-            _Column(writer, "RXXXXG4S", lines, l => UnitOf(l.Item).Name);
-            _Column(writer, "RXXXXG105_2S", lines, l => UnitOf(l.Item).Code);
-            _Column(writer, "RXXXXG5", lines, l => _Plain(l.Item.BilledQuantity));
-            _Column(writer, "RXXXXG6", lines, l => _Plain(l.Price));
-            _Column(writer, "RXXXXG008", lines, l => l.Rate);
-            _Column(writer, "RXXXXG009", lines, l => l.Rate == "903" ? InvoiceDescriptorFbrDiWriter.Characteristic(l.Item, BenefitCode) ?? NoBenefitCode : null);
-            _Column(writer, "RXXXXG010", lines, l => _Amount(l.Basis));
-            _Column(writer, "RXXXXG11_10", lines, l => _Plain(l.Tax));
 
             writer.WriteElementString("HBOS", (string.IsNullOrWhiteSpace(settings.SignerName) ? d.SellerContact.Name : settings.SignerName).Trim());
             writer.WriteElementString("HKBOS", settings.SignerTaxNumber.Trim());
@@ -233,6 +257,98 @@ internal class InvoiceDescriptorPnUaWriter : IInvoiceDescriptorWriter
         stream.Write(bytes, 0, bytes.Length);
         stream.Seek(streamPosition, SeekOrigin.Begin);
     } // !Save()
+
+
+    /// <summary>
+    /// Section A and table of a tax invoice
+    /// </summary>
+    private static void _WriteInvoice(XmlWriter writer, List<Line> lines)
+    {
+        var tax = Rates.Where(r => r.Tax != null).Sum(r => _Round(lines.Where(l => l.Rate == r.Code).Sum(l => l.Tax)));
+        writer.WriteElementString("R04G11", _Amount(lines.Sum(l => l.Basis) + tax));
+        writer.WriteElementString("R03G11", _Amount(tax));
+        foreach (var rate in Rates.Where(r => r.Tax != null && lines.Any(l => l.Rate == r.Code)))
+        {
+            writer.WriteElementString(rate.Tax, _Amount(lines.Where(l => l.Rate == rate.Code).Sum(l => l.Tax)));
+        }
+        foreach (var rate in Rates.Where(r => lines.Any(l => l.Rate == r.Code)))
+        {
+            writer.WriteElementString(rate.Basis, _Amount(lines.Where(l => l.Rate == rate.Code).Sum(l => l.Basis)));
+        }
+
+        // the table is written by columns, in the order of the schema
+        _Column(writer, "RXXXXG3S", lines, l => string.IsNullOrWhiteSpace(l.Item.Name) ? l.Item.Description.Trim() : l.Item.Name.Trim());
+        _Column(writer, "RXXXXG4", lines, l => InvoiceDescriptorFbrDiWriter.HsCode(l.Item));
+        _Column(writer, "RXXXXG33", lines, l => InvoiceDescriptorFbrDiWriter.Characteristic(l.Item, DkppCode));
+        _Column(writer, "RXXXXG4S", lines, l => UnitOf(l.Item).Name);
+        _Column(writer, "RXXXXG105_2S", lines, l => UnitOf(l.Item).Code);
+        _Column(writer, "RXXXXG5", lines, l => _Plain(l.Item.BilledQuantity));
+        _Column(writer, "RXXXXG6", lines, l => _Plain(l.Price));
+        _Column(writer, "RXXXXG008", lines, l => l.Rate);
+        _Column(writer, "RXXXXG009", lines, l => l.Rate == "903" ? InvoiceDescriptorFbrDiWriter.Characteristic(l.Item, BenefitCode) ?? NoBenefitCode : null);
+        _Column(writer, "RXXXXG010", lines, l => _Amount(l.Basis));
+        _Column(writer, "RXXXXG11_10", lines, l => _Plain(l.Tax));
+    } // !_WriteInvoice()
+
+
+    /// <summary>
+    /// Section A and table of a correction: the differences, negative for a credit note.
+    /// A price change (reason 101) gives the change of the price and the quantity it applies to, any other reason the change of the quantity at the price.
+    /// </summary>
+    private static void _WriteCorrection(XmlWriter writer, List<Line> lines, decimal sign)
+    {
+        var tax = Rates.Where(r => r.Tax != null).Sum(r => _Round(lines.Where(l => l.Rate == r.Code).Sum(l => l.Tax)));
+        writer.WriteElementString("R001G03", _Amount(sign * tax));
+        foreach (var (code, element) in new[] { ("20", "R02G9"), ("7", "R02G111"), ("14", "R03G14") }.Where(r => lines.Any(l => l.Rate == r.Item1)))
+        {
+            writer.WriteElementString(element, _Amount(sign * lines.Where(l => l.Rate == code).Sum(l => l.Tax)));
+        }
+        foreach (var (code, element) in CorrectionBases.Where(r => lines.Any(l => l.Rate == r.Code)))
+        {
+            writer.WriteElementString(element, _Amount(sign * lines.Where(l => l.Rate == code).Sum(l => l.Basis)));
+        }
+
+        var index = lines.Select((line, i) => (line, i)).ToDictionary(p => p.line, p => p.i + 1);
+        _Column(writer, "RXXXXG001", lines, l => CorrectedRow(l.Item, index[l]));
+        _Column(writer, "RXXXXG21", lines, l => ReasonCodeOf(l.Item, sign));
+        _Column(writer, "RXXXXG22", lines, l => index[l].ToString(CultureInfo.InvariantCulture));
+        _Column(writer, "RXXXXG3S", lines, l => string.IsNullOrWhiteSpace(l.Item.Name) ? l.Item.Description.Trim() : l.Item.Name.Trim());
+        _Column(writer, "RXXXXG4", lines, l => InvoiceDescriptorFbrDiWriter.HsCode(l.Item));
+        _Column(writer, "RXXXXG33", lines, l => InvoiceDescriptorFbrDiWriter.Characteristic(l.Item, DkppCode));
+        _Column(writer, "RXXXXG4S", lines, l => UnitOf(l.Item).Name);
+        _Column(writer, "RXXXXG105_2S", lines, l => UnitOf(l.Item).Code);
+        _Column(writer, "RXXXXG5", lines, l => ReasonCodeOf(l.Item, sign) == PriceChange ? null : _Plain(sign * l.Item.BilledQuantity));
+        _Column(writer, "RXXXXG6", lines, l => ReasonCodeOf(l.Item, sign) == PriceChange ? null : _Plain(l.Price));
+        _Column(writer, "RXXXXG7", lines, l => ReasonCodeOf(l.Item, sign) == PriceChange ? _Plain(sign * l.Price) : null);
+        _Column(writer, "RXXXXG8", lines, l => ReasonCodeOf(l.Item, sign) == PriceChange ? _Plain(l.Item.BilledQuantity) : null);
+        _Column(writer, "RXXXXG008", lines, l => l.Rate);
+        _Column(writer, "RXXXXG009", lines, l => l.Rate == "903" ? InvoiceDescriptorFbrDiWriter.Characteristic(l.Item, BenefitCode) ?? NoBenefitCode : null);
+        _Column(writer, "RXXXXG010", lines, l => _Amount(sign * l.Basis));
+        _Column(writer, "RXXXXG11_10", lines, l => _Plain(sign * l.Tax));
+    } // !_WriteCorrection()
+
+
+    internal static bool IsCorrection(InvoiceDescriptor d) => d.Type is InvoiceType.CreditNote or InvoiceType.DebitNote;
+
+
+    /// <summary>
+    /// The row of the corrected tax invoice: the line id of the invoice referenced by the line, else the position of the line
+    /// </summary>
+    internal static string CorrectedRow(TradeLineItem item, int position)
+    {
+        var row = item.InvoiceReferencedDocuments.Select(r => r.LineID?.Trim()).FirstOrDefault(r => !string.IsNullOrEmpty(r));
+        return (row != null) && Regex.IsMatch(row, "^[1-9][0-9]{0,6}$", RegexOptions.None, TimeSpan.FromSeconds(1)) ? row : position.ToString(CultureInfo.InvariantCulture);
+    } // !CorrectedRow()
+
+
+    /// <summary>
+    /// The reason of the correction of a line: the product characteristic reasonCode, else 103 (return) for a decrease and 102 (change of quantity) for an increase
+    /// </summary>
+    internal static string ReasonCodeOf(TradeLineItem item, decimal sign)
+    {
+        var code = InvoiceDescriptorFbrDiWriter.Characteristic(item, ReasonCode);
+        return code ?? (sign < 0m ? ReturnReason : QuantityReason);
+    } // !ReasonCodeOf()
 
 
     internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
@@ -253,9 +369,9 @@ internal class InvoiceDescriptorPnUaWriter : IInvoiceDescriptorWriter
 
     private static string _Check(InvoiceDescriptor d, PnUaSettings settings)
     {
-        if (d.Type is not (InvoiceType.Invoice or InvoiceType.TaxInvoice))
+        if (d.Type is not (InvoiceType.Invoice or InvoiceType.TaxInvoice or InvoiceType.CreditNote or InvoiceType.DebitNote))
         {
-            return $"The Ukrainian tax invoice J1201016 is an invoice; corrections (form J1201216) are not supported, not {d.Type}.";
+            return $"The Ukrainian tax invoice (J1201016) is an invoice and its correction (J1201216) a credit or debit note, not {d.Type}.";
         }
         if (!d.InvoiceDate.HasValue)
         {
@@ -323,6 +439,18 @@ internal class InvoiceDescriptorPnUaWriter : IInvoiceDescriptorWriter
         if (Lines(d).Any(l => l.Basis < 0m))
         {
             return "The amount of a line must not be negative.";
+        }
+        if (IsCorrection(d))
+        {
+            var corrected = InvoiceDescriptorDteSvWriter.Reference(d);
+            if ((corrected == null) || !corrected.IssueDateTime.HasValue || (NumberOf(corrected.ID).Number == null))
+            {
+                return "A correction needs the tax invoice it corrects (AddInvoiceReferencedDocument with its number, e.g. 125 or 125/7, and date).";
+            }
+            if (items.Any(l => !Regex.IsMatch(ReasonCodeOf(l, 1m), "^[1-9][0-9]{0,2}$", RegexOptions.None, TimeSpan.FromSeconds(1))))
+            {
+                return "The reason of the correction of a line (product characteristic reasonCode) is a code such as 101 (price), 102 (quantity) or 103 (return).";
+            }
         }
         return null;
     } // !_Check()

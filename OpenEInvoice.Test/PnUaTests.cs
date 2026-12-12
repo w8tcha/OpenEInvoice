@@ -152,8 +152,91 @@ public class PnUaTests : TestBase
 
         var credit = _CreateInvoice();
         credit.Type = InvoiceType.CreditNote;
-        _AssertRejected(credit, _Options, "J1201216");
+        _AssertRejected(credit, _Options, "tax invoice it corrects");
+
+        var reason = _CreateCorrection(InvoiceType.CreditNote);
+        reason.GetTradeLineItems()[1].AddApplicableProductCharacteristic("reasonCode", "price");
+        _AssertRejected(reason, _Options, "reasonCode");
     } // !TestRejects()
+
+
+    [TestMethod]
+    public void TestCreditNoteCorrection()
+    {
+        var bytes = _Bytes(_CreateCorrection(InvoiceType.CreditNote));
+        var head = _Body(bytes).OwnerDocument!.DocumentElement!.SelectSingleNode("DECLARHEAD")!;
+        var body = _Body(bytes);
+
+        Assert.AreEqual("012", head.SelectSingleNode("C_DOC_SUB")!.InnerText);
+        Assert.AreEqual("1", body.SelectSingleNode("HERPN")!.InnerText, "a decrease to a VAT payer is registered by the buyer");
+        Assert.IsNull(body.SelectSingleNode("HERPN0"));
+        Assert.AreEqual("130", body.SelectSingleNode("HNUM")!.InnerText);
+        Assert.AreEqual("10122026", body.SelectSingleNode("HPODFILL")!.InnerText);
+        Assert.AreEqual("125", body.SelectSingleNode("HPODNUM")!.InnerText);
+        Assert.AreEqual("7", body.SelectSingleNode("HPODNUM1")!.InnerText);
+        Assert.AreEqual("-9812.66", body.SelectSingleNode("R001G03")!.InnerText);
+        Assert.AreEqual("-9800.00", body.SelectSingleNode("R02G9")!.InnerText);
+        Assert.AreEqual("-12.66", body.SelectSingleNode("R02G111")!.InnerText);
+        Assert.AreEqual("-49000.00", body.SelectSingleNode("R01G9")!.InnerText);
+        Assert.AreEqual("-40.00", body.SelectSingleNode("R007G03")!.InnerText);
+        Assert.AreEqual("-1500.00", body.SelectSingleNode("R01G11")!.InnerText);
+        Assert.IsNull(body.SelectSingleNode("R04G11"));
+
+        Assert.AreEqual("103", body.SelectSingleNode("RXXXXG21[@ROWNUM='2']")!.InnerText);
+        Assert.AreEqual("2", body.SelectSingleNode("RXXXXG22[@ROWNUM='2']")!.InnerText);
+        Assert.AreEqual("-1.5", body.SelectSingleNode("RXXXXG5[@ROWNUM='2']")!.InnerText);
+        Assert.AreEqual("120.555", body.SelectSingleNode("RXXXXG6[@ROWNUM='2']")!.InnerText);
+        Assert.AreEqual("-180.83", body.SelectSingleNode("RXXXXG010[@ROWNUM='2']")!.InnerText);
+        Assert.AreEqual("-12.6581", body.SelectSingleNode("RXXXXG11_10[@ROWNUM='2']")!.InnerText);
+
+        // a price change of the first line, which is row 4 of the corrected tax invoice
+        Assert.AreEqual("4", body.SelectSingleNode("RXXXXG001[@ROWNUM='1']")!.InnerText);
+        Assert.AreEqual("101", body.SelectSingleNode("RXXXXG21[@ROWNUM='1']")!.InnerText);
+        Assert.IsNull(body.SelectSingleNode("RXXXXG5[@ROWNUM='1']"));
+        Assert.AreEqual("-25000", body.SelectSingleNode("RXXXXG7[@ROWNUM='1']")!.InnerText);
+        Assert.AreEqual("2", body.SelectSingleNode("RXXXXG8[@ROWNUM='1']")!.InnerText);
+
+        var read = InvoiceDescriptor.Load(new MemoryStream(bytes));
+        Assert.AreEqual(InvoiceType.CreditNote, read.Type);
+        Assert.AreEqual("125/7", read.GetInvoiceReferencedDocuments()[0].ID);
+        Assert.AreEqual(50720.83m, read.LineTotalAmount);
+        Assert.AreEqual(9812.66m, read.TaxTotalAmount);
+        CollectionAssert.AreEqual(bytes, _Bytes(read), "reading and writing again gives the same document");
+    } // !TestCreditNoteCorrection()
+
+
+    [TestMethod]
+    public void TestDebitNoteCorrection()
+    {
+        var bytes = _Bytes(_CreateCorrection(InvoiceType.DebitNote));
+        var body = _Body(bytes);
+
+        Assert.AreEqual("1", body.SelectSingleNode("HERPN0")!.InnerText, "an increase is registered by the seller");
+        Assert.AreEqual("9812.66", body.SelectSingleNode("R001G03")!.InnerText);
+        Assert.AreEqual("102", body.SelectSingleNode("RXXXXG21[@ROWNUM='2']")!.InnerText);
+        Assert.AreEqual("1.5", body.SelectSingleNode("RXXXXG5[@ROWNUM='2']")!.InnerText);
+        Assert.AreEqual("25000", body.SelectSingleNode("RXXXXG7[@ROWNUM='1']")!.InnerText);
+
+        var read = InvoiceDescriptor.Load(new MemoryStream(bytes));
+        Assert.AreEqual(InvoiceType.DebitNote, read.Type);
+        CollectionAssert.AreEqual(bytes, _Bytes(read));
+    } // !TestDebitNoteCorrection()
+
+
+    /// <summary>
+    /// A correction of tax invoice 125/7: the lines of the test invoice, the first one as a price change of row 4
+    /// </summary>
+    private static InvoiceDescriptor _CreateCorrection(InvoiceType type)
+    {
+        var desc = _CreateInvoice();
+        desc.Type = type;
+        desc.InvoiceNo = "130";
+        desc.AddInvoiceReferencedDocument("125/7", new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Unspecified));
+        var first = desc.GetTradeLineItems()[0];
+        first.AddApplicableProductCharacteristic("reasonCode", "101");
+        first.AddInvoiceReferencedDocument("125/7", new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Unspecified), null, "4");
+        return desc;
+    } // !_CreateCorrection()
 
 
     private static void _AssertRejected(InvoiceDescriptor desc, InvoiceFormatOptions? options, string expected)
