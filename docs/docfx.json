@@ -8,8 +8,7 @@
           "files": [
             "src/OpenEInvoice/OpenEInvoice.csproj",
             "src/OpenEInvoice.Pdf/OpenEInvoice.Pdf.csproj",
-            "src/OpenEInvoice.Excel/OpenEInvoice.Excel.csproj",
-            "src/OpenEInvoice.Render/OpenEInvoice.Render.csproj"
+            "src/OpenEInvoice.Excel/OpenEInvoice.Excel.csproj"
           ]
         }
       ],

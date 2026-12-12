@@ -25,7 +25,7 @@ OpenEInvoice is a community-maintained fork of [ZUGFeRD-csharp](https://github.c
 - **EDI:** UN/EDIFACT INVOIC D.96A and cXML.
 - **Checks:** saving checks the data the chosen profile or format requires and rejects unknown codes, so invalid data fails early instead of producing a rejected invoice; `InvoiceValidator.Validate()` also checks the calculation rules of EN 16931.
 - **Validation:** `OpenEInvoice.Validator` checks XML files and ZUGFeRD / Factur-X PDFs against the official schemas and Schematron rules of EN 16931, XRechnung, Peppol BIS Billing 3.0 and the Factur-X profiles (.NET 10 and later). `PdfAValidator` checks the PDF/A-3 conformance of hybrid PDFs, with built-in checks and optionally veraPDF.
-- **Add-ons:** hybrid PDF/A-3 invoices (`OpenEInvoice.Pdf`), Excel export with calculation checks (`OpenEInvoice.Excel`) and an HTML view (`OpenEInvoice.Render`).
+- **Add-ons:** hybrid PDF/A-3 invoices, a PDF view of any invoice, also as complete ZUGFeRD PDF from an XRechnung (`OpenEInvoice.Pdf`), and Excel export with calculation checks (`OpenEInvoice.Excel`).
 
 OpenEInvoice writes and reads the documents. Signing, QR codes and the submission to government platforms are not part of it. [Formats by country](https://w8tcha.github.io/OpenEInvoice/articles/formats-by-country.html) lists which format each country requires and how far it is supported.
 
@@ -102,9 +102,9 @@ dotnet test OpenEInvoice.slnx
 
 | Folder | Content |
 |---|---|
-| `src/` | The libraries `OpenEInvoice`, `OpenEInvoice.Pdf`, `OpenEInvoice.Excel`, `OpenEInvoice.Render` and `OpenEInvoice.Validator` |
+| `src/` | The libraries `OpenEInvoice`, `OpenEInvoice.Pdf`, `OpenEInvoice.Excel` and `OpenEInvoice.Validator` |
 | `tests/` | The unit tests |
-| `samples/` | Console programs: Excel conversion and HTML rendering |
+| `samples/` | Console program: Excel conversion |
 | `demodata/` | Sample invoices used by the tests |
 | `documentation/` | Official schemas and specifications the tests validate against |
 | `docs/` | The documentation site (docfx) |

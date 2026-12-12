@@ -9,7 +9,7 @@
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>OpenEInvoice.Pdf</PackageId>
     <PackageReadmeFile></PackageReadmeFile>
-    <PackageTags>einvoice e-invoice zugferd factur-x facturx xrechnung pdf pdfa invoice</PackageTags>
+    <PackageTags>einvoice e-invoice zugferd factur-x facturx xrechnung pdf pdfa invoice visualization render</PackageTags>
     <RepositoryUrl>https://github.com/w8tcha/OpenEInvoice</RepositoryUrl>
     <UserSecretsId>ceeaa3c6-7c48-4061-b8f6-da26a9de5879</UserSecretsId>
     <RepositoryType>git</RepositoryType>
@@ -25,13 +25,14 @@
 * PDF/A-3 metadata and font embedding fixes
 * No dependency on PDFsharp-extended any more: a built-in PDF engine reads and writes the files, so the package works next to any PDFsharp or MigraDoc version
 * Breaking: the password of SaveToPdf only opens the source PDF; the output is no longer encrypted, since PDF/A does not allow encryption
-* The structure tree (tags) of a tagged source PDF is kept; damaged source PDFs are repaired while reading</PackageReleaseNotes>
+* The structure tree (tags) of a tagged source PDF is kept; damaged source PDFs are repaired while reading
+* New InvoicePdfRenderer: renders any invoice OpenEInvoice reads as PDF (German or English, optional logo); SaveToPdf overloads without source PDF create a complete ZUGFeRD / Factur-X PDF, e.g. from an XRechnung. Replaces the HTML rendering of ZUGFeRD.Render</PackageReleaseNotes>
     <AssemblyName>OpenEInvoice.Pdf</AssemblyName>	
     <AssemblyVersion>18.0.1</AssemblyVersion>	
-    <Description>PDF/A-3 support for OpenEInvoice: embed ZUGFeRD, Factur-X and XRechnung invoice XML into PDF files and read it back. OpenEInvoice is a community-maintained fork of ZUGFeRD-csharp by Stephan Stapel and is not affiliated with STwo Industries GmbH.</Description>
+    <Description>PDF/A-3 support for OpenEInvoice: embed ZUGFeRD, Factur-X and XRechnung invoice XML into PDF files and read it back, and render any invoice as PDF (also as complete ZUGFeRD PDF from an XRechnung). Includes the Lato font under the SIL Open Font License 1.1. OpenEInvoice is a community-maintained fork of ZUGFeRD-csharp by Stephan Stapel and is not affiliated with STwo Industries GmbH.</Description>
     <Copyright>Copyright OpenEInvoice contributors. Based on ZUGFeRD-csharp, copyright STwo Industries GmbH and contributors.</Copyright>
     <PackageProjectUrl>https://github.com/w8tcha/OpenEInvoice</PackageProjectUrl>
-    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageLicenseExpression>Apache-2.0 AND OFL-1.1</PackageLicenseExpression>
     <SignAssembly>True</SignAssembly>
     <AssemblyOriginatorKeyFile>OpenEInvoice.Pdf.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
@@ -45,6 +46,10 @@
     <EmbeddedResource Include="Resources\PdfMetadataTemplate-2.3.xml" />
     <EmbeddedResource Include="Resources\PdfMetadataTemplate-1.0.xml" />
     <EmbeddedResource Include="Resources\sRGB-IEC61966-2.1.icc" />
+    <EmbeddedResource Include="Resources\Fonts\Lato-Regular.ttf" LogicalName="OpenEInvoice.Pdf.Resources.Fonts.Lato-Regular.ttf" />
+    <EmbeddedResource Include="Resources\Fonts\Lato-Bold.ttf" LogicalName="OpenEInvoice.Pdf.Resources.Fonts.Lato-Bold.ttf" />
+    <!-- Lato is licensed under the SIL Open Font License 1.1, which has to ship with the font -->
+    <None Include="Resources\Fonts\OFL.txt" Pack="true" PackagePath="licenses\Lato-OFL.txt" />
   </ItemGroup>
 
   <ItemGroup>

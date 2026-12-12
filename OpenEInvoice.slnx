@@ -1,19 +1,16 @@
 <Solution>
   <Folder Name="/samples/">
     <Project Path="samples/OpenEInvoice.Excel.Test/OpenEInvoice.Excel.Test.csproj" />
-    <Project Path="samples/OpenEInvoice.Render.Demo/OpenEInvoice.Render.Demo.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/OpenEInvoice.Excel/OpenEInvoice.Excel.csproj" />
     <Project Path="src/OpenEInvoice.Pdf/OpenEInvoice.Pdf.csproj" />
-    <Project Path="src/OpenEInvoice.Render/OpenEInvoice.Render.csproj" />
     <Project Path="src/OpenEInvoice.Validator/OpenEInvoice.Validator.csproj" />
     <Project Path="src/OpenEInvoice/OpenEInvoice.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OpenEInvoice.Excel.UnitTest/OpenEInvoice.Excel.UnitTest.csproj" />
     <Project Path="tests/OpenEInvoice.Pdf.Test/OpenEInvoice.Pdf.Test.csproj" />
-    <Project Path="tests/OpenEInvoice.Render.Test/OpenEInvoice.Render.Test.csproj" />
     <Project Path="tests/OpenEInvoice.Test/OpenEInvoice.Test.csproj" />
     <Project Path="tests/OpenEInvoice.Validator.Test/OpenEInvoice.Validator.Test.csproj" />
   </Folder>

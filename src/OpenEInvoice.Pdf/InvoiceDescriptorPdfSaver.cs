@@ -38,7 +38,7 @@ internal static class InvoiceDescriptorPdfSaver
     /// Creator tool written to both the document information dictionary (/Creator) and the XMP metadata (xmp:CreatorTool).
     /// PDF/A requires both values to be identical.
     /// </summary>
-    private const string CreatorTool = "OpenEInvoice.Pdf";
+    internal const string CreatorTool = "OpenEInvoice.Pdf";
 
     internal static async Task SaveAsync(Stream targetStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
     {

@@ -319,7 +319,7 @@ public sealed class PdfEngineTests
         Assert.IsFalse(file.IsEncrypted);
         Assert.Contains(" re", Encoding.Latin1.GetString(file.GetPages()[0].GetDictionary("Contents").DecodeStream()));
         output.Position = 0;
-        Assert.AreEqual(descriptor.InvoiceNo, InvoicePdfProcessor.LoadFromPdf(output).InvoiceNo);
+        Assert.AreEqual(descriptor.InvoiceNo, (await InvoicePdfProcessor.LoadFromPdfAsync(output)).InvoiceNo);
     } // !SavesEncryptedSourceAsUnencryptedHybridInvoice()
 
 
@@ -350,7 +350,7 @@ public sealed class PdfEngineTests
     {
         var bytes = _WriteSample(out _);
         var file = PdfFile.Open(bytes);
-        PdfDictionary Image(string name) => new() { ["Type"] = new PdfName("XObject"), ["Subtype"] = new PdfName("Image"), ["Width"] = new PdfInteger(1), ["Height"] = new PdfInteger(1), ["ColorSpace"] = new PdfName("DeviceGray"), ["BitsPerComponent"] = new PdfInteger(8), ["Interpolate"] = PdfBoolean.True, ["Name"] = new PdfName(name), StreamData = [0] };
+        static PdfDictionary Image(string name) => new() { ["Type"] = new PdfName("XObject"), ["Subtype"] = new PdfName("Image"), ["Width"] = new PdfInteger(1), ["Height"] = new PdfInteger(1), ["ColorSpace"] = new PdfName("DeviceGray"), ["BitsPerComponent"] = new PdfInteger(8), ["Interpolate"] = PdfBoolean.True, ["Name"] = new PdfName(name), StreamData = [0] };
         var mask = Image("Mask");
         var direct = Image("Direct");
         direct["SMask"] = PdfReference.To(mask);

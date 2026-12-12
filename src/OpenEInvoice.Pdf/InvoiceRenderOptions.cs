@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
  * distributed with this work for additional information
@@ -16,12 +16,24 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-namespace OpenEInvoice.Render.Demo;
+using System.Globalization;
 
-internal static class Program
+namespace OpenEInvoice.Pdf;
+
+/// <summary>
+/// Options for rendering an invoice as PDF with <see cref="InvoicePdfRenderer"/>
+/// </summary>
+public sealed class InvoiceRenderOptions
 {
-    internal static async Task Main()
-    {
-        await Application.RunAsync();
-    }
+    /// <summary>
+    /// The culture for texts, numbers and dates. Cultures with the language German (de) get German texts, all others
+    /// English texts; numbers and dates always follow the culture. Default: de-DE.
+    /// </summary>
+    public CultureInfo Culture { get; set; } = CultureInfo.GetCultureInfo("de-DE");
+
+    /// <summary>
+    /// A logo shown top right on the first page, as JPEG or PNG file content; null for none.
+    /// It is scaled to fit 60 x 22 mm without distortion.
+    /// </summary>
+    public byte[] Logo { get; set; }
 }

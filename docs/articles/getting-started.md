@@ -259,3 +259,23 @@ InvoicePdfProcessor.SaveToPdf("zugferd-invoice.pdf", ZUGFeRDVersion.Version23, P
 
 If the source PDF is password protected, pass its user or owner password as `password`. The password only opens the source: the ZUGFeRD PDF itself is written without encryption, since PDF/A does not allow encryption.
 
+
+## Rendering an invoice as PDF
+Without a visual PDF of your own, OpenEInvoice.Pdf renders the invoice itself: letterhead, address window (DIN 5008), invoice details, lines, totals, tax notes and payment information on A4 pages. The texts are German for cultures with the language German and English for all others; numbers and dates follow the culture. The fonts (Lato, SIL Open Font License) are embedded as subsets, so the text stays searchable.
+
+```csharp
+// a printable PDF of any invoice OpenEInvoice reads, e.g. a received XRechnung
+InvoiceDescriptor invoice = InvoiceDescriptor.Load("xrechnung.xml");
+InvoicePdfRenderer.Render(invoice, "invoice.pdf", new InvoiceRenderOptions
+{
+    Culture = CultureInfo.GetCultureInfo("en-GB"),
+    Logo = File.ReadAllBytes("logo.png") // JPEG or PNG, optional
+});
+```
+
+The `SaveToPdf` overloads without source PDF render the invoice and embed it as XML in one step, giving a PDF/A-3 hybrid invoice. This turns an XRechnung into a ZUGFeRD PDF, for example:
+
+```csharp
+InvoiceDescriptor invoice = InvoiceDescriptor.Load("xrechnung.xml");
+InvoicePdfProcessor.SaveToPdf("zugferd-invoice.pdf", ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.CII, invoice);
+```

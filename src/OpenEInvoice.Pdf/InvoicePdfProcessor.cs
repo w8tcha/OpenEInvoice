@@ -169,4 +169,68 @@ public static class InvoicePdfProcessor
             .GetAwaiter()
             .GetResult();
     } // !SaveToPdf()
+
+
+    /// <summary>
+    /// Renders the invoice as PDF with <see cref="InvoicePdfRenderer"/> and embeds it as XML, giving a PDF/A-3 hybrid
+    /// invoice (ZUGFeRD / Factur-X) without a visual PDF of your own, asynchronously. E.g. turns an XRechnung into a
+    /// ZUGFeRD PDF: load it with InvoiceDescriptor.Load() and save it with Profile.XRechnung or Profile.Comfort.
+    /// Only the CII formats of ZUGFeRD / Factur-X and XRechnung can be embedded.
+    /// </summary>
+    /// <param name="targetPdfStream">The stream the hybrid PDF is written to</param>
+    /// <param name="version">The ZUGFeRD version of the embedded XML</param>
+    /// <param name="profile">The profile of the embedded XML</param>
+    /// <param name="format">The format of the embedded XML; must be CII</param>
+    /// <param name="descriptor">The invoice</param>
+    /// <param name="renderOptions">Language and logo of the rendered PDF; null for German without logo</param>
+    /// <exception cref="UnsupportedException">The profile or format cannot be embedded in a PDF</exception>
+    /// <exception cref="SaveFailedException">The PDF could not be created</exception>
+    public static async Task SaveToPdfAsync(Stream targetPdfStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, InvoiceDescriptor descriptor, InvoiceRenderOptions renderOptions = null)
+    {
+        using var rendered = new MemoryStream(InvoicePdfRenderer.Render(descriptor, renderOptions));
+        await InvoiceDescriptorPdfSaver.SaveAsync(targetPdfStream, version, profile, format, rendered, descriptor);
+    } // !SaveToPdfAsync()
+
+
+    /// <summary>
+    /// Renders the invoice as PDF with <see cref="InvoicePdfRenderer"/> and embeds it as XML, giving a PDF/A-3 hybrid
+    /// invoice (ZUGFeRD / Factur-X) without a visual PDF of your own. E.g. turns an XRechnung into a ZUGFeRD PDF:
+    /// load it with InvoiceDescriptor.Load() and save it with Profile.XRechnung or Profile.Comfort.
+    /// Only the CII formats of ZUGFeRD / Factur-X and XRechnung can be embedded.
+    /// </summary>
+    /// <param name="targetPdfStream">The stream the hybrid PDF is written to</param>
+    /// <param name="version">The ZUGFeRD version of the embedded XML</param>
+    /// <param name="profile">The profile of the embedded XML</param>
+    /// <param name="format">The format of the embedded XML; must be CII</param>
+    /// <param name="descriptor">The invoice</param>
+    /// <param name="renderOptions">Language and logo of the rendered PDF; null for German without logo</param>
+    /// <exception cref="UnsupportedException">The profile or format cannot be embedded in a PDF</exception>
+    /// <exception cref="SaveFailedException">The PDF could not be created</exception>
+    public static void SaveToPdf(Stream targetPdfStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, InvoiceDescriptor descriptor, InvoiceRenderOptions renderOptions = null)
+    {
+        SaveToPdfAsync(targetPdfStream, version, profile, format, descriptor, renderOptions)
+            .GetAwaiter()
+            .GetResult();
+    } // !SaveToPdf()
+
+
+    /// <summary>
+    /// Renders the invoice as PDF with <see cref="InvoicePdfRenderer"/> and embeds it as XML, giving a PDF/A-3 hybrid
+    /// invoice (ZUGFeRD / Factur-X) in the target file without a visual PDF of your own.
+    /// Only the CII formats of ZUGFeRD / Factur-X and XRechnung can be embedded.
+    /// </summary>
+    /// <param name="targetPdfPath">The path the hybrid PDF is written to</param>
+    /// <param name="version">The ZUGFeRD version of the embedded XML</param>
+    /// <param name="profile">The profile of the embedded XML</param>
+    /// <param name="format">The format of the embedded XML; must be CII</param>
+    /// <param name="descriptor">The invoice</param>
+    /// <param name="renderOptions">Language and logo of the rendered PDF; null for German without logo</param>
+    /// <exception cref="UnsupportedException">The profile or format cannot be embedded in a PDF</exception>
+    /// <exception cref="SaveFailedException">The PDF could not be created</exception>
+    public static void SaveToPdf(string targetPdfPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, InvoiceDescriptor descriptor, InvoiceRenderOptions renderOptions = null)
+    {
+        using var target = new MemoryStream();
+        SaveToPdf(target, version, profile, format, descriptor, renderOptions);
+        File.WriteAllBytes(targetPdfPath, target.ToArray());
+    } // !SaveToPdf()
 }

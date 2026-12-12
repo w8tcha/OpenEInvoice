@@ -11,7 +11,7 @@ The object model, the class names and almost all method names are unchanged, so 
 | `ZUGFeRD-csharp` | `OpenEInvoice` | Reading and writing invoices |
 | `ZUGFeRD.PDF-csharp` | `OpenEInvoice.Pdf` | Hybrid PDF/A-3 invoices (ZUGFeRD / Factur-X) |
 | ZUGFeRD.Excel | `OpenEInvoice.Excel` | Conversion of an invoice to an Excel workbook |
-| ZUGFeRD.Render | `OpenEInvoice.Render` | Rendering of an invoice as HTML |
+| ZUGFeRD.Render | none | The HTML rendering is replaced by `InvoicePdfRenderer` in `OpenEInvoice.Pdf`, which renders an invoice as PDF |
 
 ```
 dotnet remove package ZUGFeRD-csharp
@@ -29,7 +29,6 @@ The assemblies are renamed accordingly (`s2industries.ZUGFeRD.dll` becomes `Open
 | `s2industries.ZUGFeRD` | `OpenEInvoice` |
 | `s2industries.ZUGFeRD.PDF` | `OpenEInvoice.Pdf` |
 | `s2industries.ZUGFeRD.Excel` | `OpenEInvoice.Excel` |
-| `s2industries.ZUGFeRD.Render` | `OpenEInvoice.Render` |
 
 A search and replace of `s2industries.ZUGFeRD.PDF` with `OpenEInvoice.Pdf`, then of `s2industries.ZUGFeRD` with `OpenEInvoice`, covers the `using` directives and fully qualified names. The type names themselves stay the same: `InvoiceDescriptor`, `ZUGFeRDVersion`, `Profile`, `ZUGFeRDFormats`, `InvoicePdfProcessor` and all code lists keep their names and values.
 
@@ -39,7 +38,7 @@ A search and replace of `s2industries.ZUGFeRD.PDF` with `OpenEInvoice.Pdf`, then
 |---|---|---|
 | OpenEInvoice | .NET Standard 2.0 and 2.1, .NET Framework 4.6.1 and 4.8, .NET 8 | .NET Standard 2.0 and 2.1, .NET Framework 4.8, .NET 10, .NET 11 |
 | OpenEInvoice.Pdf | .NET Standard 2.0 and 2.1, .NET Framework 4.6.2 and 4.8, .NET 8 | .NET Standard 2.0 and 2.1, .NET Framework 4.6.2 and 4.8, .NET 10, .NET 11 |
-| OpenEInvoice.Excel, OpenEInvoice.Render | .NET Standard 2.0 | .NET Standard 2.0 |
+| OpenEInvoice.Excel | .NET Standard 2.0 | .NET Standard 2.0 |
 
 Applications on .NET 8 or 9 use the .NET Standard 2.1 build and applications on .NET Framework 4.6.1 to 4.7.2 the .NET Standard 2.0 build; .NET Framework 4.8 is recommended.
 
