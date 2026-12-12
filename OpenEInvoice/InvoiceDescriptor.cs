@@ -300,6 +300,12 @@ public class InvoiceDescriptor
     public string SellerCertificate { get; set; }
 
     /// <summary>
+    /// Payments received for invoices issued before. Written only to CFDI: a descriptor with received payments and
+    /// without lines is written as a payment receipt (CFDI of type P with the payment supplement Pagos 2.0).
+    /// </summary>
+    public List<ReceivedPayment> ReceivedPayments { get; set; } = [];
+
+    /// <summary>
     /// The document is meant for the test environment of a government clearance platform
     /// (NF-e tpAmb 2 homologação, DIAN ProfileExecutionID 2, SRI ambiente 1). Written only to the formats that state it.
     /// </summary>

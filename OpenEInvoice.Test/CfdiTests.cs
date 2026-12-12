@@ -296,9 +296,142 @@ public class CfdiTests : TestBase
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
         Assert.AreEqual(ZUGFeRDVersion.Version23, InvoiceDescriptor.GetVersion(stream));
 
-        var payment = xml.Replace("TipoDeComprobante=\"I\"", "TipoDeComprobante=\"P\"");
-        Assert.ThrowsExactly<UnsupportedException>(() => _Load(payment));
+        var transfer = xml.Replace("TipoDeComprobante=\"I\"", "TipoDeComprobante=\"T\"");
+        Assert.ThrowsExactly<UnsupportedException>(() => _Load(transfer));
     } // !TestCfdi33IsReadAndOtherTypesAreRejected()
+
+
+    [TestMethod]
+    public void TestPaymentReceipt()
+    {
+        var invoiceDoc = _Save(_CreateMexicanInvoice());
+        var invoiceTotal = _Number(_Value(invoiceDoc, "/cfdi:Comprobante/@Total"))!.Value;
+
+        var receipt = _CreatePaymentReceipt();
+        var payment = new ReceivedPayment { Date = new DateTime(2026, 12, 10, 12, 30, 0, DateTimeKind.Unspecified), OperationNo = "963852", PayerAccount = "0001970000" };
+        payment.Documents.Add(PaidDocument.FromInvoice(_CreateMexicanInvoice(), "00000000-1111-2222-3333-00000000000a", invoiceTotal));
+        receipt.ReceivedPayments.Add(payment);
+
+        var doc = _Save(receipt);
+        Assert.IsEmpty(_Validate(doc), string.Join(Environment.NewLine, _Validate(doc)));
+        Assert.AreEqual("P", _Value(doc, "/cfdi:Comprobante/@TipoDeComprobante"));
+        Assert.AreEqual("XXX", _Value(doc, "/cfdi:Comprobante/@Moneda"));
+        Assert.AreEqual("0", _Value(doc, "/cfdi:Comprobante/@Total"));
+        Assert.IsNull(_Value(doc, "/cfdi:Comprobante/@MetodoPago"));
+        Assert.AreEqual("CP01", _Value(doc, "/cfdi:Comprobante/cfdi:Receptor/@UsoCFDI"));
+        Assert.AreEqual("84111506", _Value(doc, "/cfdi:Comprobante/cfdi:Conceptos/cfdi:Concepto/@ClaveProdServ"));
+
+        Assert.AreEqual("2026-12-10T12:30:00", _Value(doc, "//pago20:Pago/@FechaPago"));
+        Assert.AreEqual("03", _Value(doc, "//pago20:Pago/@FormaDePagoP"));
+        Assert.AreEqual("1", _Value(doc, "//pago20:Pago/@TipoCambioP"));
+        Assert.AreEqual(invoiceTotal, _Number(_Value(doc, "//pago20:Pago/@Monto")));
+        Assert.AreEqual(invoiceTotal, _Number(_Value(doc, "//pago20:Totales/@MontoTotalPagos")));
+        Assert.AreEqual("00000000-1111-2222-3333-00000000000A", _Value(doc, "//pago20:DoctoRelacionado/@IdDocumento"));
+        Assert.AreEqual("A-1042", _Value(doc, "//pago20:DoctoRelacionado/@Folio"));
+        Assert.AreEqual(0m, _Number(_Value(doc, "//pago20:DoctoRelacionado/@ImpSaldoInsoluto")));
+        Assert.AreEqual("02", _Value(doc, "//pago20:DoctoRelacionado/@ObjetoImpDR"));
+
+        // paid completely, the taxes of the payment are those of the invoice
+        foreach (var (tax, factor, rate) in new[] { ("002", "Tasa", "0.160000"), ("002", "Tasa", "0.000000"), ("003", "Cuota", "1.508600") })
+        {
+            var invoiceTax = $"/cfdi:Comprobante/cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado[@Impuesto='{tax}' and @TipoFactor='{factor}' and @TasaOCuota='{rate}']";
+            var paidTax = $"//pago20:TrasladoP[@ImpuestoP='{tax}' and @TipoFactorP='{factor}' and @TasaOCuotaP='{rate}']";
+            Assert.AreEqual(_Number(_Value(invoiceDoc, invoiceTax + "/@Importe")), Math.Round(_Number(_Value(doc, paidTax + "/@ImporteP"))!.Value, 2), $"{tax} {rate}");
+        }
+        Assert.AreEqual(_Number(_Value(invoiceDoc, "/cfdi:Comprobante/cfdi:Impuestos/cfdi:Retenciones/cfdi:Retencion[@Impuesto='001']/@Importe")),
+            _Number(_Value(doc, "//pago20:Totales/@TotalRetencionesISR")));
+        Assert.AreEqual(_Number(_Value(invoiceDoc, "/cfdi:Comprobante/cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado[@Impuesto='002' and @TasaOCuota='0.160000']/@Importe")),
+            _Number(_Value(doc, "//pago20:Totales/@TotalTrasladosImpuestoIVA16")));
+        Assert.AreEqual(500m, _Number(_Value(doc, "//pago20:Totales/@TotalTrasladosBaseIVAExento")));
+
+        var loaded = _Load(doc);
+        Assert.HasCount(1, loaded.ReceivedPayments);
+        Assert.AreEqual(invoiceTotal, loaded.ReceivedPayments[0].Documents[0].PaidAmount);
+        Assert.HasCount(6, loaded.ReceivedPayments[0].Documents[0].Taxes, "IVA 16 %, 0 % and exempt, IEPS, withheld ISR and IVA");
+        Assert.AreEqual(_Xml(doc), _Xml(_Save(loaded)), "the receipt is written again unchanged");
+    } // !TestPaymentReceipt()
+
+
+    [TestMethod]
+    public void TestPaymentReceiptWithInstalmentsInForeignCurrency()
+    {
+        var invoice = InvoiceDescriptor.CreateInvoice("F-7", new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.MXN);
+        invoice.AddTradeLineItem("Servicio", netUnitPrice: 1000m, unitCode: QuantityCodes.E48, billedQuantity: 1m, categoryCode: TaxCategoryCodes.S, taxPercent: 16m);
+
+        var receipt = _CreatePaymentReceipt();
+        var payment = new ReceivedPayment
+        {
+            Date = new DateTime(2026, 12, 10, 9, 0, 0, DateTimeKind.Unspecified),
+            TypeCode = PaymentMeansTypeCodes.CreditCard,
+            Currency = CurrencyCodes.USD,
+            ExchangeRate = 18.5m
+        };
+        var document = PaidDocument.FromInvoice(invoice, "00000000-1111-2222-3333-00000000000B", 580m, 1160m, 2);
+        document.Equivalence = 18.5m;
+        payment.Documents.Add(document);
+        receipt.ReceivedPayments.Add(payment);
+
+        var doc = _Save(receipt);
+        Assert.IsEmpty(_Validate(doc), string.Join(Environment.NewLine, _Validate(doc)));
+        Assert.AreEqual("04", _Value(doc, "//pago20:Pago/@FormaDePagoP"));
+        Assert.AreEqual("USD", _Value(doc, "//pago20:Pago/@MonedaP"));
+        Assert.AreEqual("18.5", _Value(doc, "//pago20:Pago/@TipoCambioP"));
+        Assert.AreEqual("31.35", _Value(doc, "//pago20:Pago/@Monto"), "580 MXN / 18.5");
+        Assert.AreEqual("579.98", _Value(doc, "//pago20:Totales/@MontoTotalPagos"), "31.35 USD * 18.5");
+        Assert.AreEqual("2", _Value(doc, "//pago20:DoctoRelacionado/@NumParcialidad"));
+        Assert.AreEqual("580.00", _Value(doc, "//pago20:DoctoRelacionado/@ImpSaldoInsoluto"));
+        Assert.AreEqual("500.00", _Value(doc, "//pago20:TrasladoDR/@BaseDR"));
+        Assert.AreEqual("80.00", _Value(doc, "//pago20:TrasladoDR/@ImporteDR"));
+        Assert.AreEqual("27.027027", _Value(doc, "//pago20:TrasladoP/@BaseP"), "500 MXN / 18.5");
+        Assert.AreEqual("500.00", _Value(doc, "//pago20:Totales/@TotalTrasladosBaseIVA16"));
+        Assert.AreEqual("80.00", _Value(doc, "//pago20:Totales/@TotalTrasladosImpuestoIVA16"));
+
+        var loaded = _Load(doc);
+        Assert.AreEqual(18.5m, loaded.ReceivedPayments[0].ExchangeRate);
+        Assert.AreEqual(18.5m, loaded.ReceivedPayments[0].Documents[0].Equivalence);
+        Assert.AreEqual(_Xml(doc), _Xml(_Save(loaded)));
+    } // !TestPaymentReceiptWithInstalmentsInForeignCurrency()
+
+
+    [TestMethod]
+    public void TestPaymentReceiptChecks()
+    {
+        static InvoiceDescriptor receipt(Action<ReceivedPayment, PaidDocument> change)
+        {
+            var desc = _CreatePaymentReceipt();
+            var payment = new ReceivedPayment { Date = new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Unspecified) };
+            var document = new PaidDocument { ID = "00000000-1111-2222-3333-00000000000C", PreviousBalance = 100m, PaidAmount = 100m };
+            payment.Documents.Add(document);
+            desc.ReceivedPayments.Add(payment);
+            change(payment, document);
+            return desc;
+        }
+
+        Assert.AreEqual("01", _Value(_Save(receipt((_, _) => { })), "//pago20:DoctoRelacionado/@ObjetoImpDR"), "without taxes the document is not subject to tax");
+        Assert.ThrowsExactly<MissingDataException>(() => _Save(receipt((_, d) => d.ID = "A-1")), "the folio fiscal is required");
+        Assert.ThrowsExactly<MissingDataException>(() => _Save(receipt((_, d) => d.PaidAmount = 150m)), "more than the balance");
+        Assert.ThrowsExactly<MissingDataException>(() => _Save(receipt((p, _) => p.Currency = CurrencyCodes.USD)), "no exchange rate");
+        Assert.ThrowsExactly<MissingDataException>(() => _Save(receipt((p, _) => { p.Currency = CurrencyCodes.USD; p.ExchangeRate = 18m; })), "no equivalence");
+        var withLines = receipt((_, _) => { });
+        withLines.AddTradeLineItem("Servicio", netUnitPrice: 1m, unitCode: QuantityCodes.E48, billedQuantity: 1m, categoryCode: TaxCategoryCodes.S, taxPercent: 16m);
+        Assert.ThrowsExactly<MissingDataException>(() => _Save(withLines), "a receipt has no lines");
+    } // !TestPaymentReceiptChecks()
+
+
+    private static InvoiceDescriptor _CreatePaymentReceipt()
+    {
+        var desc = InvoiceDescriptor.CreateInvoice("P-17", new DateTime(2026, 12, 11, 0, 0, 0, DateTimeKind.Unspecified), CurrencyCodes.MXN);
+        desc.InvoiceIssueTime = "08:00:00";
+        desc.SetSeller("ESCUELA KEMPER URGATE", "42501", "Pachuca", "Av. Juárez 10", CountryCodes.MX);
+        desc.AddSellerTaxRegistration("EKU9003173C9", TaxRegistrationSchemeID.VA);
+        desc.SellerTaxRegime = "601";
+        desc.SellerCertificateNumber = "30001000000500003416";
+        desc.SellerCertificate = "TUlJRg==";
+        desc.SetBuyer("MUNICIPIO DE CUAUTITLAN IZCALLI", "54800", "Cuautitlán Izcalli", "Calle 1", CountryCodes.MX);
+        desc.AddBuyerTaxRegistration("MCI7306249Y1", TaxRegistrationSchemeID.VA);
+        desc.BuyerTaxRegime = "603";
+        return desc;
+    } // !_CreatePaymentReceipt()
 
 
     private static InvoiceDescriptor _CreateMexicanInvoice()
@@ -366,6 +499,7 @@ public class CfdiTests : TestBase
     {
         var ns = new XmlNamespaceManager(doc.NameTable);
         ns.AddNamespace("cfdi", _Namespace);
+        ns.AddNamespace("pago20", "http://www.sat.gob.mx/Pagos20");
         return ns;
     } // !_Namespaces()
 
@@ -380,6 +514,7 @@ public class CfdiTests : TestBase
     {
         var schemas = new XmlSchemaSet { XmlResolver = new XmlUrlResolver() };
         schemas.Add(null, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\cfdi\4.0\xsd\4\cfdv40.xsd"));
+        schemas.Add(null, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\cfdi\4.0\xsd\Pagos\Pagos20.xsd"));
         doc.Schemas = schemas;
         var errors = new List<string>();
         doc.Validate((sender, args) => errors.Add(args.Message));

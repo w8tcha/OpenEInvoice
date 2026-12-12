@@ -37,6 +37,8 @@ internal class InvoiceDescriptorCfdiWriter : IInvoiceDescriptorWriter
 #pragma warning disable S5332 // namespace identifiers, not URLs
     internal const string Namespace = "http://www.sat.gob.mx/cfd/4";
     private const string _SchemaLocation = "http://www.sat.gob.mx/cfd/4 http://www.sat.gob.mx/sitio_internet/cfd/4/cfdv40.xsd";
+    internal const string PaymentNamespace = "http://www.sat.gob.mx/Pagos20";
+    private const string _PaymentSchemaLocation = " http://www.sat.gob.mx/Pagos20 http://www.sat.gob.mx/sitio_internet/cfd/Pagos/Pagos20.xsd";
 #pragma warning restore S5332
     internal const string ForeignRfc = "XEXX010101000";
     internal const string GenericProductCode = "01010101";
@@ -96,6 +98,13 @@ internal class InvoiceDescriptorCfdiWriter : IInvoiceDescriptorWriter
         Validate(descriptor, true);
 
         var streamPosition = stream.Position;
+        if (descriptor.ReceivedPayments?.Count > 0)
+        {
+            _WritePaymentReceipt(descriptor, stream, options);
+            stream.Seek(streamPosition, SeekOrigin.Begin);
+            return;
+        }
+
         var d = descriptor;
         var concepts = Concepts(d);
         var transferred = concepts.SelectMany(c => c.Taxes).Where(t => !t.Withheld).ToList();
@@ -165,34 +174,7 @@ internal class InvoiceDescriptorCfdiWriter : IInvoiceDescriptorWriter
                 _Writer.WriteEndElement();
             }
 
-            _Writer.WriteStartElement("cfdi", "Emisor", Namespace);
-            _Writer.WriteAttributeString("Rfc", Rfc(d.SellerTaxRegistration));
-            _Writer.WriteAttributeString("Nombre", d.Seller.Name.Trim());
-            _Writer.WriteAttributeString("RegimenFiscal", d.SellerTaxRegime.Trim());
-            _Writer.WriteEndElement();
-
-            var buyerRfc = Rfc(d.BuyerTaxRegistration);
-            _Writer.WriteStartElement("cfdi", "Receptor", Namespace);
-            if (buyerRfc != null)
-            {
-                _Writer.WriteAttributeString("Rfc", buyerRfc);
-                _Writer.WriteAttributeString("Nombre", d.Buyer.Name.Trim());
-                _Writer.WriteAttributeString("DomicilioFiscalReceptor", d.Buyer.Postcode.Trim());
-                _Writer.WriteAttributeString("RegimenFiscalReceptor", d.BuyerTaxRegime.Trim());
-                _Writer.WriteAttributeString("UsoCFDI", string.IsNullOrWhiteSpace(d.BuyerInvoiceUse) ? "G03" : d.BuyerInvoiceUse.Trim());
-            }
-            else
-            {
-                var foreignID = d.BuyerTaxRegistration?.Select(t => t.No?.Trim()).FirstOrDefault(n => !string.IsNullOrEmpty(n));
-                _Writer.WriteAttributeString("Rfc", ForeignRfc);
-                _Writer.WriteAttributeString("Nombre", d.Buyer.Name.Trim());
-                _Writer.WriteAttributeString("DomicilioFiscalReceptor", d.Seller.Postcode.Trim());
-                _Writer.WriteAttributeString("ResidenciaFiscal", InvoiceDescriptorFacturaeWriter.Alpha3(d.Buyer.Country));
-                _Attribute("NumRegIdTrib", foreignID?.Length > 40 ? foreignID.Substring(0, 40) : foreignID);
-                _Writer.WriteAttributeString("RegimenFiscalReceptor", "616");
-                _Writer.WriteAttributeString("UsoCFDI", string.IsNullOrWhiteSpace(d.BuyerInvoiceUse) ? "S01" : d.BuyerInvoiceUse.Trim());
-            }
-            _Writer.WriteEndElement(); // !Receptor
+            _WriteParties(d, null);
 
             _Writer.WriteStartElement("cfdi", "Conceptos", Namespace);
             foreach (var concept in concepts)
@@ -269,16 +251,8 @@ internal class InvoiceDescriptorCfdiWriter : IInvoiceDescriptorWriter
     } // !Validate()
 
 
-    private static string _Check(InvoiceDescriptor d)
+    private static string _CheckParties(InvoiceDescriptor d)
     {
-        if (d.Type is not (InvoiceType.Invoice or InvoiceType.CreditNote or InvoiceType.DebitNote or InvoiceType.Correction or InvoiceType.PrepaymentInvoice or InvoiceType.PartialInvoice))
-        {
-            return $"CFDI supports the invoice types {InvoiceType.Invoice}, {InvoiceType.CreditNote}, {InvoiceType.DebitNote}, {InvoiceType.Correction}, {InvoiceType.PrepaymentInvoice} and {InvoiceType.PartialInvoice}, not {d.Type}.";
-        }
-        if (string.IsNullOrWhiteSpace(d.InvoiceNo) || (d.InvoiceNo.Trim().Length > 40) || !d.InvoiceDate.HasValue)
-        {
-            return "The invoice number (Folio, at most 40 characters) and the invoice date are required.";
-        }
         if (Rfc(d.SellerTaxRegistration) == null)
         {
             return "The seller needs a Mexican tax ID (RFC) as tax registration (VA or FC).";
@@ -305,6 +279,81 @@ internal class InvoiceDescriptorCfdiWriter : IInvoiceDescriptorWriter
         else if ((d.Buyer.Country == null) || (d.Buyer.Country == CountryCodes.MX) || (InvoiceDescriptorFacturaeWriter.Alpha3(d.Buyer.Country) == null))
         {
             return "The buyer needs a Mexican tax ID (RFC) as tax registration, or a country outside Mexico (written with the generic RFC XEXX010101000).";
+        }
+        return null;
+    } // !_CheckParties()
+
+
+    private static string _CheckPaymentReceipt(InvoiceDescriptor d)
+    {
+        if (d.GetTradeLineItems().Count > 0)
+        {
+            return "A payment receipt (ReceivedPayments) has no lines; write the payments and the invoice separately.";
+        }
+        if (((d.InvoiceNo?.Trim().Length ?? 0) > 40) || !d.InvoiceDate.HasValue)
+        {
+            return "The payment receipt needs its date; its number (Folio) has at most 40 characters.";
+        }
+        if (_CheckParties(d) is { } error)
+        {
+            return error;
+        }
+        foreach (var payment in d.ReceivedPayments)
+        {
+            if ((payment == null) || (payment.Documents.Count == 0))
+            {
+                return "Every received payment needs the documents it pays (Documents).";
+            }
+            if ((payment.Currency != CurrencyCodes.MXN) && !(payment.ExchangeRate > 0m))
+            {
+                return "A payment in a currency other than MXN needs its exchange rate to MXN (ExchangeRate, TipoCambioP).";
+            }
+            if (payment.Amount is <= 0m)
+            {
+                return "The amount of a payment must be positive.";
+            }
+            foreach (var document in payment.Documents)
+            {
+                if (!_Uuid.IsMatch(document?.ID?.Trim() ?? string.Empty))
+                {
+                    return "Every paid document needs the folio fiscal (UUID) of the paid invoice as ID.";
+                }
+                if ((document.Instalment < 1) || (document.PaidAmount <= 0m) || (document.PaidAmount > document.PreviousBalance))
+                {
+                    return "Every paid document needs its instalment (from 1) and a positive paid amount that is not above the previous balance.";
+                }
+                if ((document.Currency != payment.Currency) && !(document.Equivalence > 0m))
+                {
+                    return "A paid document in another currency than the payment needs its equivalence (Equivalence, EquivalenciaDR).";
+                }
+                if (document.Taxes.Any(t => (t.TypeCode is not (TaxTypes.VAT or TaxTypes.IND or TaxTypes.EXC))
+                    || ((t.CategoryCode == TaxCategoryCodes.E) ? t.Withheld : (!t.Percent.HasValue && !t.PerUnitAmount.HasValue))))
+                {
+                    return "The taxes of a paid document are VAT, income tax (TaxTypes.IND) or IEPS (TaxTypes.EXC) with a rate or an amount per unit, or exempt VAT that is not withheld.";
+                }
+            }
+        }
+        return null;
+    } // !_CheckPaymentReceipt()
+
+
+    private static string _Check(InvoiceDescriptor d)
+    {
+        if (d.ReceivedPayments?.Count > 0)
+        {
+            return _CheckPaymentReceipt(d);
+        }
+        if (d.Type is not (InvoiceType.Invoice or InvoiceType.CreditNote or InvoiceType.DebitNote or InvoiceType.Correction or InvoiceType.PrepaymentInvoice or InvoiceType.PartialInvoice))
+        {
+            return $"CFDI supports the invoice types {InvoiceType.Invoice}, {InvoiceType.CreditNote}, {InvoiceType.DebitNote}, {InvoiceType.Correction}, {InvoiceType.PrepaymentInvoice} and {InvoiceType.PartialInvoice}, not {d.Type}.";
+        }
+        if (string.IsNullOrWhiteSpace(d.InvoiceNo) || (d.InvoiceNo.Trim().Length > 40) || !d.InvoiceDate.HasValue)
+        {
+            return "The invoice number (Folio, at most 40 characters) and the invoice date are required.";
+        }
+        if (_CheckParties(d) is { } partyError)
+        {
+            return partyError;
         }
         if ((d.Currency != CurrencyCodes.MXN) && ((d.TaxCurrency != CurrencyCodes.MXN) || !d.TaxExchangeRate.HasValue))
         {
@@ -384,16 +433,7 @@ internal class InvoiceDescriptorCfdiWriter : IInvoiceDescriptorWriter
     /// </summary>
     internal static (string Form, string Method) Payment(InvoiceDescriptor d)
     {
-        var form = d.PaymentMeans?.TypeCode switch
-        {
-            PaymentMeansTypeCodes.InCash => "01",
-            PaymentMeansTypeCodes.Cheque => "02",
-            PaymentMeansTypeCodes.CreditCard or PaymentMeansTypeCodes.BankCard => "04",
-            PaymentMeansTypeCodes.DebitCard => "28",
-            PaymentMeansTypeCodes.ClearingBetweenPartners => "17",
-            null or PaymentMeansTypeCodes.InstrumentNotDefined => null,
-            _ => "03"
-        };
+        var form = PaymentForm(d.PaymentMeans?.TypeCode);
         var later = d.GetTradePaymentTerms().Any(t => (t.DueDate?.Date > d.InvoiceDate?.Date) || (t.DueDays > 0));
         return (form == null) || later ? ("99", "PPD") : (form, "PUE");
     } // !Payment()
@@ -490,6 +530,290 @@ internal class InvoiceDescriptorCfdiWriter : IInvoiceDescriptorWriter
         }
         return concepts;
     } // !Concepts()
+
+
+    /// <summary>
+    /// Issuer (Emisor) and receiver (Receptor); a payment receipt always has the use CP01
+    /// </summary>
+    private void _WriteParties(InvoiceDescriptor d, string use)
+    {
+        _Writer.WriteStartElement("cfdi", "Emisor", Namespace);
+        _Writer.WriteAttributeString("Rfc", Rfc(d.SellerTaxRegistration));
+        _Writer.WriteAttributeString("Nombre", d.Seller.Name.Trim());
+        _Writer.WriteAttributeString("RegimenFiscal", d.SellerTaxRegime.Trim());
+        _Writer.WriteEndElement();
+
+        var buyerRfc = Rfc(d.BuyerTaxRegistration);
+        _Writer.WriteStartElement("cfdi", "Receptor", Namespace);
+        if (buyerRfc != null)
+        {
+            _Writer.WriteAttributeString("Rfc", buyerRfc);
+            _Writer.WriteAttributeString("Nombre", d.Buyer.Name.Trim());
+            _Writer.WriteAttributeString("DomicilioFiscalReceptor", d.Buyer.Postcode.Trim());
+            _Writer.WriteAttributeString("RegimenFiscalReceptor", d.BuyerTaxRegime.Trim());
+            _Writer.WriteAttributeString("UsoCFDI", use ?? (string.IsNullOrWhiteSpace(d.BuyerInvoiceUse) ? "G03" : d.BuyerInvoiceUse.Trim()));
+        }
+        else
+        {
+            var foreignID = d.BuyerTaxRegistration?.Select(t => t.No?.Trim()).FirstOrDefault(n => !string.IsNullOrEmpty(n));
+            _Writer.WriteAttributeString("Rfc", ForeignRfc);
+            _Writer.WriteAttributeString("Nombre", d.Buyer.Name.Trim());
+            _Writer.WriteAttributeString("DomicilioFiscalReceptor", d.Seller.Postcode.Trim());
+            _Writer.WriteAttributeString("ResidenciaFiscal", InvoiceDescriptorFacturaeWriter.Alpha3(d.Buyer.Country));
+            _Attribute("NumRegIdTrib", foreignID?.Length > 40 ? foreignID.Substring(0, 40) : foreignID);
+            _Writer.WriteAttributeString("RegimenFiscalReceptor", "616");
+            _Writer.WriteAttributeString("UsoCFDI", use ?? (string.IsNullOrWhiteSpace(d.BuyerInvoiceUse) ? "S01" : d.BuyerInvoiceUse.Trim()));
+        }
+        _Writer.WriteEndElement(); // !Receptor
+    } // !_WriteParties()
+
+
+    /// <summary>
+    /// A paid tax of a payment, in the payment currency (ImpuestosP), or summed in MXN (Totales)
+    /// </summary>
+    private sealed class PaidTax
+    {
+        public string Tax;
+        public string Factor;
+        public decimal? Rate;
+        public bool Withheld;
+        public decimal Base;
+        public decimal Amount;
+    }
+
+
+    /// <summary>
+    /// Writes a payment receipt: a CFDI of type P with the payment supplement Pagos 2.0
+    /// </summary>
+    private void _WritePaymentReceipt(InvoiceDescriptor d, Stream stream, InvoiceFormatOptions options)
+    {
+        var payments = d.ReceivedPayments.Select(p => (Payment: p, Rate: p.Currency == CurrencyCodes.MXN ? 1m : p.ExchangeRate.Value, Taxes: _PaidTaxes(p),
+            Amount: p.Amount ?? _Round(p.Documents.Sum(doc => doc.PaidAmount / _Equivalence(doc))))).ToList();
+        var totals = payments.SelectMany(p => p.Taxes.Select(t => new PaidTax { Tax = t.Tax, Factor = t.Factor, Rate = t.Rate, Withheld = t.Withheld, Base = t.Base * p.Rate, Amount = t.Amount * p.Rate })).ToList();
+
+        var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = true, CloseOutput = false };
+        using (_Writer = XmlWriter.Create(stream, settings))
+        {
+            _Writer.WriteStartDocument();
+            if ((options?.IncludeXmlComments ?? false) && (options.XmlHeaderComments != null))
+            {
+                foreach (var comment in options.XmlHeaderComments.Where(c => !string.IsNullOrEmpty(c)))
+                {
+                    _Writer.WriteComment(comment);
+                }
+            }
+
+            _Writer.WriteStartElement("cfdi", "Comprobante", Namespace);
+            _Writer.WriteAttributeString("xmlns", "xsi", null, "http://www.w3.org/2001/XMLSchema-instance");
+            _Writer.WriteAttributeString("xmlns", "pago20", null, PaymentNamespace);
+            _Writer.WriteAttributeString("xsi", "schemaLocation", null, _SchemaLocation + _PaymentSchemaLocation);
+            _Writer.WriteAttributeString("Version", "4.0");
+            _Attribute("Folio", d.InvoiceNo);
+            _Writer.WriteAttributeString("Fecha", _DateTime(d));
+            _Writer.WriteAttributeString("Sello", string.Empty);
+            _Attribute("NoCertificado", d.SellerCertificateNumber);
+            _Attribute("Certificado", d.SellerCertificate);
+            _Writer.WriteAttributeString("SubTotal", "0");
+            _Writer.WriteAttributeString("Moneda", "XXX");
+            _Writer.WriteAttributeString("Total", "0");
+            _Writer.WriteAttributeString("TipoDeComprobante", "P");
+            _Writer.WriteAttributeString("Exportacion", "01");
+            _Writer.WriteAttributeString("LugarExpedicion", d.Seller.Postcode.Trim());
+
+            _WriteParties(d, "CP01");
+
+            _Writer.WriteStartElement("cfdi", "Conceptos", Namespace);
+            _Writer.WriteStartElement("cfdi", "Concepto", Namespace);
+            _Writer.WriteAttributeString("ClaveProdServ", "84111506");
+            _Writer.WriteAttributeString("Cantidad", "1");
+            _Writer.WriteAttributeString("ClaveUnidad", "ACT");
+            _Writer.WriteAttributeString("Descripcion", "Pago");
+            _Writer.WriteAttributeString("ValorUnitario", "0");
+            _Writer.WriteAttributeString("Importe", "0");
+            _Writer.WriteAttributeString("ObjetoImp", "01");
+            _Writer.WriteEndElement();
+            _Writer.WriteEndElement(); // !Conceptos
+
+            _Writer.WriteStartElement("cfdi", "Complemento", Namespace);
+            _Writer.WriteStartElement("pago20", "Pagos", PaymentNamespace);
+            _Writer.WriteAttributeString("Version", "2.0");
+
+            _Writer.WriteStartElement("pago20", "Totales", PaymentNamespace);
+            void total(string name, Func<PaidTax, bool> filter, Func<PaidTax, decimal> value)
+            {
+                var matching = totals.Where(filter).ToList();
+                if (matching.Count > 0)
+                {
+                    _Writer.WriteAttributeString(name, _Amount(matching.Sum(value)));
+                }
+            }
+            total("TotalRetencionesIVA", t => t.Withheld && (t.Tax == "002"), t => t.Amount);
+            total("TotalRetencionesISR", t => t.Withheld && (t.Tax == "001"), t => t.Amount);
+            total("TotalRetencionesIEPS", t => t.Withheld && (t.Tax == "003"), t => t.Amount);
+            foreach (var (rate, name) in new[] { (0.16m, "16"), (0.08m, "8"), (0m, "0") })
+            {
+                total("TotalTrasladosBaseIVA" + name, t => !t.Withheld && (t.Tax == "002") && (t.Factor == "Tasa") && (t.Rate == rate), t => t.Base);
+                total("TotalTrasladosImpuestoIVA" + name, t => !t.Withheld && (t.Tax == "002") && (t.Factor == "Tasa") && (t.Rate == rate), t => t.Amount);
+            }
+            total("TotalTrasladosBaseIVAExento", t => !t.Withheld && (t.Tax == "002") && (t.Factor == "Exento"), t => t.Base);
+            _Writer.WriteAttributeString("MontoTotalPagos", _Amount(payments.Sum(p => p.Amount * p.Rate)));
+            _Writer.WriteEndElement(); // !Totales
+
+            foreach (var (payment, rate, taxes, amount) in payments)
+            {
+                _Writer.WriteStartElement("pago20", "Pago", PaymentNamespace);
+                _Writer.WriteAttributeString("FechaPago", payment.Date.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture));
+                _Writer.WriteAttributeString("FormaDePagoP", PaymentForm(payment.TypeCode) ?? "03");
+                _Writer.WriteAttributeString("MonedaP", payment.Currency.EnumToString());
+                _Writer.WriteAttributeString("TipoCambioP", _Number(rate, 6, 0));
+                _Writer.WriteAttributeString("Monto", _Amount(amount));
+                _Attribute("NumOperacion", payment.OperationNo);
+                _Attribute("RfcEmisorCtaOrd", payment.PayerBankTaxId);
+                _Attribute("NomBancoOrdExt", payment.PayerBankName);
+                _Attribute("CtaOrdenante", payment.PayerAccount?.Replace(" ", string.Empty));
+                _Attribute("RfcEmisorCtaBen", payment.PayeeBankTaxId);
+                _Attribute("CtaBeneficiario", payment.PayeeAccount?.Replace(" ", string.Empty));
+
+                foreach (var document in payment.Documents)
+                {
+                    _Writer.WriteStartElement("pago20", "DoctoRelacionado", PaymentNamespace);
+                    _Writer.WriteAttributeString("IdDocumento", document.ID.Trim().ToUpperInvariant());
+                    _Attribute("Serie", document.Series);
+                    _Attribute("Folio", document.InvoiceNo);
+                    _Writer.WriteAttributeString("MonedaDR", document.Currency.EnumToString());
+                    _Writer.WriteAttributeString("EquivalenciaDR", _Number(_Equivalence(document), 10, 0));
+                    _Writer.WriteAttributeString("NumParcialidad", document.Instalment.ToString(CultureInfo.InvariantCulture));
+                    _Writer.WriteAttributeString("ImpSaldoAnt", _Amount(document.PreviousBalance));
+                    _Writer.WriteAttributeString("ImpPagado", _Amount(document.PaidAmount));
+                    _Writer.WriteAttributeString("ImpSaldoInsoluto", _Amount(document.RemainingBalance));
+                    _Writer.WriteAttributeString("ObjetoImpDR", document.Taxes.Count > 0 ? "02" : "01");
+                    if (document.Taxes.Count > 0)
+                    {
+                        _Writer.WriteStartElement("pago20", "ImpuestosDR", PaymentNamespace);
+                        foreach (var withheld in new[] { true, false })
+                        {
+                            var group = document.Taxes.Where(t => t.Withheld == withheld).ToList();
+                            if (group.Count == 0)
+                            {
+                                continue;
+                            }
+                            _Writer.WriteStartElement("pago20", withheld ? "RetencionesDR" : "TrasladosDR", PaymentNamespace);
+                            foreach (var tax in group)
+                            {
+                                var (code, factor, value) = _PaidTaxKey(tax);
+                                _Writer.WriteStartElement("pago20", withheld ? "RetencionDR" : "TrasladoDR", PaymentNamespace);
+                                _Writer.WriteAttributeString("BaseDR", _Number(tax.BasisAmount, 6, 2));
+                                _Writer.WriteAttributeString("ImpuestoDR", code);
+                                _Writer.WriteAttributeString("TipoFactorDR", factor);
+                                if (factor != "Exento")
+                                {
+                                    _Writer.WriteAttributeString("TasaOCuotaDR", _Number(value.Value, 6, 6));
+                                    _Writer.WriteAttributeString("ImporteDR", _Number(tax.TaxAmount ?? 0m, 6, 2));
+                                }
+                                _Writer.WriteEndElement();
+                            }
+                            _Writer.WriteEndElement();
+                        }
+                        _Writer.WriteEndElement(); // !ImpuestosDR
+                    }
+                    _Writer.WriteEndElement(); // !DoctoRelacionado
+                }
+
+                if (taxes.Count > 0)
+                {
+                    _Writer.WriteStartElement("pago20", "ImpuestosP", PaymentNamespace);
+                    var withheldTaxes = taxes.Where(t => t.Withheld).GroupBy(t => t.Tax).ToList();
+                    if (withheldTaxes.Count > 0)
+                    {
+                        _Writer.WriteStartElement("pago20", "RetencionesP", PaymentNamespace);
+                        foreach (var group in withheldTaxes)
+                        {
+                            _Writer.WriteStartElement("pago20", "RetencionP", PaymentNamespace);
+                            _Writer.WriteAttributeString("ImpuestoP", group.Key);
+                            _Writer.WriteAttributeString("ImporteP", _Number(group.Sum(t => t.Amount), 6, 2));
+                            _Writer.WriteEndElement();
+                        }
+                        _Writer.WriteEndElement();
+                    }
+                    var transferred = taxes.Where(t => !t.Withheld).ToList();
+                    if (transferred.Count > 0)
+                    {
+                        _Writer.WriteStartElement("pago20", "TrasladosP", PaymentNamespace);
+                        foreach (var tax in transferred)
+                        {
+                            _Writer.WriteStartElement("pago20", "TrasladoP", PaymentNamespace);
+                            _Writer.WriteAttributeString("BaseP", _Number(tax.Base, 6, 2));
+                            _Writer.WriteAttributeString("ImpuestoP", tax.Tax);
+                            _Writer.WriteAttributeString("TipoFactorP", tax.Factor);
+                            if (tax.Factor != "Exento")
+                            {
+                                _Writer.WriteAttributeString("TasaOCuotaP", _Number(tax.Rate.Value, 6, 6));
+                                _Writer.WriteAttributeString("ImporteP", _Number(tax.Amount, 6, 2));
+                            }
+                            _Writer.WriteEndElement();
+                        }
+                        _Writer.WriteEndElement();
+                    }
+                    _Writer.WriteEndElement(); // !ImpuestosP
+                }
+                _Writer.WriteEndElement(); // !Pago
+            }
+
+            _Writer.WriteEndElement(); // !Pagos
+            _Writer.WriteEndElement(); // !Complemento
+            _Writer.WriteEndElement(); // !Comprobante
+            _Writer.WriteEndDocument();
+        }
+    } // !_WritePaymentReceipt()
+
+
+    /// <summary>
+    /// The taxes of a payment in the payment currency: the taxes of its documents divided by their equivalence, summed per tax, factor and rate
+    /// </summary>
+    private static List<PaidTax> _PaidTaxes(ReceivedPayment payment)
+    {
+        return payment.Documents.SelectMany(doc => doc.Taxes.Select(t => (Key: _PaidTaxKey(t), t.Withheld, Base: t.BasisAmount / _Equivalence(doc), Amount: (t.TaxAmount ?? 0m) / _Equivalence(doc))))
+            .GroupBy(t => (t.Key.Tax, t.Key.Factor, t.Key.Rate, t.Withheld))
+            .Select(g => new PaidTax
+            {
+                Tax = g.Key.Tax,
+                Factor = g.Key.Factor,
+                Rate = g.Key.Rate,
+                Withheld = g.Key.Withheld,
+                Base = Math.Round(g.Sum(t => t.Base), 6, MidpointRounding.AwayFromZero),
+                Amount = Math.Round(g.Sum(t => t.Amount), 6, MidpointRounding.AwayFromZero)
+            })
+            .ToList();
+    } // !_PaidTaxes()
+
+
+    private static (string Tax, string Factor, decimal? Rate) _PaidTaxKey(PaidDocumentTax tax)
+    {
+        var code = tax.TypeCode switch { TaxTypes.IND => "001", TaxTypes.EXC => "003", _ => "002" };
+        if (tax.CategoryCode == TaxCategoryCodes.E)
+        {
+            return (code, "Exento", null);
+        }
+        return tax.PerUnitAmount.HasValue ? (code, "Cuota", tax.PerUnitAmount) : (code, "Tasa", (tax.Percent ?? 0m) / 100m);
+    } // !_PaidTaxKey()
+
+
+    private static decimal _Equivalence(PaidDocument document) => document.Equivalence is > 0m ? document.Equivalence.Value : 1m;
+
+
+    /// <summary>
+    /// The SAT payment form (c_FormaPago) of a means of payment, null if it is not known
+    /// </summary>
+    internal static string PaymentForm(PaymentMeansTypeCodes? code) => code switch
+    {
+        PaymentMeansTypeCodes.InCash => "01",
+        PaymentMeansTypeCodes.Cheque => "02",
+        PaymentMeansTypeCodes.CreditCard or PaymentMeansTypeCodes.BankCard => "04",
+        PaymentMeansTypeCodes.DebitCard => "28",
+        PaymentMeansTypeCodes.ClearingBetweenPartners => "17",
+        null or PaymentMeansTypeCodes.InstrumentNotDefined => null,
+        _ => "03"
+    };
 
 
     private void _WriteConcept(Concept concept)

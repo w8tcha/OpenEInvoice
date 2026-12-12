@@ -70,9 +70,9 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
         static decimal? number(XmlNode node, string name) => decimal.TryParse(attribute(node, name), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
 
         var type = attribute(root, "TipoDeComprobante");
-        if (type is not ("I" or "E"))
+        if (type is not ("I" or "E" or "P"))
         {
-            throw new UnsupportedException($"Only CFDI of type I (ingreso) and E (egreso) are invoices, not {type}.");
+            throw new UnsupportedException($"Only CFDI of type I (ingreso), E (egreso) and P (pago) are read, not {type}.");
         }
         var relations = root.SelectNodes("cfdi:CfdiRelacionados", ns).Cast<XmlNode>().ToList();
         var relation = relations.Select(r => attribute(r, "TipoRelacion")).FirstOrDefault(r => r != null);
@@ -133,6 +133,62 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
         desc.BuyerTaxRegime = attribute(receiver, "RegimenFiscalReceptor");
         desc.BuyerInvoiceUse = attribute(receiver, "UsoCFDI");
 
+        if (type == "P")
+        {
+            // payment receipt: the payments of the supplement Pagos 2.0, no lines
+            ns.AddNamespace("pago20", InvoiceDescriptorCfdiWriter.PaymentNamespace);
+            foreach (XmlNode node in root.SelectNodes("cfdi:Complemento/pago20:Pagos/pago20:Pago", ns))
+            {
+                var currencyP = attribute(node, "MonedaP")?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.MXN;
+                var payment = new ReceivedPayment
+                {
+                    Date = DateTime.TryParseExact(attribute(node, "FechaPago"), "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var paid) ? paid : DateTime.MinValue,
+                    TypeCode = _Means(attribute(node, "FormaDePagoP")) ?? PaymentMeansTypeCodes.InstrumentNotDefined,
+                    Currency = currencyP,
+                    ExchangeRate = currencyP == CurrencyCodes.MXN ? null : number(node, "TipoCambioP"),
+                    Amount = number(node, "Monto"),
+                    OperationNo = attribute(node, "NumOperacion"),
+                    PayerBankTaxId = attribute(node, "RfcEmisorCtaOrd"),
+                    PayerBankName = attribute(node, "NomBancoOrdExt"),
+                    PayerAccount = attribute(node, "CtaOrdenante"),
+                    PayeeBankTaxId = attribute(node, "RfcEmisorCtaBen"),
+                    PayeeAccount = attribute(node, "CtaBeneficiario")
+                };
+                foreach (XmlNode related in node.SelectNodes("pago20:DoctoRelacionado", ns))
+                {
+                    var document = new PaidDocument
+                    {
+                        ID = attribute(related, "IdDocumento"),
+                        Series = attribute(related, "Serie"),
+                        InvoiceNo = attribute(related, "Folio"),
+                        Currency = attribute(related, "MonedaDR")?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.MXN,
+                        Equivalence = number(related, "EquivalenciaDR"),
+                        Instalment = int.TryParse(attribute(related, "NumParcialidad"), NumberStyles.None, CultureInfo.InvariantCulture, out var instalment) ? instalment : 1,
+                        PreviousBalance = number(related, "ImpSaldoAnt") ?? 0m,
+                        PaidAmount = number(related, "ImpPagado") ?? 0m
+                    };
+                    foreach (XmlNode tax in related.SelectNodes("pago20:ImpuestosDR/pago20:RetencionesDR/pago20:RetencionDR | pago20:ImpuestosDR/pago20:TrasladosDR/pago20:TrasladoDR", ns))
+                    {
+                        var factor = attribute(tax, "TipoFactorDR");
+                        var rate = number(tax, "TasaOCuotaDR");
+                        document.Taxes.Add(new PaidDocumentTax
+                        {
+                            TypeCode = attribute(tax, "ImpuestoDR") switch { "001" => TaxTypes.IND, "003" => TaxTypes.EXC, _ => TaxTypes.VAT },
+                            CategoryCode = factor == "Exento" ? TaxCategoryCodes.E : ((rate ?? 0m) == 0m ? TaxCategoryCodes.Z : TaxCategoryCodes.S),
+                            Percent = factor == "Tasa" ? rate * 100m : null,
+                            PerUnitAmount = factor == "Cuota" ? rate : null,
+                            BasisAmount = number(tax, "BaseDR") ?? 0m,
+                            TaxAmount = number(tax, "ImporteDR"),
+                            Withheld = tax.LocalName == "RetencionDR"
+                        });
+                    }
+                    payment.Documents.Add(document);
+                }
+                desc.ReceivedPayments.Add(payment);
+            }
+            return desc;
+        }
+
         // lines
         var rowNumber = 0;
         decimal lineTotal = 0m;
@@ -191,17 +247,7 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
         }
 
         // payment
-        var form = attribute(root, "FormaPago");
-        var means = form switch
-        {
-            "01" => PaymentMeansTypeCodes.InCash,
-            "02" => PaymentMeansTypeCodes.Cheque,
-            "03" => PaymentMeansTypeCodes.CreditTransferNonSEPA,
-            "04" => PaymentMeansTypeCodes.CreditCard,
-            "28" => PaymentMeansTypeCodes.DebitCard,
-            "17" => PaymentMeansTypeCodes.ClearingBetweenPartners,
-            _ => (PaymentMeansTypeCodes?)null
-        };
+        var means = _Means(attribute(root, "FormaPago"));
         if (means.HasValue)
         {
             desc.SetPaymentMeans(means.Value);
@@ -223,6 +269,21 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
             duePayableAmount: number(root, "Total") ?? grandTotal);
         return desc;
     } // !Load()
+
+
+    /// <summary>
+    /// Means of payment of a SAT payment form (c_FormaPago), null for unknown forms and 99 (to be defined)
+    /// </summary>
+    private static PaymentMeansTypeCodes? _Means(string form) => form switch
+    {
+        "01" => PaymentMeansTypeCodes.InCash,
+        "02" => PaymentMeansTypeCodes.Cheque,
+        "03" => PaymentMeansTypeCodes.CreditTransferNonSEPA,
+        "04" => PaymentMeansTypeCodes.CreditCard,
+        "28" => PaymentMeansTypeCodes.DebitCard,
+        "17" => PaymentMeansTypeCodes.ClearingBetweenPartners,
+        _ => null
+    };
 
 
     /// <summary>

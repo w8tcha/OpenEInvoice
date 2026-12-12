@@ -80,7 +80,7 @@ Most European formats are national specifications of the European standard EN 16
 | Dominican Republic | [e-CF](https://dgii.gov.do/cicloContribuyente/facturacion/comprobantesFiscalesElectronicosE-CF/) | own XML, signed | Required (phased in for large, medium and small taxpayers) | Yes, XML, unsigned (`ZUGFeRDFormats.EcfDominicanRepublic`) |
 | Ecuador | [Comprobantes electrónicos](https://www.sri.gob.ec) | own XML, signed (XAdES-BES) | Required | Yes, XML, unsigned (`ZUGFeRDFormats.SriEcuador`) |
 | Guatemala | [FEL](https://portal.sat.gob.gt/portal/factura-electronica-fel/) | own XML, signed and certified | Required | Yes, XML, unsigned and uncertified (`ZUGFeRDFormats.FelGuatemala`) |
-| Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned (`ZUGFeRDFormats.Cfdi`) |
+| Mexico | [CFDI 4.0](https://www.sat.gob.mx) | own XML, stamped by a PAC | Required | Yes, unsigned, with payment receipts (`ZUGFeRDFormats.Cfdi`) |
 | Panama | [Factura electrónica](https://dgi.mef.gob.pa) | own XML, signed, authorized by a PAC | Required (phased in by taxpayer groups) | Yes, XML, unsigned (`ZUGFeRDFormats.FePanama`) |
 | Paraguay | [SIFEN (e-Kuatia)](https://www.dnit.gov.py/web/e-kuatia) | own XML, signed | Required (phased in by taxpayer groups) | Yes, XML, unsigned (`ZUGFeRDFormats.SifenParaguay`) |
 | Peru | [SUNAT e-invoice](https://cpe.sunat.gob.pe) | UBL 2.1, signed | Required | Yes, XML, unsigned (`ZUGFeRDFormats.Sunat`) |
@@ -298,7 +298,28 @@ Signing is not part of OpenEInvoice: the signature (`Sello`) is written empty, a
 - **Taxes:** VAT (IVA) categories `S` and `Z` are written as rate (`Tasa`), `E` as exempt (`Exento`), `O` as not subject to tax (`ObjetoImp` 01), exports (`G`, `K`) with rate 0. Further line taxes (`TradeLineItem.AdditionalTaxes`) are IEPS (`TaxTypes.EXC`, as rate or as amount per unit) and, with `Withheld`, withheld VAT (`TaxTypes.VAT`) and income tax (ISR, `TaxTypes.IND`). Tax amounts are calculated per line, as CFDI requires, and summed up for the document. Withholdings reduce `Total`; when reading, they make `DuePayableAmount` lower than `GrandTotalAmount`.
 - **Payment:** a payment due later than the invoice date is written as `PPD` with payment form `99`; otherwise `PUE` with the payment form of the payment means (cash 01, cheque 02, transfer 03, credit card 04, debit card 28). For a currency other than MXN the exchange rate to MXN (`TaxCurrency` MXN and `TaxExchangeRate`) is required as `TipoCambio`.
 
-The output is checked against the official CFDI 4.0 schema with the SAT catalogues, and a stamped sample CFDI is read and written back with the same totals. The SAT checks done by the PAC beyond the schema (for example that the RFC and name match the tax register) are not checked. Not supported: signing and stamping, the global invoice for the general public (`InformacionGlobal`, RFC `XAXX010101000`), complements (payment receipts, foreign trade, payroll), third parties (`ACuentaTerceros`), customs data and property tax accounts.
+The output is checked against the official CFDI 4.0 schema with the SAT catalogues, and a stamped sample CFDI is read and written back with the same totals. The SAT checks done by the PAC beyond the schema (for example that the RFC and name match the tax register) are not checked. Not supported: signing and stamping, the global invoice for the general public (`InformacionGlobal`, RFC `XAXX010101000`), complements other than payment receipts (foreign trade, payroll), third parties (`ACuentaTerceros`), customs data and property tax accounts.
+
+### Payment receipts (Complemento de pagos 2.0)
+
+An invoice paid in instalments or after its issue (`PPD`) needs a payment receipt for every payment: a CFDI of type `P` with the payment supplement Pagos 2.0. OpenEInvoice writes it from an `InvoiceDescriptor` with `ReceivedPayments` and without lines; `PaidDocument.FromInvoice()` takes the paid share of the taxes from the invoice:
+
+```csharp
+var receipt = InvoiceDescriptor.CreateInvoice("P-17", DateTime.Today, CurrencyCodes.MXN);   // number (Folio) and date of the receipt
+receipt.SetSeller("ESCUELA KEMPER URGATE", "42501", "Pachuca", "Av. Juárez 10", CountryCodes.MX);
+receipt.AddSellerTaxRegistration("EKU9003173C9", TaxRegistrationSchemeID.VA);
+receipt.SellerTaxRegime = "601";
+receipt.SetBuyer("MUNICIPIO DE CUAUTITLAN IZCALLI", "54800", "Cuautitlán Izcalli", "Calle 1", CountryCodes.MX);
+receipt.AddBuyerTaxRegistration("MCI7306249Y1", TaxRegistrationSchemeID.VA);
+receipt.BuyerTaxRegime = "603";
+
+var payment = new ReceivedPayment { Date = DateTime.Now, TypeCode = PaymentMeansTypeCodes.CreditTransferNonSEPA, OperationNo = "963852" };
+payment.Documents.Add(PaidDocument.FromInvoice(invoice, "<folio fiscal (UUID) of the stamped invoice>", paidAmount: 580m, previousBalance: 1160m, instalment: 2));
+receipt.ReceivedPayments.Add(payment);
+receipt.Save("P-17.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.Cfdi);
+```
+
+The receipt has the currency `XXX`, the totals 0, the use `CP01` and the single concept `84111506` (Pago). For every payment it writes the date, the payment form, the currency with the exchange rate to MXN, the amount (the sum of the paid amounts if `Amount` is empty), the bank accounts and the paid documents with instalment, previous balance, paid amount, remaining balance and their taxes (`ObjetoImpDR` 01 when a document has no taxes). A document in another currency than the payment needs its `Equivalence`. The taxes of each payment (`ImpuestosP`) and the totals in MXN (`Totales`) are calculated from those of the documents, as by the SAT rules. A payment receipt is read back into `ReceivedPayments`. The output is checked against the official schema Pagos20.xsd, and the payment examples of CfdiUtils (MIT) are read and written back with the same values and totals.
 
 ## Writing an NF-e (Brazil)
 

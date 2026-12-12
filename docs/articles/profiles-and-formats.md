@@ -19,7 +19,7 @@
 | ebInterface 6.1 (Austria) | any (ignored) | `EbInterface` | yes, ebInterface 6.0 and 6.1 | yes, invoice, partial and advance payment invoice, self-billing, credit memo and subsequent debit |
 | Finvoice 3.0 (Finland) | any (ignored) | `Finvoice` | yes, Finvoice 1.3 to 3.0 | yes, all invoice types (credit notes as INV02 with negative amounts) |
 | OIOUBL 2.1 (Denmark) | any (ignored) | `OioUbl` | yes, OIOUBL 2.0 and 2.1 | yes, invoice, proforma, factored and del credere invoice and credit note |
-| CFDI 4.0 (Mexico), written unsigned | any (ignored) | `Cfdi` | yes, CFDI 3.3 and 4.0 | yes, invoice (I) and credit note (E) |
+| CFDI 4.0 (Mexico), written unsigned | any (ignored) | `Cfdi` | yes, CFDI 3.3 and 4.0, payment receipts (P, Pagos 2.0) | yes, invoice (I), credit note (E) and payment receipt (P) |
 | NF-e 4.00 (Brazil), written unsigned | any (ignored) | `Nfe` | yes, NF-e 4.00 and nfeProc | yes, invoice, return (credit note) and complementary NF-e (debit note) |
 | DIAN invoice (Colombia, UBL 2.1 with the DIAN extensions), written unsigned | any (ignored) | `Dian` | yes, invoice and credit note | yes, invoice, export invoice and credit note |
 | ZATCA invoice (Saudi Arabia, FATOORA UBL 2.1), written unsigned | any (ignored) | `Zatca` | yes, invoice, credit note and debit note | yes, standard and simplified invoice, credit note, debit note, prepayment and self-billed invoice |
