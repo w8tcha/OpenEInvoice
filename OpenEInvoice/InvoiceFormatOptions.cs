@@ -74,6 +74,10 @@ public sealed class InvoiceFormatOptions
     /// The business process for <see cref="ZUGFeRDFormats.Dbna"/>
     /// </summary>
     public DbnaSettings Dbna { get; set; }
+    /// <summary>
+    /// The signer and exchange ids for <see cref="ZUGFeRDFormats.UpdRu"/>
+    /// </summary>
+    public UpdRuSettings UpdRu { get; set; }
 
 
     internal InvoiceFormatOptions Clone()
@@ -91,7 +95,8 @@ public sealed class InvoiceFormatOptions
             FbrDi = FbrDi,
             DteSv = DteSv,
             PnUa = PnUa,
-            Dbna = Dbna
+            Dbna = Dbna,
+            UpdRu = UpdRu
         };
     } // !Clone()
 }

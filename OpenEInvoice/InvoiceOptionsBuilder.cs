@@ -236,4 +236,15 @@ public sealed class InvoiceOptionsBuilder
         _options.Dbna = settings;
         return this;
     } // !UseDbna()
+
+
+    /// <summary>
+    /// Sets the signer and exchange ids for writing a Russian universal transfer document
+    /// </summary>
+    /// <param name="settings">The settings</param>
+    public InvoiceOptionsBuilder UseUpdRu(UpdRuSettings settings)
+    {
+        _options.UpdRu = settings;
+        return this;
+    } // !UseUpdRu()
 }

@@ -56,6 +56,7 @@
 | DTE (El Salvador, JSON) | any (ignored) | `DteSv` | yes, factura, comprobante de crédito fiscal, notas de crédito and débito | yes, factura (v2), comprobante de crédito fiscal, notas de crédito and débito (v4); `DteSvSettings` for environment, establishment and point of sale |
 | Tax invoice J1201016 and correction J1201216 (Ukraine, windows-1251) | any (ignored) | `PnUa` | yes, tax invoice and correction | yes, tax invoice incl. non-payer (02) and export (07), correction for credit and debit notes; `PnUaSettings` for tax office and signer |
 | DBNAlliance Core Invoice and Credit Note (United States, UBL 2.3) | any (ignored) | `Dbna` | yes, invoice and credit note | yes, invoice and credit note with X12 units, payment means and tax types; `DbnaSettings` for the business process |
+| Universal transfer document UPD 5.03 (Russia, windows-1251) | any (ignored) | `UpdRu` | yes, seller file СЧФ, СЧФДОП and ДОП | yes, СЧФДОП with OKEI units and OKSM countries; `UpdRuSettings` for exchange ids and signer; no adjustment document (УКД) |
 | Other UBL 2.1 invoices and credit notes based on EN 16931 | – | `UBL` | yes | written as Peppol BIS or XRechnung UBL |
 | Factur-X e-reporting (France) | `Version23` | `CII` | yes | yes |
 

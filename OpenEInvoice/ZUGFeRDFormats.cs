@@ -255,5 +255,10 @@ public enum ZUGFeRDFormats
     /// <summary>
     /// Core Invoice and Credit Note of the Digital Business Networks Alliance (DBNAlliance, United States): UBL 2.3 with X12 code lists for units, payment means and tax types; the business process can be set with InvoiceFormatOptions.Dbna. Written independently of version and profile.
     /// </summary>
-    Dbna
+    Dbna,
+
+    /// <summary>
+    /// Universal transfer document (UPD, format 5.03 of the Federal Tax Service) of Russia, seller file with the function SCHFDOP (invoice and transfer document), in windows-1251; signer and exchange ids are set with InvoiceFormatOptions.UpdRu. Written independently of version and profile.
+    /// </summary>
+    UpdRu
 }

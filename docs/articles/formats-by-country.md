@@ -43,7 +43,7 @@ Most European formats are national specifications of the European standard EN 16
 | Poland | [KSeF, structure FA(3)](https://ksef.podatki.gov.pl) | own XML | Required for B2B since 2026: large companies from February, most others from April | Yes (`ZUGFeRDFormats.KsefFa3`) |
 | Portugal | [CIUS-PT](https://www.espap.gov.pt) | UBL, CII | B2G | Yes (`CIUSPT`) |
 | Romania | [RO e-Factura, CIUS-RO](https://www.anaf.ro) | UBL, CII | Required for B2B and B2G | Yes (`CIUSRO`) |
-| Russia | [UPD (universal transfer document)](https://www.nalog.gov.ru) | own XML (FNS format 5.03), exchanged through EDI operators | Voluntary for B2B; required for goods subject to labelling and traceability | No |
+| Russia | [UPD (universal transfer document)](https://www.nalog.gov.ru) | own XML (FNS format 5.03), exchanged through EDI operators | Voluntary for B2B; required for goods subject to labelling and traceability | Yes (`UpdRu`, seller file СЧФДОП) |
 | Serbia | [SEF, EN 16931 with Serbian rules](https://www.efaktura.gov.rs) | UBL | Required for B2B and B2G | Yes (`SRBDT`) |
 | Slovakia | [Peppol BIS Billing 3.0](https://www.financnasprava.sk) | UBL | B2B e-invoicing being introduced over Peppol; Slovak rules were added in Peppol BIS 3.1.0 (November 2026) | Yes (`Peppol`) |
 | Slovenia | [eSLOG 2.0](https://www.epos.si/eslog), Peppol BIS Billing 3.0 | own XML (EN 16931 with national extensions), UBL | Required for B2G through UJP; B2B e-invoicing announced | eSLOG: Yes, unsigned (`ZUGFeRDFormats.Eslog`); Peppol: Yes (`Peppol`) |
@@ -1301,6 +1301,36 @@ Sending the document through a DBNAlliance access point is not part of OpenEInvo
 - **Other:** units are converted from UN/ECE to X12 (piece EA, hour HR, kilogram KG, pound LB, gallon GA and others; other units are written without unit code). Payment means keep their UN/ECE code where the profile's list has it, else ZZ; the account number and the routing number (`Bankleitzahl`, else BIC) form the payee account. Document allowances and charges are written without tax.
 
 The output is checked locally against the UBL 2.3 schemas of OASIS and the code lists of the DBNAlliance schematron (https://github.com/dbnalliance/published-documents). Its list of tax types separates the codes with non-breaking spaces, so the optional `TaxTypeCode` is not written.
+
+## Writing a universal transfer document (Russia)
+
+The universal transfer document (УПД, универсальный передаточный документ) of Russia combines the invoice (счёт-фактура) and the transfer document for goods, work and services. It is an XML document in format 5.03 of the Federal Tax Service (order ЕД-7-26/970@), encoded in windows-1251, signed and exchanged through an operator of electronic document exchange (EDO). OpenEInvoice writes the seller's file with the function СЧФДОП (invoice and transfer document) and reads the seller's files with the functions СЧФ, СЧФДОП and ДОП; `InvoiceDescriptor.Load()` recognises them by the file id. Version and profile are ignored for this format:
+
+```csharp
+var desc = InvoiceDescriptor.CreateInvoice("125", new DateTime(2026, 12, 10), CurrencyCodes.RUB);
+desc.Seller = new Party { Name = "ООО «Пример»", Postcode = "123456", City = "Москва",
+    Street = "ул. Тверская, д. 1", Country = CountryCodes.RU };
+desc.AddSellerTaxRegistration("7712345678", TaxRegistrationSchemeID.VA);   // INN
+desc.AddSellerTaxRegistration("771201001", TaxRegistrationSchemeID.FC);    // KPP
+desc.SellerContact = new Contact { Name = "Иванов Иван Иванович" };        // signer, surname first
+desc.Buyer = new Party { Name = "АО «Покупатель»", City = "Мытищи", Street = "ул. Мира, 3", Country = CountryCodes.RU };
+desc.AddBuyerTaxRegistration("5012345678", TaxRegistrationSchemeID.VA);
+desc.AddTradeLineItem("Ноутбук", 50000m, QuantityCodes.H87, billedQuantity: 2m,
+    taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 22m);
+
+var options = InvoiceOptionsBuilder.Create().UseUpdRu(new UpdRuSettings { SignerPosition = "Генеральный директор",
+    SenderId = "2BM-7712345678-771201001-...", RecipientId = "2BM-5012345678-501201001-..." }).Build();
+desc.Save("upd.xml", ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.UpdRu, options);
+```
+
+The file has to be named after its file id (attribute `ИдФайл`, plus `.xml`), which is built from the EDO participant ids of the recipient and the sender (`UpdRuSettings.RecipientId`, `SenderId`; without them the INN and KPP of the buyer and the seller), the invoice date and a GUID (`UniversallyUniqueIdentifier` if it is one, else a new one). Signing and the exchange through the operator are not part of OpenEInvoice. The mapping:
+
+- **Document:** the invoice number and date are the number and date of the document; the date and time the file was drawn up are the invoice date and `InvoiceIssueTime` (else 00.00.00). The transfer date is the actual delivery date, else the billing period, else the invoice date; the contract (`SetContractReferencedDocument`) is the basis of the transfer. Notes are written as additional information (Примечание).
+- **Parties:** the INN is tax registration `VA` (10 digits for an organisation, 12 for an individual entrepreneur, whose name is written as surname, name and patronymic), the KPP tax registration `FC`. A foreign buyer without INN is written with its name and country. Addresses are written as text with the OKSM country code; the countries of the EAEU and CIS and the main trading partners are supported. The seller's first bank account (account number as `ID`, the BIK as BIC) and the phone and e-mail of the contacts are written.
+- **Lines:** VAT at 22 %, 20 %, 10 %, 7 %, 5 % or 0 % (category `S`, or `Z` for 0 %), or without VAT (`E`, `O`). Prices and quantities must be positive; line discounts reduce the amount of the line, charges and document level allowances or charges are not supported. Common units are written with their OKEI code (piece 796, kilogram 166, litre 112, hour 356 and others); for other units give the product characteristics `OKEI` and `unitName`. The seller's item id is the product code, a GTIN is written with 14 digits and a 10-digit HS classification as the TN VED code. Excise is written as «без акциза».
+- **Signer:** the name is `UpdRuSettings.SignerName` or the seller contact, the position `SignerPosition`; the authority is confirmed by the qualified electronic signature unless `AuthorityMethod` says otherwise.
+
+Credit and debit notes are adjustment documents (УКД, a separate format) and are not supported. The output is checked locally against the XSD `ON_NSCHFDOPPR_1_997_01_05_03_05.xsd` of the Federal Tax Service (https://www.nalog.gov.ru); the conditions of its embedded Schematron that apply to the written elements are met by construction.
 
 ## Writing a UN/EDIFACT INVOIC (EDI)
 
