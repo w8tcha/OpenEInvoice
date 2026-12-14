@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" xmlns:c2pa="http://c2pa.org/manifest">
+  <title>Open-E-Invoice</title>
+  <path fill="#512BD4" d="M128 40H320L424 144V440a32 32 0 0 1-32 32H128a32 32 0 0 1-32-32V72a32 32 0 0 1 32-32Z"/>
+  <path fill="#9B83F0" d="M320 40V112a32 32 0 0 0 32 32H424Z"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="36">
+    <path stroke="#FFFFFF" d="M198 240L146 306L198 372"/>
+    <path stroke="#FFFFFF" d="M322 240L374 306L322 372"/>
+    <path stroke="#C9BCFF" d="M282 228L238 384"/>
+  </g>
+</svg>

@@ -39,6 +39,22 @@ jobs:
       - name: Build documentation
         run: dotnet docfx docs/docfx.json --warningsAsErrors
 
+      # the three.js landing page, served at /site/ next to the documentation
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Build website
+        working-directory: website
+        run: |
+          npm ci
+          npm run build
+          mkdir -p ../docs/_site/site
+          cp -r dist/. ../docs/_site/site/
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenEInvoice – e-invoices for .NET, every format, worldwide</title>
+  <meta name="description" content="OpenEInvoice is an open-source .NET library for reading and writing electronic invoices: ZUGFeRD, Factur-X, XRechnung, Peppol and the national e-invoice formats of more than 50 countries.">
+  <meta property="og:title" content="OpenEInvoice">
+  <meta property="og:description" content="One object model, every e-invoice format. Open source for .NET.">
+  <meta property="og:image" content="openeinvoice-social-preview.png">
+  <link rel="icon" href="favicon.ico">
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="#top"><img src="logo.svg" alt="" width="28" height="28"><span>Open-<b>E-Invoice</b></span></a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#formats">Formats</a>
+      <a href="#start">Quick start</a>
+      <a href="../">Docs</a>
+      <a class="btn btn-small" href="https://github.com/w8tcha/OpenEInvoice">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <canvas id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-copy">
+        <p class="eyebrow">Open source · Apache 2.0 · .NET</p>
+        <h1>One invoice model.<br><span class="grad">Every e-invoice format.</span></h1>
+        <p class="lead">Read and write ZUGFeRD, Factur-X, XRechnung, Peppol and the national e-invoice formats of more than 50 countries – from a single <code>InvoiceDescriptor</code>.</p>
+        <div class="cta">
+          <a class="btn" href="#start">Get started</a>
+          <a class="btn btn-ghost" href="../">Read the docs</a>
+        </div>
+        <button class="install" id="copy-install" title="Copy to clipboard">
+          <span class="prompt">&gt;</span> dotnet add package OpenEInvoice <span class="copy-hint">copy</span>
+        </button>
+      </div>
+      <a class="scroll-hint" href="#features" aria-label="Scroll down"><span></span></a>
+    </section>
+
+    <!-- STATS -->
+    <section class="stats reveal">
+      <div><strong data-count="50">0</strong><span>+ countries</span></div>
+      <div><strong data-count="60">0</strong><span>+ formats &amp; profiles</span></div>
+      <div><strong data-count="4">0</strong><span>NuGet packages</span></div>
+      <div><strong>0</strong><span>commercial dependencies</span></div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features" class="section">
+      <h2 class="reveal">Everything an e-invoice needs</h2>
+      <p class="sub reveal">Write it once, save it in the format your customer or tax authority requires. Reading detects the format by itself.</p>
+      <div class="grid">
+        <article class="card reveal tilt">
+          <div class="icon">🧾</div>
+          <h3>ZUGFeRD · Factur-X · XRechnung</h3>
+          <p>ZUGFeRD 1.0 to 2.6 / Factur-X 1.10 with every profile from MINIMUM to EXTENDED, XRechnung 1.2 to 3.0.x in CII and UBL.</p>
+        </article>
+        <article class="card reveal tilt">
+          <div class="icon">🌐</div>
+          <h3>Peppol &amp; EN 16931 CIUS</h3>
+          <p>Peppol BIS Billing 3.0, Peppol PINT (A-NZ, JP, SG, MY, AE, OM), NLCIUS, CIUS-RO, CIUS-PT, SRBDT and HR-CIUS.</p>
+        </article>
+        <article class="card reveal tilt">
+          <div class="icon">🗺️</div>
+          <h3>National formats</h3>
+          <p>KSeF, FatturaPA, VERI*FACTU, CFDI 4.0, NF-e, ZATCA, GST, MyInvois and many more across Europe, the Americas, Asia, the Middle East and Africa.</p>
+        </article>
+        <article class="card reveal tilt">
+          <div class="icon">📄</div>
+          <h3>Hybrid PDF/A-3</h3>
+          <p>Embed the XML into PDF/A-3 with its own PDF engine, render a readable PDF view of any invoice, and check PDF/A conformance.</p>
+        </article>
+        <article class="card reveal tilt">
+          <div class="icon">✅</div>
+          <h3>Validation</h3>
+          <p>Checks the official schemas and Schematron rules of EN 16931, XRechnung, Peppol and Factur-X – plus the EN 16931 calculation rules.</p>
+        </article>
+        <article class="card reveal tilt">
+          <div class="icon">🔁</div>
+          <h3>EDI &amp; Excel</h3>
+          <p>UN/EDIFACT INVOIC D.96A and cXML, and an Excel export of any invoice with calculation checks.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- GLOBE -->
+    <section id="formats" class="section globe-section">
+      <div class="globe-copy">
+        <h2 class="reveal">From Berlin to Bogotá to Bangkok</h2>
+        <p class="sub reveal">OpenEInvoice speaks the e-invoice formats of more than 50 countries. Drag the globe – every light is a country with a supported format.</p>
+        <div class="country-card reveal" id="country-card">
+          <span class="cc-flag" id="cc-flag">DE</span>
+          <div>
+            <strong id="cc-name">Germany</strong>
+            <span id="cc-format">ZUGFeRD · XRechnung</span>
+          </div>
+        </div>
+        <a class="link" href="../articles/formats-by-country.html">See all formats by country →</a>
+      </div>
+      <div class="globe-wrap"><canvas id="globe-canvas"></canvas></div>
+    </section>
+
+    <!-- QUICK START -->
+    <section id="start" class="section">
+      <h2 class="reveal">Quick start</h2>
+      <p class="sub reveal">Create an invoice, save it as Factur-X and as Peppol – then read it back.</p>
+      <div class="code reveal">
+        <div class="code-bar"><i></i><i></i><i></i><span>Program.cs</span></div>
+<pre><code><span class="k">using</span> OpenEInvoice;
+
+<span class="k">var</span> desc = InvoiceDescriptor.<span class="f">CreateInvoice</span>(<span class="s">"471102"</span>, <span class="k">new</span> <span class="t">DateTime</span>(<span class="n">2026</span>, <span class="n">12</span>, <span class="n">12</span>), CurrencyCodes.EUR);
+desc.<span class="f">SetSeller</span>(<span class="s">"Lieferant GmbH"</span>, <span class="s">"80333"</span>, <span class="s">"München"</span>, <span class="s">"Lieferantenstraße 20"</span>, CountryCodes.DE);
+desc.<span class="f">SetBuyer</span>(<span class="s">"Kunden AG"</span>, <span class="s">"69876"</span>, <span class="s">"Frankfurt"</span>, <span class="s">"Kundenstraße 15"</span>, CountryCodes.DE);
+desc.<span class="f">AddTradeLineItem</span>(<span class="s">"Trennblätter A4"</span>, <span class="n">9.90m</span>, QuantityCodes.H87, billedQuantity: <span class="n">20m</span>,
+    taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: <span class="n">19m</span>);
+<span class="c">// … taxes, totals, payment means</span>
+
+<span class="c">// ZUGFeRD / Factur-X (EN 16931) as CII</span>
+desc.<span class="f">Save</span>(<span class="s">"factur-x.xml"</span>, ZUGFeRDVersion.Version23, Profile.Comfort);
+
+<span class="c">// the same invoice as Peppol BIS Billing 3.0 (UBL)</span>
+desc.<span class="f">Save</span>(<span class="s">"peppol.xml"</span>, ZUGFeRDVersion.Version23, Profile.Peppol, ZUGFeRDFormats.UBL);
+
+<span class="c">// reading detects the format</span>
+<span class="k">var</span> invoice = InvoiceDescriptor.<span class="f">Load</span>(<span class="s">"factur-x.xml"</span>);</code></pre>
+      </div>
+
+      <div class="packages">
+        <a class="pkg reveal tilt" href="https://www.nuget.org/packages/OpenEInvoice"><b>OpenEInvoice</b><span>Reading and writing invoices</span></a>
+        <a class="pkg reveal tilt" href="https://www.nuget.org/packages/OpenEInvoice.Pdf"><b>OpenEInvoice.Pdf</b><span>Hybrid PDF/A-3 and PDF rendering</span></a>
+        <a class="pkg reveal tilt" href="https://www.nuget.org/packages/OpenEInvoice.Validator"><b>OpenEInvoice.Validator</b><span>Schemas and Schematron rules</span></a>
+        <a class="pkg reveal tilt" href="https://www.nuget.org/packages/OpenEInvoice.Excel"><b>OpenEInvoice.Excel</b><span>Excel export with checks</span></a>
+      </div>
+      <p class="targets reveal">Targets .NET Standard 2.0 / 2.1, .NET Framework 4.8, .NET 10 and .NET 11.</p>
+    </section>
+
+    <section class="section final reveal">
+      <h2>Ready to send your first e-invoice?</h2>
+      <div class="cta">
+        <a class="btn" href="../articles/getting-started.html">Getting started</a>
+        <a class="btn btn-ghost" href="https://github.com/w8tcha/OpenEInvoice">Star on GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>OpenEInvoice is licensed under Apache 2.0. It is a community-maintained fork of <a href="https://github.com/stephanstapel/ZUGFeRD-csharp">ZUGFeRD-csharp</a> by Stephan Stapel and is not affiliated with STwo Industries GmbH.</p>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
