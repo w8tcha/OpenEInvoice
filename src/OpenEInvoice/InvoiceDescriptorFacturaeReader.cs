@@ -39,10 +39,7 @@ internal class InvoiceDescriptorFacturaeReader : IInvoiceDescriptorReader
 
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return (data.Contains("\"" + _NamespacePrefix) || data.Contains("\"" + _LegacyNamespacePrefix)) && data.Contains("Facturae");
     } // !IsReadableByThisReaderVersion()
 
@@ -57,10 +54,10 @@ internal class InvoiceDescriptorFacturaeReader : IInvoiceDescriptorReader
         var doc = new XmlDocument();
         doc.Load(stream);
         var root = doc.DocumentElement;
-        var invoice = root.SelectSingleNode("Invoices/Invoice");
-        var header = invoice.SelectSingleNode("InvoiceHeader");
-        var issue = invoice.SelectSingleNode("InvoiceIssueData");
-        var totals = invoice.SelectSingleNode("InvoiceTotals");
+        var invoice = root.SelectSingle("Invoices/Invoice");
+        var header = invoice.SelectSingle("InvoiceHeader");
+        var issue = invoice.SelectSingle("InvoiceIssueData");
+        var totals = invoice.SelectSingle("InvoiceTotals");
 
         var currency = (text(issue, "InvoiceCurrencyCode") ?? "EUR").StringToEnum<CurrencyCodes>();
         var series = text(header, "InvoiceSeriesCode");
@@ -69,7 +66,7 @@ internal class InvoiceDescriptorFacturaeReader : IInvoiceDescriptorReader
 
         // a corrective invoice with a negative total is a credit note; its amounts are read as positive values
         var invoiceTotal = number(totals, "InvoiceTotal") ?? 0m;
-        var corrective = header.SelectSingleNode("Corrective");
+        var corrective = header.SelectSingle("Corrective");
         var isCorrective = (text(header, "InvoiceClass") is "OR" or "CR" or "CO" or "CC") || (corrective != null);
         var sign = isCorrective && (invoiceTotal < 0m) ? -1m : 1m;
         desc.Type = !isCorrective ? InvoiceType.Invoice : (sign < 0m ? InvoiceType.CreditNote : InvoiceType.Correction);
@@ -80,16 +77,16 @@ internal class InvoiceDescriptorFacturaeReader : IInvoiceDescriptorReader
         }
 
         // parties
-        var parties = root.SelectSingleNode("Parties");
-        var seller = parties.SelectSingleNode("SellerParty");
-        var buyer = parties.SelectSingleNode("BuyerParty");
+        var parties = root.SelectSingle("Parties");
+        var seller = parties.SelectSingle("SellerParty");
+        var buyer = parties.SelectSingle("BuyerParty");
         desc.Seller = _ReadParty(seller);
         desc.SellerContact = _ReadContact(seller);
         _ReadTaxID(seller, desc.AddSellerTaxRegistration);
         desc.Buyer = _ReadParty(buyer);
         desc.BuyerContact = _ReadContact(buyer);
         _ReadTaxID(buyer, desc.AddBuyerTaxRegistration);
-        foreach (XmlNode centre in buyer.SelectNodes("AdministrativeCentres/AdministrativeCentre"))
+        foreach (XmlNode centre in buyer.SelectAll("AdministrativeCentres/AdministrativeCentre"))
         {
             var code = text(centre, "CentreCode");
             switch (text(centre, "RoleTypeCode"))
@@ -130,7 +127,7 @@ internal class InvoiceDescriptorFacturaeReader : IInvoiceDescriptorReader
 
         // lines
         var lineRates = new List<(decimal Rate, TaxCategoryCodes Category, string Reason)>();
-        foreach (XmlNode row in invoice.SelectNodes("Items/InvoiceLine"))
+        foreach (XmlNode row in invoice.SelectAll("Items/InvoiceLine"))
         {
             var percent = number(row, "TaxesOutputs/Tax/TaxRate") ?? 0m;
             var reason = text(row, "SpecialTaxableEvent/SpecialTaxableEventReason");
@@ -159,18 +156,18 @@ internal class InvoiceDescriptorFacturaeReader : IInvoiceDescriptorReader
             {
                 line.SetOrderReferencedDocument(lineOrder, null, null);
             }
-            foreach (XmlNode discount in row.SelectNodes("DiscountsAndRebates/Discount"))
+            foreach (XmlNode discount in row.SelectAll("DiscountsAndRebates/Discount"))
             {
                 line.AddSpecifiedTradeAllowance(currency, null, sign * (number(discount, "DiscountAmount") ?? 0m), number(discount, "DiscountRate"), text(discount, "DiscountReason"));
             }
-            foreach (XmlNode charge in row.SelectNodes("Charges/Charge"))
+            foreach (XmlNode charge in row.SelectAll("Charges/Charge"))
             {
                 line.AddSpecifiedTradeCharge(currency, null, sign * (number(charge, "ChargeAmount") ?? 0m), number(charge, "ChargeRate"), text(charge, "ChargeReason"));
             }
         }
 
         // VAT breakdown; the category of a rate comes from its lines
-        foreach (XmlNode tax in invoice.SelectNodes("TaxesOutputs/Tax"))
+        foreach (XmlNode tax in invoice.SelectAll("TaxesOutputs/Tax"))
         {
             var percent = number(tax, "TaxRate") ?? 0m;
             var fromLine = lineRates.FirstOrDefault(r => r.Rate == percent);
@@ -182,19 +179,19 @@ internal class InvoiceDescriptorFacturaeReader : IInvoiceDescriptorReader
 
         // document level allowances and charges, with the VAT of the only (or first) taxed rate
         var mainTax = desc.Taxes.FirstOrDefault(t => t.CategoryCode == TaxCategoryCodes.S) ?? desc.Taxes.FirstOrDefault();
-        foreach (XmlNode discount in totals.SelectNodes("GeneralDiscounts/Discount"))
+        foreach (XmlNode discount in totals.SelectAll("GeneralDiscounts/Discount"))
         {
             desc.AddTradeAllowance(null, currency, sign * (number(discount, "DiscountAmount") ?? 0m), number(discount, "DiscountRate"), text(discount, "DiscountReason"),
                 TaxTypes.VAT, mainTax?.CategoryCode ?? TaxCategoryCodes.S, mainTax?.Percent ?? 0m);
         }
-        foreach (XmlNode charge in totals.SelectNodes("GeneralSurcharges/Charge"))
+        foreach (XmlNode charge in totals.SelectAll("GeneralSurcharges/Charge"))
         {
             desc.AddTradeCharge(null, currency, sign * (number(charge, "ChargeAmount") ?? 0m), number(charge, "ChargeRate"), text(charge, "ChargeReason"),
                 TaxTypes.VAT, mainTax?.CategoryCode ?? TaxCategoryCodes.S, mainTax?.Percent ?? 0m);
         }
 
         // payment
-        foreach (XmlNode installment in invoice.SelectNodes("PaymentDetails/Installment"))
+        foreach (XmlNode installment in invoice.SelectAll("PaymentDetails/Installment"))
         {
             if (desc.PaymentMeans == null)
             {
@@ -231,7 +228,7 @@ internal class InvoiceDescriptorFacturaeReader : IInvoiceDescriptorReader
 
     private static string text(XmlNode node, string xpath)
     {
-        var value = node?.SelectSingleNode(xpath)?.InnerText?.Trim();
+        var value = node?.SelectSingle(xpath)?.InnerText?.Trim();
         return string.IsNullOrEmpty(value) ? null : value;
     } // !text()
 
@@ -309,11 +306,11 @@ internal class InvoiceDescriptorFacturaeReader : IInvoiceDescriptorReader
 
     private static Party _ReadParty(XmlNode node)
     {
-        var entity = node.SelectSingleNode("LegalEntity") ?? node.SelectSingleNode("Individual");
+        var entity = node.SelectSingle("LegalEntity") ?? node.SelectSingle("Individual");
         var name = text(entity, "CorporateName")
                    ?? string.Join(" ", new[] { "Name", "FirstSurname", "SecondSurname" }.Select(n => text(entity, n)).Where(s => s != null));
         var party = new Party { Name = name };
-        var spain = entity?.SelectSingleNode("AddressInSpain");
+        var spain = entity?.SelectSingle("AddressInSpain");
         if (spain != null)
         {
             party.Street = text(spain, "Address");
@@ -324,7 +321,7 @@ internal class InvoiceDescriptorFacturaeReader : IInvoiceDescriptorReader
             return party;
         }
 
-        var overseas = entity?.SelectSingleNode("OverseasAddress");
+        var overseas = entity?.SelectSingle("OverseasAddress");
         if (overseas != null)
         {
             party.Street = text(overseas, "Address");
@@ -350,7 +347,7 @@ internal class InvoiceDescriptorFacturaeReader : IInvoiceDescriptorReader
 
     private static Contact _ReadContact(XmlNode node)
     {
-        var details = (node.SelectSingleNode("LegalEntity") ?? node.SelectSingleNode("Individual"))?.SelectSingleNode("ContactDetails");
+        var details = (node.SelectSingle("LegalEntity") ?? node.SelectSingle("Individual"))?.SelectSingle("ContactDetails");
         if (details == null)
         {
             return null;

@@ -65,13 +65,13 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
             doc.Load(reader);
         }
 
-        var request = doc.SelectSingleNode("/cXML/Request/InvoiceDetailRequest")
+        var request = doc.SelectSingle("/cXML/Request/InvoiceDetailRequest")
             ?? throw new IllegalStreamException("The document holds no cXML InvoiceDetailRequest");
-        var header = request.SelectSingleNode("InvoiceDetailRequestHeader");
-        var summary = request.SelectSingleNode("InvoiceDetailSummary")
+        var header = request.SelectSingle("InvoiceDetailRequestHeader");
+        var summary = request.SelectSingle("InvoiceDetailSummary")
             ?? throw new IllegalStreamException("The cXML InvoiceDetailRequest has no InvoiceDetailSummary");
 
-        _Currency = _Attribute(request.SelectSingleNode(".//Money"), "currency").StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.EUR;
+        _Currency = _Attribute(request.SelectSingle(".//Money"), "currency").StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.EUR;
         var purpose = _Attribute(header, "purpose") ?? "standard";
         var type = purpose switch
         {
@@ -98,20 +98,20 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
         _ReadHeader(desc, header);
 
         var lineNumber = 0;
-        foreach (XmlNode order in request.SelectNodes("InvoiceDetailOrder|InvoiceDetailHeaderOrder"))
+        foreach (XmlNode order in request.SelectAll("InvoiceDetailOrder|InvoiceDetailHeaderOrder"))
         {
-            var info = order.SelectSingleNode("InvoiceDetailOrderInfo");
-            var orderReference = info?.SelectSingleNode("OrderReference|OrderIDInfo|MasterAgreementReference|MasterAgreementIDInfo");
+            var info = order.SelectSingle("InvoiceDetailOrderInfo");
+            var orderReference = info?.SelectSingle("OrderReference|OrderIDInfo|MasterAgreementReference|MasterAgreementIDInfo");
             // an order known only by its document is identified by the payload ID of the order
             var orderId = _Attribute(orderReference, "orderID") ?? _Attribute(orderReference, "agreementID")
-                ?? _Attribute(orderReference?.SelectSingleNode("DocumentReference"), "payloadID");
+                ?? _Attribute(orderReference?.SelectSingle("DocumentReference"), "payloadID");
             var orderDate = _DateTime(_Attribute(orderReference, "orderDate") ?? _Attribute(orderReference, "agreementDate"))?.Date;
             if (string.IsNullOrEmpty(desc.OrderNo) && !string.IsNullOrEmpty(orderId))
             {
                 desc.OrderNo = orderId;
                 desc.OrderDate = orderDate;
             }
-            var supplierOrder = info?.SelectSingleNode("SupplierOrderInfo");
+            var supplierOrder = info?.SelectSingle("SupplierOrderInfo");
             if ((supplierOrder != null) && (desc.SellerOrderReferencedDocument == null))
             {
                 desc.SellerOrderReferencedDocument = new SellerOrderReferencedDocument
@@ -123,10 +123,10 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
 
             if (order.Name == "InvoiceDetailHeaderOrder")
             {
-                _ReadOrderSummary(desc, order.SelectSingleNode("InvoiceDetailOrderSummary"), orderId, orderDate, ++lineNumber);
+                _ReadOrderSummary(desc, order.SelectSingle("InvoiceDetailOrderSummary"), orderId, orderDate, ++lineNumber);
                 continue;
             }
-            foreach (XmlNode item in order.SelectNodes("InvoiceDetailItem|InvoiceDetailServiceItem"))
+            foreach (XmlNode item in order.SelectAll("InvoiceDetailItem|InvoiceDetailServiceItem"))
             {
                 _ReadItem(desc, item, orderId, orderDate, ++lineNumber);
             }
@@ -144,13 +144,13 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
         Party billTo = null;
         Party remitTo = null;
         List<TaxRegistration> remitToRegistrations = null;
-        foreach (XmlNode partner in header.SelectNodes("InvoicePartner"))
+        foreach (XmlNode partner in header.SelectAll("InvoicePartner"))
         {
-            var contactNode = partner.SelectSingleNode("Contact");
+            var contactNode = partner.SelectSingle("Contact");
             var role = _Attribute(contactNode, "role");
             var (party, contact) = _ReadContact(contactNode);
             var registrations = new List<TaxRegistration>();
-            foreach (XmlNode reference in partner.SelectNodes("IdReference|Contact/IdReference"))
+            foreach (XmlNode reference in partner.SelectAll("IdReference|Contact/IdReference"))
             {
                 var identifier = _Attribute(reference, "identifier");
                 switch (_Attribute(reference, "domain"))
@@ -215,17 +215,17 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
             desc.Payee = null;
         }
 
-        var preceding = header.SelectSingleNode("InvoiceIDInfo");
+        var preceding = header.SelectSingle("InvoiceIDInfo");
         if (preceding != null)
         {
             desc.AddInvoiceReferencedDocument(_Attribute(preceding, "invoiceID"), _DateTime(_Attribute(preceding, "invoiceDate"))?.Date);
         }
 
-        var shipping = header.SelectSingleNode("InvoiceDetailShipping");
+        var shipping = header.SelectSingle("InvoiceDetailShipping");
         if (shipping != null)
         {
             desc.ActualDeliveryDate = _DateTime(_Attribute(shipping, "shippingDate"))?.Date;
-            foreach (XmlNode contactNode in shipping.SelectNodes("Contact"))
+            foreach (XmlNode contactNode in shipping.SelectAll("Contact"))
             {
                 var (party, contact) = _ReadContact(contactNode);
                 switch (_Attribute(contactNode, "role"))
@@ -244,11 +244,11 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
             }
         }
 
-        var dueDate = header.SelectSingleNode("PaymentInformation") is { } information ? _DateTime(_Attribute(information, "paymentNetDueDate"))?.Date : null;
-        foreach (XmlNode term in header.SelectNodes("PaymentTerm|InvoiceDetailPaymentTerm"))
+        var dueDate = header.SelectSingle("PaymentInformation") is { } information ? _DateTime(_Attribute(information, "paymentNetDueDate"))?.Date : null;
+        foreach (XmlNode term in header.SelectAll("PaymentTerm|InvoiceDetailPaymentTerm"))
         {
             var days = int.TryParse(_Attribute(term, "payInNumberOfDays"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : (int?)null;
-            var percent = _Number(_Attribute(term.SelectSingleNode("Discount/DiscountPercent"), "percent") ?? _Attribute(term.SelectSingleNode("Discount/DiscountPercent"), "percentageRate")
+            var percent = _Number(_Attribute(term.SelectSingle("Discount/DiscountPercent"), "percent") ?? _Attribute(term.SelectSingle("Discount/DiscountPercent"), "percentageRate")
                 ?? _Attribute(term, "percentageRate"));
             desc.AddTradePaymentTerms(_Text(term, "Extrinsic[@name='description']") ?? string.Empty,
                 days.HasValue && desc.InvoiceDate.HasValue ? desc.InvoiceDate.Value.AddDays(days.Value) : dueDate,
@@ -259,7 +259,7 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
             desc.AddTradePaymentTerms(string.Empty, dueDate);
         }
 
-        var period = header.SelectSingleNode("Period");
+        var period = header.SelectSingle("Period");
         if (period != null)
         {
             desc.BillingPeriodStart = _DateTime(_Attribute(period, "startDate"))?.Date;
@@ -271,7 +271,7 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
             desc.AddNote(comment);
         }
 
-        foreach (XmlNode reference in header.SelectNodes("IdReference"))
+        foreach (XmlNode reference in header.SelectAll("IdReference"))
         {
             var identifier = _Attribute(reference, "identifier");
             switch (_Attribute(reference, "domain"))
@@ -306,17 +306,17 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
     private static (Party Party, Contact Contact) _ReadContact(XmlNode node)
     {
         var party = new Party { Name = _Text(node, "Name") };
-        var address = node?.SelectSingleNode("PostalAddress");
+        var address = node?.SelectSingle("PostalAddress");
         if (address != null)
         {
-            var streets = address.SelectNodes("Street").Cast<XmlNode>().Select(s => s.InnerText.Trim()).Where(s => s.Length > 0).ToList();
+            var streets = address.SelectAll("Street").Cast<XmlNode>().Select(s => s.InnerText.Trim()).Where(s => s.Length > 0).ToList();
             party.Street = streets.ElementAtOrDefault(0);
             party.Street2 = streets.ElementAtOrDefault(1);
             party.AddressLine3 = streets.Count > 2 ? string.Join(" ", streets.Skip(2)) : null;
             party.City = _Text(address, "City");
             party.CountrySubdivisionName = _Text(address, "State");
             party.Postcode = _Text(address, "PostalCode");
-            party.Country = (_Attribute(address.SelectSingleNode("Country"), "isoCountryCode") ?? _Text(address, "Country")).StringToNullableEnum<CountryCodes>();
+            party.Country = (_Attribute(address.SelectSingle("Country"), "isoCountryCode") ?? _Text(address, "Country")).StringToNullableEnum<CountryCodes>();
         }
 
         var id = _Attribute(node, "addressID");
@@ -333,8 +333,8 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
         }
 
         var email = _Text(node, "Email");
-        var phone = _Telephone(node?.SelectSingleNode("Phone/TelephoneNumber"));
-        var fax = _Telephone(node?.SelectSingleNode("Fax/TelephoneNumber"));
+        var phone = _Telephone(node?.SelectSingle("Phone/TelephoneNumber"));
+        var fax = _Telephone(node?.SelectSingle("Fax/TelephoneNumber"));
         Contact contact = null;
         if ((email != null) || (phone != null) || (fax != null))
         {
@@ -359,17 +359,17 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
 
     private void _ReadItem(InvoiceDescriptor desc, XmlNode item, string orderId, DateTime? orderDate, int number)
     {
-        var reference = item.SelectSingleNode("InvoiceDetailItemReference|InvoiceDetailServiceItemReference");
-        var description = reference?.SelectSingleNode("Description");
+        var reference = item.SelectSingle("InvoiceDetailItemReference|InvoiceDetailServiceItemReference");
+        var description = reference?.SelectSingle("Description");
         var shortName = _Text(description, "ShortName");
         var text = description == null ? null : string.Concat(description.ChildNodes.Cast<XmlNode>().Where(n => n.NodeType is XmlNodeType.Text or XmlNodeType.CDATA).Select(n => n.Value)).Trim();
         var quantity = _Sign * (_Number(_Attribute(item, "quantity")) ?? 1m);
-        var basis = _Number(_Attribute(item.SelectSingleNode("PriceBasisQuantity"), "quantity"));
+        var basis = _Number(_Attribute(item.SelectSingle("PriceBasisQuantity"), "quantity"));
         var subtotal = _Amount(item, "SubtotalAmount");
         var price = _Number(_Text(item, "UnitPrice/Money")) ?? (subtotal.HasValue && (quantity != 0m) ? subtotal.Value / quantity : 0m);
-        var period = item.SelectSingleNode("Period");
+        var period = item.SelectSingle("Period");
         var total = _Amount(item, "TotalAmountWithoutTax") ?? subtotal;
-        var (category, percent, taxType, exemptionCode, exemptionReason) = _ReadTaxDetail(item.SelectSingleNode("Tax/TaxDetail"));
+        var (category, percent, taxType, exemptionCode, exemptionReason) = _ReadTaxDetail(item.SelectSingle("Tax/TaxDetail"));
         var invoiceLineNumber = _Attribute(item, "invoiceLineNumber") ?? number.ToString(CultureInfo.InvariantCulture);
         var gtin = _Text(reference, "InvoiceDetailItemReferenceIndustry/InvoiceDetailItemReferenceRetail/EANID");
 
@@ -399,7 +399,7 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
             line.SetOrderReferencedDocument(orderId, orderId == desc.OrderNo ? null : orderDate, orderLine);
         }
 
-        foreach (XmlNode modification in item.SelectNodes("InvoiceItemModifications/Modification"))
+        foreach (XmlNode modification in item.SelectAll("InvoiceItemModifications/Modification"))
         {
             var m = _ReadModification(modification);
             if (m.Charge)
@@ -429,7 +429,7 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
             return;
         }
         var subtotal = _Amount(summary, "SubtotalAmount") ?? 0m;
-        var (category, percent, taxType, exemptionCode, exemptionReason) = _ReadTaxDetail(summary.SelectSingleNode("Tax/TaxDetail"));
+        var (category, percent, taxType, exemptionCode, exemptionReason) = _ReadTaxDetail(summary.SelectSingle("Tax/TaxDetail"));
         var line = desc.AddTradeLineItem(_Attribute(summary, "invoiceLineNumber") ?? number.ToString(CultureInfo.InvariantCulture),
             string.IsNullOrEmpty(orderId) ? "Order" : $"Order {orderId}",
             _Sign * subtotal,
@@ -457,7 +457,7 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
         desc.TotalPrepaidAmount = _Amount(summary, "DepositAmount");
         desc.DuePayableAmount = _Amount(summary, "DueAmount") ?? (desc.GrandTotalAmount - (desc.TotalPrepaidAmount ?? 0m));
 
-        foreach (XmlNode detail in summary.SelectNodes("Tax/TaxDetail"))
+        foreach (XmlNode detail in summary.SelectAll("Tax/TaxDetail"))
         {
             var (category, percent, taxType, exemptionCode, exemptionReason) = _ReadTaxDetail(detail);
             var tax = desc.AddApplicableTradeTax(_Amount(detail, "TaxableAmount") ?? 0m, percent, _Amount(detail, "TaxAmount") ?? 0m, taxType, category);
@@ -465,10 +465,10 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
             tax.ExemptionReason = exemptionReason;
         }
 
-        foreach (XmlNode modification in summary.SelectNodes("InvoiceHeaderModifications/Modification"))
+        foreach (XmlNode modification in summary.SelectAll("InvoiceHeaderModifications/Modification"))
         {
             var m = _ReadModification(modification);
-            var (category, percent, taxType, _, _) = _ReadTaxDetail(modification.SelectSingleNode("Tax/TaxDetail"));
+            var (category, percent, taxType, _, _) = _ReadTaxDetail(modification.SelectSingle("Tax/TaxDetail"));
             if (m.Charge)
             {
                 desc.AddTradeCharge(m.Basis, _Currency, m.Amount, m.Percent, m.Reason, taxType, category, percent, m.Code.StringToNullableEnum<ChargeReasonCodes>());
@@ -488,7 +488,7 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
         var extrasIncluded = !desc.GrandTotalAmount.HasValue || (Math.Abs(withoutExtras + shipping + handling - desc.GrandTotalAmount.Value) <= 0.01m);
         if (discount > 0m)
         {
-            desc.AddTradeAllowance(null, _Currency, discount, _Number(_Attribute(summary.SelectSingleNode("InvoiceDetailDiscount"), "percentageRate")), "Discount",
+            desc.AddTradeAllowance(null, _Currency, discount, _Number(_Attribute(summary.SelectSingle("InvoiceDetailDiscount"), "percentageRate")), "Discount",
                 TaxTypes.VAT, TaxCategoryCodes.S, 0m);
         }
         if (extrasIncluded && (shipping != 0m))
@@ -550,15 +550,15 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
 
     private _Modification _ReadModification(XmlNode modification)
     {
-        var cost = modification.SelectSingleNode("AdditionalCost");
-        var detail = modification.SelectSingleNode("ModificationDetail");
+        var cost = modification.SelectSingle("AdditionalCost");
+        var detail = modification.SelectSingle("ModificationDetail");
         return new _Modification
         {
             Charge = cost != null,
             Amount = cost != null
                 ? _Sign * (_Number(_Text(cost, "Money")) ?? 0m)
                 : _Sign * (_Number(_Text(modification, "AdditionalDeduction/DeductionAmount/Money")) ?? 0m),
-            Percent = _Number(_Attribute(modification.SelectSingleNode("AdditionalDeduction/DeductionPercent|AdditionalCost/Percentage"), "percent")),
+            Percent = _Number(_Attribute(modification.SelectSingle("AdditionalDeduction/DeductionPercent|AdditionalCost/Percentage"), "percent")),
             Basis = _Number(_Text(modification, "OriginalPrice/Money")) is { } basis ? _Sign * basis : null,
             Reason = _Text(detail, "Description") ?? _Attribute(detail, "name"),
             Code = _Attribute(detail, "code")
@@ -579,7 +579,7 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
         var percent = _Number(_Attribute(detail, "percentageRate")) ?? 0m;
         var typeName = _Attribute(detail, "category") ?? "vat";
         var type = typeName.Equals("vat", StringComparison.OrdinalIgnoreCase) ? TaxTypes.VAT : typeName.ToUpperInvariant().StringToNullableEnum<TaxTypes>() ?? TaxTypes.VAT;
-        var code = _Attribute(detail.SelectSingleNode("TaxExemption"), "exemptCode");
+        var code = _Attribute(detail.SelectSingle("TaxExemption"), "exemptCode");
         var category = _Attribute(detail, "exemptDetail") switch
         {
             "zeroRated" => TaxCategoryCodes.Z,
@@ -606,7 +606,7 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
 
     private static string _Text(XmlNode node, string xpath)
     {
-        var value = node?.SelectSingleNode(xpath)?.InnerText?.Trim();
+        var value = node?.SelectSingle(xpath)?.InnerText?.Trim();
         return string.IsNullOrEmpty(value) ? null : value;
     } // !_Text()
 

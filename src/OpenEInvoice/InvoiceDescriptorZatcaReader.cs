@@ -33,10 +33,7 @@ internal class InvoiceDescriptorZatcaReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.Contains(":Invoice-2") && data.Contains(">" + InvoiceDescriptorZatcaWriter.ProfileID + "<")
             && !System.Text.RegularExpressions.Regex.IsMatch(data, """
                                                                    InvoiceTypeCode\s+name="0[12][123]"
@@ -65,13 +62,13 @@ internal class InvoiceDescriptorZatcaReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
         desc.Profile = Profile.Comfort;
         var type = text(root, "cbc:InvoiceTypeCode");
-        var transaction = (root.SelectSingleNode("cbc:InvoiceTypeCode", ns) as XmlElement)?.GetAttribute("name") ?? string.Empty;
+        var transaction = (root.SelectSingle("cbc:InvoiceTypeCode", ns) as XmlElement)?.GetAttribute("name") ?? string.Empty;
         desc.Type = type switch
         {
             "381" => InvoiceType.CreditNote,
@@ -91,8 +88,8 @@ internal class InvoiceDescriptorZatcaReader : IInvoiceDescriptorReader
         if (desc.Currency != CurrencyCodes.SAR)
         {
             desc.TaxCurrency = CurrencyCodes.SAR;
-            var sar = root.SelectSingleNode("cac:TaxTotal/cbc:TaxAmount[@currencyID='SAR']", ns)?.InnerText;
-            var own = root.SelectSingleNode("cac:TaxTotal[cac:TaxSubtotal]/cbc:TaxAmount", ns)?.InnerText;
+            var sar = root.SelectSingle("cac:TaxTotal/cbc:TaxAmount[@currencyID='SAR']", ns)?.InnerText;
+            var own = root.SelectSingle("cac:TaxTotal[cac:TaxSubtotal]/cbc:TaxAmount", ns)?.InnerText;
             if (decimal.TryParse(text(root, "cac:TaxExchangeRate/cbc:CalculationRate"), NumberStyles.Float, CultureInfo.InvariantCulture, out var rate))
             {
                 desc.TaxExchangeRate = rate;
@@ -109,8 +106,8 @@ internal class InvoiceDescriptorZatcaReader : IInvoiceDescriptorReader
             desc.AdditionalReferencedDocuments.Remove(reference);
         }
 
-        _ReadParty(root.SelectSingleNode("cac:AccountingSupplierParty/cac:Party", ns), desc.Seller, ns, text);
-        _ReadParty(root.SelectSingleNode("cac:AccountingCustomerParty/cac:Party", ns), desc.Buyer, ns, text);
+        _ReadParty(root.SelectSingle("cac:AccountingSupplierParty/cac:Party", ns), desc.Seller, ns, text);
+        _ReadParty(root.SelectSingle("cac:AccountingCustomerParty/cac:Party", ns), desc.Buyer, ns, text);
         return desc;
     } // !Load()
 
@@ -121,10 +118,10 @@ internal class InvoiceDescriptorZatcaReader : IInvoiceDescriptorReader
         {
             return;
         }
-        var address = node.SelectSingleNode("cac:PostalAddress", ns);
+        var address = node.SelectSingle("cac:PostalAddress", ns);
         party.BuildingNumber = text(address, "cbc:BuildingNumber");
         party.AddressLine3 = text(address, "cbc:CitySubdivisionName") ?? party.AddressLine3;
-        if (node.SelectSingleNode("cac:PartyIdentification/cbc:ID[@schemeID]", ns) is XmlElement id)
+        if (node.SelectSingle("cac:PartyIdentification/cbc:ID[@schemeID]", ns) is XmlElement id)
         {
             party.SpecifiedLegalOrganization ??= new LegalOrganization();
             party.SpecifiedLegalOrganization.ID = new GlobalID(null, id.InnerText.Trim());

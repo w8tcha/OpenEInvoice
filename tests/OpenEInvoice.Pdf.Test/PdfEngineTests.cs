@@ -371,4 +371,29 @@ public sealed class PdfEngineTests
             Assert.IsFalse(((PdfBoolean)image.Get("Interpolate")).Value, image.GetName("Name"));
         }
     } // !SaveDisablesImageInterpolation()
+
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow(0L)]
+    [DataRow(1L)]
+    [DataRow(9999L)]
+    [DataRow(10000L)]
+    [DataRow(10001L)]
+    [DataRow(long.MaxValue)]
+    public void InflateDecodesWhateverDecodedLengthTheStreamStates(long? statedLength)
+    {
+        // the stated length (/DL, /Params /Size) only sizes the output buffer; a wrong one must not change the data
+        var data = new byte[10000];
+        new Random(1).NextBytes(data);
+        var stream = new PdfDictionary { ["Filter"] = new PdfName("FlateDecode"), StreamData = PdfFilters.Deflate(data) };
+        if (statedLength.HasValue)
+        {
+            stream["Params"] = new PdfDictionary { ["Size"] = new PdfInteger(statedLength.Value) };
+        }
+
+        var decoded = stream.DecodeStream();
+        Assert.HasCount(data.Length, decoded);
+        Assert.AreSequenceEqual(data, decoded);
+    } // !InflateDecodesWhateverDecodedLengthTheStreamStates()
 }

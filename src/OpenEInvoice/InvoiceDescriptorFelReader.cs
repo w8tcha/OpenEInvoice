@@ -35,10 +35,7 @@ internal class InvoiceDescriptorFelReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.IndexOf(InvoiceDescriptorFelWriter.Ns, StringComparison.Ordinal) >= 0
             && data.IndexOf("GTDocumento", StringComparison.Ordinal) >= 0;
     } // !IsReadableByThisReaderVersion()
@@ -56,8 +53,8 @@ internal class InvoiceDescriptorFelReader : IInvoiceDescriptorReader
         var ns = new XmlNamespaceManager(doc.NameTable);
         ns.AddNamespace("dte", InvoiceDescriptorFelWriter.Ns);
         ns.AddNamespace("cno", InvoiceDescriptorFelWriter.NsNote);
-        var dte = doc.SelectSingleNode("//dte:SAT/dte:DTE", ns);
-        var data = dte?.SelectSingleNode("dte:DatosEmision", ns);
+        var dte = doc.SelectSingle("//dte:SAT/dte:DTE", ns);
+        var data = dte?.SelectSingle("dte:DatosEmision", ns);
         if (data == null)
         {
             throw new IllegalStreamException("The document contains no DTE");
@@ -65,7 +62,7 @@ internal class InvoiceDescriptorFelReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.Value ?? node?.SelectSingleNode(xpath, ns)?.InnerText;
+            var value = node?.SelectSingle(xpath, ns)?.Value ?? node?.SelectSingle(xpath, ns)?.InnerText;
             value = value?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
@@ -73,10 +70,10 @@ internal class InvoiceDescriptorFelReader : IInvoiceDescriptorReader
         decimal number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 0m;
         static DateTime? date(string value) => (value?.Length >= 10) && DateTime.TryParseExact(value.Substring(0, Math.Min(19, value.Length)), value.Length >= 19 ? "yyyy-MM-dd'T'HH:mm:ss" : "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : null;
 
-        var general = data.SelectSingleNode("dte:DatosGenerales", ns);
+        var general = data.SelectSingle("dte:DatosGenerales", ns);
         var type = text(general, "@Tipo") ?? "FACT";
         var currency = text(general, "@CodigoMoneda")?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.GTQ;
-        var certification = dte.SelectSingleNode("dte:Certificacion", ns);
+        var certification = dte.SelectSingle("dte:Certificacion", ns);
         var series = text(certification, "dte:NumeroAutorizacion/@Serie");
         var no = text(certification, "dte:NumeroAutorizacion/@Numero");
         var desc = InvoiceDescriptor.CreateInvoice(series != null && no != null ? $"{series}-{no}" : string.Empty,
@@ -90,8 +87,8 @@ internal class InvoiceDescriptorFelReader : IInvoiceDescriptorReader
         };
         desc.UniversallyUniqueIdentifier = text(certification, "dte:NumeroAutorizacion");
 
-        var issuer = data.SelectSingleNode("dte:Emisor", ns);
-        desc.Seller = _Party(issuer?.SelectSingleNode("dte:DireccionEmisor", ns), text);
+        var issuer = data.SelectSingle("dte:Emisor", ns);
+        desc.Seller = _Party(issuer?.SelectSingle("dte:DireccionEmisor", ns), text);
         desc.Seller.Name = text(issuer, "@NombreEmisor");
         desc.Seller.BranchID = text(issuer, "@CodigoEstablecimiento");
         if ((text(issuer, "@NombreComercial") is { } trading) && (trading != desc.Seller.Name))
@@ -107,10 +104,10 @@ internal class InvoiceDescriptorFelReader : IInvoiceDescriptorReader
             desc.SellerContact = new Contact { EmailAddress = sellerMail };
         }
 
-        var receiver = data.SelectSingleNode("dte:Receptor", ns);
+        var receiver = data.SelectSingle("dte:Receptor", ns);
         if (receiver != null)
         {
-            desc.Buyer = _Party(receiver.SelectSingleNode("dte:DireccionReceptor", ns), text);
+            desc.Buyer = _Party(receiver.SelectSingle("dte:DireccionReceptor", ns), text);
             desc.Buyer.Name = text(receiver, "@NombreReceptor");
             var id = text(receiver, "@IDReceptor");
             switch (text(receiver, "@TipoEspecial"))
@@ -134,7 +131,7 @@ internal class InvoiceDescriptorFelReader : IInvoiceDescriptorReader
             }
         }
 
-        var phrases = data.SelectNodes("dte:Frases/dte:Frase", ns).Cast<XmlNode>().Select(f => $"{text(f, "@TipoFrase")}-{text(f, "@CodigoEscenario")}").ToList();
+        var phrases = data.SelectAll("dte:Frases/dte:Frase", ns).Cast<XmlNode>().Select(f => $"{text(f, "@TipoFrase")}-{text(f, "@CodigoEscenario")}").ToList();
         if (phrases.Count > 0)
         {
             desc.BusinessProcess = string.Join(" ", phrases);
@@ -143,9 +140,9 @@ internal class InvoiceDescriptorFelReader : IInvoiceDescriptorReader
         var small = (type == "FPEQ") || (text(issuer, "@AfiliacionIVA") == "PEQ");
         var factor = 1m + (InvoiceDescriptorFelWriter.VatRate / 100m);
         decimal exemptBasis = 0m, taxableBasis = 0m, vatTotal = 0m;
-        foreach (XmlNode row in data.SelectNodes("dte:Items/dte:Item", ns))
+        foreach (XmlNode row in data.SelectAll("dte:Items/dte:Item", ns))
         {
-            var vat = row.SelectSingleNode("dte:Impuestos/dte:Impuesto[dte:NombreCorto='IVA']", ns);
+            var vat = row.SelectSingle("dte:Impuestos/dte:Impuesto[dte:NombreCorto='IVA']", ns);
             var exempt = (vat == null) || (text(vat, "dte:CodigoUnidadGravable") != "1");
             var divisor = exempt ? 1m : factor;
             var total = number(row, "dte:Total");
@@ -184,7 +181,7 @@ internal class InvoiceDescriptorFelReader : IInvoiceDescriptorReader
             }
         }
 
-        var note = data.SelectSingleNode("dte:Complementos/dte:Complemento/cno:ReferenciasNota", ns);
+        var note = data.SelectSingle("dte:Complementos/dte:Complemento/cno:ReferenciasNota", ns);
         if (note != null)
         {
             desc.AddInvoiceReferencedDocument($"{text(note, "@SerieDocumentoOrigen")}-{text(note, "@NumeroDocumentoOrigen")}", date(text(note, "@FechaEmisionDocumentoOrigen")));

@@ -41,10 +41,7 @@ internal class InvoiceDescriptorCamInvoiceReader : IInvoiceDescriptorReader
 
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return _Root.IsMatch(data) && (data.IndexOf("CustomizationID", StringComparison.Ordinal) < 0) && (data.IndexOf("ProfileID", StringComparison.Ordinal) < 0)
             && _Cambodian.IsMatch(data);
     } // !IsReadableByThisReaderVersion()
@@ -67,7 +64,7 @@ internal class InvoiceDescriptorCamInvoiceReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -85,7 +82,7 @@ internal class InvoiceDescriptorCamInvoiceReader : IInvoiceDescriptorReader
             "DebitNote" => InvoiceType.DebitNote,
             _ => text(root, "cbc:InvoiceTypeCode") == "388" ? InvoiceType.TaxInvoice : InvoiceType.Invoice
         };
-        foreach (XmlNode note in root.SelectNodes("cbc:Note", ns))
+        foreach (XmlNode note in root.SelectAll("cbc:Note", ns))
         {
             if (!string.IsNullOrWhiteSpace(note.InnerText))
             {
@@ -98,7 +95,7 @@ internal class InvoiceDescriptorCamInvoiceReader : IInvoiceDescriptorReader
         {
             desc.AddTradePaymentTerms(terms ?? string.Empty, dueDate);
         }
-        foreach (XmlNode reference in root.SelectNodes("cac:BillingReference/cac:InvoiceDocumentReference", ns))
+        foreach (XmlNode reference in root.SelectAll("cac:BillingReference/cac:InvoiceDocumentReference", ns))
         {
             if (text(reference, "cbc:ID") is { } id)
             {
@@ -107,13 +104,13 @@ internal class InvoiceDescriptorCamInvoiceReader : IInvoiceDescriptorReader
                 added[added.Count - 1].UniversallyUniqueIdentifier = text(reference, "cbc:UUID");
             }
         }
-        foreach (XmlNode reference in root.SelectNodes("cac:AdditionalDocumentReference", ns))
+        foreach (XmlNode reference in root.SelectAll("cac:AdditionalDocumentReference", ns))
         {
             if (text(reference, "cbc:ID") is not { } id)
             {
                 continue;
             }
-            var embedded = reference.SelectSingleNode("cac:Attachment/cbc:EmbeddedDocumentBinaryObject", ns);
+            var embedded = reference.SelectSingle("cac:Attachment/cbc:EmbeddedDocumentBinaryObject", ns);
             byte[] content = null;
             if (!string.IsNullOrWhiteSpace(embedded?.InnerText))
             {
@@ -130,14 +127,14 @@ internal class InvoiceDescriptorCamInvoiceReader : IInvoiceDescriptorReader
                 filename: embedded?.Attributes?["filename"]?.Value, uriID: text(reference, "cac:Attachment/cac:ExternalReference/cbc:URI"));
         }
 
-        var seller = root.SelectSingleNode("cac:AccountingSupplierParty/cac:Party", ns);
+        var seller = root.SelectSingle("cac:AccountingSupplierParty/cac:Party", ns);
         desc.Seller = _ReadParty(seller, text);
         desc.SellerContact = _ReadContact(seller, text);
         if (text(seller, "cac:PartyTaxScheme/cbc:CompanyID") is { } sellerTin)
         {
             desc.AddSellerTaxRegistration(sellerTin, TaxRegistrationSchemeID.VA);
         }
-        var buyer = root.SelectSingleNode("cac:AccountingCustomerParty/cac:Party", ns);
+        var buyer = root.SelectSingle("cac:AccountingCustomerParty/cac:Party", ns);
         desc.Buyer = _ReadParty(buyer, text);
         desc.BuyerContact = _ReadContact(buyer, text);
         if (text(buyer, "cac:PartyTaxScheme/cbc:CompanyID") is { } buyerTin)
@@ -154,9 +151,9 @@ internal class InvoiceDescriptorCamInvoiceReader : IInvoiceDescriptorReader
         bool isVat(XmlNode subtotal) => (text(subtotal, "cac:TaxCategory/cac:TaxScheme/cbc:ID") ?? "VAT") == "VAT";
         TaxCategoryCodes category(XmlNode subtotal) => text(subtotal, "cac:TaxCategory/cbc:ID") == "Z" ? TaxCategoryCodes.Z : TaxCategoryCodes.S;
 
-        var vatSubtotals = root.SelectNodes("cac:TaxTotal/cac:TaxSubtotal", ns).Cast<XmlNode>().Where(isVat).ToList();
+        var vatSubtotals = root.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).Cast<XmlNode>().Where(isVat).ToList();
         var documentVat = vatSubtotals.Count == 1 ? vatSubtotals[0] : null;
-        foreach (XmlNode node in root.SelectNodes("cac:AllowanceCharge", ns))
+        foreach (XmlNode node in root.SelectAll("cac:AllowanceCharge", ns))
         {
             var amount = number(node, "cbc:Amount");
             if (amount == 0m)
@@ -177,11 +174,11 @@ internal class InvoiceDescriptorCamInvoiceReader : IInvoiceDescriptorReader
         }
 
         var no = 0;
-        foreach (XmlNode row in root.SelectNodes($"cac:{kind}Line", ns))
+        foreach (XmlNode row in root.SelectAll($"cac:{kind}Line", ns))
         {
             no++;
-            var quantity = row.SelectSingleNode("cbc:InvoicedQuantity|cbc:CreditedQuantity|cbc:DebitedQuantity", ns);
-            var subtotals = row.SelectNodes("cac:TaxTotal/cac:TaxSubtotal", ns).Cast<XmlNode>().ToList();
+            var quantity = row.SelectSingle("cbc:InvoicedQuantity|cbc:CreditedQuantity|cbc:DebitedQuantity", ns);
+            var subtotals = row.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).Cast<XmlNode>().ToList();
             var vat = subtotals.FirstOrDefault(isVat);
             var description = text(row, "cac:Item/cbc:Description");
             var line = desc.AddTradeLineItem(text(row, "cbc:ID") ?? no.ToString(CultureInfo.InvariantCulture), text(row, "cac:Item/cbc:Name") ?? description ?? string.Empty,
@@ -194,13 +191,13 @@ internal class InvoiceDescriptorCamInvoiceReader : IInvoiceDescriptorReader
                 categoryCode: vat == null ? TaxCategoryCodes.S : category(vat),
                 taxPercent: vat == null ? 0m : number(vat, "cac:TaxCategory/cbc:Percent"),
                 sellerAssignedID: text(row, "cac:Item/cac:SellersItemIdentification/cbc:ID") ?? string.Empty);
-            var standard = row.SelectSingleNode("cac:Item/cac:StandardItemIdentification/cbc:ID", ns);
+            var standard = row.SelectSingle("cac:Item/cac:StandardItemIdentification/cbc:ID", ns);
             if (!string.IsNullOrWhiteSpace(standard?.InnerText))
             {
                 line.GlobalID = new GlobalID(standard.Attributes?["schemeID"]?.Value?.StringToNullableEnum<GlobalIDSchemeIdentifiers>(), standard.InnerText.Trim());
             }
             line.OriginTradeCountry = text(row, "cac:Item/cac:OriginCountry/cbc:IdentificationCode")?.StringToNullableEnum<CountryCodes>();
-            foreach (XmlNode node in row.SelectNodes("cac:AllowanceCharge", ns))
+            foreach (XmlNode node in row.SelectAll("cac:AllowanceCharge", ns))
             {
                 var amount = number(node, "cbc:Amount");
                 if (amount == 0m)
@@ -235,7 +232,7 @@ internal class InvoiceDescriptorCamInvoiceReader : IInvoiceDescriptorReader
             desc.AddApplicableTradeTax(number(subtotal, "cbc:TaxableAmount"), number(subtotal, "cac:TaxCategory/cbc:Percent"), number(subtotal, "cbc:TaxAmount"), TaxTypes.VAT, category(subtotal));
         }
 
-        var totals = root.SelectSingleNode("cac:LegalMonetaryTotal|cac:RequestedMonetaryTotal", ns);
+        var totals = root.SelectSingle("cac:LegalMonetaryTotal|cac:RequestedMonetaryTotal", ns);
         desc.SetTotals(lineTotalAmount: number(totals, "cbc:LineExtensionAmount"),
             chargeTotalAmount: optional(totals, "cbc:ChargeTotalAmount"),
             allowanceTotalAmount: optional(totals, "cbc:AllowanceTotalAmount"),

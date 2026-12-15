@@ -52,20 +52,40 @@ internal sealed class PdfFontResource
     internal double LineHeight(double size) => (_font.Ascender - _font.Descender + _font.LineGap) * size / _font.UnitsPerEm;
 
     /// <summary>The width of a text in points</summary>
-    internal double Measure(string text, double size) =>
-        _Glyphs(text).Sum(g => _font.GetAdvance(g.Glyph)) * size / _font.UnitsPerEm;
+    internal double Measure(string text, double size)
+    {
+        // called for every candidate line while wrapping text: no allocations
+        var advance = 0;
+        var i = 0;
+        while (text != null && i < text.Length)
+        {
+            if (_NextGlyph(text, ref i, out var glyph, out _, out _))
+            {
+                advance += _font.GetAdvance(glyph);
+            }
+        }
+
+        return (double)advance * size / _font.UnitsPerEm;
+    } // !Measure()
 
 
     /// <summary>The text as hex string of glyph ids for the Tj operator; the glyphs are recorded for the subset</summary>
     internal string Encode(string text)
     {
-        var builder = new StringBuilder("<");
-        foreach (var (glyph, chars) in _Glyphs(text))
+        var builder = new StringBuilder(2 + 4 * (text?.Length ?? 0)).Append('<');
+        var i = 0;
+        while (text != null && i < text.Length)
         {
-            builder.Append(glyph.ToString("X4", CultureInfo.InvariantCulture));
+            var start = i;
+            if (!_NextGlyph(text, ref i, out var glyph, out var replacement, out _))
+            {
+                continue;
+            }
+
+            builder.Append(_Hex[(glyph >> 12) & 0xF]).Append(_Hex[(glyph >> 8) & 0xF]).Append(_Hex[(glyph >> 4) & 0xF]).Append(_Hex[glyph & 0xF]);
             if (!_usedGlyphs.ContainsKey(glyph))
             {
-                _usedGlyphs[glyph] = chars;
+                _usedGlyphs[glyph] = replacement != '\0' ? replacement.ToString() : text.Substring(start, i - start);
             }
         }
 
@@ -143,50 +163,48 @@ internal sealed class PdfFontResource
     } // !CreateFontDictionary()
 
 
+    private const string _Hex = "0123456789ABCDEF";
+
+
     /// <summary>
-    /// Glyphs of a text with the characters they show. Control characters are dropped, characters the font has no
-    /// glyph for are shown as '?' (PDF/A forbids references to .notdef).
+    /// The next glyph of a text, from position <paramref name="i"/>, which is moved behind its characters. Returns
+    /// false for a dropped control character. Characters the font has no glyph for are shown as '?' (PDF/A forbids
+    /// references to .notdef); <paramref name="replacement"/> is the character the glyph shows instead of the text's
+    /// characters ('\0' if it shows them).
     /// </summary>
-    private IEnumerable<(int Glyph, string Chars)> _Glyphs(string text)
+    private bool _NextGlyph(string text, ref int i, out int glyph, out char replacement, out int length)
     {
-        if (string.IsNullOrEmpty(text))
+        int codePoint = text[i];
+        length = 1;
+        if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
         {
-            yield break;
+            codePoint = char.ConvertToUtf32(text[i], text[i + 1]);
+            length = 2;
         }
 
-        var i = 0;
-        while (i < text.Length)
+        i += length;
+        replacement = '\0';
+        glyph = 0;
+
+        if (codePoint == '\t' || codePoint == 0xA0)
         {
-            int codePoint = text[i];
-            var chars = text[i].ToString();
-            if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
-            {
-                codePoint = char.ConvertToUtf32(text[i], text[i + 1]);
-                chars = text.Substring(i, 2);
-            }
-
-            i += chars.Length;
-
-            if (codePoint == '\t' || codePoint == 0xA0)
-            {
-                codePoint = ' ';
-                chars = " ";
-            }
-            else if (codePoint < 32 || (codePoint >= 0x7F && codePoint < 0xA0))
-            {
-                continue;
-            }
-
-            var glyph = _font.GetGlyphId(codePoint);
-            if (glyph == 0)
-            {
-                glyph = _fallbackGlyph;
-                chars = "?";
-            }
-
-            yield return (glyph, chars);
+            codePoint = ' ';
+            replacement = ' ';
         }
-    } // !_Glyphs()
+        else if (codePoint < 32 || (codePoint >= 0x7F && codePoint < 0xA0))
+        {
+            return false;
+        }
+
+        glyph = _font.GetGlyphId(codePoint);
+        if (glyph == 0)
+        {
+            glyph = _fallbackGlyph;
+            replacement = '?';
+        }
+
+        return true;
+    } // !_NextGlyph()
 
 
     private string _ToUnicodeCMap()

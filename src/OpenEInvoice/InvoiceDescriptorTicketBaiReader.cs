@@ -35,10 +35,7 @@ internal class InvoiceDescriptorTicketBaiReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return Regex.IsMatch(data, "<(\\w+:)?TicketBai\\b[^>]*urn:ticketbai:emision", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
 
@@ -70,7 +67,7 @@ internal class InvoiceDescriptorTicketBaiReader : IInvoiceDescriptorReader
 
         static string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -78,10 +75,10 @@ internal class InvoiceDescriptorTicketBaiReader : IInvoiceDescriptorReader
         static DateTime? date(string day, string time = null) => DateTime.TryParseExact(day + " " + (time ?? "00:00:00"), "dd-MM-yyyy HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : null;
         static string join(string series, string number) => series == null ? number : $"{series}/{number}";
 
-        var header = root.SelectSingleNode("Factura/CabeceraFactura");
-        var data = root.SelectSingleNode("Factura/DatosFactura");
+        var header = root.SelectSingle("Factura/CabeceraFactura");
+        var data = root.SelectSingle("Factura/DatosFactura");
         var total = number(data, "ImporteTotalFactura");
-        var corrective = header?.SelectSingleNode("FacturaRectificativa") != null;
+        var corrective = header?.SelectSingle("FacturaRectificativa") != null;
         var sign = corrective && (total < 0m) ? -1m : 1m;
 
         var desc = InvoiceDescriptor.CreateInvoice(join(text(header, "SerieFactura"), text(header, "NumFactura")),
@@ -94,7 +91,7 @@ internal class InvoiceDescriptorTicketBaiReader : IInvoiceDescriptorReader
         {
             desc.AddNote(description);
         }
-        foreach (XmlNode corrected in header.SelectNodes("FacturasRectificadasSustituidas/IDFacturaRectificadaSustituida"))
+        foreach (XmlNode corrected in header.SelectAll("FacturasRectificadasSustituidas/IDFacturaRectificadaSustituida"))
         {
             desc.AddInvoiceReferencedDocument(join(text(corrected, "SerieFactura"), text(corrected, "NumFactura")), date(text(corrected, "FechaExpedicionFactura")));
         }
@@ -104,7 +101,7 @@ internal class InvoiceDescriptorTicketBaiReader : IInvoiceDescriptorReader
         {
             desc.AddSellerTaxRegistration(sellerNif, TaxRegistrationSchemeID.FC);
         }
-        var recipient = root.SelectSingleNode("Sujetos/Destinatarios/IDDestinatario");
+        var recipient = root.SelectSingle("Sujetos/Destinatarios/IDDestinatario");
         if (recipient != null)
         {
             desc.Buyer = new Party { Name = text(recipient, "ApellidosNombreRazonSocial"), Postcode = text(recipient, "CodigoPostal"), Street = text(recipient, "Direccion") };
@@ -141,29 +138,29 @@ internal class InvoiceDescriptorTicketBaiReader : IInvoiceDescriptorReader
             group.Basis += sign * basis;
             group.Tax += sign * tax;
         }
-        foreach (XmlNode block in root.SelectNodes("Factura/TipoDesglose/DesgloseFactura | Factura/TipoDesglose/DesgloseTipoOperacion/*"))
+        foreach (XmlNode block in root.SelectAll("Factura/TipoDesglose/DesgloseFactura | Factura/TipoDesglose/DesgloseTipoOperacion/*"))
         {
-            foreach (XmlNode exempt in block.SelectNodes("Sujeta/Exenta/DetalleExenta"))
+            foreach (XmlNode exempt in block.SelectAll("Sujeta/Exenta/DetalleExenta"))
             {
                 var cause = text(exempt, "CausaExencion");
                 add(cause == "E2" ? TaxCategoryCodes.G : cause == "E5" ? TaxCategoryCodes.K : TaxCategoryCodes.E, 0m, cause, number(exempt, "BaseImponible"), 0m);
             }
-            foreach (XmlNode taxed in block.SelectNodes("Sujeta/NoExenta/DetalleNoExenta"))
+            foreach (XmlNode taxed in block.SelectAll("Sujeta/NoExenta/DetalleNoExenta"))
             {
                 var reverse = text(taxed, "TipoNoExenta") == "S2";
-                foreach (XmlNode vat in taxed.SelectNodes("DesgloseIVA/DetalleIVA"))
+                foreach (XmlNode vat in taxed.SelectAll("DesgloseIVA/DetalleIVA"))
                 {
                     add(reverse ? TaxCategoryCodes.AE : TaxCategoryCodes.S, reverse ? 0m : number(vat, "TipoImpositivo"), null, number(vat, "BaseImponible"), reverse ? 0m : number(vat, "CuotaImpuesto"));
                 }
             }
-            foreach (XmlNode notSubject in block.SelectNodes("NoSujeta/DetalleNoSujeta"))
+            foreach (XmlNode notSubject in block.SelectAll("NoSujeta/DetalleNoSujeta"))
             {
                 add(TaxCategoryCodes.O, 0m, null, number(notSubject, "Importe"), 0m);
             }
         }
 
         var remaining = groups.ToDictionary(g => g, g => g.Basis);
-        var details = data?.SelectNodes("DetallesFactura/IDDetalleFactura").Cast<XmlNode>().ToList() ?? [];
+        var details = data?.SelectAll("DetallesFactura/IDDetalleFactura").Cast<XmlNode>().ToList() ?? [];
         foreach (var detail in details)
         {
             var quantity = Math.Abs(number(detail, "Cantidad"));

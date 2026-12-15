@@ -34,10 +34,7 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return Regex.IsMatch(data, "urn:etda:uncefact:data:standard:(TaxInvoice|DebitCreditNote)_CrossIndustryInvoice:2", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
 
@@ -63,7 +60,7 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -74,10 +71,10 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
             return (value != null) && DateTime.TryParse(value.Length >= 10 ? value : value + "T00:00:00", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : null;
         }
 
-        var document = root.SelectSingleNode("rsm:ExchangedDocument", ns);
-        var transaction = root.SelectSingleNode("rsm:SupplyChainTradeTransaction", ns);
-        var agreement = transaction?.SelectSingleNode("ram:ApplicableHeaderTradeAgreement", ns);
-        var settlement = transaction?.SelectSingleNode("ram:ApplicableHeaderTradeSettlement", ns);
+        var document = root.SelectSingle("rsm:ExchangedDocument", ns);
+        var transaction = root.SelectSingle("rsm:SupplyChainTradeTransaction", ns);
+        var agreement = transaction?.SelectSingle("ram:ApplicableHeaderTradeAgreement", ns);
+        var settlement = transaction?.SelectSingle("ram:ApplicableHeaderTradeSettlement", ns);
         var currency = text(settlement, "ram:InvoiceCurrencyCode").StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.THB;
 
         var date0 = date(document, "ram:IssueDateTime");
@@ -97,9 +94,9 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
                 desc.AddNote(purpose);
             }
         }
-        foreach (XmlNode note in document?.SelectNodes("ram:IncludedNote", ns)?.Cast<XmlNode>() ?? [])
+        foreach (XmlNode note in document?.SelectAll("ram:IncludedNote", ns)?.Cast<XmlNode>() ?? [])
         {
-            var content = string.Join(" ", note.SelectNodes("ram:Content", ns).Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(t => t.Length > 0));
+            var content = string.Join(" ", note.SelectAll("ram:Content", ns).Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(t => t.Length > 0));
             if (content.Length > 0)
             {
                 desc.AddNote(content);
@@ -114,7 +111,7 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
             {
                 return null;
             }
-            var address = node.SelectSingleNode("ram:PostalTradeAddress", ns);
+            var address = node.SelectSingle("ram:PostalTradeAddress", ns);
             var result = new Party
             {
                 Name = text(node, "ram:Name"),
@@ -129,7 +126,7 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
                 result.Street = (building + " " + result.Street).Trim();
             }
             var id = text(node, "ram:SpecifiedTaxRegistration/ram:ID");
-            var scheme = node.SelectSingleNode("ram:SpecifiedTaxRegistration/ram:ID/@schemeID", ns)?.Value;
+            var scheme = node.SelectSingle("ram:SpecifiedTaxRegistration/ram:ID/@schemeID", ns)?.Value;
             if ((id != null) && (scheme is null or "" or "TXID") && Regex.IsMatch(id, "^[0-9]{18}$", RegexOptions.None, TimeSpan.FromSeconds(1)))
             {
                 taxId = id.Substring(0, 13);
@@ -142,7 +139,7 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
             {
                 taxId = id;
             }
-            var cta = node.SelectSingleNode("ram:DefinedTradeContact", ns);
+            var cta = node.SelectSingle("ram:DefinedTradeContact", ns);
             if (cta != null)
             {
                 contact = new Contact
@@ -156,13 +153,13 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
             return result;
         }
 
-        desc.Seller = party(agreement?.SelectSingleNode("ram:SellerTradeParty", ns), out var sellerContact, out var sellerId);
+        desc.Seller = party(agreement?.SelectSingle("ram:SellerTradeParty", ns), out var sellerContact, out var sellerId);
         desc.SellerContact = sellerContact;
         if (sellerId != null)
         {
             desc.AddSellerTaxRegistration(sellerId, TaxRegistrationSchemeID.VA);
         }
-        desc.Buyer = party(agreement?.SelectSingleNode("ram:BuyerTradeParty", ns), out var buyerContact, out var buyerId);
+        desc.Buyer = party(agreement?.SelectSingle("ram:BuyerTradeParty", ns), out var buyerContact, out var buyerId);
         desc.BuyerContact = buyerContact;
         if (buyerId != null)
         {
@@ -173,7 +170,7 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
             desc.SetBuyerOrderReferenceDocument(order, date(agreement, "ram:BuyerOrderReferencedDocument/ram:IssueDateTime"));
         }
         var original = number(settlement, "ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:OriginalInformationAmount");
-        foreach (XmlNode reference in agreement?.SelectNodes("ram:AdditionalReferencedDocument", ns)?.Cast<XmlNode>() ?? [])
+        foreach (XmlNode reference in agreement?.SelectAll("ram:AdditionalReferencedDocument", ns)?.Cast<XmlNode>() ?? [])
         {
             if (text(reference, "ram:IssuerAssignedID") is { } id)
             {
@@ -185,20 +182,20 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
             }
         }
 
-        var delivery = transaction?.SelectSingleNode("ram:ApplicableHeaderTradeDelivery", ns);
-        desc.ShipTo = party(delivery?.SelectSingleNode("ram:ShipToTradeParty", ns), out _, out _);
+        var delivery = transaction?.SelectSingle("ram:ApplicableHeaderTradeDelivery", ns);
+        desc.ShipTo = party(delivery?.SelectSingle("ram:ShipToTradeParty", ns), out _, out _);
         desc.ActualDeliveryDate = date(delivery, "ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime");
 
-        foreach (XmlNode terms in settlement?.SelectNodes("ram:SpecifiedTradePaymentTerms", ns)?.Cast<XmlNode>() ?? [])
+        foreach (XmlNode terms in settlement?.SelectAll("ram:SpecifiedTradePaymentTerms", ns)?.Cast<XmlNode>() ?? [])
         {
             desc.AddTradePaymentTerms(text(terms, "ram:Description") ?? string.Empty, date(terms, "ram:DueDateDateTime"));
         }
 
-        var headerTaxes = settlement?.SelectNodes("ram:ApplicableTradeTax", ns)?.Cast<XmlNode>().ToList() ?? [];
+        var headerTaxes = settlement?.SelectAll("ram:ApplicableTradeTax", ns)?.Cast<XmlNode>().ToList() ?? [];
         var headerRates = headerTaxes.Select(t => number(t, "ram:CalculatedRate") ?? 0m).Distinct().ToList();
-        foreach (XmlNode row in transaction?.SelectNodes("ram:IncludedSupplyChainTradeLineItem", ns)?.Cast<XmlNode>() ?? [])
+        foreach (XmlNode row in transaction?.SelectAll("ram:IncludedSupplyChainTradeLineItem", ns)?.Cast<XmlNode>() ?? [])
         {
-            var lineSettlement = row.SelectSingleNode("ram:SpecifiedLineTradeSettlement", ns);
+            var lineSettlement = row.SelectSingle("ram:SpecifiedLineTradeSettlement", ns);
             var quantity = number(row, "ram:SpecifiedLineTradeDelivery/ram:BilledQuantity") ?? 1m;
             var total = number(lineSettlement, "ram:SpecifiedTradeSettlementLineMonetarySummation/ram:NetLineTotalAmount");
             // lines without their own tax have the rate of the document
@@ -209,14 +206,14 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
                 text(row, "ram:SpecifiedTradeProduct/ram:Name") ?? string.Empty,
                 description: text(row, "ram:SpecifiedTradeProduct/ram:Description"),
                 netUnitPrice: price,
-                unitCode: row.SelectSingleNode("ram:SpecifiedLineTradeDelivery/ram:BilledQuantity/@unitCode", ns)?.Value.StringToNullableEnum<QuantityCodes>() ?? QuantityCodes.C62,
+                unitCode: row.SelectSingle("ram:SpecifiedLineTradeDelivery/ram:BilledQuantity/@unitCode", ns)?.Value.StringToNullableEnum<QuantityCodes>() ?? QuantityCodes.C62,
                 billedQuantity: quantity,
                 lineTotalAmount: total,
                 taxType: TaxTypes.VAT,
                 categoryCode: rate == 0m ? TaxCategoryCodes.Z : TaxCategoryCodes.S,
                 taxPercent: rate);
             line.SellerAssignedID = text(row, "ram:SpecifiedTradeProduct/ram:ID");
-            foreach (XmlNode charge in lineSettlement?.SelectNodes("ram:SpecifiedTradeAllowanceCharge", ns)?.Cast<XmlNode>() ?? [])
+            foreach (XmlNode charge in lineSettlement?.SelectAll("ram:SpecifiedTradeAllowanceCharge", ns)?.Cast<XmlNode>() ?? [])
             {
                 var actual = number(charge, "ram:ActualAmount") ?? 0m;
                 if (actual == 0m)
@@ -238,7 +235,7 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
         var allowanceRate = headerTaxes.Select(t => (Rate: number(t, "ram:CalculatedRate") ?? 0m, Basis: number(t, "ram:BasisAmount") ?? 0m))
             .Where(t => t.Basis != desc.GetTradeLineItems().Where(l => l.TaxPercent == t.Rate).Sum(l => l.LineTotalAmount ?? 0m))
             .Select(t => (decimal?)t.Rate).FirstOrDefault() ?? headerRates.DefaultIfEmpty(0m).Max();
-        foreach (XmlNode charge in settlement?.SelectNodes("ram:SpecifiedTradeAllowanceCharge", ns)?.Cast<XmlNode>() ?? [])
+        foreach (XmlNode charge in settlement?.SelectAll("ram:SpecifiedTradeAllowanceCharge", ns)?.Cast<XmlNode>() ?? [])
         {
             var actual = number(charge, "ram:ActualAmount") ?? 0m;
             if (actual == 0m)
@@ -256,14 +253,14 @@ internal class InvoiceDescriptorThaiETaxReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode tax in settlement?.SelectNodes("ram:ApplicableTradeTax", ns)?.Cast<XmlNode>() ?? [])
+        foreach (XmlNode tax in settlement?.SelectAll("ram:ApplicableTradeTax", ns)?.Cast<XmlNode>() ?? [])
         {
             var rate = number(tax, "ram:CalculatedRate") ?? 0m;
             desc.AddApplicableTradeTax(number(tax, "ram:BasisAmount") ?? 0m, rate, number(tax, "ram:CalculatedAmount") ?? 0m, TaxTypes.VAT,
                 rate == 0m ? TaxCategoryCodes.Z : TaxCategoryCodes.S);
         }
 
-        var summation = settlement?.SelectSingleNode("ram:SpecifiedTradeSettlementHeaderMonetarySummation", ns);
+        var summation = settlement?.SelectSingle("ram:SpecifiedTradeSettlementHeaderMonetarySummation", ns);
         var lineTotal = desc.Type == InvoiceType.Invoice
             ? number(summation, "ram:LineTotalAmount") ?? desc.GetTradeLineItems().Sum(l => l.LineTotalAmount ?? 0m)
             : desc.GetTradeLineItems().Sum(l => l.LineTotalAmount ?? 0m);

@@ -36,10 +36,7 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.IndexOf(InvoiceDescriptorDteWriter.Ns, StringComparison.Ordinal) >= 0
             && Regex.IsMatch(data, @"<(\w+:)?Documento[\s>]", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
@@ -74,7 +71,7 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
         }
         var ns = new XmlNamespaceManager(doc.NameTable);
         ns.AddNamespace("sii", InvoiceDescriptorDteWriter.Ns);
-        var document = doc.SelectSingleNode("//sii:DTE/sii:Documento", ns);
+        var document = doc.SelectSingle("//sii:DTE/sii:Documento", ns);
         if (document == null)
         {
             throw new IllegalStreamException("The DTE contains no document");
@@ -82,15 +79,15 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
         decimal number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 0m;
         DateTime? date(XmlNode node, string xpath) => DateTime.TryParseExact(text(node, xpath), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var value) ? value : null;
 
-        var header = document.SelectSingleNode("sii:Encabezado", ns);
-        var idDoc = header?.SelectSingleNode("sii:IdDoc", ns);
+        var header = document.SelectSingle("sii:Encabezado", ns);
+        var idDoc = header?.SelectSingle("sii:IdDoc", ns);
         var type = text(idDoc, "sii:TipoDTE") ?? "33";
         var desc = InvoiceDescriptor.CreateInvoice(text(idDoc, "sii:Folio"), date(idDoc, "sii:FchEmis") ?? DateTime.MinValue, CurrencyCodes.CLP);
         desc.Profile = Profile.Comfort;
@@ -129,7 +126,7 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
             desc.AddTradePaymentTerms(terms ?? string.Empty, due);
         }
 
-        var issuer = header?.SelectSingleNode("sii:Emisor", ns);
+        var issuer = header?.SelectSingle("sii:Emisor", ns);
         desc.Seller = new Party
         {
             Name = text(issuer, "sii:RznSoc") ?? text(issuer, "sii:RznSocEmisor"),
@@ -144,14 +141,14 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
         {
             desc.AddSellerTaxRegistration(sellerRut, TaxRegistrationSchemeID.FC);
         }
-        var activities = issuer?.SelectNodes("sii:Acteco", ns)?.Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(a => a.Length > 0).ToList();
+        var activities = issuer?.SelectAll("sii:Acteco", ns)?.Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(a => a.Length > 0).ToList();
         desc.SellerActivityCode = activities?.Count > 0 ? string.Join(",", activities) : null;
         if ((text(issuer, "sii:Telefono") ?? text(issuer, "sii:CorreoEmisor")) != null)
         {
             desc.SellerContact = new Contact { PhoneNo = text(issuer, "sii:Telefono"), EmailAddress = text(issuer, "sii:CorreoEmisor") };
         }
 
-        var receiver = header?.SelectSingleNode("sii:Receptor", ns);
+        var receiver = header?.SelectSingle("sii:Receptor", ns);
         desc.Buyer = new Party
         {
             Name = text(receiver, "sii:RznSocRecep"),
@@ -172,7 +169,7 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
 
         // boletas show gross amounts unless IndMntNeto is 2
         var gross = (type == "39") && (text(idDoc, "sii:IndMntNeto") != "2");
-        foreach (XmlNode row in document.SelectNodes("sii:Detalle", ns))
+        foreach (XmlNode row in document.SelectAll("sii:Detalle", ns))
         {
             var exempt = InvoiceDescriptorDteWriter.IsExemptType(type) || text(row, "sii:IndExe") is "1" or "2";
             var factor = gross && !exempt ? 1m + (InvoiceDescriptorDteWriter.VatRate / 100m) : 1m;
@@ -210,7 +207,7 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode global in document.SelectNodes("sii:DscRcgGlobal", ns))
+        foreach (XmlNode global in document.SelectAll("sii:DscRcgGlobal", ns))
         {
             var exempt = InvoiceDescriptorDteWriter.IsExemptType(type) || (text(global, "sii:IndExeDR") == "1");
             var category = exempt ? TaxCategoryCodes.E : TaxCategoryCodes.S;
@@ -233,7 +230,7 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode reference in document.SelectNodes("sii:Referencia", ns))
+        foreach (XmlNode reference in document.SelectAll("sii:Referencia", ns))
         {
             var referenceType = text(reference, "sii:TpoDocRef");
             if (referenceType == "801")
@@ -264,7 +261,7 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
             }
         }
 
-        var totals = header?.SelectSingleNode("sii:Totales", ns);
+        var totals = header?.SelectSingle("sii:Totales", ns);
         var net = number(totals, "sii:MntNeto");
         var exemptTotal = number(totals, "sii:MntExe");
         var vat = number(totals, "sii:IVA");

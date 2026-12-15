@@ -35,10 +35,7 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.Contains("\"" + InvoiceDescriptorIsdocWriter.Namespace + "\"") && data.Contains("Invoice");
     } // !IsReadableByThisReaderVersion()
 
@@ -58,7 +55,7 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
         decimal? number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
@@ -98,11 +95,11 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
         }
 
         // parties
-        var seller = root.SelectSingleNode("i:AccountingSupplierParty/i:Party", ns);
+        var seller = root.SelectSingle("i:AccountingSupplierParty/i:Party", ns);
         desc.Seller = _ReadParty(seller, text);
         desc.SellerContact = _ReadContact(seller, ns, text);
         _ReadTaxIDs(seller, ns, text, desc.AddSellerTaxRegistration);
-        var buyer = root.SelectSingleNode("i:AccountingCustomerParty/i:Party", ns);
+        var buyer = root.SelectSingle("i:AccountingCustomerParty/i:Party", ns);
         if (buyer != null)
         {
             desc.Buyer = _ReadParty(buyer, text);
@@ -111,7 +108,7 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
         }
 
         // references
-        var order = root.SelectSingleNode("i:OrderReferences/i:OrderReference", ns);
+        var order = root.SelectSingle("i:OrderReferences/i:OrderReference", ns);
         if (order != null)
         {
             var external = text(order, "i:ExternalOrderID");
@@ -122,16 +119,16 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
                 desc.SellerOrderReferencedDocument = new SellerOrderReferencedDocument { ID = sales, IssueDateTime = date(order, "i:IssueDate") };
             }
         }
-        var deliveryNote = root.SelectSingleNode("i:DeliveryNoteReferences/i:DeliveryNoteReference", ns);
+        var deliveryNote = root.SelectSingle("i:DeliveryNoteReferences/i:DeliveryNoteReference", ns);
         if (deliveryNote != null)
         {
             desc.SetDeliveryNoteReferenceDocument(text(deliveryNote, "i:ID"), date(deliveryNote, "i:IssueDate"));
         }
-        foreach (XmlNode original in root.SelectNodes("i:OriginalDocumentReferences/i:OriginalDocumentReference", ns))
+        foreach (XmlNode original in root.SelectAll("i:OriginalDocumentReferences/i:OriginalDocumentReference", ns))
         {
             desc.AddInvoiceReferencedDocument(text(original, "i:ID"), date(original, "i:IssueDate"));
         }
-        var contract = root.SelectSingleNode("i:ContractReferences/i:ContractReference", ns);
+        var contract = root.SelectSingle("i:ContractReferences/i:ContractReference", ns);
         if (contract != null)
         {
             desc.SetContractReferencedDocument(text(contract, "i:ID"), date(contract, "i:IssueDate"));
@@ -139,11 +136,11 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
 
         // VAT breakdown
         var buyerCountry = desc.Buyer?.Country;
-        foreach (XmlNode subtotal in root.SelectNodes("i:TaxTotal/i:TaxSubTotal", ns))
+        foreach (XmlNode subtotal in root.SelectAll("i:TaxTotal/i:TaxSubTotal", ns))
         {
             var percent = number(subtotal, "i:TaxCategory/i:Percent") ?? 0m;
             var reverseCharge = text(subtotal, "i:TaxCategory/i:LocalReverseChargeFlag") == "true";
-            var lineAtRate = root.SelectNodes("i:InvoiceLines/i:InvoiceLine", ns).Cast<XmlNode>().FirstOrDefault(l => (number(l, "i:ClassifiedTaxCategory/i:Percent") ?? 0m) == percent);
+            var lineAtRate = root.SelectAll("i:InvoiceLines/i:InvoiceLine", ns).Cast<XmlNode>().FirstOrDefault(l => (number(l, "i:ClassifiedTaxCategory/i:Percent") ?? 0m) == percent);
             var category = Category(percent, reverseCharge, text(lineAtRate, "i:ClassifiedTaxCategory/i:VATApplicable") != "false", text(lineAtRate, "i:VATNote"), buyerCountry);
             desc.AddApplicableTradeTax(amount(subtotal, "TaxableAmount"), percent, amount(subtotal, "TaxAmount"), TaxTypes.VAT, category,
                 exemptionReason: category == TaxCategoryCodes.S ? null : text(lineAtRate, "i:VATNote"));
@@ -153,7 +150,7 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
         decimal lineTotal = 0m;
         decimal allowanceTotal = 0m;
         decimal chargeTotal = 0m;
-        foreach (XmlNode row in root.SelectNodes("i:InvoiceLines/i:InvoiceLine", ns))
+        foreach (XmlNode row in root.SelectAll("i:InvoiceLines/i:InvoiceLine", ns))
         {
             var percent = number(row, "i:ClassifiedTaxCategory/i:Percent") ?? 0m;
             var tax = desc.Taxes.FirstOrDefault(t => t.Percent == percent);
@@ -185,7 +182,7 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
             var gtin = text(row, "i:Item/i:CatalogueItemIdentification/i:ID");
             var line = desc.AddTradeLineItem(name,
                 netUnitPrice: unitPrice,
-                unitCode: row.SelectSingleNode("i:InvoicedQuantity/@unitCode", ns)?.Value?.StringToNullableEnum<QuantityCodes>() ?? QuantityCodes.C62,
+                unitCode: row.SelectSingle("i:InvoicedQuantity/@unitCode", ns)?.Value?.StringToNullableEnum<QuantityCodes>() ?? QuantityCodes.C62,
                 description: rowNote,
                 billedQuantity: quantity,
                 lineTotalAmount: net,
@@ -204,13 +201,13 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
         }
 
         // payment
-        foreach (XmlNode payment in root.SelectNodes("i:PaymentMeans/i:Payment", ns))
+        foreach (XmlNode payment in root.SelectAll("i:PaymentMeans/i:Payment", ns))
         {
             if (desc.PaymentMeans == null)
             {
                 desc.SetPaymentMeans(PaymentMeans(text(payment, "i:PaymentMeansCode")));
             }
-            var details = payment.SelectSingleNode("i:Details", ns);
+            var details = payment.SelectSingle("i:Details", ns);
             var due = date(details, "i:PaymentDueDate");
             if (due.HasValue)
             {
@@ -229,14 +226,14 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
             }
         }
 
-        var totals = root.SelectSingleNode("i:LegalMonetaryTotal", ns);
+        var totals = root.SelectSingle("i:LegalMonetaryTotal", ns);
         var prepaid = amount(totals, "PaidDepositsAmount");
         var rounding = amount(totals, "PayableRoundingAmount");
         desc.SetTotals(lineTotalAmount: lineTotal,
             chargeTotalAmount: chargeTotal != 0m ? chargeTotal : null,
             allowanceTotalAmount: allowanceTotal != 0m ? allowanceTotal : null,
             taxBasisAmount: amount(totals, "TaxExclusiveAmount"),
-            taxTotalAmount: amount(root.SelectSingleNode("i:TaxTotal", ns), "TaxAmount"),
+            taxTotalAmount: amount(root.SelectSingle("i:TaxTotal", ns), "TaxAmount"),
             grandTotalAmount: amount(totals, "TaxInclusiveAmount"),
             totalPrepaidAmount: prepaid != 0m ? prepaid : null,
             roundingAmount: rounding != 0m ? rounding : null,
@@ -323,7 +320,7 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
 
     private static Contact _ReadContact(XmlNode node, XmlNamespaceManager ns, Func<XmlNode, string, string> text)
     {
-        if (node.SelectSingleNode("i:Contact", ns) == null)
+        if (node.SelectSingle("i:Contact", ns) == null)
         {
             return null;
         }
@@ -338,7 +335,7 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
 
     private static void _ReadTaxIDs(XmlNode node, XmlNamespaceManager ns, Func<XmlNode, string, string> text, Action<string, TaxRegistrationSchemeID> add)
     {
-        foreach (XmlNode scheme in node.SelectNodes("i:PartyTaxScheme", ns))
+        foreach (XmlNode scheme in node.SelectAll("i:PartyTaxScheme", ns))
         {
             var id = text(scheme, "i:CompanyID");
             if (id != null)

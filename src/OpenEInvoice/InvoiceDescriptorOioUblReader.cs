@@ -41,10 +41,7 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
 
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.Contains("OIOUBL-2") && data.Contains("CustomizationID") && (data.Contains(":Invoice-2") || data.Contains(":CreditNote-2"));
     } // !IsReadableByThisReaderVersion()
 
@@ -66,12 +63,12 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
         decimal? number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
         DateTime? date(XmlNode node, string xpath) => DateTime.TryParseExact(text(node, xpath), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var value) ? value : null;
-        string attribute(XmlNode node, string xpath, string name) => (node?.SelectSingleNode(xpath, ns) as XmlElement)?.GetAttribute(name);
+        string attribute(XmlNode node, string xpath, string name) => (node?.SelectSingle(xpath, ns) as XmlElement)?.GetAttribute(name);
 
         var currency = text(root, "cbc:DocumentCurrencyCode")?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.DKK;
         var desc = InvoiceDescriptor.CreateInvoice(text(root, "cbc:ID"), date(root, "cbc:IssueDate") ?? DateTime.MinValue, currency);
@@ -85,7 +82,7 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
         }
         desc.BillingPeriodStart = date(root, "cac:InvoicePeriod/cbc:StartDate");
         desc.BillingPeriodEnd = date(root, "cac:InvoicePeriod/cbc:EndDate");
-        var order = root.SelectSingleNode("cac:OrderReference", ns);
+        var order = root.SelectSingle("cac:OrderReference", ns);
         if (text(order, "cbc:ID") != null)
         {
             desc.SetBuyerOrderReferenceDocument(text(order, "cbc:ID"), date(order, "cbc:IssueDate"));
@@ -94,7 +91,7 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
         {
             desc.SellerOrderReferencedDocument = new SellerOrderReferencedDocument { ID = text(order, "cbc:SalesOrderID") };
         }
-        foreach (XmlNode reference in root.SelectNodes("cac:BillingReference/cac:InvoiceDocumentReference", ns))
+        foreach (XmlNode reference in root.SelectAll("cac:BillingReference/cac:InvoiceDocumentReference", ns))
         {
             desc.AddInvoiceReferencedDocument(text(reference, "cbc:ID"), date(reference, "cbc:IssueDate"));
         }
@@ -104,13 +101,13 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
         }
 
         // parties
-        var seller = root.SelectSingleNode("cac:AccountingSupplierParty/cac:Party", ns);
+        var seller = root.SelectSingle("cac:AccountingSupplierParty/cac:Party", ns);
         desc.Seller = _ReadParty(seller, ns, text);
         desc.SellerElectronicAddress = _ReadEndpoint(seller, text, attribute);
         desc.SellerContact = _ReadContact(seller, text);
         _ReadTaxID(seller, text, desc.AddSellerTaxRegistration);
 
-        var buyer = root.SelectSingleNode("cac:AccountingCustomerParty/cac:Party", ns);
+        var buyer = root.SelectSingle("cac:AccountingCustomerParty/cac:Party", ns);
         desc.Buyer = _ReadParty(buyer, ns, text);
         desc.BuyerElectronicAddress = _ReadEndpoint(buyer, text, attribute);
         desc.BuyerContact = _ReadContact(buyer, text);
@@ -126,17 +123,17 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
         // lines
         decimal lineTotal = 0m;
         var rowNumber = 0;
-        foreach (XmlNode row in root.SelectNodes("cac:InvoiceLine | cac:CreditNoteLine", ns))
+        foreach (XmlNode row in root.SelectAll("cac:InvoiceLine | cac:CreditNoteLine", ns))
         {
             rowNumber++;
-            var quantityNode = row.SelectSingleNode("cbc:InvoicedQuantity | cbc:CreditedQuantity", ns) as XmlElement;
+            var quantityNode = row.SelectSingle("cbc:InvoicedQuantity | cbc:CreditedQuantity", ns) as XmlElement;
             var quantity = number(quantityNode, ".") ?? 1m;
             var net = number(row, "cbc:LineExtensionAmount") ?? 0m;
             var baseQuantity = number(row, "cac:Price/cbc:BaseQuantity");
-            var categoryNode = row.SelectSingleNode("cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory", ns);
+            var categoryNode = row.SelectSingle("cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory", ns);
             var reason = text(categoryNode, "cbc:TaxExemptionReason");
             var standardID = text(row, "cac:Item/cac:StandardItemIdentification/cbc:ID");
-            var sellerIDNode = row.SelectSingleNode("cac:Item/cac:SellersItemIdentification/cbc:ID", ns) as XmlElement;
+            var sellerIDNode = row.SelectSingle("cac:Item/cac:SellersItemIdentification/cbc:ID", ns) as XmlElement;
             var gtin = standardID ?? ((sellerIDNode?.GetAttribute("schemeID") == "GTIN") ? sellerIDNode.InnerText.Trim() : null);
             var sellerID = (sellerIDNode != null) && (sellerIDNode.GetAttribute("schemeID") != "GTIN") ? sellerIDNode.InnerText.Trim() : null;
             var name = text(row, "cac:Item/cbc:Name") ?? text(row, "cac:Item/cbc:Description") ?? string.Empty;
@@ -170,7 +167,7 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
         // document level allowances and charges
         decimal allowanceTotal = 0m;
         decimal chargeTotal = 0m;
-        foreach (XmlNode item in root.SelectNodes("cac:AllowanceCharge", ns))
+        foreach (XmlNode item in root.SelectAll("cac:AllowanceCharge", ns))
         {
             var amount = number(item, "cbc:Amount") ?? 0m;
             var category = _Category(text(item, "cac:TaxCategory/cbc:ID"), text(item, "cac:TaxCategory/cbc:TaxExemptionReason"));
@@ -191,7 +188,7 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
         // VAT breakdown
         decimal basisTotal = 0m;
         decimal taxTotal = 0m;
-        foreach (XmlNode subtotal in root.SelectNodes("cac:TaxTotal/cac:TaxSubtotal", ns))
+        foreach (XmlNode subtotal in root.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns))
         {
             var basis = number(subtotal, "cbc:TaxableAmount") ?? 0m;
             var amount = number(subtotal, "cbc:TaxAmount") ?? 0m;
@@ -200,7 +197,7 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
             basisTotal += basis;
             taxTotal += amount;
         }
-        var exchange = root.SelectSingleNode("cac:TaxExchangeRate", ns);
+        var exchange = root.SelectSingle("cac:TaxExchangeRate", ns);
         if (exchange != null)
         {
             desc.TaxCurrency = text(exchange, "cbc:TargetCurrencyCode")?.StringToNullableEnum<CurrencyCodes>();
@@ -208,10 +205,10 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
         }
 
         // payment
-        var means = root.SelectSingleNode("cac:PaymentMeans", ns);
+        var means = root.SelectSingle("cac:PaymentMeans", ns);
         if (means != null)
         {
-            var account = means.SelectSingleNode("cac:PayeeFinancialAccount", ns);
+            var account = means.SelectSingle("cac:PayeeFinancialAccount", ns);
             switch (text(means, "cbc:PaymentMeansCode"))
             {
                 case "31":
@@ -247,7 +244,7 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
                 desc.AddTradePaymentTerms(string.Empty, dueDate);
             }
         }
-        var terms = root.SelectSingleNode("cac:PaymentTerms", ns);
+        var terms = root.SelectSingle("cac:PaymentTerms", ns);
         if (terms != null)
         {
             var termsNote = text(terms, "cbc:Note");
@@ -270,7 +267,7 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
         }
 
         // totals: OIOUBL uses TaxExclusiveAmount for the VAT total and includes the rounding in TaxInclusiveAmount
-        var totals = root.SelectSingleNode("cac:LegalMonetaryTotal", ns);
+        var totals = root.SelectSingle("cac:LegalMonetaryTotal", ns);
         var rounding = number(totals, "cbc:PayableRoundingAmount");
         var prepaid = number(totals, "cbc:PrepaidAmount");
         var taxAmount = number(root, "cac:TaxTotal/cbc:TaxAmount") ?? taxTotal;
@@ -338,7 +335,7 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
         {
             return new Party();
         }
-        var address = node.SelectSingleNode("cac:PostalAddress", ns);
+        var address = node.SelectSingle("cac:PostalAddress", ns);
         var street = text(address, "cbc:StreetName");
         var number = text(address, "cbc:BuildingNumber");
         var party = new Party
@@ -350,13 +347,13 @@ internal class InvoiceDescriptorOioUblReader : IInvoiceDescriptorReader
             CountrySubdivisionName = text(address, "cbc:CountrySubentity"),
             Country = text(address, "cac:Country/cbc:IdentificationCode")?.StringToNullableEnum<CountryCodes>()
         };
-        var legalNode = node.SelectSingleNode("cac:PartyLegalEntity/cbc:CompanyID", ns) as XmlElement;
+        var legalNode = node.SelectSingle("cac:PartyLegalEntity/cbc:CompanyID", ns) as XmlElement;
         if (legalNode != null)
         {
             var scheme = legalNode.GetAttribute("schemeID");
             party.SpecifiedLegalOrganization = new LegalOrganization(scheme == "DK:CVR" ? GlobalIDSchemeIdentifiers.Digstorg : null, _StripDanishPrefix(scheme, legalNode.InnerText.Trim()));
         }
-        var identification = node.SelectSingleNode("cac:PartyIdentification/cbc:ID", ns) as XmlElement;
+        var identification = node.SelectSingle("cac:PartyIdentification/cbc:ID", ns) as XmlElement;
         if (identification?.GetAttribute("schemeID") == "GLN")
         {
             party.GlobalID = new GlobalID(GlobalIDSchemeIdentifiers.GLN, identification.InnerText.Trim());

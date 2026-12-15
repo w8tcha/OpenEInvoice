@@ -40,10 +40,7 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
 
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.Contains("Comprobante") && (data.Contains("\"" + InvoiceDescriptorCfdiWriter.Namespace + "\"") || data.Contains("\"" + _Cfdi33 + "\""));
     } // !IsReadableByThisReaderVersion()
 
@@ -74,7 +71,7 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
         {
             throw new UnsupportedException($"Only CFDI of type I (ingreso), E (egreso) and P (pago) are read, not {type}.");
         }
-        var relations = root.SelectNodes("cfdi:CfdiRelacionados", ns).Cast<XmlNode>().ToList();
+        var relations = root.SelectAll("cfdi:CfdiRelacionados", ns).Cast<XmlNode>().ToList();
         var relation = relations.Select(r => attribute(r, "TipoRelacion")).FirstOrDefault(r => r != null);
         var currency = attribute(root, "Moneda")?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.MXN;
         var issued = attribute(root, "Fecha") ?? string.Empty;
@@ -88,7 +85,7 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
         }
         if (string.IsNullOrEmpty(desc.InvoiceNo))
         {
-            desc.InvoiceNo = root.SelectSingleNode("cfdi:Complemento/tfd:TimbreFiscalDigital/@UUID", ns)?.Value ?? string.Empty;
+            desc.InvoiceNo = root.SelectSingle("cfdi:Complemento/tfd:TimbreFiscalDigital/@UUID", ns)?.Value ?? string.Empty;
         }
         desc.SellerCertificateNumber = attribute(root, "NoCertificado");
         desc.SellerCertificate = attribute(root, "Certificado");
@@ -97,20 +94,20 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
             desc.TaxCurrency = CurrencyCodes.MXN;
             desc.TaxExchangeRate = exchangeRate;
         }
-        foreach (XmlNode related in root.SelectNodes("cfdi:CfdiRelacionados/cfdi:CfdiRelacionado", ns))
+        foreach (XmlNode related in root.SelectAll("cfdi:CfdiRelacionados/cfdi:CfdiRelacionado", ns))
         {
             desc.AddInvoiceReferencedDocument(attribute(related, "UUID"));
         }
 
         // parties
-        var issuer = root.SelectSingleNode("cfdi:Emisor", ns);
+        var issuer = root.SelectSingle("cfdi:Emisor", ns);
         desc.Seller = new Party { Name = attribute(issuer, "Nombre"), Postcode = attribute(root, "LugarExpedicion"), Country = CountryCodes.MX };
         if (attribute(issuer, "Rfc") != null)
         {
             desc.AddSellerTaxRegistration(attribute(issuer, "Rfc"), TaxRegistrationSchemeID.VA);
         }
         desc.SellerTaxRegime = attribute(issuer, "RegimenFiscal");
-        var receiver = root.SelectSingleNode("cfdi:Receptor", ns);
+        var receiver = root.SelectSingle("cfdi:Receptor", ns);
         var buyerRfc = attribute(receiver, "Rfc");
         var foreign = buyerRfc is InvoiceDescriptorCfdiWriter.ForeignRfc;
         desc.Buyer = new Party
@@ -137,7 +134,7 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
         {
             // payment receipt: the payments of the supplement Pagos 2.0, no lines
             ns.AddNamespace("pago20", InvoiceDescriptorCfdiWriter.PaymentNamespace);
-            foreach (XmlNode node in root.SelectNodes("cfdi:Complemento/pago20:Pagos/pago20:Pago", ns))
+            foreach (XmlNode node in root.SelectAll("cfdi:Complemento/pago20:Pagos/pago20:Pago", ns))
             {
                 var currencyP = attribute(node, "MonedaP")?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.MXN;
                 var payment = new ReceivedPayment
@@ -154,7 +151,7 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
                     PayeeBankTaxId = attribute(node, "RfcEmisorCtaBen"),
                     PayeeAccount = attribute(node, "CtaBeneficiario")
                 };
-                foreach (XmlNode related in node.SelectNodes("pago20:DoctoRelacionado", ns))
+                foreach (XmlNode related in node.SelectAll("pago20:DoctoRelacionado", ns))
                 {
                     var document = new PaidDocument
                     {
@@ -167,7 +164,7 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
                         PreviousBalance = number(related, "ImpSaldoAnt") ?? 0m,
                         PaidAmount = number(related, "ImpPagado") ?? 0m
                     };
-                    foreach (XmlNode tax in related.SelectNodes("pago20:ImpuestosDR/pago20:RetencionesDR/pago20:RetencionDR | pago20:ImpuestosDR/pago20:TrasladosDR/pago20:TrasladoDR", ns))
+                    foreach (XmlNode tax in related.SelectAll("pago20:ImpuestosDR/pago20:RetencionesDR/pago20:RetencionDR | pago20:ImpuestosDR/pago20:TrasladosDR/pago20:TrasladoDR", ns))
                     {
                         var factor = attribute(tax, "TipoFactorDR");
                         var rate = number(tax, "TasaOCuotaDR");
@@ -192,12 +189,12 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
         // lines
         var rowNumber = 0;
         decimal lineTotal = 0m;
-        foreach (XmlNode concept in root.SelectNodes("cfdi:Conceptos/cfdi:Concepto", ns))
+        foreach (XmlNode concept in root.SelectAll("cfdi:Conceptos/cfdi:Concepto", ns))
         {
             rowNumber++;
             var amount = number(concept, "Importe") ?? 0m;
             var discount = number(concept, "Descuento") ?? 0m;
-            var vat = concept.SelectSingleNode("cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado[@Impuesto='002']", ns);
+            var vat = concept.SelectSingle("cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado[@Impuesto='002']", ns);
             var category = _Category(attribute(vat, "TipoFactor"), number(vat, "TasaOCuota"));
             var name = attribute(concept, "Descripcion") ?? string.Empty;
             var line = desc.AddTradeLineItem(rowNumber.ToString(CultureInfo.InvariantCulture), name,
@@ -217,7 +214,7 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
             {
                 line.AddSpecifiedTradeAllowance(currency, amount, discount, null, null);
             }
-            foreach (XmlNode tax in concept.SelectNodes("cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado[@Impuesto!='002'] | cfdi:Impuestos/cfdi:Retenciones/cfdi:Retencion", ns))
+            foreach (XmlNode tax in concept.SelectAll("cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado[@Impuesto!='002'] | cfdi:Impuestos/cfdi:Retenciones/cfdi:Retencion", ns))
             {
                 var cuota = attribute(tax, "TipoFactor") == "Cuota";
                 line.AdditionalTaxes.Add(new TradeLineItemTax
@@ -234,7 +231,7 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
         }
 
         // VAT breakdown and other transferred taxes
-        foreach (XmlNode tax in root.SelectNodes("cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado", ns))
+        foreach (XmlNode tax in root.SelectAll("cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado", ns))
         {
             var isVat = attribute(tax, "Impuesto") == "002";
             var rate = number(tax, "TasaOCuota");
@@ -260,7 +257,7 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
         // totals; withholdings reduce the amount payable (Total) below the invoice total
         var subTotal = number(root, "SubTotal") ?? 0m;
         var totalDiscount = number(root, "Descuento") ?? 0m;
-        var transferred = number(root.SelectSingleNode("cfdi:Impuestos", ns), "TotalImpuestosTrasladados") ?? 0m;
+        var transferred = number(root.SelectSingle("cfdi:Impuestos", ns), "TotalImpuestosTrasladados") ?? 0m;
         var grandTotal = subTotal - totalDiscount + transferred;
         desc.SetTotals(lineTotalAmount: lineTotal,
             taxBasisAmount: subTotal - totalDiscount,

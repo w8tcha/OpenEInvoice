@@ -75,31 +75,43 @@ internal sealed class PdfPageBuilder
         }
 
         Fonts.Add(font);
-        _content.Append("BT ").Append(_Color(color, "rg")).Append(" /").Append(font.ResourceName).Append(' ').Append(_Number(size)).Append(" Tf ")
-            .Append(_Number(x)).Append(' ').Append(_Number(Height - baseline)).Append(" Td ")
+        _content.Append("BT ");
+        _AppendColor(color, "rg");
+        _content.Append(" /").Append(font.ResourceName).Append(' ');
+        _AppendNumber(size).Append(" Tf ");
+        _AppendNumber(x).Append(' ');
+        _AppendNumber(Height - baseline).Append(" Td ")
             .Append(font.Encode(text)).Append(" Tj ET\n");
     } // !Text()
 
 
     internal void FillRectangle(double x, double top, double width, double height, PdfColor color)
     {
-        _content.Append(_Color(color, "rg")).Append(' ')
-            .Append(_Number(x)).Append(' ').Append(_Number(Height - top - height)).Append(' ')
-            .Append(_Number(width)).Append(' ').Append(_Number(height)).Append(" re f\n");
+        _AppendColor(color, "rg").Append(' ');
+        _AppendNumber(x).Append(' ');
+        _AppendNumber(Height - top - height).Append(' ');
+        _AppendNumber(width).Append(' ');
+        _AppendNumber(height).Append(" re f\n");
     }
 
     internal void Line(double x1, double y1, double x2, double y2, double lineWidth, PdfColor color)
     {
-        _content.Append(_Color(color, "RG")).Append(' ').Append(_Number(lineWidth)).Append(" w ")
-            .Append(_Number(x1)).Append(' ').Append(_Number(Height - y1)).Append(" m ")
-            .Append(_Number(x2)).Append(' ').Append(_Number(Height - y2)).Append(" l S\n");
+        _AppendColor(color, "RG").Append(' ');
+        _AppendNumber(lineWidth).Append(" w ");
+        _AppendNumber(x1).Append(' ');
+        _AppendNumber(Height - y1).Append(" m ");
+        _AppendNumber(x2).Append(' ');
+        _AppendNumber(Height - y2).Append(" l S\n");
     }
 
     internal void Image(PdfImageResource image, string name, double x, double top, double width, double height)
     {
         Images[name] = image;
-        _content.Append("q ").Append(_Number(width)).Append(" 0 0 ").Append(_Number(height)).Append(' ')
-            .Append(_Number(x)).Append(' ').Append(_Number(Height - top - height)).Append(" cm /").Append(name).Append(" Do Q\n");
+        _content.Append("q ");
+        _AppendNumber(width).Append(" 0 0 ");
+        _AppendNumber(height).Append(' ');
+        _AppendNumber(x).Append(' ');
+        _AppendNumber(Height - top - height).Append(" cm /").Append(name).Append(" Do Q\n");
     }
 
 
@@ -138,8 +150,51 @@ internal sealed class PdfPageBuilder
     } // !CreatePage()
 
 
-    private static string _Color(PdfColor color, string operatorName) =>
-        $"{_Number(color.Red)} {_Number(color.Green)} {_Number(color.Blue)} {operatorName}";
+    private StringBuilder _AppendColor(PdfColor color, string operatorName)
+    {
+        _AppendNumber(color.Red).Append(' ');
+        _AppendNumber(color.Green).Append(' ');
+        return _AppendNumber(color.Blue).Append(' ').Append(operatorName);
+    }
+
+
+    /// <summary>
+    /// Appends the number like <see cref="_Number"/>, without a string per number: a page has thousands of them.
+    /// </summary>
+    private StringBuilder _AppendNumber(double value)
+    {
+        var rounded = Math.Round(value, 3);
+        if (double.IsNaN(rounded) || Math.Abs(rounded) >= 1e9)
+        {
+            return _content.Append(_Number(value));
+        }
+
+        // rounded has at most three decimals: in thousandths it is an integer
+        var thousandths = (long)Math.Round(rounded * 1000);
+        if (thousandths < 0)
+        {
+            _content.Append('-');
+            thousandths = -thousandths;
+        }
+
+        _content.Append(thousandths / 1000);
+        var fraction = (int)(thousandths % 1000);
+        if (fraction != 0)
+        {
+            _content.Append('.').Append((char)('0' + fraction / 100));
+            if (fraction % 100 != 0)
+            {
+                _content.Append((char)('0' + fraction / 10 % 10));
+                if (fraction % 10 != 0)
+                {
+                    _content.Append((char)('0' + fraction % 10));
+                }
+            }
+        }
+
+        return _content;
+    } // !_AppendNumber()
+
 
     private static string _Number(double value)
     {

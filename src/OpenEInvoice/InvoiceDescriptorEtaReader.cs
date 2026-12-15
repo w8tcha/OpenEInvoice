@@ -34,10 +34,7 @@ internal class InvoiceDescriptorEtaReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.TrimStart().StartsWith("{", StringComparison.Ordinal) && data.Contains("\"documentTypeVersion\"") && data.Contains("\"taxpayerActivityCode\"");
     } // !IsReadableByThisReaderVersion()
 
@@ -50,17 +47,17 @@ internal class InvoiceDescriptorEtaReader : IInvoiceDescriptorReader
         }
 
         XmlNode root = JsonOutput.Read(stream).DocumentElement;
-        root = root.SelectSingleNode("documents/item") ?? root;
+        root = root.SelectSingle("documents/item") ?? root;
 
         static string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
         static decimal number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 0m;
 
         var issued = DateTime.TryParse(text(root, "dateTimeIssued"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var dateTime) ? dateTime : DateTime.MinValue;
-        var firstLine = root.SelectSingleNode("invoiceLines/item");
+        var firstLine = root.SelectSingle("invoiceLines/item");
         var currency = text(firstLine, "unitValue/currencySold")?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.EGP;
         var rate = currency == CurrencyCodes.EGP ? 1m : number(firstLine, "unitValue/currencyExchangeRate");
         // amounts are converted into the currency sold when it is not EGP
@@ -85,7 +82,7 @@ internal class InvoiceDescriptorEtaReader : IInvoiceDescriptorReader
         {
             desc.OrderNo = order;
         }
-        foreach (XmlNode reference in root.SelectNodes("references/item"))
+        foreach (XmlNode reference in root.SelectAll("references/item"))
         {
             desc.AddInvoiceReferencedDocument(reference.InnerText.Trim());
         }
@@ -94,14 +91,14 @@ internal class InvoiceDescriptorEtaReader : IInvoiceDescriptorReader
             desc.ActualDeliveryDate = delivery;
         }
 
-        var issuer = root.SelectSingleNode("issuer");
+        var issuer = root.SelectSingle("issuer");
         desc.Seller = _ReadParty(issuer, text);
         desc.Seller.BranchID = text(issuer, "address/branchID") ?? text(issuer, "address/branchId");
         if (text(issuer, "id") is { } issuerID)
         {
             desc.AddSellerTaxRegistration(issuerID, TaxRegistrationSchemeID.VA);
         }
-        var receiver = root.SelectSingleNode("receiver");
+        var receiver = root.SelectSingle("receiver");
         desc.Buyer = _ReadParty(receiver, text);
         switch (text(receiver, "type"))
         {
@@ -116,7 +113,7 @@ internal class InvoiceDescriptorEtaReader : IInvoiceDescriptorReader
                 break;
         }
 
-        if (root.SelectSingleNode("payment") is { } payment)
+        if (root.SelectSingle("payment") is { } payment)
         {
             if ((text(payment, "bankAccountIBAN") ?? text(payment, "bankAccountNo")) != null)
             {
@@ -129,10 +126,10 @@ internal class InvoiceDescriptorEtaReader : IInvoiceDescriptorReader
         }
 
         var no = 0;
-        foreach (XmlNode row in root.SelectNodes("invoiceLines/item"))
+        foreach (XmlNode row in root.SelectAll("invoiceLines/item"))
         {
             no++;
-            var vat = row.SelectSingleNode("taxableItems/item[taxType='T1']");
+            var vat = row.SelectSingle("taxableItems/item[taxType='T1']");
             var vatRate = number(vat, "rate");
             var subtype = text(vat, "subType");
             var itemType = text(row, "itemType");
@@ -159,7 +156,7 @@ internal class InvoiceDescriptorEtaReader : IInvoiceDescriptorReader
             {
                 line.AddSpecifiedTradeAllowance(currency, convert(number(row, "salesTotal")), convert(discount), "Discount");
             }
-            foreach (XmlNode withholding in row.SelectNodes("taxableItems/item[taxType='T4']"))
+            foreach (XmlNode withholding in row.SelectAll("taxableItems/item[taxType='T4']"))
             {
                 line.AdditionalTaxes.Add(new TradeLineItemTax
                 {
@@ -177,13 +174,13 @@ internal class InvoiceDescriptorEtaReader : IInvoiceDescriptorReader
         foreach (var group in desc.GetTradeLineItems().GroupBy(l => (l.TaxCategoryCode ?? TaxCategoryCodes.S, l.TaxPercent)))
         {
             var basis = group.Sum(l => l.LineTotalAmount ?? 0m);
-            var amount = root.SelectNodes("invoiceLines/item").Cast<XmlNode>().Zip(desc.GetTradeLineItems(), (row, line) => (row, line))
-                .Where(p => group.Contains(p.line)).Sum(p => convert(number(p.row.SelectSingleNode("taxableItems/item[taxType='T1']"), "amount")));
+            var amount = root.SelectAll("invoiceLines/item").Cast<XmlNode>().Zip(desc.GetTradeLineItems(), (row, line) => (row, line))
+                .Where(p => group.Contains(p.line)).Sum(p => convert(number(p.row.SelectSingle("taxableItems/item[taxType='T1']"), "amount")));
             desc.AddApplicableTradeTax(basis, group.Key.TaxPercent, amount, TaxTypes.VAT, group.Key.Item1);
         }
 
         var lineTotal = desc.GetTradeLineItems().Sum(l => l.LineTotalAmount ?? 0m);
-        var vatTotal = convert(root.SelectNodes("taxTotals/item[taxType='T1']/amount").Cast<XmlNode>().Sum(n => decimal.TryParse(n.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0m));
+        var vatTotal = convert(root.SelectAll("taxTotals/item[taxType='T1']/amount").Cast<XmlNode>().Sum(n => decimal.TryParse(n.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0m));
         var total = convert(number(root, "totalAmount"));
         desc.SetTotals(lineTotalAmount: lineTotal,
             taxBasisAmount: lineTotal,
@@ -196,7 +193,7 @@ internal class InvoiceDescriptorEtaReader : IInvoiceDescriptorReader
 
     private static Party _ReadParty(XmlNode node, Func<XmlNode, string, string> text)
     {
-        var address = node?.SelectSingleNode("address");
+        var address = node?.SelectSingle("address");
         return new Party
         {
             Name = text(node, "name"),

@@ -36,10 +36,7 @@ internal class InvoiceDescriptorCfeReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.IndexOf(InvoiceDescriptorCfeWriter.Ns, StringComparison.Ordinal) >= 0
             && Regex.IsMatch(data, @"<(\w+:)?(eFact|eTck)[\s>]", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
@@ -56,7 +53,7 @@ internal class InvoiceDescriptorCfeReader : IInvoiceDescriptorReader
         doc.Load(stream);
         var ns = new XmlNamespaceManager(doc.NameTable);
         ns.AddNamespace("c", InvoiceDescriptorCfeWriter.Ns);
-        var cfe = doc.SelectSingleNode("//c:CFE/c:eFact | //c:CFE/c:eTck", ns);
+        var cfe = doc.SelectSingle("//c:CFE/c:eFact | //c:CFE/c:eTck", ns);
         if (cfe == null)
         {
             throw new IllegalStreamException("The document contains no e-Factura or e-Ticket");
@@ -64,17 +61,17 @@ internal class InvoiceDescriptorCfeReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
         decimal number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 0m;
         DateTime? date(XmlNode node, string xpath) => DateTime.TryParseExact(text(node, xpath), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var value) ? value : null;
 
-        var header = cfe.SelectSingleNode("c:Encabezado", ns);
-        var idDoc = header?.SelectSingleNode("c:IdDoc", ns);
+        var header = cfe.SelectSingle("c:Encabezado", ns);
+        var idDoc = header?.SelectSingle("c:IdDoc", ns);
         var type = text(idDoc, "c:TipoCFE") ?? "111";
-        var totals = header?.SelectSingleNode("c:Totales", ns);
+        var totals = header?.SelectSingle("c:Totales", ns);
         var currency = text(totals, "c:TpoMoneda")?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.UYU;
         var issued = date(idDoc, "c:FchEmis") ?? DateTime.MinValue;
         var stamp = text(cfe, "c:TmstFirma");
@@ -98,7 +95,7 @@ internal class InvoiceDescriptorCfeReader : IInvoiceDescriptorReader
             desc.TaxExchangeRate = number(totals, "c:TpoCambio");
         }
 
-        var issuer = header?.SelectSingleNode("c:Emisor", ns);
+        var issuer = header?.SelectSingle("c:Emisor", ns);
         desc.Seller = new Party
         {
             Name = text(issuer, "c:RznSoc"),
@@ -122,7 +119,7 @@ internal class InvoiceDescriptorCfeReader : IInvoiceDescriptorReader
             desc.SellerContact = new Contact { EmailAddress = mail };
         }
 
-        var receiver = header?.SelectSingleNode("c:Receptor", ns);
+        var receiver = header?.SelectSingle("c:Receptor", ns);
         if (receiver != null)
         {
             var country = text(receiver, "c:CodPaisRecep")?.StringToNullableEnum<CountryCodes>();
@@ -154,7 +151,7 @@ internal class InvoiceDescriptorCfeReader : IInvoiceDescriptorReader
             _ => (TaxCategoryCodes.E, 0m)
         };
 
-        foreach (XmlNode row in cfe.SelectNodes("c:Detalle/c:Item", ns))
+        foreach (XmlNode row in cfe.SelectAll("c:Detalle/c:Item", ns))
         {
             var (category, percent) = vat(text(row, "c:IndFact"));
             var unit = text(row, "c:UniMed")?.ToUpperInvariant() switch
@@ -186,7 +183,7 @@ internal class InvoiceDescriptorCfeReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode global in cfe.SelectNodes("c:DscRcgGlobal/c:DRG_Item", ns))
+        foreach (XmlNode global in cfe.SelectAll("c:DscRcgGlobal/c:DRG_Item", ns))
         {
             var (category, percent) = vat(text(global, "c:IndFactDR"));
             var value = number(global, "c:ValorDR");
@@ -219,7 +216,7 @@ internal class InvoiceDescriptorCfeReader : IInvoiceDescriptorReader
             };
         }
 
-        foreach (XmlNode reference in cfe.SelectNodes("c:Referencia/c:Referencia", ns))
+        foreach (XmlNode reference in cfe.SelectAll("c:Referencia/c:Referencia", ns))
         {
             if ((text(reference, "c:Serie") is not { } series) || (text(reference, "c:NroCFERef") is not { } referenced))
             {
@@ -236,7 +233,7 @@ internal class InvoiceDescriptorCfeReader : IInvoiceDescriptorReader
             }
         }
 
-        var cae = cfe.SelectSingleNode("c:CAEData", ns);
+        var cae = cfe.SelectSingle("c:CAEData", ns);
         if (cae != null)
         {
             desc.NumberingAuthorization = new NumberingAuthorization

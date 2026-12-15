@@ -63,8 +63,8 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
             doc.Load(reader);
         }
         var file = doc.DocumentElement;
-        var document = (XmlElement)file.SelectSingleNode("Документ");
-        var invoice = (XmlElement)document.SelectSingleNode("СвСчФакт");
+        var document = (XmlElement)file.SelectSingle("Документ");
+        var invoice = (XmlElement)document.SelectSingle("СвСчФакт");
 
         static string attribute(XmlNode node, string name)
         {
@@ -76,7 +76,7 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
 
         static DateTime? date(string text) => DateTime.TryParseExact(text, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var result) ? result : null;
 
-        var currencyCode = attribute(invoice.SelectSingleNode("ДенИзм"), "КодОКВ");
+        var currencyCode = attribute(invoice.SelectSingle("ДенИзм"), "КодОКВ");
         var currency = InvoiceDescriptorUpdRuWriter.Currencies.Where(c => c.Code == currencyCode).Select(c => (CurrencyCodes?)c.Currency).FirstOrDefault() ?? CurrencyCodes.RUB;
         var desc = InvoiceDescriptor.CreateInvoice(attribute(invoice, "НомерДок"), date(attribute(invoice, "ДатаДок")) ?? DateTime.MinValue, currency);
         desc.Profile = Profile.Comfort;
@@ -94,16 +94,16 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
             desc.InvoiceIssueTime = time.Replace('.', ':');
         }
 
-        desc.Seller = _Party(invoice.SelectSingleNode("СвПрод"), desc.SellerTaxRegistration);
-        desc.Buyer = _Party(invoice.SelectSingleNode("СвПокуп"), desc.BuyerTaxRegistration);
-        desc.SellerContact = _Contact(invoice.SelectSingleNode("СвПрод/Контакт"), document.SelectSingleNode("Подписант/ФИО"));
-        desc.BuyerContact = _Contact(invoice.SelectSingleNode("СвПокуп/Контакт"), null);
-        if (invoice.SelectSingleNode("СвПрод/БанкРекв") is XmlElement bank)
+        desc.Seller = _Party(invoice.SelectSingle("СвПрод"), desc.SellerTaxRegistration);
+        desc.Buyer = _Party(invoice.SelectSingle("СвПокуп"), desc.BuyerTaxRegistration);
+        desc.SellerContact = _Contact(invoice.SelectSingle("СвПрод/Контакт"), document.SelectSingle("Подписант/ФИО"));
+        desc.BuyerContact = _Contact(invoice.SelectSingle("СвПокуп/Контакт"), null);
+        if (invoice.SelectSingle("СвПрод/БанкРекв") is XmlElement bank)
         {
-            desc.AddCreditorFinancialAccount(iban: null, bic: attribute(bank.SelectSingleNode("СвБанк"), "БИК"), id: attribute(bank, "НомерСчета"),
-                bankName: attribute(bank.SelectSingleNode("СвБанк"), "НаимБанк"));
+            desc.AddCreditorFinancialAccount(iban: null, bic: attribute(bank.SelectSingle("СвБанк"), "БИК"), id: attribute(bank, "НомерСчета"),
+                bankName: attribute(bank.SelectSingle("СвБанк"), "НаимБанк"));
         }
-        foreach (XmlNode note in invoice.SelectNodes("ИнфПолФХЖ1/ТекстИнф"))
+        foreach (XmlNode note in invoice.SelectAll("ИнфПолФХЖ1/ТекстИнф"))
         {
             if (attribute(note, "Значен") is { } content)
             {
@@ -111,7 +111,7 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
             }
         }
 
-        var transfer = document.SelectSingleNode("СвПродПер/СвПер");
+        var transfer = document.SelectSingle("СвПродПер/СвПер");
         if (date(attribute(transfer, "ДатаПер")) is { } delivery && delivery != desc.InvoiceDate)
         {
             desc.ActualDeliveryDate = delivery;
@@ -121,12 +121,12 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
             desc.BillingPeriodStart = periodStart;
             desc.BillingPeriodEnd = periodEnd;
         }
-        if ((transfer?.SelectSingleNode("ОснПер") is { } basis) && (attribute(basis, "РеквНомерДок") is { } contract))
+        if ((transfer?.SelectSingle("ОснПер") is { } basis) && (attribute(basis, "РеквНомерДок") is { } contract))
         {
             desc.SetContractReferencedDocument(contract, date(attribute(basis, "РеквДатаДок")));
         }
 
-        foreach (XmlNode row in document.SelectNodes("ТаблСчФакт/СведТов"))
+        foreach (XmlNode row in document.SelectAll("ТаблСчФакт/СведТов"))
         {
             var rate = attribute(row, "НалСт") ?? InvoiceDescriptorUpdRuWriter.NoVat;
             var percentText = rate.Split('%')[0].Split('/')[0].Replace(',', '.');
@@ -136,7 +136,7 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
             var unitCode = attribute(row, "ОКЕИ_Тов");
             var unitName = attribute(row, "НаимЕдИзм");
             var known = InvoiceDescriptorUpdRuWriter.Units.Where(u => (u.Code == unitCode) && (u.Name == unitName)).Select(u => (QuantityCodes?)u.Unit).FirstOrDefault();
-            var details = row.SelectSingleNode("ДопСведТов");
+            var details = row.SelectSingle("ДопСведТов");
             var line = desc.AddTradeLineItem(attribute(row, "НомСтр"), attribute(row, "НаимТов") ?? string.Empty,
                 netUnitPrice: number(attribute(row, "ЦенаТов")),
                 unitCode: known ?? QuantityCodes.C62,
@@ -170,15 +170,15 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
         foreach (var group in desc.GetTradeLineItems().GroupBy(l => (l.TaxCategoryCode, l.TaxPercent)))
         {
             var basisAmount = group.Sum(l => l.LineTotalAmount ?? 0m);
-            var taxAmount = document.SelectNodes("ТаблСчФакт/СведТов").Cast<XmlNode>()
+            var taxAmount = document.SelectAll("ТаблСчФакт/СведТов").Cast<XmlNode>()
                 .Where(r => group.Any(l => l.AssociatedDocument?.LineID == attribute(r, "НомСтр")))
-                .Sum(r => number(r.SelectSingleNode("СумНал/СумНал")?.InnerText));
+                .Sum(r => number(r.SelectSingle("СумНал/СумНал")?.InnerText));
             desc.AddApplicableTradeTax(basisAmount, group.Key.TaxPercent, taxAmount, TaxTypes.VAT, group.Key.TaxCategoryCode ?? TaxCategoryCodes.S);
         }
-        var totals = document.SelectSingleNode("ТаблСчФакт/ВсегоОпл");
+        var totals = document.SelectSingle("ТаблСчФакт/ВсегоОпл");
         var lineTotal = number(attribute(totals, "СтТовБезНДСВсего"));
         var grandTotal = number(attribute(totals, "СтТовУчНалВсего"));
-        desc.SetTotals(lineTotalAmount: lineTotal, taxBasisAmount: lineTotal, taxTotalAmount: number(totals?.SelectSingleNode("СумНалВсего/СумНал")?.InnerText),
+        desc.SetTotals(lineTotalAmount: lineTotal, taxBasisAmount: lineTotal, taxTotalAmount: number(totals?.SelectSingle("СумНалВсего/СумНал")?.InnerText),
             grandTotalAmount: grandTotal, duePayableAmount: grandTotal);
         return desc;
     } // !Load()
@@ -198,7 +198,7 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
         {
             return party;
         }
-        var id = node.SelectSingleNode("ИдСв/*") as XmlElement;
+        var id = node.SelectSingle("ИдСв/*") as XmlElement;
         switch (id?.Name)
         {
             case "СвЮЛУч":
@@ -210,7 +210,7 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
                 }
                 break;
             case "СвИП":
-                var name = (XmlElement)id.SelectSingleNode("ФИО");
+                var name = (XmlElement)id.SelectSingle("ФИО");
                 party.Name = string.Join(" ", new[] { name?.GetAttribute("Фамилия"), name?.GetAttribute("Имя"), name?.GetAttribute("Отчество") }.Where(p => !string.IsNullOrEmpty(p)));
                 registrations.Add(new TaxRegistration { No = id.GetAttribute("ИННФЛ"), SchemeID = TaxRegistrationSchemeID.VA });
                 break;
@@ -218,7 +218,7 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
                 party.Name = id.GetAttribute("Наим");
                 break;
             case "СвФЛУч":
-                var person = (XmlElement)id.SelectSingleNode("ФИО");
+                var person = (XmlElement)id.SelectSingle("ФИО");
                 party.Name = string.Join(" ", new[] { person?.GetAttribute("Фамилия"), person?.GetAttribute("Имя"), person?.GetAttribute("Отчество") }.Where(p => !string.IsNullOrEmpty(p)));
                 if (id.GetAttribute("ИННФЛ") is { Length: > 0 } personInn)
                 {
@@ -227,7 +227,7 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
                 break;
         }
 
-        var address = node.SelectSingleNode("Адрес/*") as XmlElement;
+        var address = node.SelectSingle("Адрес/*") as XmlElement;
         var countryCode = address?.GetAttribute("КодСтр");
         if (address?.Name == "АдрРФ")
         {
@@ -261,8 +261,8 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
 
     private static Contact _Contact(XmlNode contact, XmlNode signer)
     {
-        var phone = contact?.SelectSingleNode("Тлф")?.InnerText;
-        var mail = contact?.SelectSingleNode("ЭлПочта")?.InnerText;
+        var phone = contact?.SelectSingle("Тлф")?.InnerText;
+        var mail = contact?.SelectSingle("ЭлПочта")?.InnerText;
         var name = signer is XmlElement fio
             ? string.Join(" ", new[] { fio.GetAttribute("Фамилия"), fio.GetAttribute("Имя"), fio.GetAttribute("Отчество") }.Where(p => p.Length > 0))
             : null;

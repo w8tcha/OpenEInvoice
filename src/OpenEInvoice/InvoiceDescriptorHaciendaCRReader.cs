@@ -38,10 +38,7 @@ internal class InvoiceDescriptorHaciendaCRReader : IInvoiceDescriptorReader
 
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.IndexOf(InvoiceDescriptorHaciendaCRWriter.NsBase, StringComparison.Ordinal) >= 0
             && _Roots.Any(r => data.IndexOf("<" + r, StringComparison.Ordinal) >= 0 || data.IndexOf(":" + r + " ", StringComparison.Ordinal) >= 0);
     } // !IsReadableByThisReaderVersion()
@@ -66,7 +63,7 @@ internal class InvoiceDescriptorHaciendaCRReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -90,7 +87,7 @@ internal class InvoiceDescriptorHaciendaCRReader : IInvoiceDescriptorReader
             "TiqueteElectronico" => "04",
             _ => "01"
         };
-        var summary = root.SelectSingleNode("h:ResumenFactura", ns);
+        var summary = root.SelectSingle("h:ResumenFactura", ns);
         var currency = text(summary, "h:CodigoTipoMoneda/h:CodigoMoneda")?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.CRC;
         var desc = InvoiceDescriptor.CreateInvoice(consecutive, date(root, "h:FechaEmision") ?? DateTime.MinValue, currency);
         desc.Profile = Profile.Comfort;
@@ -114,7 +111,7 @@ internal class InvoiceDescriptorHaciendaCRReader : IInvoiceDescriptorReader
 
         Party party(XmlNode node)
         {
-            var location = node?.SelectSingleNode("h:Ubicacion", ns);
+            var location = node?.SelectSingle("h:Ubicacion", ns);
             var result = new Party
             {
                 Name = text(node, "h:Nombre"),
@@ -129,7 +126,7 @@ internal class InvoiceDescriptorHaciendaCRReader : IInvoiceDescriptorReader
             return result;
         }
 
-        var issuer = root.SelectSingleNode("h:Emisor", ns);
+        var issuer = root.SelectSingle("h:Emisor", ns);
         desc.Seller = party(issuer);
         if (text(issuer, "h:Identificacion/h:Numero") is { } sellerId)
         {
@@ -140,7 +137,7 @@ internal class InvoiceDescriptorHaciendaCRReader : IInvoiceDescriptorReader
             desc.SellerContact = new Contact { EmailAddress = sellerMail };
         }
 
-        var receiver = root.SelectSingleNode("h:Receptor", ns);
+        var receiver = root.SelectSingle("h:Receptor", ns);
         if (receiver != null)
         {
             desc.Buyer = party(receiver);
@@ -175,7 +172,7 @@ internal class InvoiceDescriptorHaciendaCRReader : IInvoiceDescriptorReader
         }
 
         var rateCodes = new System.Collections.Generic.Dictionary<TradeLineItem, string>();
-        foreach (XmlNode row in root.SelectNodes("h:DetalleServicio/h:LineaDetalle", ns))
+        foreach (XmlNode row in root.SelectAll("h:DetalleServicio/h:LineaDetalle", ns))
         {
             var rate = number(row, "h:Impuesto[h:Codigo='01']/h:Tarifa");
             var rateCode = text(row, "h:Impuesto[h:Codigo='01']/h:CodigoTarifaIVA");
@@ -209,19 +206,19 @@ internal class InvoiceDescriptorHaciendaCRReader : IInvoiceDescriptorReader
             }
             line.SellerAssignedID = text(row, "h:CodigoComercial[h:Tipo='01']/h:Codigo");
             rateCodes[line] = rateCode;
-            foreach (XmlNode discount in row.SelectNodes("h:Descuento", ns))
+            foreach (XmlNode discount in row.SelectAll("h:Descuento", ns))
             {
                 line.AddSpecifiedTradeAllowance(currency, null, number(discount, "h:MontoDescuento"), null, text(discount, "h:NaturalezaDescuento"));
             }
         }
 
-        foreach (XmlNode charge in root.SelectNodes("h:OtrosCargos", ns))
+        foreach (XmlNode charge in root.SelectAll("h:OtrosCargos", ns))
         {
             var percentage = text(charge, "h:PorcentajeOC") != null ? number(charge, "h:PorcentajeOC") : (decimal?)null;
             desc.AddTradeCharge(null, currency, number(charge, "h:MontoCargo"), percentage, text(charge, "h:Detalle"), TaxTypes.VAT, TaxCategoryCodes.O, 0m);
         }
 
-        foreach (XmlNode reference in root.SelectNodes("h:InformacionReferencia", ns))
+        foreach (XmlNode reference in root.SelectAll("h:InformacionReferencia", ns))
         {
             var referenced = text(reference, "h:TipoDocIR");
             if (referenced is not ("01" or "02" or "03" or "04") || (text(reference, "h:Numero") == null))
@@ -245,7 +242,7 @@ internal class InvoiceDescriptorHaciendaCRReader : IInvoiceDescriptorReader
                 }
             }
         }
-        foreach (XmlNode other in root.SelectNodes("h:Otros/h:OtroTexto", ns))
+        foreach (XmlNode other in root.SelectAll("h:Otros/h:OtroTexto", ns))
         {
             if (other.InnerText.Trim().Length > 0)
             {
@@ -253,7 +250,7 @@ internal class InvoiceDescriptorHaciendaCRReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode breakdown in summary?.SelectNodes("h:TotalDesgloseImpuesto[h:Codigo='01']", ns)?.Cast<XmlNode>() ?? [])
+        foreach (XmlNode breakdown in summary?.SelectAll("h:TotalDesgloseImpuesto[h:Codigo='01']", ns)?.Cast<XmlNode>() ?? [])
         {
             var code = text(breakdown, "h:CodigoTarifaIVA");
             var lines = rateCodes.Where(r => r.Value == code).Select(r => r.Key).ToList();

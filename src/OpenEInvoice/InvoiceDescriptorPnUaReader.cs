@@ -61,17 +61,17 @@ internal class InvoiceDescriptorPnUaReader : IInvoiceDescriptorReader
         {
             doc.Load(reader);
         }
-        var body = doc.DocumentElement.SelectSingleNode("DECLARBODY");
+        var body = doc.DocumentElement.SelectSingle("DECLARBODY");
 
         string value(string name)
         {
-            var node = body.SelectSingleNode(name);
+            var node = body.SelectSingle(name);
             var content = node?.InnerText?.Trim();
             return string.IsNullOrEmpty(content) ? null : content;
         }
 
         // a correction (J1201216) carries signed differences, which the descriptor holds as positive amounts of a credit or debit note
-        var correction = doc.DocumentElement.SelectSingleNode("DECLARHEAD/C_DOC_SUB")?.InnerText.Trim() == "012";
+        var correction = doc.DocumentElement.SelectSingle("DECLARHEAD/C_DOC_SUB")?.InnerText.Trim() == "012";
 
         decimal number(string text) => decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? (correction ? Math.Abs(result) : result) : 0m;
 

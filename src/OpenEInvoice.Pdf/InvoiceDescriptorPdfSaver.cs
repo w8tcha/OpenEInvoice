@@ -446,7 +446,8 @@ internal static class InvoiceDescriptorPdfSaver
     /// </summary>
     private static void _EmbedFonts(PdfFile document)
     {
-        var installedFonts = FontInfoProvider.GetInstalledFonts();
+        // looking up the installed fonts reads the font directories: only when a font is not embedded
+        List<InstalledFont> installedFonts = null;
 
         var processedDescriptors = new HashSet<PdfObject>(PdfIdentityComparer.Instance);
 
@@ -499,6 +500,7 @@ internal static class InvoiceDescriptorPdfSaver
 
                 _ExtractFontValues(baseFont, font, out var fontFamily, out var fontStyle);
 
+                installedFonts ??= FontInfoProvider.GetInstalledFonts();
                 var match = _FindInstalledFont(installedFonts, baseFont, fontStyle);
                 if (match == null || !File.Exists(match.FilePath))
                 {

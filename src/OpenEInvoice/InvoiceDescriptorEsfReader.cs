@@ -34,10 +34,7 @@ internal class InvoiceDescriptorEsfReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return Regex.IsMatch(data, "<(\\w+:)?invoiceContainer\\b", RegexOptions.None, TimeSpan.FromSeconds(1))
             && Regex.IsMatch(data, "[\"']v2\\.esf[\"']", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
@@ -54,19 +51,19 @@ internal class InvoiceDescriptorEsfReader : IInvoiceDescriptorReader
         doc.Load(stream);
         var ns = new XmlNamespaceManager(doc.NameTable);
         ns.AddNamespace("v2", InvoiceDescriptorEsfWriter.InvoiceNs);
-        var invoice = doc.SelectSingleNode("//v2:invoice", ns) ?? throw new IllegalStreamException("The document holds no ESF of version 2");
+        var invoice = doc.SelectSingle("//v2:invoice", ns) ?? throw new IllegalStreamException("The document holds no ESF of version 2");
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
         decimal number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 0m;
         static DateTime? date(string value) => DateTime.TryParseExact(value, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : null;
 
-        var set = invoice.SelectSingleNode("productSet", ns);
-        var products = invoice.SelectNodes("productSet/products/product", ns).Cast<XmlNode>().ToList();
+        var set = invoice.SelectSingle("productSet", ns);
+        var products = invoice.SelectAll("productSet/products/product", ns).Cast<XmlNode>().ToList();
         var total = number(set, "totalPriceWithoutTax");
         var kind = text(invoice, "invoiceType");
         // an additional ESF lowers the turnover with negative amounts
@@ -100,7 +97,7 @@ internal class InvoiceDescriptorEsfReader : IInvoiceDescriptorReader
             desc.ContractReferencedDocument = new ContractReferencedDocument { ID = contract, IssueDateTime = date(text(invoice, "deliveryTerm/contractDate")) };
         }
 
-        var seller = invoice.SelectSingleNode("sellers/seller", ns);
+        var seller = invoice.SelectSingle("sellers/seller", ns);
         desc.Seller = new Party
         {
             Name = text(seller, "name"),
@@ -120,7 +117,7 @@ internal class InvoiceDescriptorEsfReader : IInvoiceDescriptorReader
             desc.AddCreditorFinancialAccount(iik, text(seller, "bik"), bankName: text(seller, "bank"));
         }
 
-        var customer = invoice.SelectSingleNode("customers/customer", ns);
+        var customer = invoice.SelectSingle("customers/customer", ns);
         desc.Buyer = new Party
         {
             Name = text(customer, "name"),

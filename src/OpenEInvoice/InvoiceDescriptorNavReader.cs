@@ -36,10 +36,7 @@ internal class InvoiceDescriptorNavReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.IndexOf("InvoiceData", StringComparison.Ordinal) >= 0 && data.IndexOf(InvoiceDescriptorNavWriter.Data, StringComparison.Ordinal) >= 0;
     } // !IsReadableByThisReaderVersion()
 
@@ -57,7 +54,7 @@ internal class InvoiceDescriptorNavReader : IInvoiceDescriptorReader
         ns.AddNamespace("d", InvoiceDescriptorNavWriter.Data);
         ns.AddNamespace("base", InvoiceDescriptorNavWriter.Base);
         var root = doc.DocumentElement;
-        var invoice = root?.SelectSingleNode("d:invoiceMain//d:invoice[d:invoiceHead]", ns);
+        var invoice = root?.SelectSingle("d:invoiceMain//d:invoice[d:invoiceHead]", ns);
         if (invoice == null)
         {
             throw new IllegalStreamException("The NAV invoice data contains no invoice");
@@ -65,21 +62,21 @@ internal class InvoiceDescriptorNavReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
         decimal number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 0m;
         DateTime? date(XmlNode node, string xpath) => DateTime.TryParseExact(text(node, xpath), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var value) ? value : null;
 
-        var head = invoice.SelectSingleNode("d:invoiceHead", ns);
-        var detail = head?.SelectSingleNode("d:invoiceDetail", ns);
-        var summary = invoice.SelectSingleNode("d:invoiceSummary", ns);
+        var head = invoice.SelectSingle("d:invoiceHead", ns);
+        var detail = head?.SelectSingle("d:invoiceDetail", ns);
+        var summary = invoice.SelectSingle("d:invoiceSummary", ns);
         var currency = text(detail, "d:currencyCode")?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.HUF;
         var desc = InvoiceDescriptor.CreateInvoice(text(root, "d:invoiceNumber"), date(root, "d:invoiceIssueDate") ?? DateTime.MinValue, currency);
         desc.Profile = Profile.Comfort;
 
-        var reference = invoice.SelectSingleNode("d:invoiceReference", ns);
+        var reference = invoice.SelectSingle("d:invoiceReference", ns);
         var net = number(summary, "d:summaryNormal/d:invoiceNetAmount");
         var gross = number(summary, "d:summaryGrossData/d:invoiceGrossAmount");
         var credit = (reference != null) && ((net < 0m) || (gross < 0m));
@@ -112,8 +109,8 @@ internal class InvoiceDescriptorNavReader : IInvoiceDescriptorReader
 
         Party party(XmlNode name, XmlNode address)
         {
-            var simple = address?.SelectSingleNode("base:simpleAddress", ns);
-            var detailed = address?.SelectSingleNode("base:detailedAddress", ns);
+            var simple = address?.SelectSingle("base:simpleAddress", ns);
+            var detailed = address?.SelectSingle("base:detailedAddress", ns);
             var any = simple ?? detailed;
             var street = simple != null ? text(simple, "base:additionalAddressDetail")
                 : string.Join(" ", new[] { "base:streetName", "base:publicPlaceCategory", "base:number" }.Select(x => text(detailed, x)).Where(x => x != null));
@@ -128,9 +125,9 @@ internal class InvoiceDescriptorNavReader : IInvoiceDescriptorReader
             };
         }
 
-        var supplier = head?.SelectSingleNode("d:supplierInfo", ns);
-        desc.Seller = party(supplier?.SelectSingleNode("d:supplierName", ns), supplier?.SelectSingleNode("d:supplierAddress", ns));
-        if (taxNumber(supplier?.SelectSingleNode("d:supplierTaxNumber", ns)) is { } sellerTaxNumber)
+        var supplier = head?.SelectSingle("d:supplierInfo", ns);
+        desc.Seller = party(supplier?.SelectSingle("d:supplierName", ns), supplier?.SelectSingle("d:supplierAddress", ns));
+        if (taxNumber(supplier?.SelectSingle("d:supplierTaxNumber", ns)) is { } sellerTaxNumber)
         {
             desc.AddSellerTaxRegistration(sellerTaxNumber, TaxRegistrationSchemeID.FC);
         }
@@ -150,12 +147,12 @@ internal class InvoiceDescriptorNavReader : IInvoiceDescriptorReader
             }
         }
 
-        var customer = head?.SelectSingleNode("d:customerInfo", ns);
+        var customer = head?.SelectSingle("d:customerInfo", ns);
         var status = text(customer, "d:customerVatStatus") ?? "PRIVATE_PERSON";
         if (status != "PRIVATE_PERSON")
         {
-            desc.Buyer = party(customer?.SelectSingleNode("d:customerName", ns), customer?.SelectSingleNode("d:customerAddress", ns));
-            if (taxNumber(customer?.SelectSingleNode("d:customerVatData/d:customerTaxNumber", ns)) is { } buyerTaxNumber)
+            desc.Buyer = party(customer?.SelectSingle("d:customerName", ns), customer?.SelectSingle("d:customerAddress", ns));
+            if (taxNumber(customer?.SelectSingle("d:customerVatData/d:customerTaxNumber", ns)) is { } buyerTaxNumber)
             {
                 desc.AddBuyerTaxRegistration(buyerTaxNumber, TaxRegistrationSchemeID.FC);
             }
@@ -201,11 +198,11 @@ internal class InvoiceDescriptorNavReader : IInvoiceDescriptorReader
         }
 
         var taxes = new List<(TaxCategoryCodes Category, decimal Percent, decimal Basis, decimal Tax)>();
-        foreach (XmlNode row in invoice.SelectNodes("d:invoiceLines/d:line", ns))
+        foreach (XmlNode row in invoice.SelectAll("d:invoiceLines/d:line", ns))
         {
-            var normal = row.SelectSingleNode("d:lineAmountsNormal", ns);
-            var simplified = row.SelectSingleNode("d:lineAmountsSimplified", ns);
-            var vatRate = (normal ?? simplified)?.SelectSingleNode("d:lineVatRate", ns);
+            var normal = row.SelectSingle("d:lineAmountsNormal", ns);
+            var simplified = row.SelectSingle("d:lineAmountsSimplified", ns);
+            var vatRate = (normal ?? simplified)?.SelectSingle("d:lineVatRate", ns);
             TaxCategoryCodes category;
             decimal percent;
             string exemption = null;
@@ -224,8 +221,8 @@ internal class InvoiceDescriptorNavReader : IInvoiceDescriptorReader
             }
             else
             {
-                var exempt = vatRate?.SelectSingleNode("d:vatExemption", ns);
-                var outOfScope = vatRate?.SelectSingleNode("d:vatOutOfScope", ns);
+                var exempt = vatRate?.SelectSingle("d:vatExemption", ns);
+                var outOfScope = vatRate?.SelectSingle("d:vatOutOfScope", ns);
                 var code = text(exempt ?? outOfScope, "d:case");
                 category = code switch
                 {
@@ -283,7 +280,7 @@ internal class InvoiceDescriptorNavReader : IInvoiceDescriptorReader
             {
                 line.AddSpecifiedTradeAllowance(currency, null, sign * discount, null, text(row, "d:lineDiscountData/d:discountDescription"));
             }
-            foreach (XmlNode code in row.SelectNodes("d:productCodes/d:productCode", ns))
+            foreach (XmlNode code in row.SelectAll("d:productCodes/d:productCode", ns))
             {
                 var codeCategory = text(code, "d:productCodeCategory");
                 if (codeCategory == "OWN")
@@ -305,7 +302,7 @@ internal class InvoiceDescriptorNavReader : IInvoiceDescriptorReader
 
         var lineTotal = taxes.Sum(t => t.Basis);
         var taxTotal = taxes.Sum(t => t.Tax);
-        var grandTotal = summary?.SelectSingleNode("d:summaryGrossData/d:invoiceGrossAmount", ns) != null ? sign * gross : lineTotal + taxTotal;
+        var grandTotal = summary?.SelectSingle("d:summaryGrossData/d:invoiceGrossAmount", ns) != null ? sign * gross : lineTotal + taxTotal;
         desc.SetTotals(lineTotalAmount: lineTotal,
             taxBasisAmount: lineTotal,
             taxTotalAmount: taxTotal,

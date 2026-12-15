@@ -36,10 +36,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.IndexOf(InvoiceDescriptorFePanamaWriter.Ns, StringComparison.Ordinal) >= 0
             && Regex.IsMatch(data, @"<(\w+:)?rFE[\s>]", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
@@ -56,7 +53,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
         doc.Load(stream);
         var ns = new XmlNamespaceManager(doc.NameTable);
         ns.AddNamespace("p", InvoiceDescriptorFePanamaWriter.Ns);
-        var fe = doc.SelectSingleNode("//p:rFE", ns);
+        var fe = doc.SelectSingle("//p:rFE", ns);
         if (fe == null)
         {
             throw new IllegalStreamException("The document contains no rFE");
@@ -64,7 +61,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -72,7 +69,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
         static DateTime? date(string value) => (value?.Length >= 19) && DateTime.TryParseExact(value.Substring(0, 19), "yyyy-MM-dd'T'HH:mm:ss",
             CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : null;
 
-        var general = fe.SelectSingleNode("p:gDGen", ns);
+        var general = fe.SelectSingle("p:gDGen", ns);
         var desc = InvoiceDescriptor.CreateInvoice($"{text(general, "p:dPtoFacDF")}-{text(general, "p:dNroDF")}",
             date(text(general, "p:dFechaEm")) ?? DateTime.MinValue, CurrencyCodes.USD);
         desc.Profile = Profile.Comfort;
@@ -89,7 +86,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
             desc.AddNote(note);
         }
 
-        var issuer = general?.SelectSingleNode("p:gEmis", ns);
+        var issuer = general?.SelectSingle("p:gEmis", ns);
         desc.Seller = _Party(issuer, "dDirecEm", "gUbiEm", text);
         desc.Seller.Name = text(issuer, "p:dNombEm");
         desc.Seller.Country = CountryCodes.PA;
@@ -101,7 +98,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
         }
         desc.SellerContact = new Contact { PhoneNo = text(issuer, "p:dTfnEm"), EmailAddress = text(issuer, "p:dCorElectEmi") };
 
-        var receiver = general?.SelectSingleNode("p:gDatRec", ns);
+        var receiver = general?.SelectSingle("p:gDatRec", ns);
         if (receiver != null)
         {
             desc.Buyer = _Party(receiver, "dDirecRec", "gUbiRec", text);
@@ -122,7 +119,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (var reference in general?.SelectNodes("p:gDFRef", ns).Cast<XmlNode>() ?? [])
+        foreach (var reference in general?.SelectAll("p:gDFRef", ns).Cast<XmlNode>() ?? [])
         {
             if (text(reference, "p:gDFRefNum/p:gDFRefFE/p:dCUFERef") is { } cufe)
             {
@@ -130,7 +127,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode row in fe.SelectNodes("p:gItem", ns))
+        foreach (XmlNode row in fe.SelectAll("p:gItem", ns))
         {
             var (rate, category) = text(row, "p:gITBMSItem/p:dTasaITBMS") switch
             {
@@ -160,7 +157,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (var group in fe.SelectNodes("p:gItem", ns).Cast<XmlNode>().GroupBy(r => text(r, "p:gITBMSItem/p:dTasaITBMS") ?? "00").OrderBy(g => g.Key, StringComparer.Ordinal))
+        foreach (var group in fe.SelectAll("p:gItem", ns).Cast<XmlNode>().GroupBy(r => text(r, "p:gITBMSItem/p:dTasaITBMS") ?? "00").OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             var (rate, category) = group.Key switch
             {
@@ -173,8 +170,8 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
                 Math.Round(group.Sum(r => number(r, "p:gITBMSItem/p:dValITBMS")), 2, MidpointRounding.AwayFromZero), TaxTypes.VAT, category);
         }
 
-        var totals = fe.SelectSingleNode("p:gTot", ns);
-        foreach (var payment in totals?.SelectNodes("p:gFormaPago", ns).Cast<XmlNode>() ?? [])
+        var totals = fe.SelectSingle("p:gTot", ns);
+        foreach (var payment in totals?.SelectAll("p:gFormaPago", ns).Cast<XmlNode>() ?? [])
         {
             var form = text(payment, "p:iFormaPago");
             if (form == "01")
@@ -215,7 +212,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
 
     private static Party _Party(XmlNode node, string street, string location, Func<XmlNode, string, string> text)
     {
-        var place = node?.SelectSingleNode("*[local-name()='" + location + "']");
+        var place = node?.SelectSingle("*[local-name()='" + location + "']");
         var district = text(place, "*[local-name()='dDistr']");
         var corregimiento = text(place, "*[local-name()='dCorreg']");
         return new Party

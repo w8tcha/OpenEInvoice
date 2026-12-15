@@ -36,10 +36,7 @@ internal class InvoiceDescriptorMigTaiwanReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return Regex.IsMatch(data, "urn:GEINV:eInvoiceMessage:[FG]0401:4", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
 
@@ -63,7 +60,7 @@ internal class InvoiceDescriptorMigTaiwanReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -72,7 +69,7 @@ internal class InvoiceDescriptorMigTaiwanReader : IInvoiceDescriptorReader
             DateTimeStyles.None, out var parsed) ? parsed : null;
 
         var allowance = root.LocalName == "Allowance";
-        var main = root.SelectSingleNode("t:Main", ns);
+        var main = root.SelectSingle("t:Main", ns);
         var desc = InvoiceDescriptor.CreateInvoice(text(main, allowance ? "t:AllowanceNumber" : "t:InvoiceNumber"),
             date(text(main, allowance ? "t:AllowanceDate" : "t:InvoiceDate"), text(main, "t:InvoiceTime")) ?? DateTime.MinValue, CurrencyCodes.TWD);
         desc.Profile = Profile.Comfort;
@@ -87,12 +84,12 @@ internal class InvoiceDescriptorMigTaiwanReader : IInvoiceDescriptorReader
             desc.OrderNo = order;
         }
 
-        (desc.Seller, desc.SellerContact) = _Role(main?.SelectSingleNode("t:Seller", ns), text);
+        (desc.Seller, desc.SellerContact) = _Role(main?.SelectSingle("t:Seller", ns), text);
         if (text(main, "t:Seller/t:Identifier") is { } sellerBan)
         {
             desc.AddSellerTaxRegistration(sellerBan, TaxRegistrationSchemeID.VA);
         }
-        (desc.Buyer, desc.BuyerContact) = _Role(main?.SelectSingleNode("t:Buyer", ns), text);
+        (desc.Buyer, desc.BuyerContact) = _Role(main?.SelectSingle("t:Buyer", ns), text);
         var buyerBan = text(main, "t:Buyer/t:Identifier");
         var consumer = (buyerBan == null) || (buyerBan.Trim('0').Length == 0);
         if (!consumer)
@@ -100,10 +97,10 @@ internal class InvoiceDescriptorMigTaiwanReader : IInvoiceDescriptorReader
             desc.AddBuyerTaxRegistration(buyerBan, TaxRegistrationSchemeID.VA);
         }
 
-        var amounts = root.SelectSingleNode("t:Amount", ns);
+        var amounts = root.SelectSingle("t:Amount", ns);
         var rate = text(amounts, "t:TaxRate") != null ? number(amounts, "t:TaxRate") * 100m : 5m;
         var reason = text(main, "t:ZeroTaxRateReason");
-        foreach (XmlNode row in root.SelectNodes("t:Details/t:ProductItem", ns))
+        foreach (XmlNode row in root.SelectAll("t:Details/t:ProductItem", ns))
         {
             var type = text(row, "t:TaxType") ?? "1";
             var (category, percent) = type switch

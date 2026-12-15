@@ -36,10 +36,7 @@ internal class InvoiceDescriptorSriReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return Regex.IsMatch(data, @"(<|&lt;)(factura|notaCredito|notaDebito)[\s>&]", RegexOptions.None, TimeSpan.FromSeconds(1))
             && Regex.IsMatch(data, @"(<|&lt;)infoTributaria[\s>&]", RegexOptions.None, TimeSpan.FromSeconds(1))
             && Regex.IsMatch(data, @"(<|&lt;)claveAcceso[\s>&]", RegexOptions.None, TimeSpan.FromSeconds(1));
@@ -55,11 +52,11 @@ internal class InvoiceDescriptorSriReader : IInvoiceDescriptorReader
 
         var doc = new XmlDocument { XmlResolver = null };
         doc.Load(stream);
-        var root = doc.SelectSingleNode("//*[local-name()='factura' or local-name()='notaCredito' or local-name()='notaDebito'][*[local-name()='infoTributaria']]");
+        var root = doc.SelectSingle("//*[local-name()='factura' or local-name()='notaCredito' or local-name()='notaDebito'][*[local-name()='infoTributaria']]");
         if (root == null)
         {
             // an autorizacion carries the voucher as text in comprobante
-            var embedded = doc.SelectSingleNode("//*[local-name()='comprobante']")?.InnerText;
+            var embedded = doc.SelectSingle("//*[local-name()='comprobante']")?.InnerText;
             if (string.IsNullOrWhiteSpace(embedded))
             {
                 throw new IllegalStreamException("The document contains no SRI voucher");
@@ -75,16 +72,16 @@ internal class InvoiceDescriptorSriReader : IInvoiceDescriptorReader
 
         static string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
         static decimal number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 0m;
         static DateTime? date(XmlNode node, string xpath) => DateTime.TryParseExact(text(node, xpath), "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var value) ? value : null;
 
-        var tax = root.SelectSingleNode("infoTributaria");
+        var tax = root.SelectSingle("infoTributaria");
         var kind = root.LocalName;
-        var info = root.SelectSingleNode(kind switch
+        var info = root.SelectSingle(kind switch
         {
             "notaCredito" => "infoNotaCredito",
             "notaDebito" => "infoNotaDebito",
@@ -139,7 +136,7 @@ internal class InvoiceDescriptorSriReader : IInvoiceDescriptorReader
                 break;
         }
 
-        foreach (XmlNode field in root.SelectNodes("infoAdicional/campoAdicional"))
+        foreach (XmlNode field in root.SelectAll("infoAdicional/campoAdicional"))
         {
             var name = field.Attributes?["nombre"]?.Value?.Trim() ?? string.Empty;
             var value = field.InnerText.Trim();
@@ -172,7 +169,7 @@ internal class InvoiceDescriptorSriReader : IInvoiceDescriptorReader
             desc.AddInvoiceReferencedDocument(text(info, "numDocModificado"), date(info, "fechaEmisionDocSustento"));
         }
 
-        var payment = info?.SelectSingleNode("pagos/pago") ?? root.SelectSingleNode("infoNotaDebito/pagos/pago");
+        var payment = info?.SelectSingle("pagos/pago") ?? root.SelectSingle("infoNotaDebito/pagos/pago");
         if (payment != null)
         {
             desc.PaymentMeans = new PaymentMeans
@@ -203,10 +200,10 @@ internal class InvoiceDescriptorSriReader : IInvoiceDescriptorReader
 
         if (kind == "notaDebito")
         {
-            var taxes = info?.SelectSingleNode("impuestos/impuesto[codigo='2']");
+            var taxes = info?.SelectSingle("impuestos/impuesto[codigo='2']");
             var (category, percent) = vat(text(taxes, "codigoPorcentaje"), number(taxes, "tarifa"));
             var i = 0;
-            foreach (XmlNode reason in root.SelectNodes("motivos/motivo"))
+            foreach (XmlNode reason in root.SelectAll("motivos/motivo"))
             {
                 i++;
                 var value = number(reason, "valor");
@@ -217,15 +214,15 @@ internal class InvoiceDescriptorSriReader : IInvoiceDescriptorReader
         else
         {
             var i = 0;
-            foreach (XmlNode row in root.SelectNodes("detalles/detalle"))
+            foreach (XmlNode row in root.SelectAll("detalles/detalle"))
             {
                 i++;
-                var rowTax = row.SelectSingleNode("impuestos/impuesto[codigo='2']");
+                var rowTax = row.SelectSingle("impuestos/impuesto[codigo='2']");
                 var (category, percent) = vat(text(rowTax, "codigoPorcentaje"), number(rowTax, "tarifa"));
                 var discount = number(row, "descuento");
                 var unit = text(row, "unidadMedida")?.StringToNullableEnum<QuantityCodes>() ?? QuantityCodes.C62;
                 var line = desc.AddTradeLineItem(i.ToString(CultureInfo.InvariantCulture), text(row, "descripcion") ?? string.Empty,
-                    description: row.SelectSingleNode("detallesAdicionales/detAdicional")?.Attributes?["valor"]?.Value,
+                    description: row.SelectSingle("detallesAdicionales/detAdicional")?.Attributes?["valor"]?.Value,
                     netUnitPrice: number(row, "precioUnitario"),
                     unitCode: unit,
                     billedQuantity: number(row, "cantidad"),
@@ -245,7 +242,7 @@ internal class InvoiceDescriptorSriReader : IInvoiceDescriptorReader
             }
         }
 
-        var totals = kind == "notaDebito" ? info?.SelectNodes("impuestos/impuesto") : info?.SelectNodes("totalConImpuestos/totalImpuesto");
+        var totals = kind == "notaDebito" ? info?.SelectAll("impuestos/impuesto") : info?.SelectAll("totalConImpuestos/totalImpuesto");
         var taxTotal = 0m;
         foreach (XmlNode total in totals?.Cast<XmlNode>() ?? [])
         {

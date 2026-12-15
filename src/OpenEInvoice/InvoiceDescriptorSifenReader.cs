@@ -36,10 +36,7 @@ internal class InvoiceDescriptorSifenReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.IndexOf(InvoiceDescriptorSifenWriter.Ns, StringComparison.Ordinal) >= 0
             && Regex.IsMatch(data, @"<(\w+:)?DE[\s>]", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
@@ -56,7 +53,7 @@ internal class InvoiceDescriptorSifenReader : IInvoiceDescriptorReader
         doc.Load(stream);
         var ns = new XmlNamespaceManager(doc.NameTable);
         ns.AddNamespace("s", InvoiceDescriptorSifenWriter.Ns);
-        var de = doc.SelectSingleNode("//s:DE", ns);
+        var de = doc.SelectSingle("//s:DE", ns);
         if (de == null)
         {
             throw new IllegalStreamException("The document contains no DE");
@@ -64,7 +61,7 @@ internal class InvoiceDescriptorSifenReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var found = node?.SelectSingleNode(xpath, ns);
+            var found = node?.SelectSingle(xpath, ns);
             var value = (found is XmlAttribute attribute ? attribute.Value : found?.InnerText)?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
@@ -73,9 +70,9 @@ internal class InvoiceDescriptorSifenReader : IInvoiceDescriptorReader
         static DateTime? date(string value) => (value?.Length >= 10) && DateTime.TryParseExact(value.Length >= 19 ? value.Substring(0, 19) : value.Substring(0, 10),
             value.Length >= 19 ? "yyyy-MM-dd'T'HH:mm:ss" : "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : null;
 
-        var stamp = de.SelectSingleNode("s:gTimb", ns);
-        var general = de.SelectSingleNode("s:gDatGralOpe", ns);
-        var operation = general?.SelectSingleNode("s:gOpeCom", ns);
+        var stamp = de.SelectSingle("s:gTimb", ns);
+        var general = de.SelectSingle("s:gDatGralOpe", ns);
+        var operation = general?.SelectSingle("s:gOpeCom", ns);
         var type = text(stamp, "s:iTiDE") ?? "1";
         var currency = text(operation, "s:cMoneOpe")?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.PYG;
 
@@ -95,7 +92,7 @@ internal class InvoiceDescriptorSifenReader : IInvoiceDescriptorReader
             desc.TaxExchangeRate = number(operation, "s:dTiCam");
         }
 
-        var issuer = general?.SelectSingleNode("s:gEmis", ns);
+        var issuer = general?.SelectSingle("s:gEmis", ns);
         desc.Seller = _Party(issuer, "dDirEmi", "dNumCas", "cDepEmi", "cCiuEmi", "dDesCiuEmi", text);
         desc.Seller.Name = text(issuer, "s:dNomEmi");
         desc.Seller.Country = CountryCodes.PY;
@@ -109,11 +106,11 @@ internal class InvoiceDescriptorSifenReader : IInvoiceDescriptorReader
         {
             desc.AddSellerTaxRegistration($"{ruc}-{text(issuer, "s:dDVEmi")}", TaxRegistrationSchemeID.FC);
         }
-        var activities = issuer?.SelectNodes("s:gActEco/s:cActEco", ns).Cast<XmlNode>().Select(n => n.InnerText.Trim()).ToList() ?? [];
+        var activities = issuer?.SelectAll("s:gActEco/s:cActEco", ns).Cast<XmlNode>().Select(n => n.InnerText.Trim()).ToList() ?? [];
         desc.SellerActivityCode = activities.Count > 0 ? string.Join(",", activities) : null;
         desc.SellerContact = new Contact { PhoneNo = text(issuer, "s:dTelEmi"), EmailAddress = text(issuer, "s:dEmailE") };
 
-        var receiver = general?.SelectSingleNode("s:gDatRec", ns);
+        var receiver = general?.SelectSingle("s:gDatRec", ns);
         if ((receiver != null) && (text(receiver, "s:iTipIDRec") != "5"))
         {
             desc.Buyer = _Party(receiver, "dDirRec", "dNumCasRec", "cDepRec", "cCiuRec", "dDesCiuRec", text);
@@ -142,8 +139,8 @@ internal class InvoiceDescriptorSifenReader : IInvoiceDescriptorReader
             }
         }
 
-        var specific = de.SelectSingleNode("s:gDtipDE", ns);
-        var condition = specific?.SelectSingleNode("s:gCamCond", ns);
+        var specific = de.SelectSingle("s:gDtipDE", ns);
+        var condition = specific?.SelectSingle("s:gCamCond", ns);
         if (text(condition, "s:iCondOpe") == "2")
         {
             var days = Regex.Match(text(condition, "s:gPagCred/s:dPlazoCre") ?? string.Empty, "[0-9]+", RegexOptions.None, TimeSpan.FromSeconds(1));
@@ -169,7 +166,7 @@ internal class InvoiceDescriptorSifenReader : IInvoiceDescriptorReader
             desc.CreditNoteReasonCode = reason;
         }
 
-        foreach (var row in specific?.SelectNodes("s:gCamItem", ns).Cast<XmlNode>() ?? [])
+        foreach (var row in specific?.SelectAll("s:gCamItem", ns).Cast<XmlNode>() ?? [])
         {
             var affectation = text(row, "s:gCamIVA/s:iAfecIVA") ?? "3";
             var rate = affectation is "1" or "4" ? number(row, "s:gCamIVA/s:dTasaIVA") : 0m;
@@ -199,7 +196,7 @@ internal class InvoiceDescriptorSifenReader : IInvoiceDescriptorReader
         {
             desc.OrderNo = order;
         }
-        foreach (XmlNode reference in de.SelectNodes("s:gCamDEAsoc", ns))
+        foreach (XmlNode reference in de.SelectAll("s:gCamDEAsoc", ns))
         {
             if (text(reference, "s:dCdCDERef") is { } cdc)
             {
@@ -207,7 +204,7 @@ internal class InvoiceDescriptorSifenReader : IInvoiceDescriptorReader
             }
         }
 
-        var totals = de.SelectSingleNode("s:gTotSub", ns);
+        var totals = de.SelectSingle("s:gTotSub", ns);
         var base10 = number(totals, "s:dBaseGrav10");
         var base5 = number(totals, "s:dBaseGrav5");
         var vat10 = number(totals, "s:dIVA10");

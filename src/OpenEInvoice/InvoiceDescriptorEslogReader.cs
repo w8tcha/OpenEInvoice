@@ -34,10 +34,7 @@ internal class InvoiceDescriptorEslogReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return Regex.IsMatch(data, "[\"']urn:eslog:2\\.00[\"']", RegexOptions.None, TimeSpan.FromSeconds(1))
             && Regex.IsMatch(data, "<(\\w+:)?M_INVOIC\\b", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
@@ -54,11 +51,11 @@ internal class InvoiceDescriptorEslogReader : IInvoiceDescriptorReader
         doc.Load(stream);
         var ns = new XmlNamespaceManager(doc.NameTable);
         ns.AddNamespace("e", InvoiceDescriptorEslogWriter.Ns);
-        var m = doc.SelectSingleNode("//e:M_INVOIC", ns) ?? throw new IllegalStreamException("The document is no eSLOG 2.0 invoice");
+        var m = doc.SelectSingle("//e:M_INVOIC", ns) ?? throw new IllegalStreamException("The document is no eSLOG 2.0 invoice");
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -82,12 +79,12 @@ internal class InvoiceDescriptorEslogReader : IInvoiceDescriptorReader
         desc.BillingPeriodStart = date(m, "167");
         desc.BillingPeriodEnd = date(m, "168");
 
-        foreach (XmlNode note in m.SelectNodes("e:S_FTX[e:D_4451='GEN']/e:C_C108/e:D_4440", ns))
+        foreach (XmlNode note in m.SelectAll("e:S_FTX[e:D_4451='GEN']/e:C_C108/e:D_4440", ns))
         {
             desc.AddNote(note.InnerText.Trim());
         }
         var terms = text(m, "e:S_FTX[e:D_4451='AAB']/e:C_C108/e:D_4440");
-        var due = date(m.SelectSingleNode("e:G_SG8", ns), "13");
+        var due = date(m.SelectSingle("e:G_SG8", ns), "13");
         if ((terms != null) || due.HasValue)
         {
             desc.AddTradePaymentTerms(terms ?? string.Empty, due);
@@ -102,13 +99,13 @@ internal class InvoiceDescriptorEslogReader : IInvoiceDescriptorReader
         {
             desc.ContractReferencedDocument = new ContractReferencedDocument { ID = contract };
         }
-        foreach (XmlNode preceding in m.SelectNodes("e:G_SG1[e:S_RFF/e:C_C506/e:D_1153='OI']", ns))
+        foreach (XmlNode preceding in m.SelectAll("e:G_SG1[e:S_RFF/e:C_C506/e:D_1153='OI']", ns))
         {
             desc.AddInvoiceReferencedDocument(text(preceding, "e:S_RFF/e:C_C506/e:D_1154"), date(preceding, "384"));
         }
         desc.PaymentReference = reference(m, "e:G_SG1", "PQ") ?? string.Empty;
 
-        foreach (XmlNode group in m.SelectNodes("e:G_SG2", ns))
+        foreach (XmlNode group in m.SelectAll("e:G_SG2", ns))
         {
             var role = text(group, "e:S_NAD/e:D_3035");
             var party = new Party
@@ -126,14 +123,14 @@ internal class InvoiceDescriptorEslogReader : IInvoiceDescriptorReader
             {
                 party.GlobalID = new GlobalID(text(group, "e:S_NAD/e:C_C082/e:D_1131").StringToNullableEnum<GlobalIDSchemeIdentifiers>(), globalId);
             }
-            var legal = group.SelectSingleNode("e:G_SG3/e:S_RFF/e:C_C506[e:D_1153!='VA' and e:D_1153!='AHP' and e:D_1153!='CR' and e:D_1153!='AOU' and e:D_1153!='AVS' and e:D_1153!='AII']", ns);
+            var legal = group.SelectSingle("e:G_SG3/e:S_RFF/e:C_C506[e:D_1153!='VA' and e:D_1153!='AHP' and e:D_1153!='CR' and e:D_1153!='AOU' and e:D_1153!='AVS' and e:D_1153!='AII']", ns);
             if (text(legal, "e:D_1154") is { } legalId)
             {
                 party.SpecifiedLegalOrganization = new LegalOrganization { ID = new GlobalID(text(legal, "e:D_1153").StringToNullableEnum<GlobalIDSchemeIdentifiers>(), legalId) };
             }
 
             Contact contact = null;
-            var cta = group.SelectSingleNode("e:G_SG5[e:S_CTA/e:D_3139='SU' or e:S_CTA/e:D_3139='PD']", ns);
+            var cta = group.SelectSingle("e:G_SG5[e:S_CTA/e:D_3139='SU' or e:S_CTA/e:D_3139='PD']", ns);
             if (cta != null)
             {
                 contact = new Contact
@@ -174,7 +171,7 @@ internal class InvoiceDescriptorEslogReader : IInvoiceDescriptorReader
                 {
                     desc.AddSellerTaxRegistration(number, TaxRegistrationSchemeID.FC);
                 }
-                var account = group.SelectSingleNode("e:S_FII[e:D_3035='RB']", ns);
+                var account = group.SelectSingle("e:S_FII[e:D_3035='RB']", ns);
                 if (text(account, "e:C_C078/e:D_3194") is { } iban)
                 {
                     desc.AddCreditorFinancialAccount(iban, text(account, "e:C_C088/e:D_3433"), name: text(account, "e:C_C078/e:D_3192"));
@@ -202,7 +199,7 @@ internal class InvoiceDescriptorEslogReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode group in m.SelectNodes("e:G_SG16", ns))
+        foreach (XmlNode group in m.SelectAll("e:G_SG16", ns))
         {
             var charge = text(group, "e:S_ALC/e:D_5463") == "C";
             var category = text(group, "e:G_SG22/e:S_TAX/e:D_5305").StringToNullableEnum<TaxCategoryCodes>() ?? TaxCategoryCodes.S;
@@ -223,7 +220,7 @@ internal class InvoiceDescriptorEslogReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode row in m.SelectNodes("e:G_SG26", ns))
+        foreach (XmlNode row in m.SelectAll("e:G_SG26", ns))
         {
             var quantity = amount(row, "e:S_QTY/e:C_C186/e:D_6060") ?? 0m;
             var line = desc.AddTradeLineItem(text(row, "e:S_LIN/e:D_1082") ?? (desc.GetTradeLineItems().Count + 1).ToString(CultureInfo.InvariantCulture),
@@ -246,7 +243,7 @@ internal class InvoiceDescriptorEslogReader : IInvoiceDescriptorReader
             {
                 line.GlobalID = new GlobalID(text(row, "e:S_LIN/e:C_C212/e:D_7143").StringToNullableEnum<GlobalIDSchemeIdentifiers>(), globalId);
             }
-            foreach (XmlNode group in row.SelectNodes("e:G_SG39", ns))
+            foreach (XmlNode group in row.SelectAll("e:G_SG39", ns))
             {
                 var charge = text(group, "e:S_ALC/e:D_5463") == "C";
                 var actual = moa(group, "e:G_SG42/e:S_MOA", charge ? "23" : "204");
@@ -270,8 +267,8 @@ internal class InvoiceDescriptorEslogReader : IInvoiceDescriptorReader
             }
         }
 
-        var exemptions = m.SelectNodes("e:S_FTX[e:D_4451='AGM']", ns).Cast<XmlNode>().ToList();
-        foreach (XmlNode group in m.SelectNodes("e:G_SG52[e:S_TAX/e:C_C241/e:D_5153='VAT']", ns))
+        var exemptions = m.SelectAll("e:S_FTX[e:D_4451='AGM']", ns).Cast<XmlNode>().ToList();
+        foreach (XmlNode group in m.SelectAll("e:G_SG52[e:S_TAX/e:C_C241/e:D_5153='VAT']", ns))
         {
             var category = text(group, "e:S_TAX/e:D_5305").StringToNullableEnum<TaxCategoryCodes>() ?? TaxCategoryCodes.S;
             var exemption = category is TaxCategoryCodes.S or TaxCategoryCodes.Z ? null : exemptions.FirstOrDefault();

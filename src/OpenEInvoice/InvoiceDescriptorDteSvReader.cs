@@ -36,10 +36,7 @@ internal class InvoiceDescriptorDteSvReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.TrimStart().StartsWith("{", StringComparison.Ordinal) && data.Contains("\"identificacion\"") && data.Contains("\"cuerpoDocumento\"")
             && data.Contains("\"numeroControl\"") && data.Contains("\"DTE-");
     } // !IsReadableByThisReaderVersion()
@@ -56,13 +53,13 @@ internal class InvoiceDescriptorDteSvReader : IInvoiceDescriptorReader
 
         static string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
         static decimal number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 0m;
 
-        var identification = root.SelectSingleNode("identificacion");
+        var identification = root.SelectSingle("identificacion");
         var type = text(identification, "tipoDte");
         var factura = type == "01";
         var desc = InvoiceDescriptor.CreateInvoice(text(identification, "numeroControl"), DateTime.MinValue, CurrencyCodes.USD);
@@ -76,7 +73,7 @@ internal class InvoiceDescriptorDteSvReader : IInvoiceDescriptorReader
         desc.UniversallyUniqueIdentifier = text(identification, "codigoGeneracion");
         desc.InvoiceDate = DateTime.TryParseExact(text(identification, "fecEmi") + " " + (text(identification, "horEmi") ?? "00:00:00"), "yyyy-MM-dd HH:mm:ss",
             CultureInfo.InvariantCulture, DateTimeStyles.None, out var issued) ? issued : null;
-        foreach (XmlNode document in root.SelectNodes("documentoRelacionado/item"))
+        foreach (XmlNode document in root.SelectAll("documentoRelacionado/item"))
         {
             if (text(document, "numeroDocumento") is { } id)
             {
@@ -84,7 +81,7 @@ internal class InvoiceDescriptorDteSvReader : IInvoiceDescriptorReader
             }
         }
 
-        var issuer = root.SelectSingleNode("emisor");
+        var issuer = root.SelectSingle("emisor");
         desc.Seller = _ReadParty(issuer, text);
         desc.SellerContact = new Contact { PhoneNo = text(issuer, "telefono"), EmailAddress = text(issuer, "correo") };
         desc.SellerActivityCode = text(issuer, "codActividad");
@@ -98,7 +95,7 @@ internal class InvoiceDescriptorDteSvReader : IInvoiceDescriptorReader
             desc.AddSellerTaxRegistration(sellerNrc, TaxRegistrationSchemeID.VA);
         }
 
-        var receiver = root.SelectSingleNode("receptor");
+        var receiver = root.SelectSingle("receptor");
         if (receiver != null)
         {
             desc.Buyer = _ReadParty(receiver, text);
@@ -131,7 +128,7 @@ internal class InvoiceDescriptorDteSvReader : IInvoiceDescriptorReader
         }
 
         var no = 0;
-        foreach (XmlNode row in root.SelectNodes("cuerpoDocumento/item"))
+        foreach (XmlNode row in root.SelectAll("cuerpoDocumento/item"))
         {
             no++;
             var taxed = number(row, "ventaGravada");
@@ -169,7 +166,7 @@ internal class InvoiceDescriptorDteSvReader : IInvoiceDescriptorReader
             }
         }
 
-        var summary = root.SelectSingleNode("resumen");
+        var summary = root.SelectSingle("resumen");
         var retained = number(summary, "ivaRete");
         var lineRetained = desc.GetTradeLineItems().SelectMany(l => l.AdditionalTaxes).Where(t => t.Withheld).Sum(t => t.TaxAmount ?? 0m);
         if ((retained != lineRetained) && (desc.GetTradeLineItems().Count > 0))
@@ -186,7 +183,7 @@ internal class InvoiceDescriptorDteSvReader : IInvoiceDescriptorReader
             desc.AddTradePaymentTerms("Crédito");
         }
 
-        var iva = factura ? number(summary, "totalIva") : root.SelectNodes("resumen/tributos/item").Cast<XmlNode>().Where(t => text(t, "codigo") == InvoiceDescriptorDteSvWriter.IvaCode).Sum(t => number(t, "valor"));
+        var iva = factura ? number(summary, "totalIva") : root.SelectAll("resumen/tributos/item").Cast<XmlNode>().Where(t => text(t, "codigo") == InvoiceDescriptorDteSvWriter.IvaCode).Sum(t => number(t, "valor"));
         var taxedTotal = number(summary, "totalGravada") - (factura ? iva : 0m);
         if (taxedTotal != 0m)
         {

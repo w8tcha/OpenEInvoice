@@ -34,10 +34,7 @@ internal class InvoiceDescriptorFatturaPAReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.Contains("\"" + InvoiceDescriptorFatturaPAWriter.Namespace + "\"") && data.Contains("FatturaElettronica");
     } // !IsReadableByThisReaderVersion()
 
@@ -52,13 +49,13 @@ internal class InvoiceDescriptorFatturaPAReader : IInvoiceDescriptorReader
         var doc = new XmlDocument();
         doc.Load(stream);
         var root = doc.DocumentElement;
-        var header = root.SelectSingleNode("FatturaElettronicaHeader");
-        var body = root.SelectSingleNode("FatturaElettronicaBody");
-        var general = body.SelectSingleNode("DatiGenerali/DatiGeneraliDocumento");
+        var header = root.SelectSingle("FatturaElettronicaHeader");
+        var body = root.SelectSingle("FatturaElettronicaBody");
+        var general = body.SelectSingle("DatiGenerali/DatiGeneraliDocumento");
 
         static string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
         static decimal? number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : null;
@@ -76,7 +73,7 @@ internal class InvoiceDescriptorFatturaPAReader : IInvoiceDescriptorReader
         };
 
         // seller
-        var seller = header.SelectSingleNode("CedentePrestatore");
+        var seller = header.SelectSingle("CedentePrestatore");
         desc.Seller = _ReadParty(seller);
         _ReadTaxIDs(seller, desc.AddSellerTaxRegistration);
         desc.SellerTaxRegime = text(seller, "DatiAnagrafici/RegimeFiscale");
@@ -88,7 +85,7 @@ internal class InvoiceDescriptorFatturaPAReader : IInvoiceDescriptorReader
         }
 
         // buyer
-        var buyer = header.SelectSingleNode("CessionarioCommittente");
+        var buyer = header.SelectSingle("CessionarioCommittente");
         desc.Buyer = _ReadParty(buyer);
         _ReadTaxIDs(buyer, desc.AddBuyerTaxRegistration);
 
@@ -104,27 +101,27 @@ internal class InvoiceDescriptorFatturaPAReader : IInvoiceDescriptorReader
         }
 
         // notes
-        foreach (XmlNode note in general.SelectNodes("Causale"))
+        foreach (XmlNode note in general.SelectAll("Causale"))
         {
             desc.AddNote(note.InnerText.Trim());
         }
 
         // references
-        var order = body.SelectSingleNode("DatiGenerali/DatiOrdineAcquisto");
+        var order = body.SelectSingle("DatiGenerali/DatiOrdineAcquisto");
         if (order != null)
         {
             desc.SetBuyerOrderReferenceDocument(text(order, "IdDocumento"), date(order, "Data"));
         }
-        var contract = body.SelectSingleNode("DatiGenerali/DatiContratto");
+        var contract = body.SelectSingle("DatiGenerali/DatiContratto");
         if (contract != null)
         {
             desc.SetContractReferencedDocument(text(contract, "IdDocumento"), date(contract, "Data"));
         }
-        foreach (XmlNode reference in body.SelectNodes("DatiGenerali/DatiFattureCollegate"))
+        foreach (XmlNode reference in body.SelectAll("DatiGenerali/DatiFattureCollegate"))
         {
             desc.AddInvoiceReferencedDocument(text(reference, "IdDocumento"), date(reference, "Data"));
         }
-        var ddt = body.SelectSingleNode("DatiGenerali/DatiDDT");
+        var ddt = body.SelectSingle("DatiGenerali/DatiDDT");
         if (ddt != null)
         {
             desc.SetDespatchAdviceReferencedDocument(text(ddt, "NumeroDDT"), date(ddt, "DataDDT"));
@@ -133,7 +130,7 @@ internal class InvoiceDescriptorFatturaPAReader : IInvoiceDescriptorReader
         // VAT summary first, the lines take their category from it
         decimal basisTotal = 0m;
         decimal taxTotal = 0m;
-        foreach (XmlNode summary in body.SelectNodes("DatiBeniServizi/DatiRiepilogo"))
+        foreach (XmlNode summary in body.SelectAll("DatiBeniServizi/DatiRiepilogo"))
         {
             var percent = number(summary, "AliquotaIVA") ?? 0m;
             var nature = text(summary, "Natura");
@@ -151,7 +148,7 @@ internal class InvoiceDescriptorFatturaPAReader : IInvoiceDescriptorReader
         decimal lineTotal = 0m;
         decimal allowanceTotal = 0m;
         decimal chargeTotal = 0m;
-        foreach (XmlNode row in body.SelectNodes("DatiBeniServizi/DettaglioLinee"))
+        foreach (XmlNode row in body.SelectAll("DatiBeniServizi/DettaglioLinee"))
         {
             var kind = text(row, "TipoCessionePrestazione");
             var percent = number(row, "AliquotaIVA") ?? 0m;
@@ -160,7 +157,7 @@ internal class InvoiceDescriptorFatturaPAReader : IInvoiceDescriptorReader
             var total = number(row, "PrezzoTotale") ?? 0m;
             var name = text(row, "Descrizione") ?? string.Empty;
 
-            if ((kind is "SC" or "AC") && (row.SelectSingleNode("Quantita") == null))
+            if ((kind is "SC" or "AC") && (row.SelectSingle("Quantita") == null))
             {
                 if (total < 0m)
                 {
@@ -175,7 +172,7 @@ internal class InvoiceDescriptorFatturaPAReader : IInvoiceDescriptorReader
                 continue;
             }
 
-            string code(string type) => row.SelectNodes("CodiceArticolo").Cast<XmlNode>().Where(c => text(c, "CodiceTipo") == type).Select(c => text(c, "CodiceValore")).FirstOrDefault();
+            string code(string type) => row.SelectAll("CodiceArticolo").Cast<XmlNode>().Where(c => text(c, "CodiceTipo") == type).Select(c => text(c, "CodiceValore")).FirstOrDefault();
             var gtin = code(InvoiceDescriptorFatturaPAWriter.GtinCodeType);
             var line = desc.AddTradeLineItem(name,
                 netUnitPrice: number(row, "PrezzoUnitario") ?? 0m,
@@ -195,7 +192,7 @@ internal class InvoiceDescriptorFatturaPAReader : IInvoiceDescriptorReader
         }
 
         // payment
-        foreach (XmlNode detail in body.SelectNodes("DatiPagamento/DettaglioPagamento"))
+        foreach (XmlNode detail in body.SelectAll("DatiPagamento/DettaglioPagamento"))
         {
             if (desc.PaymentMeans == null)
             {
@@ -256,35 +253,35 @@ internal class InvoiceDescriptorFatturaPAReader : IInvoiceDescriptorReader
 
     private static Party _ReadParty(XmlNode node)
     {
-        var name = node.SelectSingleNode("DatiAnagrafici/Anagrafica/Denominazione")?.InnerText;
+        var name = node.SelectSingle("DatiAnagrafici/Anagrafica/Denominazione")?.InnerText;
         if (string.IsNullOrWhiteSpace(name))
         {
-            name = string.Join(" ", new[] { "Nome", "Cognome" }.Select(n => node.SelectSingleNode("DatiAnagrafici/Anagrafica/" + n)?.InnerText).Where(s => !string.IsNullOrWhiteSpace(s)));
+            name = string.Join(" ", new[] { "Nome", "Cognome" }.Select(n => node.SelectSingle("DatiAnagrafici/Anagrafica/" + n)?.InnerText).Where(s => !string.IsNullOrWhiteSpace(s)));
         }
-        var street = node.SelectSingleNode("Sede/Indirizzo")?.InnerText;
-        var houseNo = node.SelectSingleNode("Sede/NumeroCivico")?.InnerText;
-        var postcode = node.SelectSingleNode("Sede/CAP")?.InnerText;
+        var street = node.SelectSingle("Sede/Indirizzo")?.InnerText;
+        var houseNo = node.SelectSingle("Sede/NumeroCivico")?.InnerText;
+        var postcode = node.SelectSingle("Sede/CAP")?.InnerText;
         return new Party
         {
             Name = name?.Trim(),
             Street = string.IsNullOrWhiteSpace(houseNo) ? street?.Trim() : $"{street?.Trim()} {houseNo.Trim()}",
             Postcode = postcode == "00000" ? null : postcode,
-            City = node.SelectSingleNode("Sede/Comune")?.InnerText?.Trim(),
-            CountrySubdivisionName = node.SelectSingleNode("Sede/Provincia")?.InnerText,
-            Country = node.SelectSingleNode("Sede/Nazione")?.InnerText?.StringToNullableEnum<CountryCodes>()
+            City = node.SelectSingle("Sede/Comune")?.InnerText?.Trim(),
+            CountrySubdivisionName = node.SelectSingle("Sede/Provincia")?.InnerText,
+            Country = node.SelectSingle("Sede/Nazione")?.InnerText?.StringToNullableEnum<CountryCodes>()
         };
     } // !_ReadParty()
 
 
     private static void _ReadTaxIDs(XmlNode node, Action<string, TaxRegistrationSchemeID> add)
     {
-        var country = node.SelectSingleNode("DatiAnagrafici/IdFiscaleIVA/IdPaese")?.InnerText;
-        var code = node.SelectSingleNode("DatiAnagrafici/IdFiscaleIVA/IdCodice")?.InnerText;
+        var country = node.SelectSingle("DatiAnagrafici/IdFiscaleIVA/IdPaese")?.InnerText;
+        var code = node.SelectSingle("DatiAnagrafici/IdFiscaleIVA/IdCodice")?.InnerText;
         if (!string.IsNullOrWhiteSpace(code))
         {
             add((country == "GR" ? "EL" : country) + code, TaxRegistrationSchemeID.VA);
         }
-        var fiscalCode = node.SelectSingleNode("DatiAnagrafici/CodiceFiscale")?.InnerText;
+        var fiscalCode = node.SelectSingle("DatiAnagrafici/CodiceFiscale")?.InnerText;
         if (!string.IsNullOrWhiteSpace(fiscalCode))
         {
             add(fiscalCode, TaxRegistrationSchemeID.FC);

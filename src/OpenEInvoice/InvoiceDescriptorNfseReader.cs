@@ -37,10 +37,7 @@ internal class InvoiceDescriptorNfseReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.IndexOf(InvoiceDescriptorNfseWriter.Ns, StringComparison.Ordinal) >= 0
             && Regex.IsMatch(data, @"<(\w+:)?infDPS[\s>]", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
@@ -57,16 +54,16 @@ internal class InvoiceDescriptorNfseReader : IInvoiceDescriptorReader
         doc.Load(stream);
         var ns = new XmlNamespaceManager(doc.NameTable);
         ns.AddNamespace("n", InvoiceDescriptorNfseWriter.Ns);
-        var dps = doc.SelectSingleNode("//n:infDPS", ns);
+        var dps = doc.SelectSingle("//n:infDPS", ns);
         if (dps == null)
         {
             throw new IllegalStreamException("The document contains no DPS");
         }
-        var nfse = doc.SelectSingleNode("//n:infNFSe", ns);
+        var nfse = doc.SelectSingle("//n:infNFSe", ns);
 
         string text(XmlNode node, string xpath)
         {
-            var found = node?.SelectSingleNode(xpath, ns);
+            var found = node?.SelectSingle(xpath, ns);
             var value = (found is XmlAttribute attribute ? attribute.Value : found?.InnerText)?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
@@ -87,9 +84,9 @@ internal class InvoiceDescriptorNfseReader : IInvoiceDescriptorReader
             desc.UniversallyUniqueIdentifier = key.StartsWith("NFS", StringComparison.Ordinal) ? key.Substring(3) : key;
         }
 
-        var provider = dps.SelectSingleNode("n:prest", ns);
-        var issuer = nfse?.SelectSingleNode("n:emit", ns);
-        var issuerAddress = issuer?.SelectSingleNode("n:enderNac", ns);
+        var provider = dps.SelectSingle("n:prest", ns);
+        var issuer = nfse?.SelectSingle("n:emit", ns);
+        var issuerAddress = issuer?.SelectSingle("n:enderNac", ns);
         desc.Seller = new Party
         {
             Name = text(issuer, "n:xNome") ?? text(provider, "n:xNome"),
@@ -118,10 +115,10 @@ internal class InvoiceDescriptorNfseReader : IInvoiceDescriptorReader
             _ => "3"
         };
 
-        var taker = dps.SelectSingleNode("n:toma", ns);
+        var taker = dps.SelectSingle("n:toma", ns);
         if (taker != null)
         {
-            var address = taker.SelectSingleNode("n:end", ns);
+            var address = taker.SelectSingle("n:end", ns);
             desc.Buyer = new Party
             {
                 Name = text(taker, "n:xNome"),
@@ -160,7 +157,7 @@ internal class InvoiceDescriptorNfseReader : IInvoiceDescriptorReader
             desc.AddNote(note);
         }
 
-        var values = dps.SelectSingleNode("n:valores", ns);
+        var values = dps.SelectSingle("n:valores", ns);
         var service = number(values, "n:vServPrest/n:vServ");
         var discount = number(values, "n:vDescCondIncond/n:vDescIncond");
         var notTaxed = text(values, "n:trib/n:tribMun/n:tribISSQN") is "2" or "3" or "4";

@@ -34,10 +34,7 @@ internal class InvoiceDescriptorKsefFa3Reader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.Contains("\"" + InvoiceDescriptorKsefFa3Writer.Namespace + "\"");
     } // !IsReadableByThisReaderVersion()
 
@@ -54,7 +51,7 @@ internal class InvoiceDescriptorKsefFa3Reader : IInvoiceDescriptorReader
         var nsmgr = new XmlNamespaceManager(doc.NameTable);
         nsmgr.AddNamespace("fa", InvoiceDescriptorKsefFa3Writer.Namespace);
         var root = doc.DocumentElement;
-        var fa = root.SelectSingleNode("fa:Fa", nsmgr);
+        var fa = root.SelectSingle("fa:Fa", nsmgr);
 
         string text(XmlNode node, string xpath) => XmlUtils.NodeAsString(node, xpath, nsmgr, null);
         decimal? number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : null;
@@ -72,7 +69,7 @@ internal class InvoiceDescriptorKsefFa3Reader : IInvoiceDescriptorReader
                                   : (sign < 0m ? InvoiceType.CreditNote : InvoiceType.Correction);
 
         // seller
-        var seller = root.SelectSingleNode("fa:Podmiot1", nsmgr);
+        var seller = root.SelectSingle("fa:Podmiot1", nsmgr);
         desc.Seller = _ReadParty(seller, nsmgr);
         var nip = text(seller, "fa:DaneIdentyfikacyjne/fa:NIP");
         if (!string.IsNullOrWhiteSpace(nip))
@@ -82,9 +79,9 @@ internal class InvoiceDescriptorKsefFa3Reader : IInvoiceDescriptorReader
         desc.SellerContact = _ReadContact(seller, nsmgr);
 
         // buyer
-        var buyer = root.SelectSingleNode("fa:Podmiot2", nsmgr);
+        var buyer = root.SelectSingle("fa:Podmiot2", nsmgr);
         desc.Buyer = _ReadParty(buyer, nsmgr);
-        var buyerIds = buyer?.SelectSingleNode("fa:DaneIdentyfikacyjne", nsmgr);
+        var buyerIds = buyer?.SelectSingle("fa:DaneIdentyfikacyjne", nsmgr);
         if (!string.IsNullOrWhiteSpace(text(buyerIds, "fa:NIP")))
         {
             desc.AddBuyerTaxRegistration("PL" + text(buyerIds, "fa:NIP"), TaxRegistrationSchemeID.VA);
@@ -105,7 +102,7 @@ internal class InvoiceDescriptorKsefFa3Reader : IInvoiceDescriptorReader
 
         // dates
         desc.ActualDeliveryDate = date(fa, "fa:P_6");
-        if (fa.SelectSingleNode("fa:OkresFa", nsmgr) != null)
+        if (fa.SelectSingle("fa:OkresFa", nsmgr) != null)
         {
             desc.SetBillingPeriod(date(fa, "fa:OkresFa/fa:P_6_Od"), date(fa, "fa:OkresFa/fa:P_6_Do"));
         }
@@ -118,13 +115,13 @@ internal class InvoiceDescriptorKsefFa3Reader : IInvoiceDescriptorReader
 
         // corrections
         desc.CreditNoteReasonCode = text(fa, "fa:PrzyczynaKorekty");
-        foreach (XmlNode reference in fa.SelectNodes("fa:DaneFaKorygowanej", nsmgr))
+        foreach (XmlNode reference in fa.SelectAll("fa:DaneFaKorygowanej", nsmgr))
         {
             desc.AddInvoiceReferencedDocument(text(reference, "fa:NrFaKorygowanej"), date(reference, "fa:DataWystFaKorygowanej"));
         }
 
         // free text
-        foreach (XmlNode entry in fa.SelectNodes("fa:DodatkowyOpis[not(fa:NrWiersza)]", nsmgr))
+        foreach (XmlNode entry in fa.SelectAll("fa:DodatkowyOpis[not(fa:NrWiersza)]", nsmgr))
         {
             var key = text(entry, "fa:Klucz");
             var value = text(entry, "fa:Wartosc");
@@ -142,7 +139,7 @@ internal class InvoiceDescriptorKsefFa3Reader : IInvoiceDescriptorReader
         var exemptionText = text(fa, "fa:Adnotacje/fa:Zwolnienie/fa:P_19A") ?? text(fa, "fa:Adnotacje/fa:Zwolnienie/fa:P_19B") ?? text(fa, "fa:Adnotacje/fa:Zwolnienie/fa:P_19C");
         var lineRates = new List<string>();
         decimal lineTotal = 0m;
-        foreach (XmlNode row in fa.SelectNodes("fa:FaWiersz", nsmgr))
+        foreach (XmlNode row in fa.SelectAll("fa:FaWiersz", nsmgr))
         {
             var rate = text(row, "fa:P_12");
             lineRates.Add(rate);
@@ -172,7 +169,7 @@ internal class InvoiceDescriptorKsefFa3Reader : IInvoiceDescriptorReader
         // VAT breakdown from the totals per rate group
         decimal basisTotal = 0m;
         decimal taxTotal = 0m;
-        foreach (XmlNode total in fa.SelectNodes("fa:*[starts-with(local-name(), 'P_13_')]", nsmgr))
+        foreach (XmlNode total in fa.SelectAll("fa:*[starts-with(local-name(), 'P_13_')]", nsmgr))
         {
             var suffix = total.LocalName.Substring("P_13_".Length);
             var basis = sign * (number(total, ".") ?? 0m);
@@ -191,7 +188,7 @@ internal class InvoiceDescriptorKsefFa3Reader : IInvoiceDescriptorReader
         }
 
         // payment
-        var payment = fa.SelectSingleNode("fa:Platnosc", nsmgr);
+        var payment = fa.SelectSingle("fa:Platnosc", nsmgr);
         if (payment != null)
         {
             var form = text(payment, "fa:FormaPlatnosci");
@@ -206,7 +203,7 @@ internal class InvoiceDescriptorKsefFa3Reader : IInvoiceDescriptorReader
 
             var terms = desc.GetTradePaymentTerms();
             var index = 0;
-            foreach (XmlNode dueDate in payment.SelectNodes("fa:TerminPlatnosci/fa:Termin", nsmgr))
+            foreach (XmlNode dueDate in payment.SelectAll("fa:TerminPlatnosci/fa:Termin", nsmgr))
             {
                 var due = date(dueDate, ".");
                 if (index < terms.Count)
@@ -220,19 +217,19 @@ internal class InvoiceDescriptorKsefFa3Reader : IInvoiceDescriptorReader
                 index++;
             }
 
-            foreach (XmlNode account in payment.SelectNodes("fa:RachunekBankowy", nsmgr))
+            foreach (XmlNode account in payment.SelectAll("fa:RachunekBankowy", nsmgr))
             {
                 desc.AddCreditorFinancialAccount(text(account, "fa:NrRB"), text(account, "fa:SWIFT"), bankName: text(account, "fa:NazwaBanku"));
             }
         }
 
         // transaction terms
-        var contract = fa.SelectSingleNode("fa:WarunkiTransakcji/fa:Umowy", nsmgr);
+        var contract = fa.SelectSingle("fa:WarunkiTransakcji/fa:Umowy", nsmgr);
         if (contract != null)
         {
             desc.SetContractReferencedDocument(text(contract, "fa:NrUmowy"), date(contract, "fa:DataUmowy"));
         }
-        var order = fa.SelectSingleNode("fa:WarunkiTransakcji/fa:Zamowienia", nsmgr);
+        var order = fa.SelectSingle("fa:WarunkiTransakcji/fa:Zamowienia", nsmgr);
         if (order != null)
         {
             desc.SetBuyerOrderReferenceDocument(text(order, "fa:NrZamowienia"), date(order, "fa:DataZamowienia"));
@@ -287,7 +284,7 @@ internal class InvoiceDescriptorKsefFa3Reader : IInvoiceDescriptorReader
 
     private static Contact _ReadContact(XmlNode node, XmlNamespaceManager nsmgr)
     {
-        var contact = node?.SelectSingleNode("fa:DaneKontaktowe", nsmgr);
+        var contact = node?.SelectSingle("fa:DaneKontaktowe", nsmgr);
         if (contact == null)
         {
             return null;

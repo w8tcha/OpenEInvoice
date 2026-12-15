@@ -34,6 +34,9 @@ internal static class PdfFilters
         var data = stream.StreamData ?? [];
         var filters = _AsList(stream.Get("Filter") ?? stream.Get("F"));
         var parameters = _AsList(stream.Get("DecodeParms") ?? stream.Get("DP"));
+
+        // the decoded size an embedded file (or a stream) states: lets the last filter allocate its output once
+        var decodedLength = stream.GetInteger("DL") ?? stream.GetDictionary("Params")?.GetInteger("Size");
         for (var i = 0; i < filters.Count; i++)
         {
             if (filters[i] is not PdfName name)
@@ -42,20 +45,21 @@ internal static class PdfFilters
             }
 
             var parms = i < parameters.Count ? parameters[i] as PdfDictionary : null;
-            data = Decode(name.Value, data, parms);
+            data = Decode(name.Value, data, parms, i == filters.Count - 1 ? decodedLength : null);
         }
 
         return data;
     } // !Decode()
 
 
-    internal static byte[] Decode(string filter, byte[] data, PdfDictionary parms)
+    internal static byte[] Decode(string filter, byte[] data, PdfDictionary parms, long? decodedLength = null)
     {
         switch (filter)
         {
             case "FlateDecode":
             case "Fl":
-                return _ApplyPredictor(Inflate(data), parms);
+                // with a predictor the inflated data is not the decoded data
+                return _ApplyPredictor(Inflate(data, parms == null ? decodedLength : null), parms);
             case "LZWDecode":
             case "LZW":
                 return _ApplyPredictor(_LzwDecode(data, (parms?.GetInteger("EarlyChange") ?? 1) != 0), parms);
@@ -85,7 +89,9 @@ internal static class PdfFilters
 
 
     /// <summary>zlib (RFC 1950) or raw deflate data; damaged data is decoded as far as possible</summary>
-    internal static byte[] Inflate(byte[] data)
+    /// <param name="data">The compressed data</param>
+    /// <param name="expectedLength">The decoded length, if known: the output is allocated once. A wrong value only costs a copy.</param>
+    internal static byte[] Inflate(byte[] data, long? expectedLength = null)
     {
         var offset = 0;
         if (data.Length >= 2 && (data[0] & 0x0F) == 8 && ((data[0] << 8) | data[1]) % 31 == 0)
@@ -95,7 +101,11 @@ internal static class PdfFilters
 
         using var input = new MemoryStream(data, offset, data.Length - offset, writable: false);
         using var deflate = new DeflateStream(input, CompressionMode.Decompress);
-        using var output = new MemoryStream();
+        // deflate shrinks data at most about 1032 times: a larger stated length is wrong, maybe on purpose
+        var capacity = expectedLength is > 0 and <= MaxPresizedLength && expectedLength.Value <= (long)data.Length * 1032 + 1024
+            ? (int)expectedLength.Value
+            : 0;
+        using var output = new MemoryStream(capacity);
         var buffer = new byte[16384];
         try
         {
@@ -110,8 +120,13 @@ internal static class PdfFilters
             // damaged or truncated data: keep what could be decoded, as other readers do
         }
 
-        return output.ToArray();
+        // a correct expected length fills the buffer exactly: no copy
+        return capacity > 0 && output.Length == capacity ? output.GetBuffer() : output.ToArray();
     } // !Inflate()
+
+
+    /// <summary>The largest decoded length that is allocated up front</summary>
+    private const int MaxPresizedLength = 256 * 1024 * 1024;
 
 
     /// <summary>Compresses into zlib format (RFC 1950), as FlateDecode expects</summary>

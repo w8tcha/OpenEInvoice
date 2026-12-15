@@ -86,7 +86,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             Type = XmlUtils.NodeAsString(doc.DocumentElement, typeSelector, nsmgr).StringToEnum<InvoiceType>()
         };
 
-        foreach (XmlNode node in baseNode.SelectNodes("./cbc:Note", nsmgr))
+        foreach (XmlNode node in baseNode.SelectAll("./cbc:Note", nsmgr))
         {
             var content = XmlUtils.NodeAsString(node, ".", nsmgr);
             if (string.IsNullOrWhiteSpace(content)) continue;
@@ -108,7 +108,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
         retval.Seller = _nodeAsParty(doc.DocumentElement, "//cac:AccountingSupplierParty/cac:Party", nsmgr);
 
-        if (doc.SelectSingleNode("//cac:AccountingSupplierParty/cac:Party/cbc:EndpointID", nsmgr) != null)
+        if (doc.SelectSingle("//cac:AccountingSupplierParty/cac:Party/cbc:EndpointID", nsmgr) != null)
         {
             var id = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:AccountingSupplierParty/cac:Party/cbc:EndpointID", nsmgr);
             var schemeID = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:AccountingSupplierParty/cac:Party/cbc:EndpointID/@schemeID", nsmgr);
@@ -121,7 +121,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode node in doc.SelectNodes("//cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme", nsmgr))
         {
             var id = XmlUtils.NodeAsString(node, ".//cbc:CompanyID", nsmgr);
             var schemeID = UBLTaxRegistrationSchemeIDMapper.Map(XmlUtils.NodeAsString(node, ".//cac:TaxScheme/cbc:ID", nsmgr));
@@ -130,7 +130,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             retval.SellerTaxRegistration[retval.SellerTaxRegistration.Count - 1].TaxSchemeID = XmlUtils.NodeAsString(node, ".//cac:TaxScheme/cbc:ID", nsmgr).Trim();
         }
 
-        if (doc.SelectSingleNode("//cac:AccountingSupplierParty/cac:Party/cac:Contact", nsmgr) != null)
+        if (doc.SelectSingle("//cac:AccountingSupplierParty/cac:Party/cac:Contact", nsmgr) != null)
         {
             retval.SellerContact = new Contact()
             {
@@ -148,7 +148,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
         retval.Buyer = _nodeAsParty(doc.DocumentElement, "//cac:AccountingCustomerParty/cac:Party", nsmgr);
 
-        if (doc.SelectSingleNode("//cac:AccountingCustomerParty/cac:Party/cbc:EndpointID", nsmgr) != null)
+        if (doc.SelectSingle("//cac:AccountingCustomerParty/cac:Party/cbc:EndpointID", nsmgr) != null)
         {
             var id = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:AccountingCustomerParty/cac:Party/cbc:EndpointID", nsmgr);
             var schemeID = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:AccountingCustomerParty/cac:Party/cbc:EndpointID/@schemeID", nsmgr);
@@ -161,7 +161,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode node in doc.SelectNodes("//cac:AccountingCustomerParty/cac:Party/cac:PartyTaxScheme", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//cac:AccountingCustomerParty/cac:Party/cac:PartyTaxScheme", nsmgr))
         {
             var id = XmlUtils.NodeAsString(node, ".//cbc:CompanyID", nsmgr);
             var schemeID = UBLTaxRegistrationSchemeIDMapper.Map(XmlUtils.NodeAsString(node, ".//cac:TaxScheme/cbc:ID", nsmgr));
@@ -170,7 +170,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             retval.BuyerTaxRegistration[retval.BuyerTaxRegistration.Count - 1].TaxSchemeID = XmlUtils.NodeAsString(node, ".//cac:TaxScheme/cbc:ID", nsmgr).Trim();
         }
 
-        if (doc.SelectSingleNode("//cac:AccountingCustomerParty/cac:Party/cac:Contact", nsmgr) != null)
+        if (doc.SelectSingle("//cac:AccountingCustomerParty/cac:Party/cac:Contact", nsmgr) != null)
         {
             retval.BuyerContact = new Contact()
             {
@@ -192,7 +192,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             }
 
             // BT-63
-            foreach (XmlNode node in doc.SelectNodes("/*/cac:TaxRepresentativeParty/cac:PartyTaxScheme", nsmgr))
+            foreach (XmlNode node in doc.SelectAll("/*/cac:TaxRepresentativeParty/cac:PartyTaxScheme", nsmgr))
             {
                 retval.AddSellerTaxRepresentativeTaxRegistration(XmlUtils.NodeAsString(node, "cbc:CompanyID", nsmgr),
                     UBLTaxRegistrationSchemeIDMapper.Map(XmlUtils.NodeAsString(node, "cac:TaxScheme/cbc:ID", nsmgr)));
@@ -200,10 +200,10 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             }
         }
 
-        var deliveryNode = doc.SelectSingleNode("//cac:Delivery", nsmgr);
+        var deliveryNode = doc.SelectSingle("//cac:Delivery", nsmgr);
         if (deliveryNode != null)
         {
-            var deliveryLocationNode = deliveryNode.SelectSingleNode("//cac:DeliveryLocation", nsmgr);
+            var deliveryLocationNode = deliveryNode.SelectSingle("//cac:DeliveryLocation", nsmgr);
             if (deliveryLocationNode != null)
             {
                 retval.ShipTo = _nodeAsAddressParty(deliveryNode, ".//cac:Address", nsmgr) ?? new Party();
@@ -257,13 +257,13 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         retval.BillingPeriodStart = XmlUtils.NodeAsDateTime(doc.DocumentElement, "/*[1]/cac:InvoicePeriod/cbc:StartDate", nsmgr); // do not find InvoicePeriod in <cac:InvoiceLine>
         retval.BillingPeriodEnd = XmlUtils.NodeAsDateTime(doc.DocumentElement, "/*[1]/cac:InvoicePeriod/cbc:EndDate", nsmgr);
 
-        var creditorFinancialAccountNodes = doc.SelectNodes("//cac:PaymentMeans/cac:PayeeFinancialAccount", nsmgr);
+        var creditorFinancialAccountNodes = doc.SelectAll("//cac:PaymentMeans/cac:PayeeFinancialAccount", nsmgr);
         foreach (XmlNode node in creditorFinancialAccountNodes)
         {
             retval._AddCreditorFinancialAccount(_nodeAsBankAccount(node, ".", nsmgr));
         }
 
-        var debitorFinancialAccountNodes = doc.SelectNodes("//cac:PaymentMeans/cac:PaymentMandate/cac:PayerFinancialAccount", nsmgr);
+        var debitorFinancialAccountNodes = doc.SelectAll("//cac:PaymentMeans/cac:PaymentMandate/cac:PayerFinancialAccount", nsmgr);
         foreach (XmlNode node in debitorFinancialAccountNodes)
         {
             retval._AddDebitorFinancialAccount(_nodeAsBankAccount(node, ".", nsmgr));
@@ -296,7 +296,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         {
             retval.ApplicableTradeDeliveryTermsCode = incoterms;
         }
-        foreach (XmlNode node in doc.SelectNodes(taxSubtotalXPath, nsmgr))
+        foreach (XmlNode node in doc.SelectAll(taxSubtotalXPath, nsmgr))
         {
             var tax = retval._AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, "cbc:TaxableAmount", nsmgr, 0).Value,
                 XmlUtils.NodeAsDecimal(node, "cac:TaxCategory/cbc:Percent", nsmgr, 0).Value,
@@ -314,7 +314,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         // As both document level and document item level element have same name
         // only using the //cac:AllowanceCharge gives all the allowances from the file
         // so we specify the node with the parent node
-        foreach (XmlNode node in baseNode.SelectNodes("./cac:AllowanceCharge", nsmgr))
+        foreach (XmlNode node in baseNode.SelectAll("./cac:AllowanceCharge", nsmgr))
         {
             var chargeIndicator = XmlUtils.NodeAsBool(node, ".//cbc:ChargeIndicator", nsmgr);
 
@@ -344,7 +344,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode invoiceReferencedDocumentNodes in doc.DocumentElement.SelectNodes("//cac:BillingReference/cac:InvoiceDocumentReference", nsmgr))
+        foreach (XmlNode invoiceReferencedDocumentNodes in doc.DocumentElement.SelectAll("//cac:BillingReference/cac:InvoiceDocumentReference", nsmgr))
         {
             retval.AddInvoiceReferencedDocument(
                 XmlUtils.NodeAsString(invoiceReferencedDocumentNodes, "./cbc:ID", nsmgr),
@@ -360,13 +360,13 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             break; // only one occurrence allowed in UBL
         }
 
-        var despatchDocumentReferenceIdNode = baseNode.SelectSingleNode("./cac:DespatchDocumentReference/cbc:ID", nsmgr);
+        var despatchDocumentReferenceIdNode = baseNode.SelectSingle("./cac:DespatchDocumentReference/cbc:ID", nsmgr);
         if (despatchDocumentReferenceIdNode != null)
         {
             retval.SetDespatchAdviceReferencedDocument(despatchDocumentReferenceIdNode.InnerText);
         }
 
-        var receiptDocumentReferenceIdNode = baseNode.SelectSingleNode("./cac:ReceiptDocumentReference/cbc:ID", nsmgr);
+        var receiptDocumentReferenceIdNode = baseNode.SelectSingle("./cac:ReceiptDocumentReference/cbc:ID", nsmgr);
         if (receiptDocumentReferenceIdNode != null)
         {
             retval.SetReceivingAdviceReferencedDocument(receiptDocumentReferenceIdNode.InnerText);
@@ -392,7 +392,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         {
             // R053 identifies BT-110 by the single header group with a VAT breakdown.
             // Only tolerate unambiguously assignable amounts; never take the first BT-111 or line-level taxes.
-            var taxTotalAmounts = doc.DocumentElement.SelectNodes("/*/cac:TaxTotal[cac:TaxSubtotal]/cbc:TaxAmount", nsmgr);
+            var taxTotalAmounts = doc.DocumentElement.SelectAll("/*/cac:TaxTotal[cac:TaxSubtotal]/cbc:TaxAmount", nsmgr);
             if (taxTotalAmounts?.Count == 1)
             {
                 retval.TaxTotalAmount = XmlUtils.NodeAsDecimal(taxTotalAmounts[0], ".", nsmgr);
@@ -409,7 +409,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         retval.DuePayableAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//cac:LegalMonetaryTotal/cbc:PayableAmount", nsmgr);
 
         // BT-19, the accounting cost of the lines (BT-133) is read per line
-        foreach (XmlNode node in doc.SelectNodes("/*/cbc:AccountingCost", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("/*/cbc:AccountingCost", nsmgr))
         {
             var content = XmlUtils.NodeAsString(node, ".", nsmgr);
             if (string.IsNullOrWhiteSpace(content)) continue;
@@ -419,7 +419,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         retval.OrderNo = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:OrderReference/cbc:ID", nsmgr);
 
         // Read SellerOrderReferencedDocument
-        if (doc.SelectSingleNode("//cac:OrderReference/cbc:SalesOrderID", nsmgr) != null)
+        if (doc.SelectSingle("//cac:OrderReference/cbc:SalesOrderID", nsmgr) != null)
         {
             retval.SellerOrderReferencedDocument = new SellerOrderReferencedDocument()
             {
@@ -445,12 +445,12 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         XmlNode creditNoteProjectReferenceNode = null;
         if (!isInvoice && string.IsNullOrWhiteSpace(projectReferenceID))
         {
-            creditNoteProjectReferenceNode = doc.SelectSingleNode("//cac:AdditionalDocumentReference[normalize-space(cbc:DocumentTypeCode)='50' and not(cac:Attachment)]", nsmgr);
+            creditNoteProjectReferenceNode = doc.SelectSingle("//cac:AdditionalDocumentReference[normalize-space(cbc:DocumentTypeCode)='50' and not(cac:Attachment)]", nsmgr);
             projectReferenceID = XmlUtils.NodeAsString(creditNoteProjectReferenceNode, "cbc:ID", nsmgr);
         }
 
         // BT-17: the tender or lot reference is an additional referenced document with type code 50 in the model
-        foreach (XmlNode node in doc.SelectNodes("/*/cac:OriginatorDocumentReference", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("/*/cac:OriginatorDocumentReference", nsmgr))
         {
             var id = XmlUtils.NodeAsString(node, "cbc:ID", nsmgr);
             if (string.IsNullOrWhiteSpace(id))
@@ -466,7 +466,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // Read AdditionalReferencedDocument
-        foreach (XmlNode node in doc.SelectNodes("//cac:AdditionalDocumentReference", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//cac:AdditionalDocumentReference", nsmgr))
         {
             if (node == creditNoteProjectReferenceNode)
             {
@@ -482,7 +482,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
                 URIID = XmlUtils.NodeAsString(node, "./cac:Attachment/cac:ExternalReference/cbc:URI", nsmgr, null) // BT-124
             };
 
-            var binaryObjectNode = node.SelectSingleNode(".//cac:Attachment/cbc:EmbeddedDocumentBinaryObject", nsmgr);
+            var binaryObjectNode = node.SelectSingle(".//cac:Attachment/cbc:EmbeddedDocumentBinaryObject", nsmgr);
             if (binaryObjectNode != null)
             {
                 document.Filename = binaryObjectNode.Attributes["filename"]?.InnerText;
@@ -501,7 +501,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             };
         }
 
-        foreach (XmlNode node in doc.SelectNodes(tradeLineItemSelector, nsmgr))
+        foreach (XmlNode node in doc.SelectAll(tradeLineItemSelector, nsmgr))
         {
             retval._AddTradeLineItems(_parseTradeLineItem(node, retval.Currency, nsmgr));
         }
@@ -563,23 +563,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
     private new static bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
     {
-        // detect from the current position, which is also where Load() starts reading
-        var oldStreamPosition = stream.Position;
-        using (var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
-        {
-            var data = reader.ReadToEnd().Replace(" ", string.Empty).ToLower();
-            foreach (var validURI in validURIs)
-            {
-                if (data.Contains($"=\"{validURI.ToLower()}\""))
-                {
-                    stream.Position = oldStreamPosition;
-                    return true;
-                }
-            }
-        }
-
-        stream.Position = oldStreamPosition;
-        return false;
+        return ReaderProbe.ContainsAnyIgnoringSpacesLower(ReaderProbe.Text(stream), validURIs.Select(uri => $"=\"{uri.ToLower()}\"").ToList());
     }
 
     private static List<TradeLineItem> _parseTradeLineItem(XmlNode tradeLineItem, CurrencyCodes documentCurrency, XmlNamespaceManager nsmgr = null, string parentLineId = null)
@@ -601,7 +585,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             : XmlUtils.NodeAsString(tradeLineItem, "cbc:CreditedQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>();
 
         var netUnitPrice = XmlUtils.NodeAsDecimal(tradeLineItem, "cac:Price/cbc:PriceAmount", nsmgr, 0).Value; // BT-146
-        var priceAllowanceChargeNode = tradeLineItem.SelectSingleNode("./cac:Price/cac:AllowanceCharge", nsmgr);
+        var priceAllowanceChargeNode = tradeLineItem.SelectSingle("./cac:Price/cac:AllowanceCharge", nsmgr);
         var priceBasisAmount = XmlUtils.NodeAsDecimal(priceAllowanceChargeNode, "./cbc:BaseAmount", nsmgr); // BT-148
         var grossUnitPrice = priceBasisAmount;
         if ((grossUnitPrice == null) && (priceAllowanceChargeNode != null))
@@ -641,14 +625,14 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         };
 
         // Peppol PINT: further tax categories of the line (e.g. Malaysian tourism tax), amounts from the line-level tax total
-        var additionalTaxNodes = tradeLineItem.SelectNodes("cac:Item/cac:ClassifiedTaxCategory[position() > 1]", nsmgr);
+        var additionalTaxNodes = tradeLineItem.SelectAll("cac:Item/cac:ClassifiedTaxCategory[position() > 1]", nsmgr);
         if (additionalTaxNodes != null)
         {
             foreach (XmlNode taxNode in additionalTaxNodes)
             {
                 string categoryID = XmlUtils.NodeAsString(taxNode, "cbc:ID", nsmgr);
                 string schemeID = XmlUtils.NodeAsString(taxNode, "cac:TaxScheme/cbc:ID", nsmgr);
-                XmlNode subtotal = tradeLineItem.SelectNodes("cac:TaxTotal/cac:TaxSubtotal", nsmgr)?.Cast<XmlNode>()
+                XmlNode subtotal = tradeLineItem.SelectAll("cac:TaxTotal/cac:TaxSubtotal", nsmgr)?.Cast<XmlNode>()
                     .FirstOrDefault(n => (XmlUtils.NodeAsString(n, "cac:TaxCategory/cbc:ID", nsmgr) == categoryID)
                                          && (XmlUtils.NodeAsString(n, "cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr) == schemeID));
 
@@ -672,9 +656,9 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // Read ApplicableProductCharacteristic
-        if (tradeLineItem.SelectNodes("cac:Item/cac:CommodityClassification", nsmgr) != null)
+        if (tradeLineItem.SelectAll("cac:Item/cac:CommodityClassification", nsmgr) != null)
         {
-            foreach (XmlNode commodityClassification in tradeLineItem.SelectNodes("cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode", nsmgr))
+            foreach (XmlNode commodityClassification in tradeLineItem.SelectAll("cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode", nsmgr))
             {
                 var listID = XmlUtils.NodeAsString(commodityClassification, "./@listID", nsmgr).StringToNullableEnum<DesignatedProductClassificationClassCodes>();
                 item._AddDesignatedProductClassification(
@@ -687,11 +671,11 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // PINT OM: the ISIC code (BTOM-033), the goods or services flag (BTOM-019) and the service type (BTOM-034)
-        foreach (XmlNode isic in tradeLineItem.SelectNodes("cac:Item/cac:AdditionalItemIdentification/cbc:ID[@schemeName='CC']", nsmgr))
+        foreach (XmlNode isic in tradeLineItem.SelectAll("cac:Item/cac:AdditionalItemIdentification/cbc:ID[@schemeName='CC']", nsmgr))
         {
             item._AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.CC, null, isic.InnerText.Trim(), string.Empty);
         }
-        var specification = tradeLineItem.SelectSingleNode("cac:Item/cac:ItemSpecificationDocumentReference[cbc:ID/@schemeName='MP']", nsmgr);
+        var specification = tradeLineItem.SelectSingle("cac:Item/cac:ItemSpecificationDocumentReference[cbc:ID/@schemeName='MP']", nsmgr);
         if (specification != null)
         {
             // the goods or services flag of PINT OM is the one its rules check (IBR-078-OM), it wins over a nature code
@@ -708,9 +692,9 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // Read ApplicableProductCharacteristic
-        if (tradeLineItem.SelectNodes("cac:Item/cac:AdditionalItemProperty", nsmgr) != null)
+        if (tradeLineItem.SelectAll("cac:Item/cac:AdditionalItemProperty", nsmgr) != null)
         {
-            foreach (XmlNode applicableProductCharacteristic in tradeLineItem.SelectNodes("cac:Item/cac:AdditionalItemProperty", nsmgr))
+            foreach (XmlNode applicableProductCharacteristic in tradeLineItem.SelectAll("cac:Item/cac:AdditionalItemProperty", nsmgr))
             {
                 string name = XmlUtils.NodeAsString(applicableProductCharacteristic, ".//cbc:Name", nsmgr);
                 string value = XmlUtils.NodeAsString(applicableProductCharacteristic, ".//cbc:Value", nsmgr);
@@ -744,7 +728,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // BT-132 is cac:OrderLineReference/cbc:LineID, only direct children (not the ones of sub lines)
-        var orderLineReferenceNode = tradeLineItem.SelectSingleNode("cac:OrderLineReference", nsmgr);
+        var orderLineReferenceNode = tradeLineItem.SelectSingle("cac:OrderLineReference", nsmgr);
         if (orderLineReferenceNode != null)
         {
             item.BuyerOrderReferencedDocument = new BuyerOrderReferencedDocument()
@@ -756,7 +740,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // Read AdditionalReferencedDocument
-        foreach (XmlNode node in tradeLineItem.SelectNodes("./cac:DocumentReference", nsmgr))
+        foreach (XmlNode node in tradeLineItem.SelectAll("./cac:DocumentReference", nsmgr))
         {
             var document = new AdditionalReferencedDocument()
             {
@@ -766,7 +750,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
                 Name = XmlUtils.NodeAsString(node, ".//cbc:DocumentDescription", nsmgr)
             };
 
-            var binaryObjectNode = node.SelectSingleNode(".//cac:Attachment/cbc:EmbeddedDocumentBinaryObject", nsmgr);
+            var binaryObjectNode = node.SelectSingle(".//cac:Attachment/cbc:EmbeddedDocumentBinaryObject", nsmgr);
             if (binaryObjectNode != null)
             {
                 document.Filename = binaryObjectNode.Attributes["filename"]?.InnerText;
@@ -776,7 +760,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             item.AdditionalReferencedDocuments.Add(document);
         }
 
-        var noteNodes = tradeLineItem.SelectNodes("cbc:Note", nsmgr);
+        var noteNodes = tradeLineItem.SelectAll("cbc:Note", nsmgr);
         foreach (XmlNode noteNode in noteNodes)
         {
             item.AssociatedDocument.Notes.Add(new Note(
@@ -786,7 +770,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
 
         // BG-27 / BG-28, allowances and charges of the invoice line itself.
         // Only direct children, the allowance of the price (BT-147) is a different concept.
-        var specifiedTradeAllowanceChargeNodes = tradeLineItem.SelectNodes("./cac:AllowanceCharge", nsmgr);
+        var specifiedTradeAllowanceChargeNodes = tradeLineItem.SelectAll("./cac:AllowanceCharge", nsmgr);
         foreach (XmlNode specifiedTradeAllowanceChargeNode in specifiedTradeAllowanceChargeNodes)
         {
             var chargeIndicator = XmlUtils.NodeAsBool(specifiedTradeAllowanceChargeNode, "./cbc:ChargeIndicator", nsmgr);
@@ -861,7 +845,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         //Find sub invoice lines recursively - use direct children only (not .//)
         //to avoid capturing grandchildren which would cause duplicate entries with wrong ParentLineIDs
         var subSelector = isInvoice ? "cac:SubInvoiceLine" : "cac:SubCreditNoteLine";
-        var subInvoiceLineNodes = tradeLineItem.SelectNodes(subSelector, nsmgr);
+        var subInvoiceLineNodes = tradeLineItem.SelectAll(subSelector, nsmgr);
         foreach (XmlNode subInvoiceLineNode in subInvoiceLineNodes)
         {
             var parseResultList = _parseTradeLineItem(subInvoiceLineNode, documentCurrency, nsmgr, item.AssociatedDocument.LineID);
@@ -887,7 +871,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         }
 
         // the trading name (BT-28) lives in cac:PartyName and may be given without cac:PartyLegalEntity
-        var node = partyNode.SelectSingleNode(xpath, nsmgr);
+        var node = partyNode.SelectSingle(xpath, nsmgr);
         var tradingBusinessName = XmlUtils.NodeAsString(partyNode, "cac:PartyName/cbc:Name", nsmgr);
         if ((node == null) && string.IsNullOrWhiteSpace(tradingBusinessName))
         {
@@ -913,7 +897,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             return null;
         }
 
-        var node = baseNode.SelectSingleNode(xpath, nsmgr);
+        var node = baseNode.SelectSingle(xpath, nsmgr);
         if (node == null)
         {
             return null;
@@ -923,7 +907,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         retval.ID = new GlobalID();
         retval.GlobalID = new GlobalID();
         // the SEPA creditor identifier (BT-90) is also transported in the seller's PartyIdentification, it is read separately
-        foreach (XmlNode idNode in node.SelectNodes("cac:PartyIdentification/cbc:ID[not(@schemeID='SEPA')]", nsmgr))
+        foreach (XmlNode idNode in node.SelectAll("cac:PartyIdentification/cbc:ID[not(@schemeID='SEPA')]", nsmgr))
         {
             var id = new GlobalID(XmlUtils.NodeAsString(idNode, "@schemeID", nsmgr).StringToNullableEnum<GlobalIDSchemeIdentifiers>(), idNode.InnerText);
             if (id.SchemeID == GlobalIDSchemeIdentifiers.GLN)
@@ -987,7 +971,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             return null;
         }
 
-        var node = baseNode.SelectSingleNode(xpath, nsmgr);
+        var node = baseNode.SelectSingle(xpath, nsmgr);
         if (node == null)
         {
             return null;
@@ -1015,7 +999,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             return null;
         }
 
-        var node = baseNode.SelectSingleNode(xpath, nsmgr);
+        var node = baseNode.SelectSingle(xpath, nsmgr);
         if (node == null)
         {
             return null;

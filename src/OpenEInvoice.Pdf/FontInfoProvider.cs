@@ -50,22 +50,25 @@ internal static class FontInfoProvider
         var fontDirectories = GetDefaultFontDirectories()
             .Where(Directory.Exists);
 
-        var fontPaths = fontDirectories
+        // the file infos of a directory listing carry size and time stamp without opening the files
+        var fontFiles = fontDirectories
             .AsParallel()
             .SelectMany(directory =>
-                Directory.EnumerateFiles(directory, "*.*", SearchOption.AllDirectories)
+                new DirectoryInfo(directory).EnumerateFiles("*.*", SearchOption.AllDirectories)
                     .Where(file =>
-                        file.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase) ||
-                        file.EndsWith(".otf", StringComparison.OrdinalIgnoreCase)))
-            .Distinct()
+                        file.Name.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase) ||
+                        file.Name.EndsWith(".otf", StringComparison.OrdinalIgnoreCase)))
+            .GroupBy(file => file.FullName)
+            .Select(group => group.First())
             .ToList();
 
         var installedFonts =
             new ConcurrentBag<InstalledFont>();
 
-        Parallel.ForEach(fontPaths, fontPath =>
+        Parallel.ForEach(fontFiles, fontFile =>
         {
-            var fontName = TryGetFullFontName(fontPath);
+            var fontPath = fontFile.FullName;
+            var fontName = _GetFullFontNameCached(fontFile);
 
             if (!string.IsNullOrEmpty(fontName))
             {
@@ -79,6 +82,39 @@ internal static class FontInfoProvider
 
         return [.. installedFonts];
     }
+
+    /// <summary>
+    /// The full names of the font files read so far, with the size and time stamp the file had. A system has hundreds
+    /// of font files; reading the name table of each one again for every PDF would cost several milliseconds.
+    /// </summary>
+    private static readonly ConcurrentDictionary<string, (long Length, DateTime LastWriteTimeUtc, string FullName)> _FullFontNames = new(StringComparer.Ordinal);
+
+
+    private static string _GetFullFontNameCached(FileInfo file)
+    {
+        long length;
+        DateTime lastWriteTimeUtc;
+        try
+        {
+            length = file.Length;
+            lastWriteTimeUtc = file.LastWriteTimeUtc;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return TryGetFullFontName(file.FullName);
+        }
+
+        if (_FullFontNames.TryGetValue(file.FullName, out var cached)
+            && cached.Length == length && cached.LastWriteTimeUtc == lastWriteTimeUtc)
+        {
+            return cached.FullName;
+        }
+
+        var fullName = TryGetFullFontName(file.FullName);
+        _FullFontNames[file.FullName] = (length, lastWriteTimeUtc, fullName);
+        return fullName;
+    } // !_GetFullFontNameCached()
+
 
     internal static IEnumerable<string> GetDefaultFontDirectories()
     {

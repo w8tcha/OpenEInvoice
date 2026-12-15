@@ -37,10 +37,7 @@ internal class InvoiceDescriptorFbrDiReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.TrimStart().StartsWith("{", StringComparison.Ordinal) && data.Contains("\"sellerNTNCNIC\"") && data.Contains("\"items\"");
     } // !IsReadableByThisReaderVersion()
 
@@ -56,7 +53,7 @@ internal class InvoiceDescriptorFbrDiReader : IInvoiceDescriptorReader
 
         static string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -83,7 +80,7 @@ internal class InvoiceDescriptorFbrDiReader : IInvoiceDescriptorReader
 
         var no = 0;
         decimal lineTotal = 0m, taxTotal = 0m, withheldTotal = 0m;
-        foreach (XmlNode row in root.SelectNodes("items/item"))
+        foreach (XmlNode row in root.SelectAll("items/item"))
         {
             no++;
             var quantity = number(row, "quantity");
@@ -167,7 +164,7 @@ internal class InvoiceDescriptorFbrDiReader : IInvoiceDescriptorReader
             taxTotal += number(row, "salesTaxApplicable");
         }
 
-        var rows = root.SelectNodes("items/item").Cast<XmlNode>().Zip(desc.GetTradeLineItems(), (row, line) => (row, line)).ToList();
+        var rows = root.SelectAll("items/item").Cast<XmlNode>().Zip(desc.GetTradeLineItems(), (row, line) => (row, line)).ToList();
         foreach (var group in rows.GroupBy(p => (p.line.TaxCategoryCode ?? TaxCategoryCodes.S, p.line.TaxPercent)))
         {
             desc.AddApplicableTradeTax(group.Sum(p => p.line.LineTotalAmount ?? 0m), group.Key.TaxPercent, group.Sum(p => number(p.row, "salesTaxApplicable")), TaxTypes.VAT, group.Key.Item1);

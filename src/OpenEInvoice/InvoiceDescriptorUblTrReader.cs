@@ -36,10 +36,7 @@ internal class InvoiceDescriptorUblTrReader : IInvoiceDescriptorReader
 
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.Contains(":Invoice-2") && _Customization.IsMatch(data);
     } // !IsReadableByThisReaderVersion()
 
@@ -65,7 +62,7 @@ internal class InvoiceDescriptorUblTrReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -80,19 +77,19 @@ internal class InvoiceDescriptorUblTrReader : IInvoiceDescriptorReader
             desc.TaxExchangeRate = rate;
         }
 
-        _ReadParty(root.SelectSingleNode("cac:AccountingSupplierParty/cac:Party", ns), desc.Seller, desc.SellerTaxRegistration, ns, text);
-        _ReadParty(root.SelectSingleNode("cac:AccountingCustomerParty/cac:Party", ns), desc.Buyer, desc.BuyerTaxRegistration, ns, text);
+        _ReadParty(root.SelectSingle("cac:AccountingSupplierParty/cac:Party", ns), desc.Seller, desc.SellerTaxRegistration, ns, text);
+        _ReadParty(root.SelectSingle("cac:AccountingCustomerParty/cac:Party", ns), desc.Buyer, desc.BuyerTaxRegistration, ns, text);
 
         // the VAT of the lines (lines without their own VAT have the only VAT rate of the invoice) and the withholdings
         var vatXPath = $"cac:TaxTotal/cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode='{InvoiceDescriptorUblTrWriter.VatTypeCode}']";
-        var documentVat = root.SelectNodes(vatXPath, ns);
+        var documentVat = root.SelectAll(vatXPath, ns);
         var items = desc.GetTradeLineItems();
-        var lineNodes = root.SelectNodes("cac:InvoiceLine", ns);
+        var lineNodes = root.SelectAll("cac:InvoiceLine", ns);
         for (var i = 0; (i < lineNodes.Count) && (i < items.Count); i++)
         {
             var node = lineNodes[i];
             var item = items[i];
-            var vat = node.SelectSingleNode(vatXPath, ns) ?? (documentVat.Count == 1 ? documentVat[0] : null);
+            var vat = node.SelectSingle(vatXPath, ns) ?? (documentVat.Count == 1 ? documentVat[0] : null);
             var exempt = _IsExempt(vat, number, text);
             item.TaxType = TaxTypes.VAT;
             item.TaxPercent = exempt ? 0m : number(vat, "cbc:Percent");
@@ -101,7 +98,7 @@ internal class InvoiceDescriptorUblTrReader : IInvoiceDescriptorReader
             item.AdditionalTaxes.Clear();
             // UBL-TR gives the rate of an allowance or charge as a factor (0.05 for 5 %)
             var allowanceCharges = item.SpecifiedTradeAllowanceCharges.ToList();
-            var allowanceChargeNodes = node.SelectNodes("cac:AllowanceCharge", ns);
+            var allowanceChargeNodes = node.SelectAll("cac:AllowanceCharge", ns);
             for (var j = 0; (j < allowanceChargeNodes.Count) && (j < allowanceCharges.Count); j++)
             {
                 if (text(allowanceChargeNodes[j], "cbc:MultiplierFactorNumeric") != null)
@@ -109,7 +106,7 @@ internal class InvoiceDescriptorUblTrReader : IInvoiceDescriptorReader
                     allowanceCharges[j].ChargePercentage = number(allowanceChargeNodes[j], "cbc:MultiplierFactorNumeric") * 100m;
                 }
             }
-            foreach (XmlNode subtotal in node.SelectNodes("cac:WithholdingTaxTotal/cac:TaxSubtotal", ns))
+            foreach (XmlNode subtotal in node.SelectAll("cac:WithholdingTaxTotal/cac:TaxSubtotal", ns))
             {
                 item.AdditionalTaxes.Add(new TradeLineItemTax
                 {
@@ -124,7 +121,7 @@ internal class InvoiceDescriptorUblTrReader : IInvoiceDescriptorReader
         }
 
         // a withholding given only for the invoice: on the standard rated lines if it is a single withholding that matches their VAT
-        var documentWithholdings = root.SelectNodes("cac:WithholdingTaxTotal/cac:TaxSubtotal", ns);
+        var documentWithholdings = root.SelectAll("cac:WithholdingTaxTotal/cac:TaxSubtotal", ns);
         var standard = items.Where(l => l.TaxCategoryCode == TaxCategoryCodes.S).ToList();
         if ((documentWithholdings.Count == 1) && (standard.Count > 0) && items.All(l => l.AdditionalTaxes.Count == 0))
         {
@@ -203,7 +200,7 @@ internal class InvoiceDescriptorUblTrReader : IInvoiceDescriptorReader
         var person = string.Join(" ", new[] { text(node, "cac:Person/cbc:FirstName"), text(node, "cac:Person/cbc:FamilyName") }.Where(n => n != null));
         party.Name = name ?? (person.Length > 0 ? person : party.Name);
         party.TaxOffice = text(node, "cac:PartyTaxScheme/cac:TaxScheme/cbc:Name");
-        var address = node.SelectSingleNode("cac:PostalAddress", ns);
+        var address = node.SelectSingle("cac:PostalAddress", ns);
         party.BuildingNumber = text(address, "cbc:BuildingNumber");
         party.AddressLine3 = text(address, "cbc:CitySubdivisionName") ?? party.AddressLine3;
         if (party.Country == null && (text(address, "cac:Country/cbc:Name") is { } country) && Regex.IsMatch(country, "^(T[üu]rkiye|Turkey)$", RegexOptions.IgnoreCase, System.TimeSpan.FromSeconds(1)))

@@ -34,10 +34,7 @@ internal class InvoiceDescriptorNfeReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return data.Contains("\"" + InvoiceDescriptorNfeWriter.Namespace + "\"") && (data.Contains("<infNFe") || data.Contains(":infNFe"));
     } // !IsReadableByThisReaderVersion()
 
@@ -53,16 +50,16 @@ internal class InvoiceDescriptorNfeReader : IInvoiceDescriptorReader
         doc.Load(stream);
         var ns = new XmlNamespaceManager(doc.NameTable);
         ns.AddNamespace("n", InvoiceDescriptorNfeWriter.Namespace);
-        var inf = doc.SelectSingleNode("//n:NFe/n:infNFe", ns) ?? throw new UnsupportedException("The document contains no NF-e (infNFe).");
+        var inf = doc.SelectSingle("//n:NFe/n:infNFe", ns) ?? throw new UnsupportedException("The document contains no NF-e (infNFe).");
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
         decimal? number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
 
-        var ide = inf.SelectSingleNode("n:ide", ns);
+        var ide = inf.SelectSingle("n:ide", ns);
         var series = text(ide, "n:serie") ?? "0";
         var issued = text(ide, "n:dhEmi") ?? text(ide, "n:dEmi") ?? string.Empty;
         DateTime? date = DateTime.TryParseExact(issued.Length >= 10 ? issued.Substring(0, 10) : issued, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : null;
@@ -74,12 +71,12 @@ internal class InvoiceDescriptorNfeReader : IInvoiceDescriptorReader
             desc.InvoiceIssueTime = issued.Substring(11, 8);
         }
         desc.TestEnvironment = text(ide, "n:tpAmb") == "2";
-        foreach (XmlNode reference in ide.SelectNodes("n:NFref/n:refNFe", ns))
+        foreach (XmlNode reference in ide.SelectAll("n:NFref/n:refNFe", ns))
         {
             desc.AddInvoiceReferencedDocument(reference.InnerText.Trim());
         }
 
-        var emit = inf.SelectSingleNode("n:emit", ns);
+        var emit = inf.SelectSingle("n:emit", ns);
         desc.Seller = _ReadParty(emit, "n:enderEmit", text);
         desc.Seller.Country = CountryCodes.BR;
         var sellerID = text(emit, "n:CNPJ") ?? text(emit, "n:CPF");
@@ -93,7 +90,7 @@ internal class InvoiceDescriptorNfeReader : IInvoiceDescriptorReader
         }
         desc.SellerTaxRegime = text(emit, "n:CRT");
 
-        var dest = inf.SelectSingleNode("n:dest", ns);
+        var dest = inf.SelectSingle("n:dest", ns);
         desc.Buyer = _ReadParty(dest, "n:enderDest", text);
         var buyerID = text(dest, "n:CNPJ") ?? text(dest, "n:CPF");
         if (buyerID != null)
@@ -119,13 +116,13 @@ internal class InvoiceDescriptorNfeReader : IInvoiceDescriptorReader
 
         // items
         decimal lineTotal = 0m;
-        foreach (XmlNode det in inf.SelectNodes("n:det", ns))
+        foreach (XmlNode det in inf.SelectAll("n:det", ns))
         {
-            var prod = det.SelectSingleNode("n:prod", ns);
+            var prod = det.SelectSingle("n:prod", ns);
             var gross = number(prod, "n:vProd") ?? 0m;
             var discount = number(prod, "n:vDesc") ?? 0m;
             var other = (number(prod, "n:vOutro") ?? 0m) + (number(prod, "n:vFrete") ?? 0m) + (number(prod, "n:vSeg") ?? 0m);
-            var icms = det.SelectSingleNode("n:imposto/n:ICMS/*", ns);
+            var icms = det.SelectSingle("n:imposto/n:ICMS/*", ns);
             var situation = text(icms, "n:CST") ?? text(icms, "n:CSOSN");
             var category = _Category(icms?.LocalName, situation);
             var gtin = text(prod, "n:cEAN");
@@ -156,7 +153,7 @@ internal class InvoiceDescriptorNfeReader : IInvoiceDescriptorReader
             }
             foreach (var (name, xpath, percent, amount) in new[] { ("PIS", "n:imposto/n:PIS/*", "n:pPIS", "n:vPIS"), ("COFINS", "n:imposto/n:COFINS/*", "n:pCOFINS", "n:vCOFINS"), ("IPI", "n:imposto/n:IPI/n:IPITrib", "n:pIPI", "n:vIPI") })
             {
-                var node = det.SelectSingleNode(xpath, ns);
+                var node = det.SelectSingle(xpath, ns);
                 if ((number(node, percent) is { } rate) && ((rate != 0m) || ((number(node, amount) ?? 0m) != 0m)))
                 {
                     line.AdditionalTaxes.Add(new TradeLineItemTax
@@ -173,8 +170,8 @@ internal class InvoiceDescriptorNfeReader : IInvoiceDescriptorReader
         }
 
         // ICMS breakdown
-        foreach (var group in inf.SelectNodes("n:det", ns).Cast<XmlNode>()
-            .Select(det => (Icms: det.SelectSingleNode("n:imposto/n:ICMS/*", ns), Prod: det.SelectSingleNode("n:prod", ns)))
+        foreach (var group in inf.SelectAll("n:det", ns).Cast<XmlNode>()
+            .Select(det => (Icms: det.SelectSingle("n:imposto/n:ICMS/*", ns), Prod: det.SelectSingle("n:prod", ns)))
             .GroupBy(x => (Category: _Category(x.Icms?.LocalName, text(x.Icms, "n:CST") ?? text(x.Icms, "n:CSOSN")), Percent: number(x.Icms, "n:pICMS") ?? 0m)))
         {
             var basis = group.Sum(x => (number(x.Prod, "n:vProd") ?? 0m) - (number(x.Prod, "n:vDesc") ?? 0m) + (number(x.Prod, "n:vOutro") ?? 0m) + (number(x.Prod, "n:vFrete") ?? 0m) + (number(x.Prod, "n:vSeg") ?? 0m));
@@ -196,7 +193,7 @@ internal class InvoiceDescriptorNfeReader : IInvoiceDescriptorReader
         {
             desc.SetPaymentMeans(means.Value);
         }
-        foreach (XmlNode dup in inf.SelectNodes("n:cobr/n:dup", ns))
+        foreach (XmlNode dup in inf.SelectAll("n:cobr/n:dup", ns))
         {
             if (DateTime.TryParseExact(text(dup, "n:dVenc"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var due))
             {
@@ -209,7 +206,7 @@ internal class InvoiceDescriptorNfeReader : IInvoiceDescriptorReader
         }
 
         // totals: ICMS, PIS and COFINS are included in the prices; IPI is added
-        var totals = inf.SelectSingleNode("n:total/n:ICMSTot", ns);
+        var totals = inf.SelectSingle("n:total/n:ICMSTot", ns);
         var vNF = number(totals, "n:vNF") ?? lineTotal;
         desc.SetTotals(lineTotalAmount: lineTotal,
             taxBasisAmount: lineTotal,
@@ -240,7 +237,7 @@ internal class InvoiceDescriptorNfeReader : IInvoiceDescriptorReader
 
     private static Party _ReadParty(XmlNode node, string addressPath, Func<XmlNode, string, string> text)
     {
-        var address = node?.SelectSingleNode(addressPath, _NfeNamespaces(node.OwnerDocument));
+        var address = node?.SelectSingle(addressPath, _NfeNamespaces(node.OwnerDocument));
         var number = text(address, "n:nro");
         var street = text(address, "n:xLgr");
         var foreign = text(address, "n:UF") == "EX";

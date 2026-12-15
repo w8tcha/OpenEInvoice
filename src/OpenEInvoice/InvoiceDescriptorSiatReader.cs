@@ -34,10 +34,7 @@ internal class InvoiceDescriptorSiatReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return Regex.IsMatch(data, "<factura(Electronica|Computarizada)CompraVenta\\b", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
 
@@ -51,12 +48,12 @@ internal class InvoiceDescriptorSiatReader : IInvoiceDescriptorReader
 
         var doc = new XmlDocument { XmlResolver = null };
         doc.Load(stream);
-        var header = doc.SelectSingleNode("/*[local-name()='facturaElectronicaCompraVenta' or local-name()='facturaComputarizadaCompraVenta']/cabecera")
+        var header = doc.SelectSingle("/*[local-name()='facturaElectronicaCompraVenta' or local-name()='facturaComputarizadaCompraVenta']/cabecera")
             ?? throw new IllegalStreamException("The document is no SIAT factura compra-venta");
 
         static string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -114,10 +111,10 @@ internal class InvoiceDescriptorSiatReader : IInvoiceDescriptorReader
             desc.PaymentMeans.FinancialCard = new FinancialCard { Id = card };
         }
 
-        var activities = doc.SelectNodes("/*/detalle/actividadEconomica").Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(a => a.Length > 0).Distinct().ToList();
+        var activities = doc.SelectAll("/*/detalle/actividadEconomica").Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(a => a.Length > 0).Distinct().ToList();
         desc.SellerActivityCode = activities.Count > 0 ? string.Join(", ", activities) : null;
 
-        foreach (XmlNode row in doc.SelectNodes("/*/detalle"))
+        foreach (XmlNode row in doc.SelectAll("/*/detalle"))
         {
             var quantity = number(row, "cantidad") ?? 0m;
             var price = number(row, "precioUnitario") ?? 0m;

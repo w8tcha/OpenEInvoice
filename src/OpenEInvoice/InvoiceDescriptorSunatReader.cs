@@ -41,10 +41,7 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
 
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return _Root.IsMatch(data) && _Customization.IsMatch(data) && Regex.IsMatch(data, @"UBLVersionID>\s*2\.1\s*<", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
 
@@ -66,7 +63,7 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -84,7 +81,7 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
             _ => InvoiceType.Invoice
         };
         desc.InvoiceIssueTime = text(root, "cbc:IssueTime");
-        desc.BusinessProcess = root.SelectSingleNode("cbc:InvoiceTypeCode/@listID", ns)?.Value?.Trim();
+        desc.BusinessProcess = root.SelectSingle("cbc:InvoiceTypeCode/@listID", ns)?.Value?.Trim();
         if (rootName != "Invoice")
         {
             desc.CreditNoteReasonCode = text(root, "cac:DiscrepancyResponse/cbc:ResponseCode");
@@ -92,7 +89,7 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
             {
                 desc.AddNote(reason);
             }
-            foreach (XmlNode reference in root.SelectNodes("cac:BillingReference/cac:InvoiceDocumentReference", ns))
+            foreach (XmlNode reference in root.SelectAll("cac:BillingReference/cac:InvoiceDocumentReference", ns))
             {
                 if (text(reference, "cbc:ID") is { } id)
                 {
@@ -100,7 +97,7 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
                 }
             }
         }
-        foreach (XmlNode note in root.SelectNodes("cbc:Note", ns))
+        foreach (XmlNode note in root.SelectAll("cbc:Note", ns))
         {
             if (!string.IsNullOrWhiteSpace(note.InnerText))
             {
@@ -113,14 +110,14 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
             desc.SetDespatchAdviceReferencedDocument(despatch);
         }
 
-        var supplier = root.SelectSingleNode("cac:AccountingSupplierParty/cac:Party", ns);
+        var supplier = root.SelectSingle("cac:AccountingSupplierParty/cac:Party", ns);
         desc.Seller = _ReadParty(supplier, desc.SellerTaxRegistration, ns, text);
         desc.SellerContact = _ReadContact(supplier, text);
-        var customer = root.SelectSingleNode("cac:AccountingCustomerParty/cac:Party", ns);
+        var customer = root.SelectSingle("cac:AccountingCustomerParty/cac:Party", ns);
         desc.Buyer = _ReadParty(customer, desc.BuyerTaxRegistration, ns, text);
         desc.BuyerContact = _ReadContact(customer, text);
 
-        foreach (XmlNode terms in root.SelectNodes("cac:PaymentTerms[cbc:ID='FormaPago']", ns))
+        foreach (XmlNode terms in root.SelectAll("cac:PaymentTerms[cbc:ID='FormaPago']", ns))
         {
             var id = text(terms, "cbc:PaymentMeansID") ?? string.Empty;
             if (id.StartsWith("Cuota", StringComparison.OrdinalIgnoreCase))
@@ -131,10 +128,10 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
             }
         }
 
-        var lineNodes = root.SelectNodes($"cac:{rootName}Line", ns).Cast<XmlNode>().ToList();
-        var igvRate = lineNodes.Select(n => n.SelectSingleNode("cac:TaxTotal/cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:ID='1000']", ns))
+        var lineNodes = root.SelectAll($"cac:{rootName}Line", ns).Cast<XmlNode>().ToList();
+        var igvRate = lineNodes.Select(n => n.SelectSingle("cac:TaxTotal/cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:ID='1000']", ns))
             .Where(n => n != null).Select(n => number(n, "cac:TaxCategory/cbc:Percent")).FirstOrDefault();
-        foreach (XmlNode node in root.SelectNodes("cac:AllowanceCharge", ns))
+        foreach (XmlNode node in root.SelectAll("cac:AllowanceCharge", ns))
         {
             var code = text(node, "cbc:AllowanceChargeReasonCode");
             var factor = optional(node, "cbc:MultiplierFactorNumeric");
@@ -151,8 +148,8 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
         var quantityName = rootName switch { "CreditNote" => "cbc:CreditedQuantity", "DebitNote" => "cbc:DebitedQuantity", _ => "cbc:InvoicedQuantity" };
         foreach (var row in lineNodes)
         {
-            var quantity = row.SelectSingleNode(quantityName, ns);
-            var tax = row.SelectNodes("cac:TaxTotal/cac:TaxSubtotal", ns).Cast<XmlNode>()
+            var quantity = row.SelectSingle(quantityName, ns);
+            var tax = row.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).Cast<XmlNode>()
                 .FirstOrDefault(s => text(s, "cac:TaxCategory/cac:TaxScheme/cbc:ID") is "1000" or "9995" or "9996" or "9997" or "9998");
             var category = text(tax, "cac:TaxCategory/cac:TaxScheme/cbc:ID") switch
             {
@@ -177,7 +174,7 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
             {
                 line.AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.TST, null, unspsc);
             }
-            foreach (XmlNode node in row.SelectNodes("cac:AllowanceCharge", ns))
+            foreach (XmlNode node in row.SelectAll("cac:AllowanceCharge", ns))
             {
                 var code = text(node, "cbc:AllowanceChargeReasonCode");
                 var factor = optional(node, "cbc:MultiplierFactorNumeric");
@@ -192,7 +189,7 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode subtotal in root.SelectNodes("cac:TaxTotal/cac:TaxSubtotal", ns))
+        foreach (XmlNode subtotal in root.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns))
         {
             var (category, percent) = text(subtotal, "cac:TaxCategory/cac:TaxScheme/cbc:ID") switch
             {
@@ -208,7 +205,7 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
             }
         }
 
-        var totals = root.SelectSingleNode(rootName == "DebitNote" ? "cac:RequestedMonetaryTotal" : "cac:LegalMonetaryTotal", ns);
+        var totals = root.SelectSingle(rootName == "DebitNote" ? "cac:RequestedMonetaryTotal" : "cac:LegalMonetaryTotal", ns);
         var allowances = desc.GetTradeAllowances().Sum(a => a.ActualAmount);
         var charges = desc.GetTradeCharges().Sum(c => c.ActualAmount);
         desc.SetTotals(lineTotalAmount: desc.GetTradeLineItems().Sum(l => l.LineTotalAmount ?? 0m),
@@ -231,7 +228,7 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
             return party;
         }
         registrations.Clear();
-        var id = node.SelectSingleNode("cac:PartyIdentification/cbc:ID", ns);
+        var id = node.SelectSingle("cac:PartyIdentification/cbc:ID", ns);
         var scheme = id?.Attributes?["schemeID"]?.Value?.Trim();
         if (scheme == "6")
         {
@@ -247,7 +244,7 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
             party.SpecifiedLegalOrganization.TradingBusinessName = tradingName;
         }
         party.Name = text(node, "cac:PartyLegalEntity/cbc:RegistrationName");
-        var address = node.SelectSingleNode("cac:PartyLegalEntity/cac:RegistrationAddress", ns);
+        var address = node.SelectSingle("cac:PartyLegalEntity/cac:RegistrationAddress", ns);
         party.CityCode = text(address, "cbc:ID");
         party.BranchID = text(address, "cbc:AddressTypeCode");
         party.Street2 = text(address, "cbc:CitySubdivisionName");

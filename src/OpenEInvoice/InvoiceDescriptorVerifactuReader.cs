@@ -34,10 +34,7 @@ internal class InvoiceDescriptorVerifactuReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return (data.IndexOf(InvoiceDescriptorVerifactuWriter.InfoNs, StringComparison.Ordinal) >= 0)
             && Regex.IsMatch(data, "<(\\w+:)?RegistroAlta\\b", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
@@ -54,11 +51,11 @@ internal class InvoiceDescriptorVerifactuReader : IInvoiceDescriptorReader
         doc.Load(stream);
         var ns = new XmlNamespaceManager(doc.NameTable);
         ns.AddNamespace("sf", InvoiceDescriptorVerifactuWriter.InfoNs);
-        var record = doc.SelectSingleNode("//sf:RegistroAlta", ns) ?? throw new IllegalStreamException("The document holds no VERI*FACTU billing record of issue");
+        var record = doc.SelectSingle("//sf:RegistroAlta", ns) ?? throw new IllegalStreamException("The document holds no VERI*FACTU billing record of issue");
 
         string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath, ns)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath, ns)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -79,7 +76,7 @@ internal class InvoiceDescriptorVerifactuReader : IInvoiceDescriptorReader
         {
             desc.AddNote(description);
         }
-        foreach (XmlNode corrected in record.SelectNodes("sf:FacturasRectificadas/sf:IDFacturaRectificada", ns))
+        foreach (XmlNode corrected in record.SelectAll("sf:FacturasRectificadas/sf:IDFacturaRectificada", ns))
         {
             desc.AddInvoiceReferencedDocument(text(corrected, "sf:NumSerieFactura"), date(text(corrected, "sf:FechaExpedicionFactura")));
         }
@@ -90,7 +87,7 @@ internal class InvoiceDescriptorVerifactuReader : IInvoiceDescriptorReader
             desc.AddSellerTaxRegistration(sellerNif, TaxRegistrationSchemeID.FC);
         }
 
-        var recipient = record.SelectSingleNode("sf:Destinatarios/sf:IDDestinatario", ns);
+        var recipient = record.SelectSingle("sf:Destinatarios/sf:IDDestinatario", ns);
         if (recipient != null)
         {
             desc.Buyer = new Party { Name = text(recipient, "sf:NombreRazon") };
@@ -114,7 +111,7 @@ internal class InvoiceDescriptorVerifactuReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode detail in record.SelectNodes("sf:Desglose/sf:DetalleDesglose", ns))
+        foreach (XmlNode detail in record.SelectAll("sf:Desglose/sf:DetalleDesglose", ns))
         {
             var qualification = text(detail, "sf:CalificacionOperacion");
             var exemption = text(detail, "sf:OperacionExenta");

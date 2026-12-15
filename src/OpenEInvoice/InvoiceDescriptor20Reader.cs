@@ -76,7 +76,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             InvoiceDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//rsm:ExchangedDocument/ram:IssueDateTime/udt:DateTimeString", nsmgr)
         };
 
-        foreach (XmlNode node in doc.SelectNodes("//rsm:ExchangedDocument/ram:IncludedNote", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//rsm:ExchangedDocument/ram:IncludedNote", nsmgr))
         {
             var content = XmlUtils.NodeAsString(node, ".//ram:Content", nsmgr);
             var subjectCodeAsString = XmlUtils.NodeAsString(node, ".//ram:SubjectCode", nsmgr);
@@ -90,7 +90,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
         retval.Seller = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty", nsmgr);
         retval.SellerElectronicAddress = _nodeAsElectronicAddress(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:URIUniversalCommunication/ram:URIID", nsmgr);
-        foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
         {
             var id = XmlUtils.NodeAsString(node, ".//ram:ID", nsmgr);
             var schemeID = XmlUtils.NodeAsString(node, ".//ram:ID/@schemeID", nsmgr);
@@ -98,7 +98,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             retval.AddSellerTaxRegistration(id, schemeID.StringToEnum<TaxRegistrationSchemeID>());
         }
 
-        if (doc.SelectSingleNode("//ram:SellerTradeParty/ram:DefinedTradeContact", nsmgr) != null)
+        if (doc.SelectSingle("//ram:SellerTradeParty/ram:DefinedTradeContact", nsmgr) != null)
         {
             retval.SellerContact = new Contact()
             {
@@ -112,7 +112,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
         retval.Buyer = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty", nsmgr);
         retval.BuyerElectronicAddress = _nodeAsElectronicAddress(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:URIUniversalCommunication/ram:URIID", nsmgr);
-        foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
         {
             var id = XmlUtils.NodeAsString(node, ".//ram:ID", nsmgr);
             var schemeID = XmlUtils.NodeAsString(node, ".//ram:ID/@schemeID", nsmgr);
@@ -120,7 +120,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             retval.AddBuyerTaxRegistration(id, schemeID.StringToEnum<TaxRegistrationSchemeID>());
         }
 
-        if (doc.SelectSingleNode("//ram:BuyerTradeParty/ram:DefinedTradeContact", nsmgr) != null)
+        if (doc.SelectSingle("//ram:BuyerTradeParty/ram:DefinedTradeContact", nsmgr) != null)
         {
             retval.BuyerContact = new Contact()
             {
@@ -135,7 +135,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         // SellerTaxRepresentativeTradeParty SELLER TAX REPRESENTATIVE, BG-11
         retval.SellerTaxRepresentative = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty", nsmgr);
 
-        foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
         {
             var id = XmlUtils.NodeAsString(node, ".//ram:ID", nsmgr);
             var schemeID = XmlUtils.NodeAsString(node, ".//ram:ID/@schemeID", nsmgr);
@@ -144,7 +144,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         }
 
         //Get all referenced and embedded documents (BG-24)
-        var referencedDocNodes = doc.SelectNodes(".//ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);
+        var referencedDocNodes = doc.SelectAll(".//ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);
         foreach (XmlNode referenceNode in referencedDocNodes)
         {
             retval.AdditionalReferencedDocuments.Add(_getAdditionalReferencedDocument(referenceNode, nsmgr));
@@ -162,7 +162,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         retval.ShipFrom = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ShipFromTradeParty", nsmgr);
         retval.ActualDeliveryDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime/udt:DateTimeString", nsmgr);
 
-        var receivingAdviceReferencedDocumentNode = doc.DocumentElement.SelectSingleNode("//ram:ApplicableHeaderTradeDelivery/ram:ReceivingAdviceReferencedDocument", nsmgr);
+        var receivingAdviceReferencedDocumentNode = doc.DocumentElement.SelectSingle("//ram:ApplicableHeaderTradeDelivery/ram:ReceivingAdviceReferencedDocument", nsmgr);
         if (receivingAdviceReferencedDocumentNode != null)
         {
             retval.ReceivingAdviceReferencedDocument = new ReceivingAdviceReferencedDocument()
@@ -172,7 +172,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             };
         }
 
-        var deliveryNoteReferencedDocumentNode = doc.DocumentElement.SelectSingleNode("//ram:ApplicableHeaderTradeDelivery/ram:DeliveryNoteReferencedDocument", nsmgr);
+        var deliveryNoteReferencedDocumentNode = doc.DocumentElement.SelectSingle("//ram:ApplicableHeaderTradeDelivery/ram:DeliveryNoteReferencedDocument", nsmgr);
         var deliveryNoteNo = XmlUtils.NodeAsString(deliveryNoteReferencedDocumentNode, "ram:IssuerAssignedID", nsmgr);
         var deliveryNoteDate = DataTypeReader.ReadFormattedIssueDateTime(deliveryNoteReferencedDocumentNode, "ram:FormattedIssueDateTime", nsmgr)
                                // older versions of this library wrote the date directly into FormattedIssueDateTime
@@ -189,7 +189,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
         retval.Invoicee = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:InvoiceeTradeParty", nsmgr);
         //BT-X-242-00
-        foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:InvoiceeTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//ram:ApplicableHeaderTradeSettlement/ram:InvoiceeTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
         {
             var id = XmlUtils.NodeAsString(node, ".//ram:ID", nsmgr);
             var schemeID = XmlUtils.NodeAsString(node, ".//ram:ID/@schemeID", nsmgr);
@@ -198,7 +198,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         }
 
         retval.Invoicer = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:InvoicerTradeParty", nsmgr);
-        if (doc.SelectSingleNode("//ram:InvoicerTradeParty/ram:DefinedTradeContact", nsmgr) != null)
+        if (doc.SelectSingle("//ram:InvoicerTradeParty/ram:DefinedTradeContact", nsmgr) != null)
         {
             retval.InvoicerContact = new Contact()
             {
@@ -244,15 +244,15 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         retval.BillingPeriodEnd = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//ram:ApplicableHeaderTradeSettlement/ram:BillingSpecifiedPeriod/ram:EndDateTime", nsmgr);
 
         // the financial institution (BIC) is optional, so account and institution are paired per payment means
-        foreach (XmlNode paymentMeansNode in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans", nsmgr))
+        foreach (XmlNode paymentMeansNode in doc.SelectAll("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans", nsmgr))
         {
-            var creditorFinancialAccountNode = paymentMeansNode.SelectSingleNode("ram:PayeePartyCreditorFinancialAccount", nsmgr);
+            var creditorFinancialAccountNode = paymentMeansNode.SelectSingle("ram:PayeePartyCreditorFinancialAccount", nsmgr);
             if (creditorFinancialAccountNode == null)
             {
                 continue;
             }
 
-            var creditorFinancialInstitutionNode = paymentMeansNode.SelectSingleNode("ram:PayeeSpecifiedCreditorFinancialInstitution", nsmgr);
+            var creditorFinancialInstitutionNode = paymentMeansNode.SelectSingle("ram:PayeeSpecifiedCreditorFinancialInstitution", nsmgr);
             retval.AddCreditorFinancialAccount(iban: XmlUtils.NodeAsString(creditorFinancialAccountNode, ".//ram:IBANID", nsmgr),
                 bic: XmlUtils.NodeAsString(creditorFinancialInstitutionNode, ".//ram:BICID", nsmgr),
                 id: XmlUtils.NodeAsString(creditorFinancialAccountNode, ".//ram:ProprietaryID", nsmgr),
@@ -261,11 +261,11 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
                 name: XmlUtils.NodeAsString(creditorFinancialAccountNode, ".//ram:AccountName", nsmgr));
         }
 
-        var specifiedTradeSettlementPaymentMeansNodes = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans", nsmgr);
+        var specifiedTradeSettlementPaymentMeansNodes = doc.SelectAll("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans", nsmgr);
 
         foreach (var specifiedTradeSettlementPaymentMeansNode in specifiedTradeSettlementPaymentMeansNodes.OfType<XmlNode>())
         {
-            var payerPartyDebtorFinancialAccountNode = specifiedTradeSettlementPaymentMeansNode.SelectSingleNode("ram:PayerPartyDebtorFinancialAccount", nsmgr);
+            var payerPartyDebtorFinancialAccountNode = specifiedTradeSettlementPaymentMeansNode.SelectSingle("ram:PayerPartyDebtorFinancialAccount", nsmgr);
 
             if (payerPartyDebtorFinancialAccountNode == null)
             {
@@ -283,7 +283,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             retval._AddDebitorFinancialAccount(account);
         }
 
-        foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax", nsmgr))
         {
             retval._AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr, 0).Value,
                     XmlUtils.NodeAsDecimal(node, ".//ram:RateApplicablePercent", nsmgr, 0).Value,
@@ -298,7 +298,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
                     XmlUtils.NodeAsString(node, ".//ram:DueDateTypeCode", nsmgr).StringToNullableEnum<DateTypeCodes>());
         }
 
-        foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge", nsmgr))
         {
             var chargeIndicator = XmlUtils.NodeAsBool(node, ".//ram:ChargeIndicator", nsmgr);
             if (chargeIndicator) // charge
@@ -327,7 +327,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode node in doc.SelectNodes("//ram:SpecifiedLogisticsServiceCharge", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//ram:SpecifiedLogisticsServiceCharge", nsmgr))
         {
             retval._AddLogisticsServiceCharge(XmlUtils.NodeAsDecimal(node, ".//ram:AppliedAmount", nsmgr, 0).Value,
                 XmlUtils.NodeAsString(node, ".//ram:Description", nsmgr),
@@ -336,7 +336,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
                 XmlUtils.NodeAsDecimal(node, ".//ram:AppliedTradeTax/ram:RateApplicablePercent", nsmgr, 0).Value);
         }
 
-        foreach (XmlNode node in doc.SelectNodes("//ram:SpecifiedTradePaymentTerms", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//ram:SpecifiedTradePaymentTerms", nsmgr))
         {
             var discountPercent = XmlUtils.NodeAsDecimal(node, ".//ram:ApplicableTradePaymentDiscountTerms/ram:CalculationPercent", nsmgr, null);
             var discountDueDays = _nodeAsDueDays(node, ".//ram:ApplicableTradePaymentDiscountTerms/ram:BasisPeriodMeasure", nsmgr);
@@ -383,7 +383,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         retval.DuePayableAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:DuePayableAmount", nsmgr);
 
         // in this version we should only have on invoice referenced document but nevertheless...
-        foreach (XmlNode invoiceReferencedDocumentNodes in doc.DocumentElement.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:InvoiceReferencedDocument", nsmgr))
+        foreach (XmlNode invoiceReferencedDocumentNodes in doc.DocumentElement.SelectAll("//ram:ApplicableHeaderTradeSettlement/ram:InvoiceReferencedDocument", nsmgr))
         {
             retval.AddInvoiceReferencedDocument(
                 XmlUtils.NodeAsString(invoiceReferencedDocumentNodes, "./ram:IssuerAssignedID", nsmgr),
@@ -392,7 +392,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         }
 
         // BT-19
-        foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//ram:ApplicableHeaderTradeSettlement/ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr))
         {
             retval.AddReceivableSpecifiedTradeAccountingAccount(
                 AccountID: XmlUtils.NodeAsString(node, "./ram:ID", nsmgr),
@@ -401,14 +401,14 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
 
 
-        var buyerOrderReferencedDocumentNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeAgreement/ram:BuyerOrderReferencedDocument", nsmgr);
+        var buyerOrderReferencedDocumentNode = doc.SelectSingle("//ram:ApplicableHeaderTradeAgreement/ram:BuyerOrderReferencedDocument", nsmgr);
         if (buyerOrderReferencedDocumentNode != null)
         {
             retval.OrderDate = DataTypeReader.ReadFormattedIssueDateTime(buyerOrderReferencedDocumentNode, "ram:FormattedIssueDateTime", nsmgr);
             retval.OrderNo = XmlUtils.NodeAsString(buyerOrderReferencedDocumentNode, "ram:IssuerAssignedID", nsmgr);
         }
 
-        foreach (XmlNode node in doc.SelectNodes("//ram:IncludedSupplyChainTradeLineItem", nsmgr))
+        foreach (XmlNode node in doc.SelectAll("//ram:IncludedSupplyChainTradeLineItem", nsmgr))
         {
             retval._AddTradeLineItem(_parseTradeLineItem(node, retval.Currency, nsmgr));
         }
@@ -424,7 +424,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         }
 
         //SellerOrderReferencedDocument
-        var sellerOrderReferencedDocumentNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeAgreement/ram:SellerOrderReferencedDocument", nsmgr);
+        var sellerOrderReferencedDocumentNode = doc.SelectSingle("//ram:ApplicableHeaderTradeAgreement/ram:SellerOrderReferencedDocument", nsmgr);
         if (sellerOrderReferencedDocumentNode != null)
         {
             retval.SellerOrderReferencedDocument = new SellerOrderReferencedDocument()
@@ -435,7 +435,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         }
 
         // BT-12
-        var contractReferencedDocumentNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeAgreement/ram:ContractReferencedDocument", nsmgr);
+        var contractReferencedDocumentNode = doc.SelectSingle("//ram:ApplicableHeaderTradeAgreement/ram:ContractReferencedDocument", nsmgr);
         if (contractReferencedDocumentNode != null)
         {
             retval.ContractReferencedDocument = new ContractReferencedDocument()
@@ -446,7 +446,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         }
 
         // BT-11
-        var specifiedProcuringProjectNode = doc.SelectSingleNode("//ram:ApplicableHeaderTradeAgreement/ram:SpecifiedProcuringProject", nsmgr);
+        var specifiedProcuringProjectNode = doc.SelectSingle("//ram:ApplicableHeaderTradeAgreement/ram:SpecifiedProcuringProject", nsmgr);
         if (specifiedProcuringProjectNode != null)
         {
             retval.SpecifiedProcuringProject = new SpecifiedProcuringProject()
@@ -523,9 +523,9 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
         item.AssociatedDocument.SetLineStatus(lineStatusCode, lineStatusReasonCode);
 
-        if (tradeLineItem.SelectNodes(".//ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic", nsmgr) != null)
+        if (tradeLineItem.SelectAll(".//ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic", nsmgr) != null)
         {
-            foreach (XmlNode applicableProductCharacteristic in tradeLineItem.SelectNodes(".//ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic", nsmgr))
+            foreach (XmlNode applicableProductCharacteristic in tradeLineItem.SelectAll(".//ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic", nsmgr))
             {
                 item.ApplicableProductCharacteristics.Add(new ApplicableProductCharacteristic()
                 {
@@ -535,7 +535,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode includedItem in tradeLineItem.SelectNodes(".//ram:SpecifiedTradeProduct/ram:IncludedReferencedProduct", nsmgr))
+        foreach (XmlNode includedItem in tradeLineItem.SelectAll(".//ram:SpecifiedTradeProduct/ram:IncludedReferencedProduct", nsmgr))
         {
             QuantityCodes? unitCode = null;
             var unitCodeAsString = XmlUtils.NodeAsString(includedItem, ".//ram:UnitQuantity/@unitCode", nsmgr, null);
@@ -558,9 +558,9 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             });
         }
 
-        if (tradeLineItem.SelectSingleNode(".//ram:AssociatedDocumentLineDocument", nsmgr) != null)
+        if (tradeLineItem.SelectSingle(".//ram:AssociatedDocumentLineDocument", nsmgr) != null)
         {
-            var noteNodes = tradeLineItem.SelectNodes(".//ram:AssociatedDocumentLineDocument/ram:IncludedNote", nsmgr);
+            var noteNodes = tradeLineItem.SelectAll(".//ram:AssociatedDocumentLineDocument/ram:IncludedNote", nsmgr);
             foreach (XmlNode noteNode in noteNodes)
             {
                 item.AssociatedDocument.Notes.Add(new Note(
@@ -572,7 +572,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
         }
 
-        var appliedTradeAllowanceChargeNodes = tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge", nsmgr);
+        var appliedTradeAllowanceChargeNodes = tradeLineItem.SelectAll(".//ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge", nsmgr);
         foreach (XmlNode appliedTradeAllowanceChargeNode in appliedTradeAllowanceChargeNodes)
         {
             var chargeIndicator = XmlUtils.NodeAsBool(appliedTradeAllowanceChargeNode, "./ram:ChargeIndicator/udt:Indicator", nsmgr);
@@ -607,7 +607,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             item.UnitCode = XmlUtils.NodeAsString(tradeLineItem, ".//ram:BilledQuantity/@unitCode", nsmgr).StringToNullableEnum<QuantityCodes>();
         }
 
-        var buyerOrderReferencedDocumentNode = tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeAgreement/ram:BuyerOrderReferencedDocument", nsmgr);
+        var buyerOrderReferencedDocumentNode = tradeLineItem.SelectSingle(".//ram:SpecifiedLineTradeAgreement/ram:BuyerOrderReferencedDocument", nsmgr);
         if (buyerOrderReferencedDocumentNode != null)
         {
             item.BuyerOrderReferencedDocument = new BuyerOrderReferencedDocument()
@@ -618,7 +618,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             };
         }
 
-        var deliveryNoteReferencedDocumentNode = tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeDelivery/ram:DeliveryNoteReferencedDocument", nsmgr);
+        var deliveryNoteReferencedDocumentNode = tradeLineItem.SelectSingle(".//ram:SpecifiedLineTradeDelivery/ram:DeliveryNoteReferencedDocument", nsmgr);
         if (deliveryNoteReferencedDocumentNode != null)
         {
             item.DeliveryNoteReferencedDocument = new DeliveryNoteReferencedDocument()
@@ -629,12 +629,12 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             };
         }
 
-        if (tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime", nsmgr) != null)
+        if (tradeLineItem.SelectSingle(".//ram:SpecifiedLineTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime", nsmgr) != null)
         {
             item.ActualDeliveryDate = XmlUtils.NodeAsDateTime(tradeLineItem, ".//ram:SpecifiedLineTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime/udt:DateTimeString", nsmgr);
         }
 
-        var contractReferencedDocument = tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeAgreement/ram:ContractReferencedDocument", nsmgr);
+        var contractReferencedDocument = tradeLineItem.SelectSingle(".//ram:SpecifiedLineTradeAgreement/ram:ContractReferencedDocument", nsmgr);
         if (contractReferencedDocument != null)
         {
             item.ContractReferencedDocument = new ContractReferencedDocument()
@@ -646,14 +646,14 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
         }
 
         //Get all referenced AND embedded documents
-        var referenceNodes = tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);
+        var referenceNodes = tradeLineItem.SelectAll(".//ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);
         foreach (XmlNode referenceNode in referenceNodes)
         {
             item.AdditionalReferencedDocuments.Add(_getAdditionalReferencedDocument(referenceNode, nsmgr));
         }
 
         // BT-133
-        foreach (XmlNode accountNode in tradeLineItem.SelectNodes("./ram:SpecifiedLineTradeSettlement/ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr))
+        foreach (XmlNode accountNode in tradeLineItem.SelectAll("./ram:SpecifiedLineTradeSettlement/ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr))
         {
             item.ReceivableSpecifiedTradeAccountingAccounts.Add(new ReceivableSpecifiedTradeAccountingAccount()
             {
@@ -673,7 +673,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
             return null;
         }
 
-        var node = baseNode.SelectSingleNode(xpath, nsmgr);
+        var node = baseNode.SelectSingle(xpath, nsmgr);
         if (node == null)
         {
             return null;
@@ -720,7 +720,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
     /// </summary>
     private static ElectronicAddress _nodeAsElectronicAddress(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr)
     {
-        var node = baseNode?.SelectSingleNode(xpath, nsmgr);
+        var node = baseNode?.SelectSingle(xpath, nsmgr);
         var address = node?.InnerText;
         if (string.IsNullOrWhiteSpace(address))
         {
@@ -743,7 +743,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
 
     private static Contact _nodeAsContact(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr)
     {
-        var node = baseNode?.SelectSingleNode(xpath, nsmgr);
+        var node = baseNode?.SelectSingle(xpath, nsmgr);
         if (node == null)
         {
             return null;
@@ -766,7 +766,7 @@ internal class InvoiceDescriptor20Reader : IInvoiceDescriptorReader
     /// </summary>
     private static int? _nodeAsDueDays(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr)
     {
-        var measureNode = baseNode.SelectSingleNode(xpath, nsmgr);
+        var measureNode = baseNode.SelectSingle(xpath, nsmgr);
         if (measureNode == null)
         {
             return null;

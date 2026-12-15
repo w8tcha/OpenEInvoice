@@ -45,10 +45,7 @@ internal class InvoiceDescriptorEcfReader : IInvoiceDescriptorReader
 
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return Regex.IsMatch(data, @"<ECF[\s>]", RegexOptions.None, TimeSpan.FromSeconds(1))
             && data.IndexOf("<TipoeCF>", StringComparison.Ordinal) >= 0;
     } // !IsReadableByThisReaderVersion()
@@ -63,7 +60,7 @@ internal class InvoiceDescriptorEcfReader : IInvoiceDescriptorReader
 
         var doc = new XmlDocument { XmlResolver = null };
         doc.Load(stream);
-        var ecf = doc.SelectSingleNode("//*[local-name()='ECF'][*[local-name()='Encabezado']]");
+        var ecf = doc.SelectSingle("//*[local-name()='ECF'][*[local-name()='Encabezado']]");
         if (ecf == null)
         {
             throw new IllegalStreamException("The document contains no e-CF");

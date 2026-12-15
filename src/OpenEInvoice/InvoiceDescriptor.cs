@@ -1063,6 +1063,7 @@ public class InvoiceDescriptor
     public static ZUGFeRDVersion GetVersion(Stream stream)
     {
         stream = _PrepareInputStream(stream);
+        using var probe = ReaderProbe.Begin(stream);
 
         IInvoiceDescriptorReader reader = new InvoiceDescriptor1Reader();
         if (reader.IsReadableByThisReaderVersion(stream))
@@ -1400,6 +1401,8 @@ public class InvoiceDescriptor
     public static InvoiceDescriptor Load(Stream stream)
     {
         stream = _PrepareInputStream(stream);
+        // the readers share the decoded text of the stream for the format detection
+        using var probe = ReaderProbe.Begin(stream);
 
         IInvoiceDescriptorReader reader = new InvoiceDescriptor1Reader();
         if (reader.IsReadableByThisReaderVersion(stream))

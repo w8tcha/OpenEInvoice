@@ -57,13 +57,15 @@ internal static class InvoiceDescriptorPdfLoader
             throw new InvalidDataException("Could not find PDF Element AF containing the invoice");
         }
 
-        var bytes = _ReadXmlBytes(document);
+        var bytes = _ReadXmlBytes(document, removeByteOrderMark: false);
         if (bytes == null)
         {
             return null;
         }
 
-        var ms = new MemoryStream(bytes, writable: false);
+        // the reader skips a byte order mark itself: no copy of the invoice without it
+        var bom = _HasByteOrderMark(bytes) ? 3 : 0;
+        var ms = new MemoryStream(bytes, bom, bytes.Length - bom, writable: false);
         return InvoiceDescriptor.Load(ms);
     } // !_Load()
 
@@ -78,11 +80,11 @@ internal static class InvoiceDescriptorPdfLoader
             return null;
         }
 
-        return _ReadXmlBytes(document);
+        return _ReadXmlBytes(document, removeByteOrderMark: true);
     } // !ExtractXml()
 
 
-    private static byte[] _ReadXmlBytes(PdfFile document)
+    private static byte[] _ReadXmlBytes(PdfFile document, bool removeByteOrderMark)
     {
         var stream = _GetEmbeddedXmlStream(document);
         if (stream == null)
@@ -94,10 +96,7 @@ internal static class InvoiceDescriptorPdfLoader
         var bytes = stream.DecodeStream();
 
         // remove a UTF-8 byte order mark
-        if (bytes.Length >= 3 &&
-            bytes[0] == 0xEF &&
-            bytes[1] == 0xBB &&
-            bytes[2] == 0xBF)
+        if (removeByteOrderMark && _HasByteOrderMark(bytes))
         {
             var trimmed = new byte[bytes.Length - 3];
             Buffer.BlockCopy(bytes, 3, trimmed, 0, trimmed.Length);
@@ -106,6 +105,10 @@ internal static class InvoiceDescriptorPdfLoader
 
         return bytes;
     } // !_ReadXmlBytes()
+
+
+    private static bool _HasByteOrderMark(byte[] bytes) =>
+        bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
 
 
     /// <summary>

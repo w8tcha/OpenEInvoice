@@ -17,6 +17,11 @@
  * under the License.
  */
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text;
 using System.Xml;
 using System.Xml.XPath;
 
@@ -24,6 +29,145 @@ namespace OpenEInvoice;
 
 internal static class XmlUtils
 {
+    /// <summary>
+    /// Compiled XPath expressions, by namespace bindings and expression. The readers evaluate the same few hundred
+    /// expressions for every invoice and every line item; compiling them is far more expensive than evaluating them.
+    /// Sharing is safe: XPathNavigator.Evaluate works on a clone of the compiled query, and the namespace prefixes are
+    /// resolved once, when the expression is compiled.
+    /// </summary>
+    private static readonly ConcurrentDictionary<string, NamespaceBindings> _BindingsByKey = new(StringComparer.Ordinal);
+
+    /// <summary>Bounds the cache, since namespace bindings may come from the documents read.</summary>
+    private const int _MaxBindings = 256;
+
+    /// <summary>Bounds the expressions of one set of bindings, since expressions may be built from document content.</summary>
+    private const int _MaxExpressionsPerBindings = 4096;
+
+    /// <summary>The expressions compiled without namespace manager.</summary>
+    private static readonly NamespaceBindings _NoBindings = new(string.Empty, null);
+
+    /// <summary>The bindings of each namespace manager, so that a query needs no lookup by the bindings themselves.</summary>
+    private static readonly ConditionalWeakTable<XmlNamespaceManager, NamespaceBindings> _Bindings = new();
+
+    private sealed class NamespaceBindings
+    {
+        internal readonly string Key;
+
+        /// <summary>A copy of the bindings with its own name table, so that the cache keeps no document alive.</summary>
+        internal readonly XmlNamespaceManager Context;
+
+        internal readonly ConcurrentDictionary<string, XPathExpression> Expressions = new(StringComparer.Ordinal);
+
+        internal NamespaceBindings(string key, XmlNamespaceManager context)
+        {
+            Key = key;
+            Context = context;
+        }
+
+        /// <summary>The shared bindings with the same namespaces as <paramref name="nsmgr"/>.</summary>
+        internal static NamespaceBindings For(XmlNamespaceManager nsmgr)
+        {
+            var namespaces = nsmgr.GetNamespacesInScope(XmlNamespaceScope.ExcludeXml).OrderBy(b => b.Key, StringComparer.Ordinal).ToList();
+            var sb = new StringBuilder();
+            foreach (var binding in namespaces)
+            {
+                sb.Append(binding.Key).Append('=').Append(binding.Value).Append('\n');
+            }
+
+            var key = sb.ToString();
+            if (_BindingsByKey.TryGetValue(key, out var bindings))
+            {
+                return bindings;
+            }
+
+            var context = new XmlNamespaceManager(new NameTable());
+            foreach (var binding in namespaces.Where(b => b.Key.Length > 0))
+            {
+                context.AddNamespace(binding.Key, binding.Value);
+            }
+
+            if (_BindingsByKey.Count >= _MaxBindings)
+            {
+                _BindingsByKey.Clear();
+            }
+
+            return _BindingsByKey.GetOrAdd(key, _ => new NamespaceBindings(key, context));
+        }
+    }
+
+
+    internal static XmlNode SelectSingleNode(XmlNode node, string xpath, XmlNamespaceManager nsmgr = null)
+    {
+        var navigator = node.CreateNavigator();
+        var result = navigator?.SelectSingleNode(_Compile(xpath, nsmgr));
+        return (result as IHasXmlNode)?.GetNode();
+    } // !SelectSingleNode()
+
+
+    /// <summary>
+    /// <see cref="XmlNode.SelectNodes(string, XmlNamespaceManager)"/> with a compiled expression from the cache.
+    /// A namespace manager may get more namespaces after its first use here, but must not bind a prefix again.
+    /// </summary>
+    internal static List<XmlNode> SelectNodes(XmlNode node, string xpath, XmlNamespaceManager nsmgr = null)
+    {
+        var nodes = new List<XmlNode>();
+        var navigator = node.CreateNavigator();
+        if (navigator == null)
+        {
+            return nodes;
+        }
+
+        var iterator = navigator.Select(_Compile(xpath, nsmgr));
+        while (iterator.MoveNext())
+        {
+            if (iterator.Current is IHasXmlNode hasNode)
+            {
+                nodes.Add(hasNode.GetNode());
+            }
+        }
+
+        return nodes;
+    } // !SelectNodes()
+
+
+    /// <summary><see cref="SelectSingleNode(XmlNode, string, XmlNamespaceManager)"/> as extension method.</summary>
+    internal static XmlNode SelectSingle(this XmlNode node, string xpath, XmlNamespaceManager nsmgr = null) => SelectSingleNode(node, xpath, nsmgr);
+
+
+    /// <summary><see cref="SelectNodes(XmlNode, string, XmlNamespaceManager)"/> as extension method.</summary>
+    internal static List<XmlNode> SelectAll(this XmlNode node, string xpath, XmlNamespaceManager nsmgr = null) => SelectNodes(node, xpath, nsmgr);
+
+    private static XPathExpression _Compile(string xpath, XmlNamespaceManager nsmgr)
+    {
+        var bindings = nsmgr == null ? _NoBindings : _Bindings.GetValue(nsmgr, NamespaceBindings.For);
+        if (bindings.Expressions.TryGetValue(xpath, out var expression))
+        {
+            return expression;
+        }
+
+        // throws XPathException for an invalid expression or an unknown prefix, like XmlNode.SelectNodes()
+        try
+        {
+            expression = bindings.Context == null ? XPathExpression.Compile(xpath) : XPathExpression.Compile(xpath, bindings.Context);
+        }
+        catch (XPathException) when (nsmgr != null)
+        {
+            // a reader may add a namespace to its manager after the first query: take the bindings again
+            _Bindings.Remove(nsmgr);
+            bindings = _Bindings.GetValue(nsmgr, NamespaceBindings.For);
+            expression = XPathExpression.Compile(xpath, bindings.Context);
+        }
+
+        if (bindings.Expressions.Count >= _MaxExpressionsPerBindings)
+        {
+            bindings.Expressions.Clear();
+        }
+
+        bindings.Expressions.TryAdd(xpath, expression);
+        return expression;
+    } // !_Compile()
+
+
     internal static bool NodeExists(XmlNode node, string xpath, XmlNamespaceManager nsmgr = null)
     {
         if (node == null)
@@ -32,7 +176,7 @@ internal static class XmlUtils
         }
         try
         {
-            return node.SelectSingleNode(xpath, nsmgr) != null;
+            return SelectSingleNode(node, xpath, nsmgr) != null;
         }
         catch (XPathException)
         {
@@ -76,7 +220,7 @@ internal static class XmlUtils
 
         try
         {
-            var selectedNode = node.SelectSingleNode(xpath, nsmgr);
+            var selectedNode = SelectSingleNode(node, xpath, nsmgr);
             return selectedNode == null ? defaultValue : selectedNode.InnerText;
         }
         catch (XPathException)
@@ -139,7 +283,7 @@ internal static class XmlUtils
         }
 
         var format = string.Empty;
-        var dateNode = node.SelectSingleNode(xpath, nsmgr);
+        var dateNode = SelectSingleNode(node, xpath, nsmgr);
         if (dateNode == null)
         {
             return defaultValue;

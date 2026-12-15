@@ -94,10 +94,54 @@ internal sealed class PdfFile
             throw new ArgumentNullException(nameof(stream));
         }
 
+        return Open(_ReadAll(stream), password);
+    } // !Open()
+
+
+    /// <summary>
+    /// The rest of the stream as array. For a seekable stream the array is allocated once with the right size,
+    /// instead of growing a buffer and copying it at the end.
+    /// </summary>
+    private static byte[] _ReadAll(Stream stream)
+    {
+        if (stream.CanSeek)
+        {
+            var remaining = stream.Length - stream.Position;
+            if (remaining >= 0 && remaining < int.MaxValue)
+            {
+                var data = new byte[remaining];
+                var count = 0;
+                int read;
+                while (count < data.Length && (read = stream.Read(data, count, data.Length - count)) > 0)
+                {
+                    count += read;
+                }
+
+                if (count < data.Length)
+                {
+                    Array.Resize(ref data, count);
+                    return data;
+                }
+
+                // the stream may have grown since its length was read
+                var next = stream.ReadByte();
+                if (next < 0)
+                {
+                    return data;
+                }
+
+                using var rest = new MemoryStream();
+                rest.Write(data, 0, data.Length);
+                rest.WriteByte((byte)next);
+                stream.CopyTo(rest);
+                return rest.ToArray();
+            }
+        }
+
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
-        return Open(buffer.ToArray(), password);
-    } // !Open()
+        return buffer.ToArray();
+    } // !_ReadAll()
 
 
     /// <summary>

@@ -34,10 +34,7 @@ internal class InvoiceDescriptorTeifReader : IInvoiceDescriptorReader
 {
     public override bool IsReadableByThisReaderVersion(Stream stream)
     {
-        var oldStreamPosition = stream.Position;
-        using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true);
-        var data = reader.ReadToEnd();
-        stream.Position = oldStreamPosition;
+        var data = _ReadProbeText(stream);
         return Regex.IsMatch(data, "<TEIF\\b[^>]*\\bcontrolingAgency=", RegexOptions.None, TimeSpan.FromSeconds(1));
     } // !IsReadableByThisReaderVersion()
 
@@ -51,11 +48,11 @@ internal class InvoiceDescriptorTeifReader : IInvoiceDescriptorReader
 
         var doc = new XmlDocument { XmlResolver = null };
         doc.Load(stream);
-        var body = doc.SelectSingleNode("/TEIF/InvoiceBody") ?? throw new IllegalStreamException("The document is no TEIF invoice");
+        var body = doc.SelectSingle("/TEIF/InvoiceBody") ?? throw new IllegalStreamException("The document is no TEIF invoice");
 
         static string text(XmlNode node, string xpath)
         {
-            var value = node?.SelectSingleNode(xpath)?.InnerText?.Trim();
+            var value = node?.SelectSingle(xpath)?.InnerText?.Trim();
             return string.IsNullOrEmpty(value) ? null : value;
         }
 
@@ -64,7 +61,7 @@ internal class InvoiceDescriptorTeifReader : IInvoiceDescriptorReader
         static DateTime? parse(string value) => DateTime.TryParseExact(value, ["ddMMyy", "ddMMyyyy", "ddMMyyHHmm"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : null;
         static DateTime? date(XmlNode node, string function) => parse(text(node, $"DateText[@functionCode='{function}']"));
 
-        var dtm = body.SelectSingleNode("Dtm");
+        var dtm = body.SelectSingle("Dtm");
         var desc = InvoiceDescriptor.CreateInvoice(text(body, "Bgm/DocumentIdentifier"), date(dtm, "I-31") ?? DateTime.MinValue, CurrencyCodes.TND);
         desc.Profile = Profile.Comfort;
         desc.Type = text(body, "Bgm/DocumentType/@code") == "I-12" ? InvoiceType.CreditNote : InvoiceType.Invoice;
@@ -75,7 +72,7 @@ internal class InvoiceDescriptorTeifReader : IInvoiceDescriptorReader
             desc.BillingPeriodEnd = parse(period[1]);
         }
 
-        foreach (XmlNode reference in body.SelectNodes("Bgm/DocumentReferences/DocumentReference"))
+        foreach (XmlNode reference in body.SelectAll("Bgm/DocumentReferences/DocumentReference"))
         {
             var value = text(reference, "Reference");
             var referenceDate = parse(text(reference, "ReferenceDate/DateText"));
@@ -93,7 +90,7 @@ internal class InvoiceDescriptorTeifReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode partner in body.SelectNodes("PartnerSection/PartnerDetails"))
+        foreach (XmlNode partner in body.SelectAll("PartnerSection/PartnerDetails"))
         {
             var function = partner.Attributes?["functionCode"]?.Value;
             var party = new Party
@@ -113,7 +110,7 @@ internal class InvoiceDescriptorTeifReader : IInvoiceDescriptorReader
                 party.SpecifiedLegalOrganization = new LegalOrganization { ID = new GlobalID(null, register) };
             }
             Contact contact = null;
-            foreach (XmlNode cta in partner.SelectNodes("CtaSection"))
+            foreach (XmlNode cta in partner.SelectAll("CtaSection"))
             {
                 contact ??= new Contact { Name = text(cta, "Contact/ContactName") };
                 var address = text(cta, "Communication/ComAdress");
@@ -159,8 +156,8 @@ internal class InvoiceDescriptorTeifReader : IInvoiceDescriptorReader
             }
         }
 
-        var payment = body.SelectSingleNode("PytSection");
-        var terms = string.Join(" ", payment?.SelectNodes("PytSectionDetails/Pyt/PaymentTearmsDescription").Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(t => t.Length > 0) ?? []);
+        var payment = body.SelectSingle("PytSection");
+        var terms = string.Join(" ", payment?.SelectAll("PytSectionDetails/Pyt/PaymentTearmsDescription").Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(t => t.Length > 0) ?? []);
         var due = date(dtm, "I-32");
         if ((terms.Length > 0) || due.HasValue)
         {
@@ -181,7 +178,7 @@ internal class InvoiceDescriptorTeifReader : IInvoiceDescriptorReader
                 }
             };
         }
-        foreach (XmlNode fii in payment?.SelectNodes("PytSectionDetails/PytFii[@functionCode='I-142']")?.Cast<XmlNode>() ?? [])
+        foreach (XmlNode fii in payment?.SelectAll("PytSectionDetails/PytFii[@functionCode='I-142']")?.Cast<XmlNode>() ?? [])
         {
             if (text(fii, "AccountHolder/AccountNumber") is { } account)
             {
@@ -190,12 +187,12 @@ internal class InvoiceDescriptorTeifReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode note in body.SelectNodes("Ftx/FreeTextDetail/FreeTexts"))
+        foreach (XmlNode note in body.SelectAll("Ftx/FreeTextDetail/FreeTexts"))
         {
             desc.AddNote(note.InnerText.Trim());
         }
 
-        foreach (XmlNode row in body.SelectNodes("LinSection/Lin"))
+        foreach (XmlNode row in body.SelectAll("LinSection/Lin"))
         {
             var quantity = number(row, "LinQty/Quantity") ?? 0m;
             var total = moa(row, "LinMoa/MoaDetails", "I-171") ?? moa(row, "LinMoa/MoaDetails", "I-188");
@@ -227,7 +224,7 @@ internal class InvoiceDescriptorTeifReader : IInvoiceDescriptorReader
         }
 
         var taxBasis = 0m;
-        foreach (XmlNode details in body.SelectNodes("InvoiceTax/InvoiceTaxDetails"))
+        foreach (XmlNode details in body.SelectAll("InvoiceTax/InvoiceTaxDetails"))
         {
             var code = text(details, "Tax/TaxTypeName/@code");
             var amount = moa(details, "AmountDetails", "I-178") ?? 0m;

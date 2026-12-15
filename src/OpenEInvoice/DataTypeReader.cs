@@ -30,7 +30,7 @@ internal static class DataTypeReader
     {
         try
         {
-            var selectedNode = node.SelectSingleNode(xpath, nsmgr);
+            var selectedNode = XmlUtils.SelectSingle(node, xpath, nsmgr);
             return selectedNode == null ? defaultValue : XmlUtils.NodeAsDateTime(selectedNode, "./*[local-name()='DateTimeString']", nsmgr, defaultValue);
         }
         catch

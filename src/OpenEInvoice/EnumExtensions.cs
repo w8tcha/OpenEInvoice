@@ -17,6 +17,8 @@
  * under the License.
  */
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 
@@ -32,20 +34,17 @@ internal static class EnumExtensions
             throw new InvalidOperationException("This method is not allowed for Profile enum. Please use Profile extension functions instead.");
         }
 
-        // eventually use attribute value
-        var field = value.GetType().GetField(value.ToString());
-        if (field != null)
-        {
-            // Checks whether the EnumStringValueAttribute is set
-            var attribute = field.GetCustomAttribute<EnumStringValueAttribute>();
-            if (attribute != null)
-            {
-                return attribute.Value;
-            }
-        }
-
-        return value.ToString("g");
+        // eventually use attribute value; the reflection runs once per value
+        return _EnumStrings<T>.ByValue.GetOrAdd(value, _EnumToStringUncached);
     } // !EnumToString()
+
+
+    private static string _EnumToStringUncached<T>(T value) where T : Enum
+    {
+        var field = value.GetType().GetField(value.ToString());
+        var attribute = field?.GetCustomAttribute<EnumStringValueAttribute>();
+        return attribute != null ? attribute.Value : value.ToString("g");
+    } // !_EnumToStringUncached()
 
 
     internal static string EnumToString<T>(this T? value) where T : struct, Enum
@@ -111,15 +110,9 @@ internal static class EnumExtensions
             var code = value.Trim();
 
             // find out if we have custom mapping
-            foreach (var field in typeof(T).GetFields())
+            if (_EnumCodes<T>.ByCode.TryGetValue(code, out var mapped))
             {
-                var attribute = field.GetCustomAttribute<EnumStringValueAttribute>();
-                if (attribute != null &&
-                    (attribute.Value.Equals(code, StringComparison.OrdinalIgnoreCase) ||
-                     attribute.LegacyValues.Any(v => v.Equals(code, StringComparison.OrdinalIgnoreCase))))
-                {
-                    return (T)field.GetValue(null);
-                }
+                return mapped;
             }
 
             // Otherwise the code must be a member name. Enum.TryParse would also accept numbers and comma
@@ -142,6 +135,47 @@ internal static class EnumExtensions
     /// <summary>
     /// Returns the member named <c>Unknown</c> if <typeparamref name="T"/> defines one, otherwise null.
     /// </summary>
+    /// <summary>The string of each enum value that was written, see <see cref="EnumToString{T}(T)"/>.</summary>
+    private static class _EnumStrings<T> where T : Enum
+    {
+        internal static readonly ConcurrentDictionary<T, string> ByValue = new();
+    }
+
+
+    /// <summary>
+    /// The <see cref="EnumStringValueAttribute"/> codes (value and legacy values, case-insensitive) of an enum type
+    /// and their members. If several members carry a code, the first member in declaration order wins.
+    /// </summary>
+    private static class _EnumCodes<T> where T : struct, Enum
+    {
+        internal static readonly Dictionary<string, T> ByCode = _Build();
+
+        private static Dictionary<string, T> _Build()
+        {
+            var codes = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+            foreach (var field in typeof(T).GetFields(BindingFlags.Public | BindingFlags.Static))
+            {
+                var attribute = field.GetCustomAttribute<EnumStringValueAttribute>();
+                if (attribute == null)
+                {
+                    continue;
+                }
+
+                var member = (T)field.GetValue(null);
+                foreach (var code in new[] { attribute.Value }.Concat(attribute.LegacyValues))
+                {
+                    if (code != null && !codes.ContainsKey(code))
+                    {
+                        codes.Add(code, member);
+                    }
+                }
+            }
+
+            return codes;
+        }
+    }
+
+
     private static T? _UnknownMember<T>() where T : struct, Enum
     {
         if (Enum.IsDefined(typeof(T), "Unknown"))
