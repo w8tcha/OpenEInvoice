@@ -189,6 +189,42 @@ public class EbInterfaceTests : TestBase
 
 
     [TestMethod]
+    public void TestNationalAccountNumberIsKeptNextToTheIban()
+    {
+        // ebInterface allows BankAccountNr and IBAN in the same BeneficiaryAccount
+        var desc = _CreateAustrianInvoice();
+        desc.CreditorBankAccounts[0].ID = "234573201";
+
+        var doc = _Save(desc);
+
+        Assert.AreEqual(string.Empty, string.Join(Environment.NewLine, _Validate(doc)));
+        Assert.AreEqual("234573201", _Value(doc, "//e:BeneficiaryAccount/e:BankAccountNr"));
+        Assert.AreEqual("AT611904300234573201", _Value(doc, "//e:BeneficiaryAccount/e:IBAN"));
+        var loaded = _Reload(desc);
+        Assert.AreEqual("234573201", loaded.CreditorBankAccounts[0].ID);
+        Assert.AreEqual("AT611904300234573201", loaded.CreditorBankAccounts[0].IBAN);
+    } // !TestNationalAccountNumberIsKeptNextToTheIban()
+
+
+    [TestMethod]
+    public void TestPaymentCommentOfAnInvoiceWithNothingToPayIsKept()
+    {
+        // with nothing to pay the writer uses NoPayment; its Comment must survive the round trip
+        var desc = _CreateAustrianInvoice();
+        desc.SetPaymentMeans(PaymentMeansTypeCodes.MutuallyDefined, "Abrechnung im Zuge des Rahmenvertrags.");
+        desc.TotalPrepaidAmount = 1166m;
+        desc.DuePayableAmount = 0m;
+
+        var doc = _Save(desc);
+        Assert.IsNotNull(_Value(doc, "/e:Invoice/e:PaymentMethod/e:NoPayment"));
+
+        var loaded = _Reload(desc);
+        Assert.AreEqual("Abrechnung im Zuge des Rahmenvertrags.", loaded.PaymentMeans?.Information);
+        Assert.IsNotNull(_Value(_Save(loaded), "/e:Invoice/e:PaymentMethod/e:NoPayment"));
+    } // !TestPaymentCommentOfAnInvoiceWithNothingToPayIsKept()
+
+
+    [TestMethod]
     public void TestGetVersion()
     {
         using var ms = new MemoryStream();

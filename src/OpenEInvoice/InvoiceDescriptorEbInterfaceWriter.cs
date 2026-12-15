@@ -497,10 +497,7 @@ internal class InvoiceDescriptorEbInterfaceWriter : IInvoiceDescriptorWriter
                     _Writer.WriteStartElement("BeneficiaryAccount");
                     _WriteOptional("BankName", account.BankName);
                     _WriteOptional("BIC", account.BIC);
-                    if (string.IsNullOrWhiteSpace(account.IBAN))
-                    {
-                        _Writer.WriteElementString("BankAccountNr", account.ID);
-                    }
+                    _WriteOptional("BankAccountNr", account.ID); // national account number, allowed next to the IBAN
                     _WriteOptional("IBAN", account.IBAN?.Replace(" ", string.Empty));
                     _WriteOptional("BankAccountOwner", account.Name);
                     _Writer.WriteEndElement();

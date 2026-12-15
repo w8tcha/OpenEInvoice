@@ -355,13 +355,16 @@ public class ZUGFeRDCrossVersionTests : TestBase
     [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
     public void TestVATBreakdownExemptionReasons(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
     {
-        // BR-S-10, BR-Z-10, BR-AF-10 (L) and BR-AG-10 (M) forbid BT-120/BT-121, BR-E-10 requires them
+        // BR-S-10, BR-Z-10, BR-AF-10 (L) and BR-AG-10 (M) forbid BT-120/BT-121, BR-E-10 requires them.
+        // The Factur-X 1.10 / ZUGFeRD 2.6 Extended rules have none of the four prohibitions, and the official
+        // Extended samples use the reason on category S, so the 2.3 CII writer keeps it in Extended.
+        var extendedKeepsReasons = version == ZUGFeRDVersion.Version23 && format == ZUGFeRDFormats.CII && profile == Profile.Extended;
         Dictionary<TaxCategoryCodes, bool> reasonAllowedByCategory = new()
         {
-            { TaxCategoryCodes.S, false },
-            { TaxCategoryCodes.Z, false },
-            { TaxCategoryCodes.L, false },
-            { TaxCategoryCodes.M, false },
+            { TaxCategoryCodes.S, extendedKeepsReasons },
+            { TaxCategoryCodes.Z, extendedKeepsReasons },
+            { TaxCategoryCodes.L, extendedKeepsReasons },
+            { TaxCategoryCodes.M, extendedKeepsReasons },
             { TaxCategoryCodes.E, true }
         };
 

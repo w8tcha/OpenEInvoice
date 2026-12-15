@@ -593,29 +593,39 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             _Writer.WriteStartElement("ram", "SpecifiedLineTradeSettlement", Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
 
             #region ApplicableTradeTax
-            _Writer.WriteStartElement("ram", "ApplicableTradeTax", Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung); // BG-30
-
-            // the tax type is mandatory in CII (BR-CO-04); EN 16931 only knows VAT
-            _Writer.WriteElementString("ram", "TypeCode", (tradeLineItem.TaxType ?? TaxTypes.VAT).EnumToString()); // BT-151-0
-
-            _Writer.WriteOptionalElementString("ram", "ExemptionReason", tradeLineItem.TaxExemptionReason, Profile.Extended); // BT-X-96
-
-            if (tradeLineItem.TaxCategoryCode.HasValue)
+            // in Extended, the tax of a GROUP or INFORMATION line is optional (minOccurs 0); a line read without one stays without one
+            bool isNonDetailLineWithoutTax = descriptor.Profile == Profile.Extended
+                && tradeLineItem.AssociatedDocument?.LineStatusReasonCode is LineStatusReasonCodes.GROUP or LineStatusReasonCodes.INFORMATION
+                && !tradeLineItem.TaxType.HasValue
+                && !tradeLineItem.TaxCategoryCode.HasValue
+                && !tradeLineItem.TaxExemptionReasonCode.HasValue
+                && string.IsNullOrWhiteSpace(tradeLineItem.TaxExemptionReason);
+            if (!isNonDetailLineWithoutTax)
             {
-                _Writer.WriteElementString("ram", "CategoryCode", tradeLineItem.TaxCategoryCode.EnumToString()); // BT-151
-            }
+                _Writer.WriteStartElement("ram", "ApplicableTradeTax", Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung); // BG-30
 
-            if (tradeLineItem.TaxExemptionReasonCode.HasValue)
-            {
-                _Writer.WriteOptionalElementString("ram", "ExemptionReasonCode", tradeLineItem.TaxExemptionReasonCode?.EnumToString(), Profile.Extended); // BT-X-97
-            }
+                // the tax type is mandatory in CII (BR-CO-04); EN 16931 only knows VAT
+                _Writer.WriteElementString("ram", "TypeCode", (tradeLineItem.TaxType ?? TaxTypes.VAT).EnumToString()); // BT-151-0
 
-            if (tradeLineItem.TaxCategoryCode.HasValue && (tradeLineItem.TaxCategoryCode.Value != TaxCategoryCodes.O)) // required so that the validation succeeds
-            {
-                _Writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(tradeLineItem.TaxPercent)); // BT-152
-            }
+                _Writer.WriteOptionalElementString("ram", "ExemptionReason", tradeLineItem.TaxExemptionReason, Profile.Extended); // BT-X-96
 
-            _Writer.WriteEndElement(); // !ram:ApplicableTradeTax(Basic|Comfort|Extended|XRechnung)
+                if (tradeLineItem.TaxCategoryCode.HasValue)
+                {
+                    _Writer.WriteElementString("ram", "CategoryCode", tradeLineItem.TaxCategoryCode.EnumToString()); // BT-151
+                }
+
+                if (tradeLineItem.TaxExemptionReasonCode.HasValue)
+                {
+                    _Writer.WriteOptionalElementString("ram", "ExemptionReasonCode", tradeLineItem.TaxExemptionReasonCode?.EnumToString(), Profile.Extended); // BT-X-97
+                }
+
+                if (tradeLineItem.TaxCategoryCode.HasValue && (tradeLineItem.TaxCategoryCode.Value != TaxCategoryCodes.O)) // required so that the validation succeeds
+                {
+                    _Writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(tradeLineItem.TaxPercent)); // BT-152
+                }
+
+                _Writer.WriteEndElement(); // !ram:ApplicableTradeTax(Basic|Comfort|Extended|XRechnung)
+            }
             #endregion // !ApplicableTradeTax(Basic|Comfort|Extended|XRechnung)
 
             #region BillingSpecifiedPeriod
@@ -1641,7 +1651,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             writer.WriteElementString("ram", "TypeCode", tax.TypeCode.EnumToString());
         }
 
-        if (_AllowsTaxExemptionReason(tax.CategoryCode))
+        if (_AllowsCiiTaxExemptionReason(tax.CategoryCode))
         {
             writer.WriteOptionalElementString("ram", "ExemptionReason", tax.ExemptionReason, Profile.Extended);
         }
@@ -1651,7 +1661,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             writer.WriteElementString("ram", "CategoryCode", tax.CategoryCode.EnumToString());
         }
 
-        if (tax.ExemptionReasonCode.HasValue && _AllowsTaxExemptionReason(tax.CategoryCode))
+        if (tax.ExemptionReasonCode.HasValue && _AllowsCiiTaxExemptionReason(tax.CategoryCode))
         {
             writer.WriteElementString("ram", "ExemptionReasonCode", tax.ExemptionReasonCode.EnumToString(), Profile.Extended);
         }
@@ -2053,7 +2063,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
             writer.WriteElementString("ram", "TypeCode", tax.TypeCode.EnumToString());
 
-            if (_AllowsTaxExemptionReason(tax.CategoryCode))
+            if (_AllowsCiiTaxExemptionReason(tax.CategoryCode))
             {
                 writer.WriteOptionalElementString("ram", "ExemptionReason", tax.ExemptionReason);
             }
@@ -2080,7 +2090,7 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 writer.WriteElementString("ram", "CategoryCode", tax.CategoryCode.EnumToString());
             }
 
-            if (tax.ExemptionReasonCode.HasValue && _AllowsTaxExemptionReason(tax.CategoryCode))
+            if (tax.ExemptionReasonCode.HasValue && _AllowsCiiTaxExemptionReason(tax.CategoryCode))
             {
                 writer.WriteElementString("ram", "ExemptionReasonCode", tax.ExemptionReasonCode?.EnumToString());
             }
@@ -2154,6 +2164,8 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
             case PartyTypes.SalesAgentTradeParty:
             case PartyTypes.ShipFromTradeParty:
             case PartyTypes.UltimateShipToTradeParty:
+            case PartyTypes.ItemSellerTradeParty: // line level, EXT-FR-FE-167
+            case PartyTypes.ManufacturerTradeParty: // line level
                 if (_Descriptor.Profile != Profile.Extended) { return; }
                 break;
             default:
@@ -2326,6 +2338,17 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
 
         writer.WriteEndElement(); // !*Party
     } // !_writeOptionalParty()
+
+
+    /// <summary>
+    /// BR-S-10, BR-Z-10, BR-AF-10 and BR-AG-10 forbid an exemption reason on these categories up to EN 16931.
+    /// The Factur-X / ZUGFeRD Extended rules do not contain them, and the official Extended samples use the reason
+    /// (e.g. as a reference key on category S in the multi-seller use cases), so it is kept there.
+    /// </summary>
+    private bool _AllowsCiiTaxExemptionReason(TaxCategoryCodes? categoryCode)
+    {
+        return _Descriptor.Profile == Profile.Extended || _AllowsTaxExemptionReason(categoryCode);
+    } // !_AllowsCiiTaxExemptionReason()
 
 
     private void _writeOptionalContact(ProfileAwareXmlTextWriter writer, string prefix, string contactTag, Contact contact, Profile profile = Profile.Unknown)

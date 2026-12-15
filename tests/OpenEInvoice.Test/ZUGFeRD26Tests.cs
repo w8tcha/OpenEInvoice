@@ -313,6 +313,69 @@ public class ZUGFeRD26Tests : TestBase
 
 
     [TestMethod]
+    public void TestLegalOrganizationOfLineLevelPartiesRoundTripsInExtended()
+    {
+        // EXT-FR-FE-167: the line seller (and the manufacturer) may carry a legal registration in Extended
+        var desc = _CreateInvoiceWithNewElements();
+        var item = desc.TradeLineItems[0];
+        item.ItemSeller.SpecifiedLegalOrganization = new LegalOrganization(GlobalIDSchemeIdentifiers.Sirene, "100000009");
+        item.Manufacturer.SpecifiedLegalOrganization = new LegalOrganization(GlobalIDSchemeIdentifiers.Sirene, "200000008");
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        Assert.IsEmpty(_ValidateAgainstSchema(doc, Profile.Extended));
+        Assert.AreEqual("100000009", doc.SelectSingleNode("//ram:ItemSellerTradeParty/ram:SpecifiedLegalOrganization/ram:ID", nsmgr)?.InnerText);
+        Assert.AreEqual("200000008", doc.SelectSingleNode("//ram:ManufacturerTradeParty/ram:SpecifiedLegalOrganization/ram:ID", nsmgr)?.InnerText);
+
+        var loaded = InvoiceDescriptor.Load(_Save(desc, Profile.Extended));
+        Assert.AreEqual("100000009", loaded.TradeLineItems[0].ItemSeller.SpecifiedLegalOrganization?.ID?.ID);
+        Assert.AreEqual(GlobalIDSchemeIdentifiers.Sirene, loaded.TradeLineItems[0].ItemSeller.SpecifiedLegalOrganization?.ID?.SchemeID);
+        Assert.AreEqual("200000008", loaded.TradeLineItems[0].Manufacturer.SpecifiedLegalOrganization?.ID?.ID);
+    } // !TestLegalOrganizationOfLineLevelPartiesRoundTripsInExtended()
+
+
+    [TestMethod]
+    public void TestGroupLineWithoutTaxIsWrittenWithoutTaxInExtended()
+    {
+        // the line tax is optional in Extended; a GROUP line read without one must not get an empty VAT tax
+        var desc = InvoiceProvider.CreateInvoice();
+        var group = desc.AddTradeLineItem("G1", "Titel 1", 0m, QuantityCodes.H87);
+        group.SetLineStatus(LineStatusCodes.New, LineStatusReasonCodes.GROUP);
+        group.TaxType = null;
+        group.BilledQuantity = 0m;
+        group.UnitCode = null;
+
+        var doc = _SaveAndLoadXml(desc, Profile.Extended, out var nsmgr);
+        Assert.IsEmpty(_ValidateAgainstSchema(doc, Profile.Extended));
+        var groupNode = doc.SelectSingleNode("//ram:IncludedSupplyChainTradeLineItem[ram:AssociatedDocumentLineDocument/ram:LineID='G1']", nsmgr);
+        Assert.IsNotNull(groupNode);
+        Assert.IsNull(groupNode.SelectSingleNode("ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax", nsmgr));
+
+        var loaded = InvoiceDescriptor.Load(_Save(desc, Profile.Extended));
+        Assert.IsNull(loaded.TradeLineItems.Single(l => l.AssociatedDocument?.LineID == "G1").TaxType);
+    } // !TestGroupLineWithoutTaxIsWrittenWithoutTaxInExtended()
+
+
+    [TestMethod]
+    [DataRow(Profile.Extended, true)]
+    [DataRow(Profile.Comfort, false)]
+    public void TestExemptionReasonOnStandardRateIsOnlyKeptInExtended(Profile profile, bool expectedKept)
+    {
+        // BR-S-10 forbids it up to EN 16931; the Extended rules do not, and the official Extended samples use it
+        var desc = InvoiceProvider.CreateInvoice();
+        desc.Taxes.First(t => t.CategoryCode == TaxCategoryCodes.S).ExemptionReason = "#F202600004#";
+
+        var doc = _SaveAndLoadXml(desc, profile, out var nsmgr);
+        var reason = doc.SelectSingleNode("//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax[ram:CategoryCode='S']/ram:ExemptionReason", nsmgr);
+        Assert.AreEqual(expectedKept, reason != null);
+        if (expectedKept)
+        {
+            Assert.IsEmpty(_ValidateAgainstSchema(doc, profile));
+            Assert.AreEqual("#F202600004#", InvoiceDescriptor.Load(_Save(desc, profile)).Taxes.First(t => t.CategoryCode == TaxCategoryCodes.S).ExemptionReason);
+        }
+    } // !TestExemptionReasonOnStandardRateIsOnlyKeptInExtended()
+
+
+    [TestMethod]
     public void TestOfficialSamplesRoundTripSchemaValid()
     {
         // all sample invoices of the ZUGFeRD 2.6 package are loaded and written again in their own profile

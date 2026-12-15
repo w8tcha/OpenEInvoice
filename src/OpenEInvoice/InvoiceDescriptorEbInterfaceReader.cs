@@ -231,6 +231,10 @@ internal class InvoiceDescriptorEbInterfaceReader : IInvoiceDescriptorReader
                     desc.PaymentMeans.FinancialCard = new FinancialCard { Id = text(kind, "e:PrimaryAccountNumber"), CardholderName = text(kind, "e:CardHolderName") };
                     break;
                 case "NoPayment":
+                    if (text(method, "e:Comment") != null)
+                    {
+                        desc.PaymentMeans = new PaymentMeans { Information = text(method, "e:Comment") }; // nothing to pay, but keep the remark
+                    }
                     break;
                 default:
                     desc.SetPaymentMeans(PaymentMeansTypeCodes.MutuallyDefined, text(method, "e:Comment"));
