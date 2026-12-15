@@ -250,7 +250,7 @@ internal class InvoiceDescriptorHaciendaCRReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (XmlNode breakdown in summary?.SelectAll("h:TotalDesgloseImpuesto[h:Codigo='01']", ns)?.Cast<XmlNode>() ?? [])
+        foreach (XmlNode breakdown in summary?.SelectAll("h:TotalDesgloseImpuesto[h:Codigo='01']", ns) ?? [])
         {
             var code = text(breakdown, "h:CodigoTarifaIVA");
             var lines = rateCodes.Where(r => r.Value == code).Select(r => r.Key).ToList();

@@ -174,13 +174,13 @@ internal class InvoiceDescriptorEtaReader : IInvoiceDescriptorReader
         foreach (var group in desc.GetTradeLineItems().GroupBy(l => (l.TaxCategoryCode ?? TaxCategoryCodes.S, l.TaxPercent)))
         {
             var basis = group.Sum(l => l.LineTotalAmount ?? 0m);
-            var amount = root.SelectAll("invoiceLines/item").Cast<XmlNode>().Zip(desc.GetTradeLineItems(), (row, line) => (row, line))
+            var amount = root.SelectAll("invoiceLines/item").Zip(desc.GetTradeLineItems(), (row, line) => (row, line))
                 .Where(p => group.Contains(p.line)).Sum(p => convert(number(p.row.SelectSingle("taxableItems/item[taxType='T1']"), "amount")));
             desc.AddApplicableTradeTax(basis, group.Key.TaxPercent, amount, TaxTypes.VAT, group.Key.Item1);
         }
 
         var lineTotal = desc.GetTradeLineItems().Sum(l => l.LineTotalAmount ?? 0m);
-        var vatTotal = convert(root.SelectAll("taxTotals/item[taxType='T1']/amount").Cast<XmlNode>().Sum(n => decimal.TryParse(n.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0m));
+        var vatTotal = convert(root.SelectAll("taxTotals/item[taxType='T1']/amount").Sum(n => decimal.TryParse(n.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0m));
         var total = convert(number(root, "totalAmount"));
         desc.SetTotals(lineTotalAmount: lineTotal,
             taxBasisAmount: lineTotal,

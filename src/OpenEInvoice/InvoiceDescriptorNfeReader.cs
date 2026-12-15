@@ -170,7 +170,7 @@ internal class InvoiceDescriptorNfeReader : IInvoiceDescriptorReader
         }
 
         // ICMS breakdown
-        foreach (var group in inf.SelectAll("n:det", ns).Cast<XmlNode>()
+        foreach (var group in inf.SelectAll("n:det", ns)
             .Select(det => (Icms: det.SelectSingle("n:imposto/n:ICMS/*", ns), Prod: det.SelectSingle("n:prod", ns)))
             .GroupBy(x => (Category: _Category(x.Icms?.LocalName, text(x.Icms, "n:CST") ?? text(x.Icms, "n:CSOSN")), Percent: number(x.Icms, "n:pICMS") ?? 0m)))
         {

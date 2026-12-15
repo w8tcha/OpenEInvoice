@@ -121,11 +121,13 @@ internal sealed class ReaderProbe : IDisposable
         return probe;
     }
 
-    public void Dispose()
+    public void Dispose() => _End(this);
+
+    private static void _End(ReaderProbe probe)
     {
-        if (ReferenceEquals(_current, this))
+        if (ReferenceEquals(_current, probe))
         {
-            _current = _previous;
+            _current = probe._previous;
         }
     }
 
@@ -188,14 +190,15 @@ internal sealed class ReaderProbe : IDisposable
     private static bool _MatchesAt(string text, int position, string needle, bool lowerCase)
     {
         var k = 0;
-        for (var j = position; k < needle.Length; j++)
+        var j = position;
+        while (k < needle.Length)
         {
             if (j >= text.Length)
             {
                 return false;
             }
 
-            var c = text[j];
+            var c = text[j++];
             if (_IsSkipped(c, lowerCase))
             {
                 continue;

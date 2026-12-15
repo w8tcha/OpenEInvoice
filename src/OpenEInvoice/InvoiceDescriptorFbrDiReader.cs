@@ -164,7 +164,7 @@ internal class InvoiceDescriptorFbrDiReader : IInvoiceDescriptorReader
             taxTotal += number(row, "salesTaxApplicable");
         }
 
-        var rows = root.SelectAll("items/item").Cast<XmlNode>().Zip(desc.GetTradeLineItems(), (row, line) => (row, line)).ToList();
+        var rows = root.SelectAll("items/item").Zip(desc.GetTradeLineItems(), (row, line) => (row, line)).ToList();
         foreach (var group in rows.GroupBy(p => (p.line.TaxCategoryCode ?? TaxCategoryCodes.S, p.line.TaxPercent)))
         {
             desc.AddApplicableTradeTax(group.Sum(p => p.line.LineTotalAmount ?? 0m), group.Key.TaxPercent, group.Sum(p => number(p.row, "salesTaxApplicable")), TaxTypes.VAT, group.Key.Item1);

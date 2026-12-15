@@ -236,7 +236,7 @@ internal class InvoiceDescriptorDbnaReader : IInvoiceDescriptorReader
         {
             var quantityNode = row.SelectSingle(credit ? "cbc:CreditedQuantity" : "cbc:InvoicedQuantity", ns) as XmlElement;
             var unit = InvoiceDescriptorDbnaWriter.Units.Where(u => u.Code == quantityNode?.GetAttribute("unitCode")).Select(u => (QuantityCodes?)u.Unit).FirstOrDefault();
-            var taxes = row.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).Cast<XmlNode>().ToList();
+            var taxes = row.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).ToList();
             var first = taxes.FirstOrDefault();
             var firstType = InvoiceDescriptorDbnaWriter.TaxCodes.Where(t => t.Code == text(first, "cac:TaxCategory/cbc:ID")).Select(t => (TaxTypes?)t.Type).FirstOrDefault();
             var primary = (firstType != null) && (optional(first, "cac:TaxCategory/cbc:Percent") is > 0m);

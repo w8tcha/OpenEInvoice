@@ -170,7 +170,7 @@ internal class InvoiceDescriptorUpdRuReader : IInvoiceDescriptorReader
         foreach (var group in desc.GetTradeLineItems().GroupBy(l => (l.TaxCategoryCode, l.TaxPercent)))
         {
             var basisAmount = group.Sum(l => l.LineTotalAmount ?? 0m);
-            var taxAmount = document.SelectAll("ТаблСчФакт/СведТов").Cast<XmlNode>()
+            var taxAmount = document.SelectAll("ТаблСчФакт/СведТов")
                 .Where(r => group.Any(l => l.AssociatedDocument?.LineID == attribute(r, "НомСтр")))
                 .Sum(r => number(r.SelectSingle("СумНал/СумНал")?.InnerText));
             desc.AddApplicableTradeTax(basisAmount, group.Key.TaxPercent, taxAmount, TaxTypes.VAT, group.Key.TaxCategoryCode ?? TaxCategoryCodes.S);

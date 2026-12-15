@@ -203,7 +203,7 @@ internal class InvoiceDescriptorDianReader : IInvoiceDescriptorReader
         // totals
         var totals = root.SelectSingle("cac:LegalMonetaryTotal", ns);
         var lineTotal = number(totals, "cbc:LineExtensionAmount") ?? desc.GetTradeLineItems().Sum(l => l.LineTotalAmount ?? 0m);
-        var taxTotal = root.SelectAll("cac:TaxTotal/cbc:TaxAmount", ns).Cast<XmlNode>().Sum(n => decimal.TryParse(n.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0m);
+        var taxTotal = root.SelectAll("cac:TaxTotal/cbc:TaxAmount", ns).Sum(n => decimal.TryParse(n.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0m);
         var prepaid = number(totals, "cbc:PrepaidAmount");
         var rounding = number(totals, "cbc:PayableRoundingAmount");
         var allowances = number(totals, "cbc:AllowanceTotalAmount") ?? 0m;

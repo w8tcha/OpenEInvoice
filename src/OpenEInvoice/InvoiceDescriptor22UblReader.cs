@@ -632,7 +632,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
             {
                 string categoryID = XmlUtils.NodeAsString(taxNode, "cbc:ID", nsmgr);
                 string schemeID = XmlUtils.NodeAsString(taxNode, "cac:TaxScheme/cbc:ID", nsmgr);
-                XmlNode subtotal = tradeLineItem.SelectAll("cac:TaxTotal/cac:TaxSubtotal", nsmgr)?.Cast<XmlNode>()
+                XmlNode subtotal = tradeLineItem.SelectAll("cac:TaxTotal/cac:TaxSubtotal", nsmgr)?
                     .FirstOrDefault(n => (XmlUtils.NodeAsString(n, "cac:TaxCategory/cbc:ID", nsmgr) == categoryID)
                                          && (XmlUtils.NodeAsString(n, "cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr) == schemeID));
 

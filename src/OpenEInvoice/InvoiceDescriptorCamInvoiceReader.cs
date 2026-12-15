@@ -151,7 +151,7 @@ internal class InvoiceDescriptorCamInvoiceReader : IInvoiceDescriptorReader
         bool isVat(XmlNode subtotal) => (text(subtotal, "cac:TaxCategory/cac:TaxScheme/cbc:ID") ?? "VAT") == "VAT";
         TaxCategoryCodes category(XmlNode subtotal) => text(subtotal, "cac:TaxCategory/cbc:ID") == "Z" ? TaxCategoryCodes.Z : TaxCategoryCodes.S;
 
-        var vatSubtotals = root.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).Cast<XmlNode>().Where(isVat).ToList();
+        var vatSubtotals = root.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).Where(isVat).ToList();
         var documentVat = vatSubtotals.Count == 1 ? vatSubtotals[0] : null;
         foreach (XmlNode node in root.SelectAll("cac:AllowanceCharge", ns))
         {
@@ -178,7 +178,7 @@ internal class InvoiceDescriptorCamInvoiceReader : IInvoiceDescriptorReader
         {
             no++;
             var quantity = row.SelectSingle("cbc:InvoicedQuantity|cbc:CreditedQuantity|cbc:DebitedQuantity", ns);
-            var subtotals = row.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).Cast<XmlNode>().ToList();
+            var subtotals = row.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).ToList();
             var vat = subtotals.FirstOrDefault(isVat);
             var description = text(row, "cac:Item/cbc:Description");
             var line = desc.AddTradeLineItem(text(row, "cbc:ID") ?? no.ToString(CultureInfo.InvariantCulture), text(row, "cac:Item/cbc:Name") ?? description ?? string.Empty,

@@ -157,7 +157,7 @@ internal class InvoiceDescriptorMyInvoisReader : IInvoiceDescriptorReader
             no++;
             var description = text(row, "cac:Item/cbc:Description");
             var quantity = row.SelectSingle("cbc:InvoicedQuantity", ns);
-            var subtotals = row.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).Cast<XmlNode>().ToList();
+            var subtotals = row.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).ToList();
             var main = subtotals.FirstOrDefault(s => (text(s, "cbc:PerUnitAmount") == null) && (text(s, "cac:TaxCategory/cbc:ID") != "03"));
             var code = main == null ? "03" : text(main, "cac:TaxCategory/cbc:ID") ?? "06";
             var line = desc.AddTradeLineItem(text(row, "cbc:ID") ?? no.ToString(CultureInfo.InvariantCulture), text(row, "cac:Item/cbc:Name") ?? description ?? string.Empty,
@@ -224,12 +224,12 @@ internal class InvoiceDescriptorMyInvoisReader : IInvoiceDescriptorReader
         }
 
         // the tax breakdown of the main taxes of the lines by category and rate
-        var mainTaxes = root.SelectAll("cac:InvoiceLine", ns).Cast<XmlNode>().Zip(desc.GetTradeLineItems(), (row, line) => (row, line)).ToList();
+        var mainTaxes = root.SelectAll("cac:InvoiceLine", ns).Zip(desc.GetTradeLineItems(), (row, line) => (row, line)).ToList();
         foreach (var group in mainTaxes.GroupBy(p => (p.line.TaxCategoryCode ?? TaxCategoryCodes.S, p.line.TaxPercent)))
         {
             var basis = group.Sum(p => p.line.LineTotalAmount ?? 0m);
             var amount = group.Sum(p => p.line.TaxCategoryCode == TaxCategoryCodes.TTX ? 0m
-                : number(p.row.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).Cast<XmlNode>().FirstOrDefault(s => text(s, "cbc:PerUnitAmount") == null), "cbc:TaxAmount"));
+                : number(p.row.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).FirstOrDefault(s => text(s, "cbc:PerUnitAmount") == null), "cbc:TaxAmount"));
             var reason = group.Select(p => p.line.TaxExemptionReason).FirstOrDefault(r => r != null);
             desc.AddApplicableTradeTax(basis, group.Key.TaxPercent, amount, TaxTypes.VAT, group.Key.Item1, exemptionReason: reason);
         }
@@ -281,7 +281,7 @@ internal class InvoiceDescriptorMyInvoisReader : IInvoiceDescriptorReader
         }
         party.Name = text(node, "cac:PartyLegalEntity/cbc:RegistrationName") ?? text(node, "cac:PartyName/cbc:Name");
         var address = node.SelectSingle("cac:PostalAddress", ns);
-        var lines = address?.SelectAll("cac:AddressLine/cbc:Line", ns).Cast<XmlNode>().Select(l => l.InnerText.Trim()).Where(l => l.Length > 0).ToList() ?? [];
+        var lines = address?.SelectAll("cac:AddressLine/cbc:Line", ns).Select(l => l.InnerText.Trim()).Where(l => l.Length > 0).ToList() ?? [];
         party.Street = lines.ElementAtOrDefault(0);
         party.Street2 = lines.ElementAtOrDefault(1);
         party.AddressLine3 = lines.Count > 2 ? string.Join(", ", lines.Skip(2)) : null;

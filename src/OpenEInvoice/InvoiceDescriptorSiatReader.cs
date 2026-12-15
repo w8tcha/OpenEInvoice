@@ -111,7 +111,7 @@ internal class InvoiceDescriptorSiatReader : IInvoiceDescriptorReader
             desc.PaymentMeans.FinancialCard = new FinancialCard { Id = card };
         }
 
-        var activities = doc.SelectAll("/*/detalle/actividadEconomica").Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(a => a.Length > 0).Distinct().ToList();
+        var activities = doc.SelectAll("/*/detalle/actividadEconomica").Select(n => n.InnerText.Trim()).Where(a => a.Length > 0).Distinct().ToList();
         desc.SellerActivityCode = activities.Count > 0 ? string.Join(", ", activities) : null;
 
         foreach (XmlNode row in doc.SelectAll("/*/detalle"))

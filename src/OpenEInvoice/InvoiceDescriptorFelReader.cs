@@ -131,7 +131,7 @@ internal class InvoiceDescriptorFelReader : IInvoiceDescriptorReader
             }
         }
 
-        var phrases = data.SelectAll("dte:Frases/dte:Frase", ns).Cast<XmlNode>().Select(f => $"{text(f, "@TipoFrase")}-{text(f, "@CodigoEscenario")}").ToList();
+        var phrases = data.SelectAll("dte:Frases/dte:Frase", ns).Select(f => $"{text(f, "@TipoFrase")}-{text(f, "@CodigoEscenario")}").ToList();
         if (phrases.Count > 0)
         {
             desc.BusinessProcess = string.Join(" ", phrases);

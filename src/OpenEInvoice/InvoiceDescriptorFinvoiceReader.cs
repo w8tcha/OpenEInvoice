@@ -65,7 +65,7 @@ internal class InvoiceDescriptorFinvoiceReader : IInvoiceDescriptorReader
         }
         static decimal? number(XmlNode node, string xpath) => decimal.TryParse(text(node, xpath)?.Replace(" ", string.Empty).Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
         static DateTime? date(XmlNode node, string xpath) => DateTime.TryParseExact(text(node, xpath), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var value) ? value : null;
-        static string texts(XmlNode node, string xpath) => string.Join(" ", node.SelectAll(xpath).Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(t => t.Length > 0));
+        static string texts(XmlNode node, string xpath) => string.Join(" ", node.SelectAll(xpath).Select(n => n.InnerText.Trim()).Where(t => t.Length > 0));
 
         var currencyCode = details?.SelectSingle("InvoiceTotalVatIncludedAmount/@AmountCurrencyIdentifier")?.Value;
         var currency = currencyCode?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.EUR;
@@ -201,7 +201,7 @@ internal class InvoiceDescriptorFinvoiceReader : IInvoiceDescriptorReader
                     line.AssociatedDocument.Notes.Add(new Note(rowText, null, null));
                 }
             }
-            foreach (XmlNode discount in new[] { row }.Concat(row.SelectAll("RowProgressiveDiscountDetails").Cast<XmlNode>()))
+            foreach (XmlNode discount in new[] { row }.Concat(row.SelectAll("RowProgressiveDiscountDetails")))
             {
                 var discountAmount = amount(discount, "RowDiscountAmount");
                 if (discountAmount.HasValue || number(discount, "RowDiscountPercent").HasValue)
@@ -395,7 +395,7 @@ internal class InvoiceDescriptorFinvoiceReader : IInvoiceDescriptorReader
         var party = new Party
         {
             Name = text(node, prefix + "OrganisationName"),
-            Street = string.Join(", ", address?.SelectAll(prefix + "StreetName").Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(s => s.Length > 0) ?? []),
+            Street = string.Join(", ", address?.SelectAll(prefix + "StreetName").Select(n => n.InnerText.Trim()).Where(s => s.Length > 0) ?? []),
             City = text(address, prefix + "TownName"),
             Postcode = text(address, prefix + "PostCodeIdentifier"),
             CountrySubdivisionName = text(address, prefix + "CountrySubdivision"),

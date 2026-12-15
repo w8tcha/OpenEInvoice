@@ -244,7 +244,7 @@ internal class InvoiceDescriptorSriReader : IInvoiceDescriptorReader
 
         var totals = kind == "notaDebito" ? info?.SelectAll("impuestos/impuesto") : info?.SelectAll("totalConImpuestos/totalImpuesto");
         var taxTotal = 0m;
-        foreach (XmlNode total in totals?.Cast<XmlNode>() ?? [])
+        foreach (XmlNode total in totals ?? [])
         {
             var value = number(total, "valor");
             if (text(total, "codigo") != "2")

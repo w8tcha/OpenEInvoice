@@ -128,7 +128,7 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
             }
         }
 
-        var lineNodes = root.SelectAll($"cac:{rootName}Line", ns).Cast<XmlNode>().ToList();
+        var lineNodes = root.SelectAll($"cac:{rootName}Line", ns).ToList();
         var igvRate = lineNodes.Select(n => n.SelectSingle("cac:TaxTotal/cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:ID='1000']", ns))
             .Where(n => n != null).Select(n => number(n, "cac:TaxCategory/cbc:Percent")).FirstOrDefault();
         foreach (XmlNode node in root.SelectAll("cac:AllowanceCharge", ns))
@@ -149,7 +149,7 @@ internal class InvoiceDescriptorSunatReader : IInvoiceDescriptorReader
         foreach (var row in lineNodes)
         {
             var quantity = row.SelectSingle(quantityName, ns);
-            var tax = row.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns).Cast<XmlNode>()
+            var tax = row.SelectAll("cac:TaxTotal/cac:TaxSubtotal", ns)
                 .FirstOrDefault(s => text(s, "cac:TaxCategory/cac:TaxScheme/cbc:ID") is "1000" or "9995" or "9996" or "9997" or "9998");
             var category = text(tax, "cac:TaxCategory/cac:TaxScheme/cbc:ID") switch
             {

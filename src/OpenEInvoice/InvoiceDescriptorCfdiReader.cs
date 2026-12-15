@@ -71,7 +71,7 @@ internal class InvoiceDescriptorCfdiReader : IInvoiceDescriptorReader
         {
             throw new UnsupportedException($"Only CFDI of type I (ingreso), E (egreso) and P (pago) are read, not {type}.");
         }
-        var relations = root.SelectAll("cfdi:CfdiRelacionados", ns).Cast<XmlNode>().ToList();
+        var relations = root.SelectAll("cfdi:CfdiRelacionados", ns).ToList();
         var relation = relations.Select(r => attribute(r, "TipoRelacion")).FirstOrDefault(r => r != null);
         var currency = attribute(root, "Moneda")?.StringToNullableEnum<CurrencyCodes>() ?? CurrencyCodes.MXN;
         var issued = attribute(root, "Fecha") ?? string.Empty;

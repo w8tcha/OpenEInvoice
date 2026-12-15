@@ -63,7 +63,7 @@ internal class InvoiceDescriptorEsfReader : IInvoiceDescriptorReader
         static DateTime? date(string value) => DateTime.TryParseExact(value, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : null;
 
         var set = invoice.SelectSingle("productSet", ns);
-        var products = invoice.SelectAll("productSet/products/product", ns).Cast<XmlNode>().ToList();
+        var products = invoice.SelectAll("productSet/products/product", ns).ToList();
         var total = number(set, "totalPriceWithoutTax");
         var kind = text(invoice, "invoiceType");
         // an additional ESF lowers the turnover with negative amounts

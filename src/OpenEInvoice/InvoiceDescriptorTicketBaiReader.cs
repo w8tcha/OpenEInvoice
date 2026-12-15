@@ -160,7 +160,7 @@ internal class InvoiceDescriptorTicketBaiReader : IInvoiceDescriptorReader
         }
 
         var remaining = groups.ToDictionary(g => g, g => g.Basis);
-        var details = data?.SelectAll("DetallesFactura/IDDetalleFactura").Cast<XmlNode>().ToList() ?? [];
+        var details = data?.SelectAll("DetallesFactura/IDDetalleFactura").ToList() ?? [];
         foreach (var detail in details)
         {
             var quantity = Math.Abs(number(detail, "Cantidad"));

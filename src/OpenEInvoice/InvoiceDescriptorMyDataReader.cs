@@ -189,7 +189,7 @@ internal class InvoiceDescriptorMyDataReader : IInvoiceDescriptorReader
             }
         }
 
-        var rows = invoice.SelectAll("inv:invoiceDetails", ns).Cast<XmlNode>().ToList();
+        var rows = invoice.SelectAll("inv:invoiceDetails", ns).ToList();
         foreach (var group in desc.GetTradeLineItems().GroupBy(l => (l.TaxCategoryCode, l.TaxPercent)))
         {
             var basis = group.Sum(l => l.LineTotalAmount ?? 0m);

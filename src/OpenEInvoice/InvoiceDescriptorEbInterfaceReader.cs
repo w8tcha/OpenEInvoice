@@ -129,7 +129,7 @@ internal class InvoiceDescriptorEbInterfaceReader : IInvoiceDescriptorReader
         decimal lineTotal = 0m;
         foreach (XmlNode row in root.SelectAll("e:Details/e:ItemList/e:ListLineItem", ns))
         {
-            var descriptions = row.SelectAll("e:Description", ns).Cast<XmlNode>().Select(n => n.InnerText.Trim()).ToList();
+            var descriptions = row.SelectAll("e:Description", ns).Select(n => n.InnerText.Trim()).ToList();
             var net = number(row, "e:LineItemAmount") ?? 0m;
             string article(string type) => row.SelectAll("e:ArticleNumber", ns).Cast<XmlElement>().Where(a => a.GetAttribute("ArticleNumberType") == type).Select(a => a.InnerText.Trim()).FirstOrDefault();
             var gtin = article("GTIN");
@@ -276,7 +276,7 @@ internal class InvoiceDescriptorEbInterfaceReader : IInvoiceDescriptorReader
             Postcode = text(node, "e:Address/e:ZIP"),
             Country = ((node?.SelectSingle("e:Address/e:Country", ns) as XmlElement)?.GetAttribute("CountryCode") is { Length: 2 } code ? code : text(node, "e:Address/e:Country"))?.StringToNullableEnum<CountryCodes>()
         };
-        foreach (XmlElement further in node.SelectAll("e:FurtherIdentification", ns))
+        foreach (var further in node.SelectAll("e:FurtherIdentification", ns).OfType<XmlElement>())
         {
             if (further.GetAttribute("IdentificationType") == "FN")
             {
@@ -312,7 +312,7 @@ internal class InvoiceDescriptorEbInterfaceReader : IInvoiceDescriptorReader
         {
             add(vat, TaxRegistrationSchemeID.VA);
         }
-        foreach (XmlElement further in node.SelectAll("e:FurtherIdentification", ns))
+        foreach (var further in node.SelectAll("e:FurtherIdentification", ns).OfType<XmlElement>())
         {
             if (further.GetAttribute("IdentificationType") == "FS")
             {

@@ -141,7 +141,7 @@ internal class InvoiceDescriptorDteReader : IInvoiceDescriptorReader
         {
             desc.AddSellerTaxRegistration(sellerRut, TaxRegistrationSchemeID.FC);
         }
-        var activities = issuer?.SelectAll("sii:Acteco", ns)?.Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(a => a.Length > 0).ToList();
+        var activities = issuer?.SelectAll("sii:Acteco", ns)?.Select(n => n.InnerText.Trim()).Where(a => a.Length > 0).ToList();
         desc.SellerActivityCode = activities?.Count > 0 ? string.Join(",", activities) : null;
         if ((text(issuer, "sii:Telefono") ?? text(issuer, "sii:CorreoEmisor")) != null)
         {

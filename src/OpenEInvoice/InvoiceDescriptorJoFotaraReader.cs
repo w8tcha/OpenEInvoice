@@ -180,7 +180,7 @@ internal class InvoiceDescriptorJoFotaraReader : IInvoiceDescriptorReader
             foreach (var group in desc.GetTradeLineItems().GroupBy(l => (l.TaxCategoryCode, l.TaxPercent)))
             {
                 var basis = group.Sum(l => l.LineTotalAmount ?? 0m);
-                var tax = root.SelectAll("cac:InvoiceLine", ns).Cast<XmlNode>()
+                var tax = root.SelectAll("cac:InvoiceLine", ns)
                     .Where(r => group.Any(l => l.AssociatedDocument?.LineID == text(r, "cbc:ID")))
                     .Sum(r => number(r, "cac:TaxTotal/cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:ID='VAT']/cbc:TaxAmount"));
                 desc.AddApplicableTradeTax(basis, group.Key.TaxPercent, tax, TaxTypes.VAT, group.Key.TaxCategoryCode ?? TaxCategoryCodes.S);

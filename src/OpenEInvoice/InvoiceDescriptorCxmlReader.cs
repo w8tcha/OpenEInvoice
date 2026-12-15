@@ -309,7 +309,7 @@ internal class InvoiceDescriptorCxmlReader : IInvoiceDescriptorReader
         var address = node?.SelectSingle("PostalAddress");
         if (address != null)
         {
-            var streets = address.SelectAll("Street").Cast<XmlNode>().Select(s => s.InnerText.Trim()).Where(s => s.Length > 0).ToList();
+            var streets = address.SelectAll("Street").Select(s => s.InnerText.Trim()).Where(s => s.Length > 0).ToList();
             party.Street = streets.ElementAtOrDefault(0);
             party.Street2 = streets.ElementAtOrDefault(1);
             party.AddressLine3 = streets.Count > 2 ? string.Join(" ", streets.Skip(2)) : null;

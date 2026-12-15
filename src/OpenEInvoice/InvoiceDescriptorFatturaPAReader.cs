@@ -172,7 +172,7 @@ internal class InvoiceDescriptorFatturaPAReader : IInvoiceDescriptorReader
                 continue;
             }
 
-            string code(string type) => row.SelectAll("CodiceArticolo").Cast<XmlNode>().Where(c => text(c, "CodiceTipo") == type).Select(c => text(c, "CodiceValore")).FirstOrDefault();
+            string code(string type) => row.SelectAll("CodiceArticolo").Where(c => text(c, "CodiceTipo") == type).Select(c => text(c, "CodiceValore")).FirstOrDefault();
             var gtin = code(InvoiceDescriptorFatturaPAWriter.GtinCodeType);
             var line = desc.AddTradeLineItem(name,
                 netUnitPrice: number(row, "PrezzoUnitario") ?? 0m,

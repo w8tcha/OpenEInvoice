@@ -140,7 +140,7 @@ internal class InvoiceDescriptorIsdocReader : IInvoiceDescriptorReader
         {
             var percent = number(subtotal, "i:TaxCategory/i:Percent") ?? 0m;
             var reverseCharge = text(subtotal, "i:TaxCategory/i:LocalReverseChargeFlag") == "true";
-            var lineAtRate = root.SelectAll("i:InvoiceLines/i:InvoiceLine", ns).Cast<XmlNode>().FirstOrDefault(l => (number(l, "i:ClassifiedTaxCategory/i:Percent") ?? 0m) == percent);
+            var lineAtRate = root.SelectAll("i:InvoiceLines/i:InvoiceLine", ns).FirstOrDefault(l => (number(l, "i:ClassifiedTaxCategory/i:Percent") ?? 0m) == percent);
             var category = Category(percent, reverseCharge, text(lineAtRate, "i:ClassifiedTaxCategory/i:VATApplicable") != "false", text(lineAtRate, "i:VATNote"), buyerCountry);
             desc.AddApplicableTradeTax(amount(subtotal, "TaxableAmount"), percent, amount(subtotal, "TaxAmount"), TaxTypes.VAT, category,
                 exemptionReason: category == TaxCategoryCodes.S ? null : text(lineAtRate, "i:VATNote"));

@@ -106,7 +106,7 @@ internal class InvoiceDescriptorSifenReader : IInvoiceDescriptorReader
         {
             desc.AddSellerTaxRegistration($"{ruc}-{text(issuer, "s:dDVEmi")}", TaxRegistrationSchemeID.FC);
         }
-        var activities = issuer?.SelectAll("s:gActEco/s:cActEco", ns).Cast<XmlNode>().Select(n => n.InnerText.Trim()).ToList() ?? [];
+        var activities = issuer?.SelectAll("s:gActEco/s:cActEco", ns).Select(n => n.InnerText.Trim()).ToList() ?? [];
         desc.SellerActivityCode = activities.Count > 0 ? string.Join(",", activities) : null;
         desc.SellerContact = new Contact { PhoneNo = text(issuer, "s:dTelEmi"), EmailAddress = text(issuer, "s:dEmailE") };
 
@@ -166,7 +166,7 @@ internal class InvoiceDescriptorSifenReader : IInvoiceDescriptorReader
             desc.CreditNoteReasonCode = reason;
         }
 
-        foreach (var row in specific?.SelectAll("s:gCamItem", ns).Cast<XmlNode>() ?? [])
+        foreach (var row in specific?.SelectAll("s:gCamItem", ns) ?? [])
         {
             var affectation = text(row, "s:gCamIVA/s:iAfecIVA") ?? "3";
             var rate = affectation is "1" or "4" ? number(row, "s:gCamIVA/s:dTasaIVA") : 0m;

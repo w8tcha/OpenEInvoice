@@ -267,7 +267,7 @@ internal class InvoiceDescriptorEslogReader : IInvoiceDescriptorReader
             }
         }
 
-        var exemptions = m.SelectAll("e:S_FTX[e:D_4451='AGM']", ns).Cast<XmlNode>().ToList();
+        var exemptions = m.SelectAll("e:S_FTX[e:D_4451='AGM']", ns).ToList();
         foreach (XmlNode group in m.SelectAll("e:G_SG52[e:S_TAX/e:C_C241/e:D_5153='VAT']", ns))
         {
             var category = text(group, "e:S_TAX/e:D_5305").StringToNullableEnum<TaxCategoryCodes>() ?? TaxCategoryCodes.S;

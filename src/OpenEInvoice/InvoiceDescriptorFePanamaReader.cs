@@ -119,7 +119,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (var reference in general?.SelectAll("p:gDFRef", ns).Cast<XmlNode>() ?? [])
+        foreach (var reference in general?.SelectAll("p:gDFRef", ns) ?? [])
         {
             if (text(reference, "p:gDFRefNum/p:gDFRefFE/p:dCUFERef") is { } cufe)
             {
@@ -157,7 +157,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
             }
         }
 
-        foreach (var group in fe.SelectAll("p:gItem", ns).Cast<XmlNode>().GroupBy(r => text(r, "p:gITBMSItem/p:dTasaITBMS") ?? "00").OrderBy(g => g.Key, StringComparer.Ordinal))
+        foreach (var group in fe.SelectAll("p:gItem", ns).GroupBy(r => text(r, "p:gITBMSItem/p:dTasaITBMS") ?? "00").OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             var (rate, category) = group.Key switch
             {
@@ -171,7 +171,7 @@ internal class InvoiceDescriptorFePanamaReader : IInvoiceDescriptorReader
         }
 
         var totals = fe.SelectSingle("p:gTot", ns);
-        foreach (var payment in totals?.SelectAll("p:gFormaPago", ns).Cast<XmlNode>() ?? [])
+        foreach (var payment in totals?.SelectAll("p:gFormaPago", ns) ?? [])
         {
             var form = text(payment, "p:iFormaPago");
             if (form == "01")

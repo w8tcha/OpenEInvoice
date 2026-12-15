@@ -157,7 +157,7 @@ internal class InvoiceDescriptorTeifReader : IInvoiceDescriptorReader
         }
 
         var payment = body.SelectSingle("PytSection");
-        var terms = string.Join(" ", payment?.SelectAll("PytSectionDetails/Pyt/PaymentTearmsDescription").Cast<XmlNode>().Select(n => n.InnerText.Trim()).Where(t => t.Length > 0) ?? []);
+        var terms = string.Join(" ", payment?.SelectAll("PytSectionDetails/Pyt/PaymentTearmsDescription").Select(n => n.InnerText.Trim()).Where(t => t.Length > 0) ?? []);
         var due = date(dtm, "I-32");
         if ((terms.Length > 0) || due.HasValue)
         {
@@ -178,7 +178,7 @@ internal class InvoiceDescriptorTeifReader : IInvoiceDescriptorReader
                 }
             };
         }
-        foreach (XmlNode fii in payment?.SelectAll("PytSectionDetails/PytFii[@functionCode='I-142']")?.Cast<XmlNode>() ?? [])
+        foreach (XmlNode fii in payment?.SelectAll("PytSectionDetails/PytFii[@functionCode='I-142']") ?? [])
         {
             if (text(fii, "AccountHolder/AccountNumber") is { } account)
             {

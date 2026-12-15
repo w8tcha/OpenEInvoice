@@ -127,7 +127,7 @@ internal class InvoiceDescriptorIndiaGstReader : IInvoiceDescriptorReader
         }
 
         // GST breakdown by category and rate
-        foreach (var group in root.SelectAll("ItemList/item").Cast<XmlNode>().GroupBy(r => number(r, "GstRt")))
+        foreach (var group in root.SelectAll("ItemList/item").GroupBy(r => number(r, "GstRt")))
         {
             var basis = group.Sum(r => number(r, "AssAmt"));
             var gst = group.Sum(r => number(r, "IgstAmt") + number(r, "CgstAmt") + number(r, "SgstAmt"));
@@ -188,7 +188,7 @@ internal class InvoiceDescriptorIndiaGstReader : IInvoiceDescriptorReader
         }
 
         // totals
-        var lineTotal = root.SelectAll("ItemList/item").Cast<XmlNode>().Sum(r => number(r, "AssAmt"));
+        var lineTotal = root.SelectAll("ItemList/item").Sum(r => number(r, "AssAmt"));
         var taxTotal = number(root, "ValDtls/CgstVal") + number(root, "ValDtls/SgstVal") + number(root, "ValDtls/IgstVal") + number(root, "ValDtls/CesVal") + number(root, "ValDtls/StCesVal");
         var rounding = number(root, "ValDtls/RndOffAmt");
         var total = number(root, "ValDtls/TotInvVal");

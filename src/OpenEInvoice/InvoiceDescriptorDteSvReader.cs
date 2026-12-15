@@ -183,7 +183,7 @@ internal class InvoiceDescriptorDteSvReader : IInvoiceDescriptorReader
             desc.AddTradePaymentTerms("Crédito");
         }
 
-        var iva = factura ? number(summary, "totalIva") : root.SelectAll("resumen/tributos/item").Cast<XmlNode>().Where(t => text(t, "codigo") == InvoiceDescriptorDteSvWriter.IvaCode).Sum(t => number(t, "valor"));
+        var iva = factura ? number(summary, "totalIva") : root.SelectAll("resumen/tributos/item").Where(t => text(t, "codigo") == InvoiceDescriptorDteSvWriter.IvaCode).Sum(t => number(t, "valor"));
         var taxedTotal = number(summary, "totalGravada") - (factura ? iva : 0m);
         if (taxedTotal != 0m)
         {

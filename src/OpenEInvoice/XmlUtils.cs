@@ -44,23 +44,20 @@ internal static class XmlUtils
     private const int _MaxExpressionsPerBindings = 4096;
 
     /// <summary>The expressions compiled without namespace manager.</summary>
-    private static readonly NamespaceBindings _NoBindings = new(string.Empty, null);
+    private static readonly NamespaceBindings _NoBindings = new(null);
 
     /// <summary>The bindings of each namespace manager, so that a query needs no lookup by the bindings themselves.</summary>
     private static readonly ConditionalWeakTable<XmlNamespaceManager, NamespaceBindings> _Bindings = new();
 
     private sealed class NamespaceBindings
     {
-        internal readonly string Key;
-
         /// <summary>A copy of the bindings with its own name table, so that the cache keeps no document alive.</summary>
         internal readonly XmlNamespaceManager Context;
 
         internal readonly ConcurrentDictionary<string, XPathExpression> Expressions = new(StringComparer.Ordinal);
 
-        internal NamespaceBindings(string key, XmlNamespaceManager context)
+        internal NamespaceBindings(XmlNamespaceManager context)
         {
-            Key = key;
             Context = context;
         }
 
@@ -91,7 +88,7 @@ internal static class XmlUtils
                 _BindingsByKey.Clear();
             }
 
-            return _BindingsByKey.GetOrAdd(key, _ => new NamespaceBindings(key, context));
+            return _BindingsByKey.GetOrAdd(key, _ => new NamespaceBindings(context));
         }
     }
 
