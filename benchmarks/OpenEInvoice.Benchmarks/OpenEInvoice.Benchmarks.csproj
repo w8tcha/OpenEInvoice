@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- BenchmarkDotNet benchmarks of OpenEInvoice, compared with the upstream ZUGFeRD-csharp 18.0.1 packages.
+       How to run: see README.md next to this file
+       -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <Optimize>true</Optimize>
+    <DebugType>pdbonly</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <!-- the upstream packages are only here for comparison -->
+    <NoWarn>$(NoWarn);NU1608;NU1701</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
+    <!-- upstream library OpenEInvoice was forked from: the baseline of the comparison benchmarks -->
+    <PackageReference Include="ZUGFeRD-csharp" Version="18.0.1" />
+    <PackageReference Include="ZUGFeRD.PDF-csharp" Version="18.0.1" />
+    <!-- PDFsharp-extended (dependency of ZUGFeRD.PDF-csharp) pulls a vulnerable version -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OpenEInvoice\OpenEInvoice.csproj" />
+    <ProjectReference Include="..\..\src\OpenEInvoice.Pdf\OpenEInvoice.Pdf.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\demodata\zugferd23\*.pdf" Link="data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\demodata\zugferd24\EXTENDED_Warenrechnung.xml" Link="data\EXTENDED_Warenrechnung.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\demodata\xRechnung\xRechnung CII.xml" Link="data\xRechnung CII.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\demodata\xRechnung\xRechnung UBL.xml" Link="data\xRechnung UBL.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\tests\OpenEInvoice.Pdf.Test\dummy.pdf" Link="data\dummy.pdf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

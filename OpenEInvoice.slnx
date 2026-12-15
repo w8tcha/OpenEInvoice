@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/OpenEInvoice.Benchmarks/OpenEInvoice.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/OpenEInvoice.Excel.Test/OpenEInvoice.Excel.Test.csproj" />
   </Folder>
