@@ -2,6 +2,8 @@
   href: getting-started.md
 - name: Migrating from ZUGFeRD-csharp
   href: migration.md
+- name: Comparison with ZUGFeRD-csharp and FactoorSharp
+  href: comparison.md
 - name: Profiles and formats
   href: profiles-and-formats.md
 - name: Formats by country

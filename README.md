@@ -31,6 +31,27 @@ OpenEInvoice is a community-maintained fork of [ZUGFeRD-csharp](https://github.c
 
 OpenEInvoice writes and reads the documents. Signing, QR codes and the submission to government platforms are not part of it. [Formats by country](https://w8tcha.github.io/OpenEInvoice/articles/formats-by-country.html) lists which format each country requires and how far it is supported.
 
+## Comparison
+
+ZUGFeRD-csharp, the library OpenEInvoice continues, was archived with release 18.0.1; its author now sells [FactoorSharp](https://www.factoorsharp.de/en/Home/Index) as commercial successor. In short (FactoorSharp as stated on its website on 15 December 2026):
+
+| | OpenEInvoice | ZUGFeRD-csharp 18.0.1 | FactoorSharp |
+|---|---|---|---|
+| License | Apache-2.0, free | Apache-2.0, free | Commercial subscription, from 399 EUR per year |
+| Maintenance | Maintained | Archived since 30 November 2026 | During the subscription |
+| ZUGFeRD / Factur-X | 1.0 to 2.6 / Factur-X 1.10 | 1.0 to 2.3 | 2.0, 2.4, 2.5 / Factur-X 1.09 |
+| XRechnung (CII and UBL) | Yes | Yes | Yes |
+| Peppol BIS Billing 3.0 | Yes | No | Yes |
+| National formats of more than 50 countries | Read and write | No | Validation of Facturae, FatturaPA, ebInterface |
+| Hybrid PDF/A-3 invoices | Yes, built-in PDF engine | Yes, PDFsharp-extended | Yes |
+| Render an invoice | PDF | HTML | PDF or HTML |
+| Digital PDF signature | No | No | Yes |
+| Validation against the official Schematron rules | Yes, offline | No | Yes, offline and online |
+| Excel export | Yes | Not on NuGet | Not stated |
+| .NET | .NET Standard 2.0 and 2.1, .NET Framework 4.8, .NET 10, .NET 11 | .NET Standard 2.0 and 2.1, .NET Framework 4.6.1 and 4.8, .NET 8 | .NET 6+, .NET Framework 4.6 and 4.8 |
+
+The [full comparison](https://w8tcha.github.io/OpenEInvoice/articles/comparison.html) lists all features with sources.
+
 ## Installation
 
 | Package | Version | Downloads | Content |
@@ -95,6 +116,7 @@ The guide and the API reference are published at **https://w8tcha.github.io/Open
 
 - [Getting started](https://w8tcha.github.io/OpenEInvoice/articles/getting-started.html): create, save and load an invoice
 - [Migrating from ZUGFeRD-csharp](https://w8tcha.github.io/OpenEInvoice/articles/migration.html)
+- [Comparison with ZUGFeRD-csharp and FactoorSharp](https://w8tcha.github.io/OpenEInvoice/articles/comparison.html)
 - [Profiles and formats](https://w8tcha.github.io/OpenEInvoice/articles/profiles-and-formats.html): which versions, profiles and formats can be read and written
 - [Formats by country](https://w8tcha.github.io/OpenEInvoice/articles/formats-by-country.html): the format each country requires, with an example for each supported one
 - [Working with ZUGFeRD PDF files](https://w8tcha.github.io/OpenEInvoice/articles/pdf-invoices.html): create and read hybrid PDF/A-3 invoices, render an invoice as PDF
