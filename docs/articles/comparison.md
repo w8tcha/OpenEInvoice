@@ -43,7 +43,7 @@ The ZUGFeRD-csharp column describes release 18.0.1. The FactoorSharp column only
 | Read the XML from a hybrid PDF | Yes | Yes | Yes |
 | Render an invoice | PDF, German or English; also a complete ZUGFeRD PDF from XML only, e.g. from an XRechnung | HTML (ZUGFeRD.Render) | PDF or HTML, German, English or French |
 | Keep the tags of a tagged source PDF, repair damaged PDFs | Yes | No | Not stated |
-| Digital signature (PAdES) | No | No | Yes |
+| Digital signature (PAdES) | Yes, baseline B-B, invisible, as incremental update; checking intact signatures | No | Yes |
 | Extract text, merge, split PDFs | No | No | Yes |
 
 ## Validation

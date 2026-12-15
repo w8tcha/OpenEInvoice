@@ -64,6 +64,11 @@ First release as OpenEInvoice.Pdf, the community-maintained continuation of ZUGF
     </PackageReference>	  
   </ItemGroup>
 
+  <!-- SignedCms for PDF signatures (PAdES); MIT license, from Microsoft -->
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+  </ItemGroup>
+
   <!-- CodePagesEncodingProvider for the Mac Roman name tables of installed fonts; .NET Core and later have it built in -->
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'netstandard2.1' Or '$(TargetFramework)' == 'net462' Or '$(TargetFramework)' == 'net480'">
     <PackageReference Include="System.Text.Encoding.CodePages" Version="11.0.1" />

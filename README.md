@@ -27,9 +27,9 @@ OpenEInvoice is a community-maintained fork of [ZUGFeRD-csharp](https://github.c
 - **EDI:** UN/EDIFACT INVOIC D.96A and cXML.
 - **Checks:** saving checks the data the chosen profile or format requires and rejects unknown codes, so invalid data fails early instead of producing a rejected invoice; `InvoiceValidator.Validate()` also checks the calculation rules of EN 16931.
 - **Validation:** `OpenEInvoice.Validator` checks XML files and ZUGFeRD / Factur-X PDFs against the official schemas and Schematron rules of EN 16931, XRechnung, Peppol BIS Billing 3.0 and the Factur-X profiles (.NET Framework 4.6.2+, .NET 10+). `PdfAValidator` checks the PDF/A-3 conformance of hybrid PDFs, with built-in checks and optionally veraPDF.
-- **Add-ons:** hybrid PDF/A-3 invoices, a PDF view of any invoice, also as complete ZUGFeRD PDF from an XRechnung (`OpenEInvoice.Pdf`), and Excel export with calculation checks (`OpenEInvoice.Excel`).
+- **Add-ons:** hybrid PDF/A-3 invoices, a PDF view of any invoice, also as complete ZUGFeRD PDF from an XRechnung, PAdES signatures (`OpenEInvoice.Pdf`), and Excel export with calculation checks (`OpenEInvoice.Excel`).
 
-OpenEInvoice writes and reads the documents. Signing, QR codes and the submission to government platforms are not part of it. [Formats by country](https://w8tcha.github.io/OpenEInvoice/articles/formats-by-country.html) lists which format each country requires and how far it is supported.
+OpenEInvoice writes and reads the documents and signs PDFs (PAdES). The signatures national formats require in the XML (e.g. XAdES), QR codes and the submission to government platforms are not part of it. [Formats by country](https://w8tcha.github.io/OpenEInvoice/articles/formats-by-country.html) lists which format each country requires and how far it is supported.
 
 ## Comparison
 
@@ -45,7 +45,7 @@ ZUGFeRD-csharp, the library OpenEInvoice continues, was archived with release 18
 | National formats of more than 50 countries | Read and write | No | Validation of Facturae, FatturaPA, ebInterface |
 | Hybrid PDF/A-3 invoices | Yes, built-in PDF engine | Yes, PDFsharp-extended | Yes |
 | Render an invoice | PDF | HTML | PDF or HTML |
-| Digital PDF signature | No | No | Yes |
+| Digital PDF signature | Yes, PAdES B-B | No | Yes, PAdES |
 | Validation against the official Schematron rules | Yes, offline | No | Yes, offline and online |
 | Excel export | Yes | Not on NuGet | Not stated |
 | .NET | .NET Standard 2.0 and 2.1, .NET Framework 4.8, .NET 10, .NET 11 | .NET Standard 2.0 and 2.1, .NET Framework 4.6.1 and 4.8, .NET 8 | .NET 6+, .NET Framework 4.6 and 4.8 |

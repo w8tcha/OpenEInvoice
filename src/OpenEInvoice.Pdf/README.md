@@ -7,6 +7,7 @@ PDF support for [OpenEInvoice](https://www.nuget.org/packages/OpenEInvoice):
 - **Hybrid invoices:** embeds the XML of a ZUGFeRD, Factur-X or XRechnung (CII) invoice into a PDF/A-3 file, and reads it back.
 - **Rendering:** renders any invoice OpenEInvoice reads as a PDF (A4, DIN 5008 address window, German or English texts), for example a printable view of a received XRechnung.
 - **Both in one step:** turns an XML invoice into a complete ZUGFeRD PDF without a visual PDF of your own.
+- **Signatures:** signs a PDF with a PAdES baseline B-B signature (ETSI.CAdES.detached) as incremental update, so a PDF/A-3 stays PDF/A-3, and checks the signatures of a PDF.
 
 It uses its own built-in PDF engine and has no dependency on a PDF library, so it works next to any version of PDFsharp, MigraDoc, QuestPDF or another library you use to create the visual invoice. The Lato font (SIL Open Font License 1.1) is included and embedded as subset.
 
@@ -77,6 +78,23 @@ InvoicePdfProcessor.SaveToPdf("zugferd.pdf", ZUGFeRDVersion.Version23, Profile.X
 ```
 
 Only CII can be embedded. Peppol, the PINT profiles and the national CIUS profiles are exchanged as plain XML; saving them to a PDF throws an `UnsupportedException`. To check the PDF/A conformance of the result, use `PdfAValidator` from [OpenEInvoice.Validator](https://www.nuget.org/packages/OpenEInvoice.Validator).
+
+### Sign a PDF
+
+```csharp
+using X509Certificate2 certificate = X509CertificateLoader.LoadPkcs12FromFile("signer.pfx", "password");
+InvoicePdfProcessor.SignPdf("zugferd.pdf", "zugferd-signed.pdf", new PdfSignatureOptions(certificate)
+{
+    Reason = "Invoice approved"
+});
+
+foreach (PdfSignatureInfo signature in InvoicePdfProcessor.GetSignatures(File.OpenRead("zugferd-signed.pdf")))
+{
+    Console.WriteLine($"{signature.SignerName}: intact {signature.IsIntact}");
+}
+```
+
+RSA and ECDSA keys, SHA-256, SHA-384 or SHA-512. No trusted timestamp (B-T) and no visible signature appearance; the trust in the certificate is up to the caller.
 
 ## Documentation
 

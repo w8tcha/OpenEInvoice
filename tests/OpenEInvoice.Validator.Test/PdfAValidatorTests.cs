@@ -17,7 +17,11 @@
  * under the License.
  */
 
+using System.Security.Cryptography;
+using System.Security.Cryptography.Pkcs;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Text.RegularExpressions;
 
 using OpenEInvoice.Pdf;
 using OpenEInvoice.Test;
@@ -249,4 +253,61 @@ public class PdfAValidatorTests
           </jobs>
         </report>
         """;
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task SignedHybridPdfStillPassesTheBuiltInChecks(bool useEcdsa)
+    {
+        using var certificate = _CreateSigningCertificate(useEcdsa);
+        using var signed = new MemoryStream();
+        await InvoicePdfProcessor.SignPdfAsync(new MemoryStream(_HybridPdf()), signed, new PdfSignatureOptions(certificate) { Reason = "Invoice approved" });
+
+        var report = await _BuiltInOnly.ValidateAsync(new MemoryStream(signed.ToArray()));
+        var signature = InvoicePdfProcessor.GetSignatures(new MemoryStream(signed.ToArray())).Single();
+
+        Assert.IsTrue(report.IsValid, string.Join(Environment.NewLine, report.Findings));
+        Assert.IsEmpty(report.Warnings, string.Join(Environment.NewLine, report.Warnings));
+        Assert.AreEqual(3, report.PdfAPart);
+        Assert.IsTrue(signature.IsIntact);
+        Assert.IsTrue(signature.CoversWholeFile);
+
+        // PAdES forbids the signing-time attribute; .NET Framework must not add it either
+        var text = Encoding.GetEncoding(28591).GetString(signed.ToArray());
+        var hex = Regex.Match(text, "/Contents<([0-9A-F]+)>").Groups[1].Value;
+        var padded = Enumerable.Range(0, hex.Length / 2).Select(i => Convert.ToByte(hex.Substring(i * 2, 2), 16)).ToArray();
+        // the value is padded with zero bytes: the DER length (long form, 2 or 3 bytes for a CMS) tells where it ends
+        var lengthBytes = padded[1] & 0x7F;
+        var length = padded.Skip(2).Take(lengthBytes).Aggregate(0, (total, b) => (total << 8) | b);
+        var der = padded.Take(2 + lengthBytes + length).ToArray();
+        var cms = new SignedCms();
+        cms.Decode(der);
+        var attributes = cms.SignerInfos[0].SignedAttributes.Cast<CryptographicAttributeObject>().Select(a => a.Oid.Value).ToList();
+        CollectionAssert.Contains(attributes, "1.2.840.113549.1.9.16.2.47");
+        CollectionAssert.DoesNotContain(attributes, "1.2.840.113549.1.9.5");
+    }
+
+    /// <summary>A self-signed certificate as loaded from a PFX file; also on .NET Framework, where SignedCms is the one of System.Security</summary>
+    private static X509Certificate2 _CreateSigningCertificate(bool useEcdsa)
+    {
+        var subject = new X500DistinguishedName("CN=OpenEInvoice Test Signer");
+        X509Certificate2 created;
+        if (useEcdsa)
+        {
+            using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            created = new CertificateRequest(subject, key, HashAlgorithmName.SHA256).CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
+        }
+        else
+        {
+            using var key = RSA.Create(2048);
+            created = new CertificateRequest(subject, key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1).CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
+        }
+
+        using (created)
+        {
+#pragma warning disable SYSLIB0057 // X509CertificateLoader is not available on .NET Framework
+            return new X509Certificate2(created.Export(X509ContentType.Pfx), (string?)null, X509KeyStorageFlags.EphemeralKeySet);
+#pragma warning restore SYSLIB0057
+        }
+    }
 }

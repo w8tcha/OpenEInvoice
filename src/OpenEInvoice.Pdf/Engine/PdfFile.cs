@@ -83,6 +83,30 @@ internal sealed class PdfFile
     /// <summary>True if the cross-reference information was damaged and rebuilt by scanning the file</summary>
     internal bool WasRepaired => _repaired;
 
+    /// <summary>The file data as read, starting at the first byte of the stream (bytes before the header included)</summary>
+    internal byte[] Data => _data;
+
+    /// <summary>Bytes before the %PDF- header; offsets in the file may be counted from the header</summary>
+    internal int HeaderOffset => _headerOffset;
+
+    /// <summary>The offset of the most recent cross-reference section, from startxref; -1 if there is none</summary>
+    internal long StartXref { get; private set; } = -1;
+
+    /// <summary>The lowest object number not used yet: the trailer /Size, or above the highest number in the cross-references</summary>
+    internal int NextObjectNumber
+    {
+        get
+        {
+            var next = (int)Math.Min(int.MaxValue - 1, Math.Max(0, Trailer.GetInteger("Size") ?? 0));
+            foreach (var number in _xref.Keys)
+            {
+                next = Math.Max(next, number + 1);
+            }
+
+            return Math.Max(next, 1);
+        }
+    }
+
     /// <summary>The version from the file header, e.g. "1.7"</summary>
     internal string HeaderVersion { get; private set; }
 
@@ -202,6 +226,7 @@ internal sealed class PdfFile
             if (startXref >= 0)
             {
                 _ReadXrefChain(startXref);
+                StartXref = startXref;
             }
         }
         catch (Exception ex) when (ex is PdfFormatException or InvalidDataException or NotSupportedException or IndexOutOfRangeException or ArgumentException)
@@ -212,6 +237,7 @@ internal sealed class PdfFile
 
         if (!_IsUsable())
         {
+            StartXref = -1;
             _Repair();
             if (!_IsUsable())
             {

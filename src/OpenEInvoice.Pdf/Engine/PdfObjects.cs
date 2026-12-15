@@ -242,6 +242,9 @@ internal sealed class PdfReference : PdfObject
     internal int Number { get; }
     internal int Generation { get; }
 
+    /// <summary>True if the reference points into a parsed file, false for an object created in memory</summary>
+    internal bool IsInFile => _file != null;
+
     internal PdfReference(PdfFile file, int number, int generation)
     {
         _file = file;
