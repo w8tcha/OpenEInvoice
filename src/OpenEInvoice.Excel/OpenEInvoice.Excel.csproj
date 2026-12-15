@@ -14,7 +14,12 @@
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/w8tcha/OpenEInvoice</PackageProjectUrl>
     <PackageTags>einvoice e-invoice zugferd factur-x xrechnung excel xlsx invoice</PackageTags>
-    <PackageReleaseNotes>First release as a NuGet package. The workbook is written with ClosedXML instead of EPPlus, so no EPPlus license setting is needed.</PackageReleaseNotes>
+    <PackageReleaseNotes>1.0.1
+* Includes the reader and writer fixes of OpenEInvoice 1.0.1
+* Package icon and README on nuget.org
+
+1.0.0
+First release as a NuGet package. The workbook is written with ClosedXML instead of EPPlus, so no EPPlus license setting is needed.</PackageReleaseNotes>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <RepositoryUrl>https://github.com/w8tcha/OpenEInvoice</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

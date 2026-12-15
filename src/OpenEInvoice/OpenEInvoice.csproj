@@ -14,7 +14,22 @@
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)..\..\OpenEInvoice.snk</AssemblyOriginatorKeyFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <PackageReleaseNotes>First release as OpenEInvoice, the community-maintained continuation of ZUGFeRD-csharp 18.0.1.
+    <PackageReleaseNotes>1.0.1
+* Faster reading with much less memory: format detection reads the document once, XPath expressions are compiled once and cached; reading an invoice with 1000 lines takes about a fifth of the time and a seventh of the memory of 1.0.0
+* Fix: price discounts (BT-147) without ChargeIndicator were read as charges and then lost when saving (CII 1.0, 2.0, 2.3, UBL)
+* Fix: Extended keeps the legal organisation of the line seller and the manufacturer (EXT-FR-FE-167)
+* Fix: Extended keeps the VAT exemption reason on categories S, Z, L and M (the Factur-X 1.10 Extended rules allow it; EN 16931 and XRechnung still drop it)
+* Fix: Extended GROUP and INFORMATION lines without tax are written without tax instead of with an empty VAT tax
+* Fix: a supporting document (BG-24) with a reference type code keeps its name and URI
+* Fix: a GlobalID without scheme is written as party ID instead of being dropped (BR-CO-26)
+* Fix: XRechnung writes the debited account only for a direct debit, together with creditor ID and mandate (BR-DE-30, BR-DE-31)
+* Fix: UBL no longer writes an empty CompanyID for a tax registration without number (PEPPOL-EN16931-R008)
+* Fix: ZUGFeRD 1.0 writes the billing period of the invoice
+* Fix: ebInterface keeps the national account number next to the IBAN and the payment comment of an invoice with nothing to pay
+* Package icon and README on nuget.org
+
+1.0.0
+First release as OpenEInvoice, the community-maintained continuation of ZUGFeRD-csharp 18.0.1.
 * Breaking: package, assembly and namespace renamed from ZUGFeRD-csharp / s2industries.ZUGFeRD to OpenEInvoice
 * Many reader, writer and validator bugfixes</PackageReleaseNotes>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>

@@ -18,7 +18,15 @@
 	<EmbedUntrackedSources>true</EmbedUntrackedSources>
 	<ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>	
     <RootNamespace>OpenEInvoice.Pdf</RootNamespace>	
-    <PackageReleaseNotes>First release as OpenEInvoice.Pdf, the community-maintained continuation of ZUGFeRD.PDF-csharp 18.0.1.
+    <PackageReleaseNotes>1.0.1
+* Faster PDF loading with about half the memory: the file and the embedded XML are no longer copied several times
+* SaveToPdf without source PDF is up to five times faster: installed fonts are only scanned when a font must be embedded, and the scan is cached
+* InvoicePdfRenderer: large invoices render about 40 % faster with less than half the memory
+* Includes the reader and writer fixes of OpenEInvoice 1.0.1
+* Package icon and README on nuget.org
+
+1.0.0
+First release as OpenEInvoice.Pdf, the community-maintained continuation of ZUGFeRD.PDF-csharp 18.0.1.
 * Breaking: package, assembly and namespace renamed from ZUGFeRD.PDF-csharp / s2industries.ZUGFeRD.PDF to OpenEInvoice.Pdf
 * PDF/A-3 metadata and font embedding fixes
 * No dependency on PDFsharp-extended any more: a built-in PDF engine reads and writes the files, so the package works next to any PDFsharp or MigraDoc version

@@ -17,7 +17,13 @@
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/w8tcha/OpenEInvoice</PackageProjectUrl>
     <PackageTags>einvoice e-invoice zugferd factur-x xrechnung peppol en16931 validation validator schematron xsd</PackageTags>
-    <PackageReleaseNotes>First release as a NuGet package.</PackageReleaseNotes>
+    <PackageReleaseNotes>1.0.1
+* .NET Framework 4.6.2 and 4.8 are supported, with Saxon-HE 10 (MPL-2.0); .NET 10 and later keep using SaxonCS-HE
+* Includes the fixes of OpenEInvoice 1.0.1 and OpenEInvoice.Pdf 1.0.1
+* Package icon and README on nuget.org
+
+1.0.0
+First release as a NuGet package.</PackageReleaseNotes>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <RepositoryUrl>https://github.com/w8tcha/OpenEInvoice</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
