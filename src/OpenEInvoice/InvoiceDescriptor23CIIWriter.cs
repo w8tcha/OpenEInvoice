@@ -878,8 +878,12 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         {
             foreach (var document in _Descriptor.AdditionalReferencedDocuments)
             {
+                // the invoiced object (BT-18) has a reference type code and type code 130; any other type is a
+                // supporting document (BG-24), which keeps its name and URI even when a reference type code was given
+                bool isInvoicedObject = document.ReferenceTypeCode.HasValue
+                    && (!document.TypeCode.HasValue || document.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet);
                 _writeAdditionalReferencedDocument(document, PROFILE_COMFORT_EXTENDED_XRECHNUNG,
-                    document.ReferenceTypeCode.HasValue ? "BT-18-00" : "BG-24");
+                    isInvoicedObject ? "BT-18-00" : "BG-24");
             }
         }
         #endregion
@@ -1143,7 +1147,11 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
                 _Writer.WriteEndElement(); // !SpecifiedTradeSettlementPaymentMeans
             }
 
-            foreach (BankAccount account in _Descriptor.GetDebitorFinancialAccounts())
+            // BR-DE-30/BR-DE-31: the direct debit group BG-19 (BT-89, BT-90, BT-91) must be complete. In XRechnung,
+            // BT-89 and BT-90 are only written for a direct debit, so the debited account (BT-91) must follow them.
+            bool isDirectDebit = _Descriptor.PaymentMeans?.TypeCode is PaymentMeansTypeCodes.DirectDebit or PaymentMeansTypeCodes.SEPADirectDebit;
+            bool writeDebitorAccounts = isDirectDebit || (_Descriptor.Profile != Profile.XRechnung && _Descriptor.Profile != Profile.XRechnung1);
+            foreach (BankAccount account in _Descriptor.GetDebitorFinancialAccounts().Where(_ => writeDebitorAccounts))
             {
                 _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementPaymentMeans", ALL_PROFILES ^ Profile.Minimum); // BG-16
 
@@ -2263,6 +2271,12 @@ internal class InvoiceDescriptor23CIIWriter : IInvoiceDescriptorWriter
         if (!string.IsNullOrWhiteSpace(party.ID?.ID))
         {
             writer.WriteOptionalElementString("ram", "ID", party.ID.ID, ALL_PROFILES ^ Profile.Minimum);
+        }
+        else if (!string.IsNullOrWhiteSpace(party.GlobalID?.ID) && !party.GlobalID.SchemeID.HasValue)
+        {
+            // a global ID needs a scheme; without one it is kept as the party identifier (e.g. BT-29), which
+            // may be the only seller identifier (BR-CO-26)
+            writer.WriteOptionalElementString("ram", "ID", party.GlobalID.ID, ALL_PROFILES ^ Profile.Minimum);
         }
 
         if (!string.IsNullOrWhiteSpace(party.GlobalID?.ID) && party.GlobalID.SchemeID.HasValue)

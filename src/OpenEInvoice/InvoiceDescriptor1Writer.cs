@@ -353,6 +353,19 @@ internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
 
         _writeOptionalTaxes(_Writer, options);
 
+        // header billing period, after ApplicableTradeTax; the 1.0 schematron requires both dates
+        if (_Descriptor.BillingPeriodStart.HasValue && _Descriptor.BillingPeriodEnd.HasValue)
+        {
+            _Writer.WriteStartElement("ram", "BillingSpecifiedPeriod", Profile.Comfort | Profile.Extended);
+            _Writer.WriteStartElement("ram", "StartDateTime");
+            _writeElementWithAttribute(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(_Descriptor.BillingPeriodStart.Value));
+            _Writer.WriteEndElement(); // !StartDateTime
+            _Writer.WriteStartElement("ram", "EndDateTime");
+            _writeElementWithAttribute(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(_Descriptor.BillingPeriodEnd.Value));
+            _Writer.WriteEndElement(); // !EndDateTime
+            _Writer.WriteEndElement(); // !BillingSpecifiedPeriod
+        }
+
         foreach (var tradeAllowance in _Descriptor.GetTradeAllowances())
         {
             _WriteDocumentLevelSpecifiedTradeAllowanceCharge(tradeAllowance);

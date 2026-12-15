@@ -808,7 +808,7 @@ internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
         // BT-147 / BT-148, the discount of the item price. UBL allows one of them per line.
         if (priceAllowanceChargeNode != null)
         {
-            var chargeIndicator = XmlUtils.NodeAsBool(priceAllowanceChargeNode, "./cbc:ChargeIndicator", nsmgr);
+            var chargeIndicator = XmlUtils.NodeAsBool(priceAllowanceChargeNode, "./cbc:ChargeIndicator", nsmgr, defaultValue: false); // price level (BT-147) only knows allowances
             var actualAmount = XmlUtils.NodeAsDecimal(priceAllowanceChargeNode, "./cbc:Amount", nsmgr, 0).Value; // BT-147
             var actualAmountCurrency = XmlUtils.NodeAsString(priceAllowanceChargeNode, "./cbc:Amount/@currencyID", nsmgr);
             var reason = XmlUtils.NodeAsString(priceAllowanceChargeNode, "./cbc:AllowanceChargeReason", nsmgr);

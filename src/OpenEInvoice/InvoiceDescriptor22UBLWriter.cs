@@ -1618,7 +1618,7 @@ internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
 
             if (taxRegistrations != null)
             {
-                foreach (var tax in taxRegistrations)
+                foreach (var tax in taxRegistrations.Where(t => !string.IsNullOrWhiteSpace(t.No))) // PEPPOL-EN16931-R008: no empty CompanyID
                 {
                     _Writer.WriteStartElement("cac", "PartyTaxScheme");
                     _Writer.WriteElementString("cbc", "CompanyID", tax.No);
